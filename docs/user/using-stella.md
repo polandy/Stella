@@ -303,6 +303,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
 - A gift one person gives another goes to the one who gets it, whichever name comes first:
   *Gestern hat @Alex dem @Ben Karten geschenkt* and *@Ben hat von @Alex Karten bekommen* both
   file the cards on Ben, *from Alex*. A gift you give yourself (*wir*, *ich*) names no giver.
+  When it is for someone in the household and still to come, on its day or as an idea, it is a surprise for them:
+  the row says *A surprise: hidden from Ben*.
   When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of
   these* to save the gift without a giver (*From* then reads *Nobody*, and you can still pick
   someone). Until then that row cannot be saved.
@@ -318,7 +320,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
 - Change the
   text afterwards and they grey out: *Read again* asks anew.
 - On a phone the rows are a second page of the sheet; *‹ Text* takes you back to what you
-  wrote.
+  wrote. A long list scrolls while the bar with *Save* stays in place; with the phone on its
+  side the whole sheet scrolls.
 - Nothing is saved that you did not tick, and the suggestions follow the moment's *Shared* or
   *Private*. Your text goes only to the model your household configured — its own, or a hosted
   one if the household chose that. Settings, *Assistant*, shows which.
@@ -638,6 +641,9 @@ way you do on Home: Stella suggests who you mean, the name becomes a link to the
 searching for that name finds the note. A shared note only offers people the whole household
 can see. The same picker is now in the journal too.
 
+A note you have not added yet stays with the page you wrote it on: open another person and it is
+gone, so add it first.
+
 To correct a note you wrote, press the pencil on it: the note turns into its title and text,
 ready to change, and *Save* puts it back. Below the text you can switch it between
 **Shared** and **Private** — a note you once wrote for everyone can become yours alone, and
@@ -936,7 +942,7 @@ From Home, the **Gift idea** form under the write field notes one without openin
   children, or **Us** for the household — and for which occasion. Stella suggests the person's
   family and friends first, then your household; **Someone else…** finds anyone else, or adds
   someone new. The idea then reads *Grandma is giving it*, so nobody buys it twice; choosing
-  again moves it on, **Free again** clears it. *+ Idea* can say who gives it right away (under
+  again moves it on, **Free again** clears it. A giver you cannot see stays on it until it is freed. *+ Idea* can say who gives it right away (under
   *Note or link*), and *+ Given* shows **From us** quietly, optional: leave it, and nothing is recorded beyond *us*; tap **Change** only when it was someone else (it reads **From me** for your own person alone). When the idea is for someone
   in the household, picking a giver makes it a surprise for them. **From** and **Who gives it?**
   are a person search: Stella lists **Us**, the person's family and your household first, and
@@ -960,7 +966,9 @@ From Home, the **Gift idea** form under the write field notes one without openin
   on a row gives it to that one. **+ Person** adds someone at the same time, **Bought for
   everyone** ticks the lot, and **✎** changes title, note, link or time for all still open — or
   only for the person whose card you came from. A row's **⋯** detaches that one gift or removes
-  it; the panel's **⋯** lets every gift go on alone or removes all still open. Removing and
+  it; the panel's **⋯** lets every gift go on alone or removes all still open. A surprise for someone
+  in the household stays together: Stella does not detach or split it up, whoever asks, as the other
+  gifts would give it away. Removing and
   marking bought come with *Undo*. In **All gift ideas** the idea stands under each person
   with the same *also for …* line, which takes you to that list.
 - **For example:** the puzzle for the 5th birthday of Mia, Ben and Lea comes up for Mia in

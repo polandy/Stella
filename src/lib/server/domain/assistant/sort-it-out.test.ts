@@ -14,6 +14,7 @@ import {
 } from './ports';
 import { sortItOut as sortText, type SortItOutDeps, type SortItOutInput } from './sort-it-out';
 import type { ContextTieRow, PersonContextReads } from '../contacts/person-context';
+import { fakeOwnPeople } from '../shared/idea-on-person.fixture';
 import { inMemoryCircleDirectory, someCircle } from '../testing/circles';
 import { inMemoryKinshipGraph, inMemoryRelationshipTies, someTie } from '../testing/relationships';
 import { relatedReads } from '../testing/related';
@@ -42,13 +43,13 @@ const open = () => new AbortController().signal;
 
 /** `sortItOut` with what a case does not care about filled in. */
 const sortItOut = (
-	deps: Omit<SortItOutDeps, 'contextReads' | 'deadline'> &
-		Partial<Pick<SortItOutDeps, 'contextReads' | 'deadline'>>,
+	deps: Omit<SortItOutDeps, 'contextReads' | 'deadline' | 'ownPeople'> &
+		Partial<Pick<SortItOutDeps, 'contextReads' | 'deadline' | 'ownPeople'>>,
 	as: typeof viewer,
 	input: Omit<SortItOutInput, 'selfContactId' | 'signal'> &
 		Partial<Pick<SortItOutInput, 'selfContactId' | 'signal'>>
 ) =>
-	sortText({ contextReads: contextOf(), deadline: open, ...deps }, as, {
+	sortText({ contextReads: contextOf(), deadline: open, ownPeople: fakeOwnPeople(), ...deps }, as, {
 		selfContactId: null,
 		signal: open(),
 		...input
@@ -139,6 +140,23 @@ const NOTHING = {
 };
 
 describe('sortItOut', () => {
+	it('names the other members’ own people the viewer sees, whom a gift from somebody is kept from', async () => {
+		const { model } = changing(change('gift_wish', { person: 'Anna Müller', text: 'Fondue-Set' }));
+		const ownPeople = fakeOwnPeople(
+			new Map([
+				['a1', 'other'],
+				['a2', viewer.id],
+				['unseen', 'third']
+			])
+		);
+		const sorted = await sortItOut(
+			{ directory, model, tools: toolsWith(), ownPeople },
+			viewer,
+			input
+		);
+		expect(sorted.keepFrom).toEqual(['a1']);
+	});
+
 	it('asks once with the text alone, and settles the answer among the people the member may browse', async () => {
 		const { model, asked } = changing(
 			change('gift_wish', { person: 'Anna Müller', text: 'Fondue-Set' }),
@@ -711,7 +729,7 @@ describe('sortItOut: links, circles and tags', () => {
 		const refusalIn = (locale: 'de' | 'en') =>
 			previewOf(reviewOf(sorted, 'x'), {
 				...{ photos: 0, anchorId: null, referenced: [], subjectIds: [] },
-				...{ allowed: () => true, locale }
+				...{ allowed: () => true, locale, visibility: 'shared' }
 			}).find(({ action }) => action === 'relationship.set')?.refusal;
 		expect(refusalIn('de')).toBe(
 			'elias ist bereits mit mia zusammen, und diese Partnerschaft besteht noch. Setze sie zuerst auf ehemalig.'

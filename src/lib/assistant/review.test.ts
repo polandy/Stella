@@ -1214,7 +1214,8 @@ describe('the slice 14 rows', () => {
 		referenced: [],
 		subjectIds: [],
 		allowed: () => true,
-		locale: 'en' as const
+		locale: 'en' as const,
+		visibility: 'shared' as const
 	};
 	const assign = () =>
 		of(

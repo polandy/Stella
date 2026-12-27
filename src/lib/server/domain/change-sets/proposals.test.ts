@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import * as v from 'valibot';
 import { createDrizzleProposalRepository } from '../../db/change-set-repository';
+import { createDrizzleGiftRepository } from '../../db/gift-repository';
+import { createDrizzleOwnPersonReads } from '../../db/own-person-reads';
 import * as schema from '../../db/schema';
 import { seedRelationshipTypes } from '../../db/seed';
 import { ulidGenerator } from '../../id';
@@ -48,6 +50,7 @@ beforeEach(() => {
 	deps = {
 		proposals: createDrizzleProposalRepository(world.db),
 		changeSets: world.deps,
+		ownPeople: createDrizzleOwnPersonReads(world.db),
 		ids: ulidGenerator
 	};
 });
@@ -871,5 +874,66 @@ describe('each action through both calls', () => {
 				.all()
 				.map((one) => one.contactId)
 		).toEqual([zoe.id]);
+	});
+});
+
+describe('a gift with a giver for another member (§2.28.10)', () => {
+	const U1 = { id: 'u1', householdId: 'h1' };
+	const U2 = { id: 'u2', householdId: 'h1' };
+	const titlesFor = async (viewer: typeof U1) =>
+		(await createDrizzleGiftRepository(world.db).listForContactVisibleTo(viewer, 'lea')).map(
+			({ title }) => title
+		);
+	const own = (contactId: string, member: string) =>
+		world.db
+			.update(schema.user)
+			.set({ selfContactId: contactId })
+			.where(eq(schema.user.id, member))
+			.run();
+	const bike = { text: 'Bike', otherId: 'mia' };
+
+	it('is kept from that member, and the proposal says so', async () => {
+		own('lea', 'u2');
+		const { proposed } = await both([onLea('w', 'gift_wish', bike)]);
+		expect(proposed.changes[0]?.effects).toEqual([{ type: 'surprise' }]);
+		expect(await titlesFor(U2)).toEqual([]);
+		expect(await titlesFor(U1)).toEqual(['Bike']);
+	});
+
+	it('is kept from them when the household gives with others, or on a day to come', async () => {
+		own('lea', 'u2');
+		await both([
+			onLea('w', 'gift_wish', { text: 'Tent', coGiverIds: ['mia'] }),
+			onLea('g', 'gift_given', { ...bike, day: '2026-12-24' })
+		]);
+		expect(await titlesFor(U2)).toEqual([]);
+		expect(await titlesFor(U1)).toHaveLength(2);
+	});
+
+	it.each([
+		['a wish nobody is named for', 'gift_wish', { text: 'Bike' }],
+		['a gift given by today', 'gift_given', { ...bike, day: today }]
+	])('%s stays open to them', async (_, action, fields) => {
+		own('lea', 'u2');
+		const { proposed } = await both([onLea('w', action, fields)]);
+		expect(proposed.changes[0]?.effects).toEqual([]);
+		expect(await titlesFor(U2)).toEqual(['Bike']);
+	});
+
+	it('is no surprise on the member’s own person, on nobody’s, or when private', async () => {
+		const plain = await both([onLea('w', 'gift_wish', bike)]);
+		expect(plain.proposed.changes[0]?.effects).toEqual([]);
+		expect(await titlesFor(U2)).toEqual(['Bike']);
+		own('lea', 'u1');
+		const mine = await both([onLea('w', 'gift_wish', { ...bike, text: 'Tent' })]);
+		expect(mine.proposed.changes[0]?.effects).toEqual([]);
+		expect(await titlesFor(U1)).toEqual(expect.arrayContaining(['Bike', 'Tent']));
+		own('mia', 'u1');
+		own('lea', 'u2');
+		const hidden = await both([
+			onLea('w', 'gift_wish', { ...bike, text: 'Ring', visibility: 'private' })
+		]);
+		expect(hidden.proposed.changes[0]?.effects).toEqual([]);
+		expect(await titlesFor(U2)).toEqual(expect.not.arrayContaining(['Ring']));
 	});
 });

@@ -1,6 +1,7 @@
 import { foldName } from '../immich/match';
 import type { Action } from './reading';
 import type { JsonCommand } from '../commands/commands';
+import { giftEffects } from './gift-surprise';
 import type { CommandFrame } from './proposals';
 import type { Locale } from '../i18n/locales';
 import { fieldsOf } from './preview-fields';
@@ -29,6 +30,8 @@ export interface PreviewContext {
 	allowed: (id: string) => boolean;
 	/** The reader's, whose quote marks a nickname in a new name takes. */
 	locale: Locale;
+	/** The composer's, which the rows are filed with. */
+	visibility: CommandFrame['visibility'];
 }
 
 /** Every change a row can be today, with the field the server compares with the record (§2.28.5). */
@@ -152,8 +155,8 @@ function blockedBy(row: ReviewRow): Blocked | null {
 const needingNew = (row: PreviewRow, { lacksNew }: ReviewRow): PreviewRow =>
 	lacksNew && !row.blockedBy ? { ...row, blockedBy: 'newPerson' } : row;
 
-function rowOf(review: Review, row: ReviewRow, locale: Locale): PreviewRow {
-	if (row.change) return needingNew(personRowOf(review, row, row.change, locale), row);
+function rowOf(review: Review, row: ReviewRow, at: PreviewContext): PreviewRow {
+	if (row.change) return needingNew(personRowOf(review, row, row.change, at.locale), row);
 	const action = actionOf(row);
 	const risk = riskOf(row);
 	const shown: PreviewRow = {
@@ -165,10 +168,7 @@ function rowOf(review: Review, row: ReviewRow, locale: Locale): PreviewRow {
 				? { ...one, before: review.current[row.key] ?? null }
 				: one
 		),
-		effects:
-			action === 'gift.given' && row.person.status === 'known'
-				? [{ type: 'given', personId: row.person.id }]
-				: [],
+		effects: giftEffects(row, { visibility: at.visibility, keepFrom: review.sorted.keepFrom }),
 		risk,
 		ticked: row.ticked,
 		locked: false,
@@ -237,7 +237,7 @@ function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewCo
 }
 
 export function previewOf(review: Review, at: PreviewContext): PreviewRow[] {
-	const changes = rowsOf(review).map((row) => rowOf(review, row, at.locale));
+	const changes = rowsOf(review).map((row) => rowOf(review, row, at));
 	const added = newPeopleOf(review).map((person) => newPersonRow(review, person));
 	const all = [...added, ...changes];
 	if (!all.some((row) => row.alone)) return arranged(all, momentRow(review, changes, at));

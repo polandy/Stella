@@ -1,4 +1,3 @@
-import { giversOf } from './givers';
 import type { JsonCommand } from '../commands/commands';
 import type { ImportantDateKind } from '../dates/kinds';
 import type { GiftOccasionPreset } from '../gifts/gifts';
@@ -7,6 +6,7 @@ import type { PersonStanding } from '../commands/record-counts';
 import type { MemberRights } from './person-record-change';
 import type { ContactRemoval, ContactValue } from './contact-values';
 import type { PersonChoice } from './people';
+import { filedGiversOf, isSurpriseFor } from './gift-surprise';
 import type { Group } from './memberships';
 import type { RecordedPerson } from './person-facts';
 import type { ItemKind, ProposalKind } from './proposal-kinds';
@@ -152,6 +152,8 @@ export interface SortedOut {
 	links?: LinkRecords;
 	/** Circles and tags the text names that Stella does not know. */
 	unknown?: UnknownGroup[];
+	/** The other members' own people, whom a gift somebody gives is kept from (§2.25.12). */
+	keepFrom?: string[];
 }
 
 /** A circle or a tag nobody has, with whom the text names it. */
@@ -200,6 +202,8 @@ export interface CommandFrame {
 	issuedAt: number;
 	/** The composer's: a private moment's spin-offs are private too (§2.28.2). */
 	visibility: 'shared' | 'private';
+	/** `SortedOut.keepFrom`. */
+	keepFrom?: readonly string[] | undefined;
 }
 
 /** The command a ticked proposal becomes, for `contactId` — the person the member confirmed. */
@@ -221,14 +225,6 @@ export function commandOf(
 		case 'gift': {
 			// A given gift always has its day; see `readItem`.
 			const given = proposal.given && day !== null;
-			// The review holds a row back while its giver is open.
-			const giver =
-				proposal.giver?.status === 'known' && proposal.giver.id !== contactId
-					? { contactId: proposal.giver.id }
-					: null;
-			const coGivers = (proposal.coGivers ?? []).flatMap((one) =>
-				one.status === 'known' && one.id !== contactId ? [{ contactId: one.id }] : []
-			);
 			return {
 				id,
 				issuedAt,
@@ -243,7 +239,8 @@ export function commandOf(
 					occasion: given ? proposal.occasion : null,
 					when: null,
 					visibility,
-					...giversOf(giver, coGivers, proposal.withUs)
+					...(isSurpriseFor(proposal, contactId, frame) && { hiddenFromRecipient: true }),
+					...filedGiversOf(proposal, contactId)
 				}
 			};
 		}

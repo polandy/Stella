@@ -95,6 +95,8 @@ export interface PreviewField {
 
 export type Effect =
 	| { type: 'given'; personId: string }
+	/** Kept from the member it is for (§2.25.12). */
+	| { type: 'surprise'; personId: string }
 	| { type: 'stillFound'; personId: string; name: string }
 	| { type: 'livesWith'; scope: 'only' | 'everyone'; names: string[] }
 	| { type: 'died' }

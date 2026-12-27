@@ -55,8 +55,7 @@ export const assistant = {
 	'assistant.nothingTicked': 'Nothing ticked',
 	'assistant.questionsOpen': (p: { count: number }) =>
 		p.count === 1 ? '1 question open' : `${p.count} questions open`,
-	'assistant.filed': (p: { count: number }) =>
-		p.count === 1 ? '1 item saved' : `${p.count} items saved`,
+	'assistant.filed': (p: Counted) => (p.count === 1 ? '1 item saved' : `${p.count} items saved`),
 	// Saving the ticked rows together, and taking them back.
 	'assistant.changedMeanwhile': 'Changed meanwhile, so nothing was saved.',
 	'assistant.tooMany': (p: { count: number; max: number }) =>
@@ -229,6 +228,7 @@ export const assistant = {
 	'assistant.occasionNone': 'None',
 	'assistant.nobody': 'Nobody',
 	'assistant.effect.given': (p: { name: string }) => `Appears under “Given” on ${p.name}’s page.`,
+	'assistant.effect.surprise': (p: { name: string }) => `A surprise: hidden from ${p.name}.`,
 	'assistant.effect.stillFound': (p: { name: string; former: string }) =>
 		`${p.name} can still be found as “${p.former}”.`,
 	'assistant.effect.livesWith.only': (p: { name: string; others: string; count: number }) =>

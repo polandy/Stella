@@ -133,6 +133,8 @@
 		switch (effect.type) {
 			case 'given':
 				return t('assistant.effect.given', { name: firstName(effect.personId) });
+			case 'surprise':
+				return t('assistant.effect.surprise', { name: firstName(effect.personId) });
 			case 'stillFound':
 				return t('assistant.effect.stillFound', {
 					name: firstName(effect.personId),

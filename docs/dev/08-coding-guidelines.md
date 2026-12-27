@@ -488,6 +488,8 @@ A change is done when:
     where relevant but don't force a release on their own.
 - **Practical rule:** write the commit type to match the change's user-facing impact — the
   changelog and version are generated from it, so an accurate type matters.
+- **What people see of a release** is `whatsnew.md`, written in the PR that changes it and checked
+  against the changelog ([09](09-whats-new.md)).
 - Config lives in `release-please-config.json` + `.release-please-manifest.json`; the
   workflow is `.github/workflows/release-please.yml` (GitHub Actions).
 - **The release PR runs CI like any other PR**, because release-please opens it with a
@@ -543,7 +545,9 @@ magic literals, no timing-based tests) apply on top of this.
   are skipped; a line opening with an inline triple-backtick span is not a fence) exists at the PR head or is a path the PR changes (both sides of a rename), no commit or body carries a
   `Co-Authored-By` or "Generated with" line, and a PR that changes UI paths (`*.svelte`,
   `src/app.css`, `src/lib/design/`) has a "How to test by hand" section plus a screenshot (an image
-  linked by an `http(s)` URL, so a placeholder or relative path does not count, or an htmlpreview link) in the body or a comment. The **test-first order** (§8.4) of a `feat` or `fix`
+  linked by an `http(s)` URL, so a placeholder or relative path does not count, or an htmlpreview link) in the body or a comment. A
+  `feat` PR changes `whatsnew.md` or says `Whats-New: none (<reason>)` on a line of its body, and the
+  [whatsnew check](09-whats-new.md) runs on the checked-out tree against the PR's base. The **test-first order** (§8.4) of a `feat` or `fix`
   is checked from the branch's commits, merges left out: where the branch changes a unit test
   (`*.test.ts` under `src/` or `eslint-rules/`), the first change to source must come in a later
   commit than the first change to a test. Source is `src/**/*.ts` and the lint rules, without

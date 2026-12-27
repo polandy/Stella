@@ -1,4 +1,5 @@
 import { commandOf, type ItemKind } from '../../../assistant/proposals';
+import { startsAsSurprise } from '../../../assistant/gift-surprise';
 import { ARCHIVED, deathValue, type RecordedPerson } from '../../../assistant/person-facts';
 import { NEW_PERSON_PREFIX, readItem, type ProposedChange } from '../../../assistant/writes';
 import type { JsonCommand } from '../../../commands/commands';
@@ -43,6 +44,8 @@ export interface Context {
 	today: string;
 	people: Map<string, { name: string; private: boolean; record: RecordedPerson | null }>;
 	added: Map<string, string>;
+	/** The other members' own people, whom a gift somebody gives is kept from. */
+	keepFrom: readonly string[];
 }
 
 export const field = (
@@ -199,6 +202,14 @@ export async function buildRecord(
 			const day = given ? (change.day ?? at.today) : null;
 			const occasion = given ? (change.occasion ?? null) : null;
 			const { giver, coGivers } = giversOf(personId, change.otherId, change.coGiverIds);
+			const surprise =
+				at.keepFrom.includes(personId) &&
+				startsAsSurprise({
+					hasGiver: giver !== null,
+					visibility,
+					givenOn: day,
+					today: at.today
+				});
 			return {
 				shown: {
 					fields: [
@@ -211,7 +222,7 @@ export async function buildRecord(
 						...field('given', day ?? undefined),
 						...field('occasion', occasion ?? undefined)
 					],
-					effects: []
+					effects: surprise ? [{ type: 'surprise' }] : []
 				},
 				command: {
 					type: 'gift.add',
@@ -225,6 +236,7 @@ export async function buildRecord(
 						occasion,
 						when: null,
 						visibility,
+						...(surprise && { hiddenFromRecipient: true }),
 						giver,
 						coGivers
 					}
