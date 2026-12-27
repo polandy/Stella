@@ -220,7 +220,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   different value shows the old one struck through and replaces it when saved. When
   the text only states such facts or corrects something, the moment starts unticked and the row says
   why: Save then files only the facts.
-  Tick the moment to keep it as well. With photos attached the moment is always kept.
+  Tick the moment to keep it as well. With photos attached the moment is kept, except beside a surprise
+  (see above).
 - **A new name, phone number, address or job** — *Lea Muster is now called Lea Meier*, *Greta has a new
   number: 044 555 12 34*, *Jonas works at the post office* — becomes a row that shows the old value and the new
   one. After a new last name Stella keeps the old one as former name, so searching for it still
@@ -293,7 +294,9 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   *Gestern hat @Alex dem @Ben Karten geschenkt* and *@Ben hat von @Alex Karten bekommen* both
   file the cards on Ben, *from Alex*. A gift you give yourself (*wir*, *ich*) names no giver.
   When it is for someone in the household and still to come, on its day or as an idea, it is a surprise for them:
-  the row says *A surprise: hidden from Ben*.
+  the row says *A surprise: hidden from Ben*. *Keep the moment* then starts unticked, because Ben
+  could read the text and learn of it. Tick it if you want the moment anyway. With photos attached,
+  tick it or remove the photos before you save.
   When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of
   these* to save the gift without a giver (*From* then reads *Nobody*, and you can still pick
   someone). Until then that row cannot be saved.

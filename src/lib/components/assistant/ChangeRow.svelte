@@ -212,6 +212,11 @@
 					names: listed(effect.personIds.map(firstName)),
 					open: effect.open.length ? listed(effect.open) : null
 				});
+			case 'surpriseRead':
+				return t('assistant.moment.surpriseRead', {
+					names: listed(effect.personIds.map(firstName)),
+					count: effect.personIds.length
+				});
 			case 'noPerson':
 				return t(effect.open ? 'assistant.pickFirst' : 'assistant.moment.noPerson');
 			case 'onlyChanges':
