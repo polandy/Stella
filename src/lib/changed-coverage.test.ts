@@ -93,13 +93,18 @@ describe('untestedProblems', () => {
 			LOADED,
 			'// untested: needs a real browser',
 			'open();',
-			'',
+			'// then',
 			'close();',
 			'count();',
 			'leak();'
 		);
 		const lcov = hits(LOADED, { 2: 0, 4: 0, 5: 1, 6: 0 });
 		expect(untestedProblems([marked], lcov)).toEqual([unrun(LOADED, '6')]);
+	});
+
+	it('ends a mark at a blank line, so it cannot excuse a whole file', () => {
+		const marked = changed(LOADED, '// untested: needs a real browser', 'open();', '', 'close();');
+		expect(untestedProblems([marked], new Map())).toEqual([unrun(LOADED, '4')]);
 	});
 
 	it('takes a mark at the end of the line itself', () => {
