@@ -1,4 +1,5 @@
 import type { ComposerState } from './composer-state';
+import { withStartedSince } from './left-composer';
 
 // The draft of a save taken back goes to Home's composer, wherever the member is by then (docs/dev/02 §2.23); held in memory only.
 
@@ -22,7 +23,8 @@ export async function giveBack(
 	openHome: () => Promise<void>
 ): Promise<void> {
 	if (home) return home(draft);
-	waiting = { userId, draft };
+	const since = waiting?.userId === userId ? waiting.draft : null;
+	waiting = { userId, draft: since ? withStartedSince(draft, since) : draft };
 	await openHome();
 }
 

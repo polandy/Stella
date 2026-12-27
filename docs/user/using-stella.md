@@ -164,7 +164,9 @@ A few things worth knowing:
 - **Two moments about the same person on the same day** end up in one journal entry, one
   paragraph each. The second one is added; nothing you wrote earlier is replaced.
 - **Saved too soon?** *Moment saved* offers **Undo** for a few seconds: the moment is gone again, and
-  its text, people and photos are back in the field. After a change to a moment, *Changes saved*
+  its text, people and photos are back in the field. If you are just changing a moment that waits
+  on your device, the text comes once you are done; leave the page before that and it waits in
+  Home's field. After a change to a moment, *Changes saved*
   offers it too and brings the old version back. Without a connection, a moment that waits on your
   device can be taken back the same way; one Stella already has needs the connection.
 - **A slip in a moment you wrote?** Tap its pencil — in the person's *Activity* card or on

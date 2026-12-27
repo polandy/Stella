@@ -33,15 +33,22 @@ export class ComposerReturn {
 	#isGone = false;
 	/** Taken back while a kept moment was open for editing. */
 	#afterEdit: ComposerState | null = null;
+	/** A given-back draft is in the field or waits for it, so a snapshot goes below it. */
+	#isGiven = false;
 
 	constructor(readonly userId: () => string) {
-		const waiting = browser ? draftWaiting(userId()) : null;
-		if (waiting) this.left = startingFrom(waiting);
+		const id = userId();
+		const waiting = browser ? draftWaiting(id) : null;
+		if (waiting) this.#receive(waiting);
 		onMount(() => {
 			const stop = takeDrafts(this.#takeBack);
+			// The page being left can hand one over after this one was set up.
+			const late = draftWaiting(id);
+			if (late) this.#receive(late);
 			return () => {
 				stop();
 				this.#isGone = true;
+				if (this.#afterEdit) void giveBack(id, this.#afterEdit, async () => {});
 			};
 		});
 		// A person the address names wins over choices held without a draft.
@@ -105,6 +112,14 @@ export class ComposerReturn {
 			this.#afterEdit = withStartedSince(draft, this.#afterEdit);
 			return;
 		}
+		this.#receive(draft);
+		if (this.#isSheetNeeded()) pushState('', { compose: true });
+		await tick();
+		document.querySelector<HTMLElement>('[data-moment-body]')?.focus();
+	};
+
+	/** Puts `draft` above what the composer holds. */
+	#receive(draft: ComposerState): void {
 		// With no composer mounted, what a phone's sheet held is still waiting.
 		const now = this.composer ? this.composer.leaving(true) : this.left;
 		this.left = {
@@ -112,10 +127,8 @@ export class ComposerReturn {
 			state: withStartedSince(draft, now?.state ?? null)
 		};
 		this.count++;
-		if (this.#isSheetNeeded()) pushState('', { compose: true });
-		await tick();
-		document.querySelector<HTMLElement>('[data-moment-body]')?.focus();
-	};
+		this.#isGiven = true;
+	}
 
 	/** The kept moment is done with: a draft taken back meanwhile has the field now. */
 	editEnded = async (): Promise<void> => {
@@ -136,8 +149,10 @@ export class ComposerReturn {
 	restore = async (key: string | null): Promise<void> => {
 		// *Back* between two states of the open page keeps its composer, whose text is newer.
 		if (!this.#fromElsewhere) return;
-		this.left = composers.take(this.userId(), key);
-		if (!this.left) return;
+		const taken = composers.take(this.userId(), key);
+		if (!taken) return;
+		const given = this.#isGiven ? (this.composer?.leaving(true) ?? this.left) : null;
+		this.left = given ? { ...taken, state: withStartedSince(given.state, taken.state) } : taken;
 		this.count++;
 		await tick();
 		// Only that one mount starts from it: the next draft is a new one.
