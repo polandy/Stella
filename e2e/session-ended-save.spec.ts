@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from './test';
 import { addPerson, appReady, fillDate, signIn } from './app';
+import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // A save sent after the session ended (docs/dev/02 §2.20): the action answers with a redirect to sign in, so the editor keeps the text and says it was not saved; people are invented.
 
@@ -14,6 +15,14 @@ function runLetters(): string {
 /** The session ends here alone: only this context's cookie goes, the server session of others stays. */
 async function sessionEnds(context: BrowserContext): Promise<void> {
 	await context.clearCookies();
+}
+
+/** The state on screen fits each fitted size: nothing scrolls sideways or reaches past the viewport. */
+async function fitsEverySize(page: Page): Promise<void> {
+	for (const size of FITTED_SIZES) {
+		await page.setViewportSize(size);
+		await expectFitsWidth(page);
+	}
 }
 
 async function personPage(page: Page): Promise<string> {
@@ -45,6 +54,7 @@ test('a journal edit saved after the session ended keeps the editor and its text
 
 	await expect(page.getByText(NOT_SAVED)).toBeVisible();
 	await expect(field).toHaveValue('Walked to the lake and swam across it twice');
+	await fitsEverySize(page);
 });
 
 test('a note edit saved after the session ended keeps the editor and its text', async ({
@@ -69,6 +79,7 @@ test('a note edit saved after the session ended keeps the editor and its text', 
 
 	await expect(card.getByText(NOT_SAVED)).toBeVisible();
 	await expect(field).toHaveValue('Likes pears, never quinces');
+	await fitsEverySize(page);
 });
 
 test('an interaction edit saved after the session ended keeps the editor and its text', async ({
@@ -94,4 +105,5 @@ test('an interaction edit saved after the session ended keeps the editor and its
 
 	await expect(editor.getByText(NOT_SAVED)).toBeVisible();
 	await expect(title).toHaveValue('Coffee at the station, then the long walk home');
+	await fitsEverySize(page);
 });

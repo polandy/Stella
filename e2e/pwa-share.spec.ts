@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from './test';
 import { COMMAND_PATIENCE_MS } from '../src/lib/pwa/outbox';
 import { addPerson, signIn } from './app';
+import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // Sharing in from another app (docs/dev/02 §2.18.3): a same-shaped form posts to `/share` for the worker, only in the `pwa` project; its people are invented.
 
@@ -191,6 +192,14 @@ test('keeps a share for later when Stella never answers', async ({ page, context
 	});
 });
 
+/** The state on screen fits each fitted size: nothing scrolls sideways or reaches past the viewport. */
+async function fitsEverySize(page: Page): Promise<void> {
+	for (const size of FITTED_SIZES) {
+		await page.setViewportSize(size);
+		await expectFitsWidth(page);
+	}
+}
+
 /** How many shares the device still holds for the sheet. */
 async function sharesHeld(page: Page): Promise<number> {
 	return page.evaluate(
@@ -242,6 +251,7 @@ test('keeps the shared photo when the profile photo is refused with a plain 200'
 	await expect(page.getByTestId('share-sheet')).toContainText('That did not work. Try again.');
 	await expect(page).toHaveURL(/\/share\?pending=/);
 	expect(await sharesHeld(page)).toBe(1);
+	await fitsEverySize(page);
 });
 
 test('keeps the shared photo when the session ended before the profile photo was sent', async ({
@@ -255,4 +265,5 @@ test('keeps the shared photo when the session ended before the profile photo was
 	await expect(page.getByTestId('share-sheet')).toContainText('That did not work. Try again.');
 	await expect(page).toHaveURL(/\/share\?pending=/);
 	expect(await sharesHeld(page)).toBe(1);
+	await fitsEverySize(page);
 });

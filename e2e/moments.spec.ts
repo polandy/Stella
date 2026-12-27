@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
 import { appReady, mention, mentionNew, openPerson, signIn } from './app';
+import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // Moments and the household stream (docs/dev/02 §2.22); its people are absent from the demo, so "Create …" never meets a seeded contact.
 
@@ -166,6 +167,10 @@ test('keeps the field as sent while the save is on its way, so no word typed mea
 	await field.click();
 	await page.keyboard.type(' and then a second one for the neighbours');
 	await expect(field).toHaveValue(sent);
+	for (const size of FITTED_SIZES) {
+		await page.setViewportSize(size);
+		await expectFitsWidth(page);
+	}
 
 	release();
 	await expect(page.locator('article').first()).toContainText('baked a plum tart');
