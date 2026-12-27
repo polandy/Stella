@@ -154,6 +154,8 @@ test.describe('on a phone', () => {
 		await expect(sheet).toBeVisible();
 		await expect(field).toHaveValue('Typed while loading');
 		await expect(page).toHaveURL(/[?&]pages=2&compose$/);
+		// Closing loads again, so nothing is held any more.
+		await page.unroute('**/__data.json*');
 		for (const size of FITTED_SIZES) {
 			// From 48rem on there is no sheet, so the tablet is checked once it is closed.
 			if (size.width >= 768) await page.keyboard.press('Escape');
@@ -181,7 +183,11 @@ test.describe('on a phone', () => {
 		const shown = await rows.count();
 		expect(shown).toBeGreaterThan(PAGE_SIZE);
 
-		await page.locator('a[href^="/contacts/"]:not(.moment-open)').first().click();
+		await page
+			.getByTestId('stream')
+			.locator('article a[href^="/contacts/"]:not(.moment-open)')
+			.first()
+			.click();
 		await expect(page).toHaveURL(/\/contacts\//);
 		await page.goBack();
 		await expect(page).toHaveURL(/[?&]pages=2$/);

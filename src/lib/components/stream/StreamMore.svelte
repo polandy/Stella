@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { afterNavigate, beforeNavigate, goto, replaceState } from '$app/navigation';
 	import { navigating, page } from '$app/state';
+	import { untrack } from 'svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { nearEnd } from '#lib/components/ui/near-end.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
+	import { shownPagesHref, withCompose } from '#lib/stream/pages.js';
 
 	// Loads by itself in view, or by *Show older*, a plain link without script; the count is replaced in the URL so back returns to the same rows (docs/dev/02 §2.22.2).
 	let {
@@ -32,15 +34,27 @@
 		leaving = false;
 	});
 
+	// Closing a sheet a page landed under goes back to an entry that does not count that page.
+	let sheetWasOpen = false;
+	$effect(() => {
+		const open = page.state.compose === true;
+		const closed = sheetWasOpen && !open;
+		sheetWasOpen = open;
+		if (!closed) return;
+		const shown = shownPagesHref(page.url, pages);
+		// A real navigation: rewriting the address alone leaves Back loading the old count.
+		if (shown) untrack(() => void loadMore(shown));
+	});
+
 	function loadNear() {
 		if (leaving || navigating.to) return;
 		void loadMore();
 	}
 
-	async function loadMore() {
+	async function loadMore(target = href) {
+		// `target` is taken at the call: the prop moves on once the page is in.
 		if (loading) return;
 		loading = true;
-		const target = href; // the prop moves on once the page is in
 		try {
 			// Kit reads the state once the data is in, so a sheet opened meanwhile stays.
 			const state = {
@@ -51,7 +65,7 @@
 			await goto(target, { replace: true, reset: false, state });
 			// `?compose` keeps the sheet open across a reload; a load another navigation overtook has not landed.
 			if (page.state.compose && location.href.endsWith(target))
-				replaceState(`${target}&compose`, page.state);
+				replaceState(withCompose(target), page.state);
 		} finally {
 			loading = false;
 		}
