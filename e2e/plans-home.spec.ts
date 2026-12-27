@@ -20,12 +20,15 @@ const row = (page: Page, text: string) => comingUp(page).locator('li', { hasText
 const ask = (page: Page, title: string) =>
 	comingUp(page).getByRole('group', { name: `Did “${title}” happen?` });
 
-/** Seeds Mia, whose birthday is today, and her ideas; gives back the titles and her name. */
-async function seedMia(page: Page) {
+type IdeaKey =
+	'secret' | 'concert' | 'cinema' | 'fourth' | 'zoo' | 'lake' | 'walk' | 'swim' | 'run' | 'old';
+
+/** Seeds Mia, whose birthday is today, and her ideas (all, or those of `only`); gives back the titles and her name. */
+async function seedMia(page: Page, only?: readonly IdeaKey[]) {
 	const today = await serverToday(page);
 	const letters = runLetters();
 	const name = `Mia Ausflug${letters}`;
-	const titles = {
+	const titles: Record<IdeaKey, string> = {
 		secret: `Secret ${letters}`,
 		concert: `Concert ${letters}`,
 		cinema: `Cinema ${letters}`,
@@ -38,6 +41,23 @@ async function seedMia(page: Page) {
 		old: `Old ${letters}`
 	};
 	const on = (days: number) => ({ kind: 'on_date' as const, on: isoDaysAfter(today, days) });
+	const ideas = {
+		// This month sorts at its first day, ahead of every idea of the suite.
+		secret: {
+			title: titles.secret,
+			when: { kind: 'in_month' as const, on: today.slice(0, 7) },
+			visibility: 'private' as const
+		},
+		concert: { title: titles.concert, when: on(1) },
+		cinema: { title: titles.cinema, when: on(3) },
+		fourth: { title: titles.fourth, when: on(4) },
+		zoo: { title: titles.zoo, when: on(2), bookedAt: `${today}T08:00:00Z` },
+		lake: { title: titles.lake },
+		walk: { title: titles.walk, when: on(-2) },
+		swim: { title: titles.swim, when: on(-3) },
+		run: { title: titles.run, when: on(-4) },
+		old: { title: titles.old, when: on(-10) }
+	};
 	await seedHousehold(
 		page,
 		[name],
@@ -50,25 +70,7 @@ async function seedMia(page: Page) {
 		{},
 		{},
 		{},
-		{
-			[name]: [
-				// This month sorts at its first day, ahead of every idea of the suite.
-				{
-					title: titles.secret,
-					when: { kind: 'in_month', on: today.slice(0, 7) },
-					visibility: 'private'
-				},
-				{ title: titles.concert, when: on(1) },
-				{ title: titles.cinema, when: on(3) },
-				{ title: titles.fourth, when: on(4) },
-				{ title: titles.zoo, when: on(2), bookedAt: `${today}T08:00:00Z` },
-				{ title: titles.lake },
-				{ title: titles.walk, when: on(-2) },
-				{ title: titles.swim, when: on(-3) },
-				{ title: titles.run, when: on(-4) },
-				{ title: titles.old, when: on(-10) }
-			]
-		}
+		{ [name]: only ? only.map((key) => ideas[key]) : Object.values(ideas) }
 	);
 	return { today, name, titles };
 }
@@ -165,7 +167,8 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 }) => {
 	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
-	const { name, titles } = await seedMia(page);
+	// Only the passed ones: a dated idea ahead would take one of Coming up's three places from a later case.
+	const { name, titles } = await seedMia(page, ['walk', 'swim', 'run']);
 	await page.goto('/');
 	await openEverythingAhead(page);
 	await expect(ask(page, titles.walk)).toBeVisible();
@@ -200,12 +203,16 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 	await removed;
 	await page.clock.resume();
 
-	// Neither was ticked or removed: the card still lists both, nothing done.
+	// Neither was ticked or removed: a year ahead, the card folds both away, nothing done.
 	await page.goto(`/contacts/${personIdOf(name)}`);
 	await appReady(page);
 	const card = page.locator('#section-plans');
-	await expect(card).toContainText(titles.walk);
-	await expect(card).toContainText(titles.swim);
+	const fold = card.getByTestId('plan-later');
+	await expect(fold).toBeVisible();
+	await fold.click();
+	const waiting = card.getByTestId('plan-waiting');
+	await expect(waiting).toContainText(titles.walk);
+	await expect(waiting).toContainText(titles.swim);
 	await expect(card.getByRole('tab', { name: /Done · [1-9]/ })).toHaveCount(0);
 
 	// The third one answered, so no later case finds it asking.
