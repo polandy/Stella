@@ -269,6 +269,25 @@ describe('moving in with someone the document names', () => {
 });
 
 describe('a home the planner cannot settle', () => {
+	it('refuses the home of an earlier sending that the member may not see, as a taken id', () => {
+		const taken = context({
+			people: new Map([
+				[ANNA.id, ANNA],
+				[TIM.id, TIM]
+			]),
+			homesOf: new Map([[ANNA.id, [LINDENWEG]]]),
+			hiddenIds: new Set([homeIdOf('anna')])
+		});
+		expect(
+			refused(
+				doc({
+					people: [existing('anna', ANNA.id), existing('tim', TIM.id, { home: { with: 'anna' } })]
+				}),
+				taken
+			)
+		).toEqual([{ code: 'idTaken', path: 'people[1].home.with', ref: 'anna' }]);
+	});
+
 	it('refuses a ref the document does not have', () => {
 		expect(refused(doc({ people: [person('tim', { home: { with: 'anna' } })] }))).toEqual([
 			{ code: 'unknownRef', path: 'people[0].home.with', ref: 'anna' }
