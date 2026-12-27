@@ -84,6 +84,7 @@
 					<form method="POST" action="?/answerPlanWhen" use:enhance={saved}>
 						<input type="hidden" name="planId" value={plan.id} />
 						<input type="hidden" name="contactId" value={plan.contactId} />
+						<input type="hidden" name="askedOn" value={row.on} />
 						<input type="hidden" name={WHEN_FIELDS.kind} value={next.kind} />
 						{#if next.kind === 'at_age'}
 							<input type="hidden" name={WHEN_FIELDS.age} value={next.age} />
@@ -98,6 +99,7 @@
 				<form method="POST" action="?/answerPlanWhen" use:enhance={saved}>
 					<input type="hidden" name="planId" value={plan.id} />
 					<input type="hidden" name="contactId" value={plan.contactId} />
+					<input type="hidden" name="askedOn" value={row.on} />
 					<input type="hidden" name={WHEN_FIELDS.kind} value="now" />
 					<Button variant="secondary" size="sm" data-testid="plan-undated">
 						{t('home.planAsk.undated')}
