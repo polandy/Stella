@@ -34,6 +34,9 @@ export const ACTION_WORDS = {
 	relation_remove: 'relationship.remove',
 	circle_join: 'circle.join',
 	circle_leave: 'circle.leave',
+	circle_create: 'circle.create',
+	circle_rename: 'circle.rename',
+	circle_role: 'circle.setRole',
 	tag_add: 'tag.add',
 	tag_remove: 'tag.remove',
 	contact_log: 'interaction.log',
@@ -77,6 +80,9 @@ export type FiledAction =
 	| 'relationship.remove'
 	| 'circle.join'
 	| 'circle.leave'
+	| 'circle.create'
+	| 'circle.rename'
+	| 'circle.setRole'
 	| 'tag.add'
 	| 'tag.remove'
 	| 'gift.bought'
@@ -214,6 +220,12 @@ const LINES: Record<ActionWord, string> = {
 	relation_remove: 'the link between person and other was a mistake.',
 	circle_join: 'person is now in a club, class or group. text: its name.',
 	circle_leave: 'person left a club, class or group. text: its name.',
+	circle_create:
+		'the member asks for a new club, class or group to be made. person: null; text: its name.',
+	circle_rename:
+		'a club, class or group gets another name. person: null; text: the name so far, " -> ", the new one.',
+	circle_role:
+		'person holds a role in a club, class or group (coach, treasurer). text: the group, " -> ", the role.',
 	tag_add: 'the member asks for a tag on person. text: the tag.',
 	tag_remove: 'the member asks to take a tag off. text: the tag.',
 	contact_log:

@@ -44,5 +44,8 @@ export type RelatedAction =
 	| 'relationship.remove'
 	| 'circle.join'
 	| 'circle.leave'
+	| 'circle.create'
+	| 'circle.rename'
+	| 'circle.setRole'
 	| 'tag.add'
 	| 'tag.remove';

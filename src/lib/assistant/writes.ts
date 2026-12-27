@@ -161,7 +161,10 @@ export const CHANGE_FIELDS = {
 	moment_remove: { personId: Id, recordId: Id },
 	note_change: { personId: Id, recordId: Id, text: Text },
 	describe: { personId: Id, text: Text },
-	gender_set: { personId: Id, gender: v.picklist(GENDERS) }
+	gender_set: { personId: Id, gender: v.picklist(GENDERS) },
+	circle_create: { text: Text },
+	circle_rename: { circleId: Id, text: Text },
+	circle_role: { personId: Id, circleId: Id, text: Text }
 } as const;
 
 export type ChangeAction = keyof typeof CHANGE_FIELDS;
@@ -284,7 +287,10 @@ const ChangeSchema = v.variant('action', [
 	of('moment_remove', CHANGE_FIELDS.moment_remove),
 	of('note_change', CHANGE_FIELDS.note_change),
 	of('describe', CHANGE_FIELDS.describe),
-	of('gender_set', CHANGE_FIELDS.gender_set)
+	of('gender_set', CHANGE_FIELDS.gender_set),
+	of('circle_create', CHANGE_FIELDS.circle_create),
+	of('circle_rename', CHANGE_FIELDS.circle_rename),
+	of('circle_role', CHANGE_FIELDS.circle_role)
 ]);
 
 /** One change as a client proposed it, its fields checked. */

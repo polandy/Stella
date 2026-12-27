@@ -316,7 +316,25 @@ describe('createDemoModel', () => {
 			'Das Geschlecht von Lea ist weiblich',
 			{ action: 'gender_set', person: 'Lea', text: 'weiblich' }
 		],
-		['The gender of Lea is female', { action: 'gender_set', person: 'Lea', text: 'female' }]
+		['The gender of Lea is female', { action: 'gender_set', person: 'Lea', text: 'female' }],
+		['Lege den Kreis Wandergruppe an', { action: 'circle_create', text: 'Wandergruppe' }],
+		['Create the circle Hiking group', { action: 'circle_create', text: 'Hiking group' }],
+		[
+			'Der Kreis Chor heisst jetzt Kirchenchor',
+			{ action: 'circle_rename', text: 'Chor -> Kirchenchor' }
+		],
+		[
+			'The circle Choir is now called Church Choir',
+			{ action: 'circle_rename', text: 'Choir -> Church Choir' }
+		],
+		[
+			'Lea ist im Kreis Chor jetzt Leiterin',
+			{ action: 'circle_role', person: 'Lea', text: 'Chor -> Leiterin' }
+		],
+		[
+			'Lea is now conductor in the circle Choir',
+			{ action: 'circle_role', person: 'Lea', text: 'Choir -> conductor' }
+		]
 	])('reads the change to a record in %s', async (text, change) => {
 		expect(await ask(text)).toEqual({ intent: 'change', changes: [change] });
 	});

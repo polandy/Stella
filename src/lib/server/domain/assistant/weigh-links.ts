@@ -106,16 +106,23 @@ async function weighMembership(
 	viewer: Viewer,
 	proposal: MembershipProposal
 ): Promise<Proposal> {
-	const isCircle = proposal.kind === 'circleJoin' || proposal.kind === 'circleLeave';
+	const isCircle = !proposal.kind.startsWith('tag');
 	const all = isCircle
 		? await reads.circles.listVisibleTo(viewer)
 		: await reads.tags.listByHousehold(viewer.householdId);
 	const groups = await Promise.all(
 		groupsNamed(all, proposal.text).map(async ({ id, name }): Promise<Group> => {
-			const members = isCircle
-				? (await reads.memberships.listMembersVisibleTo(viewer, id)).map((one) => one.contactId)
-				: (await reads.tags.listContactsByTagVisibleTo(viewer, id)).map((one) => one.id);
-			return { id, name, members };
+			if (!isCircle)
+				return {
+					id,
+					name,
+					members: (await reads.tags.listContactsByTagVisibleTo(viewer, id)).map((one) => one.id)
+				};
+			const held = await reads.memberships.listMembersVisibleTo(viewer, id);
+			const roles = Object.fromEntries(
+				held.flatMap((one) => (one.role ? [[one.contactId, one.role] as const] : []))
+			);
+			return { id, name, members: held.map((one) => one.contactId), roles };
 		})
 	);
 	return { ...proposal, groups };

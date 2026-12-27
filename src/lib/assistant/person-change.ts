@@ -37,6 +37,7 @@ export interface PersonField {
 		| 'ended'
 		| 'since'
 		| 'circle'
+		| 'role'
 		| 'tag'
 		| 'title'
 		| 'fact'
@@ -90,6 +91,9 @@ type PersonCommandType =
 	| 'relationship.remove'
 	| 'circle.join'
 	| 'circle.leave'
+	| 'circle.create'
+	| 'circle.rename'
+	| 'circle.setRole'
 	| 'tag.assign'
 	| 'tag.remove'
 	| 'contact.archive'
@@ -115,6 +119,8 @@ export type PersonBlocked =
 	| 'other'
 	/** Several links, circles or tags fit. */
 	| 'choose'
+	/** The person is in no such circle, so there is no role to set. */
+	| 'notInCircle'
 	/** No link to end or to remove. */
 	| 'noLink'
 	/** Today's rules refuse the link; `link.refusal` says why. */

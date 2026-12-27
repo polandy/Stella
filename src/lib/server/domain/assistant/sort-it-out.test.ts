@@ -818,7 +818,7 @@ describe('sortItOut: links, circles and tags', () => {
 		expect(sorted).not.toHaveProperty('unknown');
 	});
 
-	it('says a circle and a tag nobody has, linked to the person, and proposes none', async () => {
+	it('says a circle and a tag nobody has, linked to the person, and keeps only a join as a proposal', async () => {
 		const sorted = await sortWith(
 			'Elias ist im Turnverein und bekommt #velo, Zorb ist im Turnverein',
 			[
@@ -828,9 +828,10 @@ describe('sortItOut: links, circles and tags', () => {
 			],
 			{ circles: inMemoryCircleDirectory([chor]) }
 		);
-		expect(sorted.proposals).toEqual([]);
+		// The join stays so that *Create it* can turn it into rows; the rest are only said.
+		expect(sorted.proposals).toMatchObject([{ kind: 'circleJoin', groups: [] }]);
 		expect(sorted.unknown).toEqual([
-			{ kind: 'circle', name: 'Turnverein', personId: 'elias' },
+			{ kind: 'circle', name: 'Turnverein', personId: 'elias', key: '0' },
 			{ kind: 'tag', name: 'velo', personId: 'elias' },
 			{ kind: 'circle', name: 'Turnverein', personId: null }
 		]);

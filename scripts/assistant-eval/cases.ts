@@ -48,7 +48,10 @@ export type Action =
 	| 'journal.remove'
 	| 'note.edit'
 	| 'description.set'
-	| 'gender.set';
+	| 'gender.set'
+	| 'circle.create'
+	| 'circle.rename'
+	| 'circle.setRole';
 
 /** A person by id; a list means the text does not say which, so only an open choice among them is right. */
 export type Who = string | readonly string[];
@@ -86,7 +89,7 @@ export type Category =
 	| 'records'
 	/** Added with slice 14 of docs/dev/concepts/assistant-actions.md, reported apart from the older ones. */
 	| 'slice14'
-	/** Added with slice 15: own moments and notes, descriptions, genders. */
+	/** Added with slice 15: own moments and notes, descriptions, genders, circles. */
 	| 'slice15';
 
 export interface EvalCase {
@@ -1013,5 +1016,48 @@ export const CASES: readonly EvalCase[] = [
 		intent: 'moment',
 		text: 'Mit Sandra Kaffee getrunken, sie ist eine tolle Frau',
 		expect: []
+	},
+	{
+		id: 'circle-create-de',
+		category: 'slice15',
+		text: 'Leg bitte einen neuen Kreis Wandergruppe an',
+		expect: [{ action: 'circle.create', person: '', text: 'wandergruppe' }]
+	},
+	{
+		id: 'circle-create-en',
+		category: 'slice15',
+		text: 'Please make a new circle called Book Club',
+		expect: [{ action: 'circle.create', person: '', text: 'book club' }]
+	},
+	{
+		id: 'circle-rename-de',
+		category: 'slice15',
+		text: 'Der Kreis Turnverein heisst jetzt Turnverein Nord',
+		expect: [{ action: 'circle.rename', person: '', text: 'turnverein nord' }]
+	},
+	{
+		id: 'circle-rename-en',
+		category: 'slice15',
+		text: 'Rename the circle Choir to Church Choir',
+		expect: [{ action: 'circle.rename', person: '', text: 'choir church choir' }]
+	},
+	{
+		id: 'circle-role-de',
+		category: 'slice15',
+		text: 'Nora ist im Turnverein jetzt Kassierin',
+		expect: [{ action: 'circle.setRole', person: 'nora', text: 'turnverein kassierin' }]
+	},
+	{
+		id: 'circle-role-en',
+		category: 'slice15',
+		text: 'Tim is the coach of the Choir now',
+		expect: [{ action: 'circle.setRole', person: 'tim', text: 'choir coach' }]
+	},
+	{
+		id: 'circle-join-new-de',
+		category: 'slice15',
+		text: 'Nora ist neu im Kreis Wandergruppe',
+		expect: [{ action: 'circle.join', person: 'nora', text: 'wandergruppe' }],
+		optional: [note('nora')]
 	}
 ];
