@@ -37,10 +37,10 @@ export const momentToggled = (review: Review, now: boolean): Review => ({
 	momentChoice: !now
 });
 
-/** A title is one line, though its field wraps. */
-export const edited = (review: Review, key: string, text: string): Review => ({
+/** A title is one line, though its field wraps; a moment's or a note's text keeps its `lines`. */
+export const edited = (review: Review, key: string, text: string, lines = false): Review => ({
 	...review,
-	edits: { ...review.edits, [key]: text.replace(/[\r\n]+/g, ' ') }
+	edits: { ...review.edits, [key]: lines ? text : text.replace(/[\r\n]+/g, ' ') }
 });
 
 /** `key` is `id` on every row and in the moment's people that carry it: a name as written, or whom Stella took it for. */

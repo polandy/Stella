@@ -2,6 +2,7 @@
 
 import { archive } from './archive';
 import { assistant } from './assistant';
+import { assistantOwn } from './assistant-own';
 import { auth } from './auth';
 import { brief } from './brief';
 import { circles } from './circles';
@@ -41,6 +42,7 @@ import { when } from './when';
 export const de = {
 	...archive,
 	...assistant,
+	...assistantOwn,
 	...auth,
 	...brief,
 	...circles,

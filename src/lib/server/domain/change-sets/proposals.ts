@@ -4,6 +4,7 @@ import { createTranslator } from '../../../i18n/translate';
 import { readCommand } from '../../commands/parse';
 import type { IdGenerator } from '../../id';
 import type { CommandActor } from '../commands/dispatch';
+import type { MomentReads } from '../journal/moment-reads';
 import type { OwnPersonReads } from '../shared/idea-on-person';
 import {
 	applyChangeSet,
@@ -56,6 +57,8 @@ export interface ProposalDeps {
 	changeSets: ChangeSetDeps;
 	/** Whom a gift somebody gives is kept from (§2.25.12). */
 	ownPeople: OwnPersonReads;
+	/** The moments a client may change or take off, and whether one holds photos. */
+	moments: MomentReads;
 	/** ULIDs, for the proposal and its commands. */
 	ids: IdGenerator;
 }

@@ -5,7 +5,14 @@ export const ITEM_KINDS = ['note', 'gift', 'todo', 'date', 'plan', 'birthday', '
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 /** Changes to the person itself, shown and sent as `person-facts.ts` and `contact-values.ts` work them out. */
-export const PERSON_CHANGE_KINDS = ['name', 'contact', 'contactRemove', 'death'] as const;
+export const PERSON_CHANGE_KINDS = [
+	'name',
+	'contact',
+	'contactRemove',
+	'death',
+	'describe',
+	'gender'
+] as const;
 export type PersonChangeKind = (typeof PERSON_CHANGE_KINDS)[number];
 export const isPersonChange = (kind: ProposalKind): kind is PersonChangeKind =>
 	PERSON_CHANGE_KINDS.some((one) => one === kind);
@@ -32,7 +39,10 @@ const RECORD_CHANGE_KINDS = [
 	'todoEdit',
 	'planEdit',
 	'planBook',
-	'stockGive'
+	'stockGive',
+	'momentChange',
+	'momentRemove',
+	'noteChange'
 ] as const;
 export type RecordChangeKind = (typeof RECORD_CHANGE_KINDS)[number];
 export const isRecordChange = (kind: ProposalKind): kind is RecordChangeKind =>
@@ -70,6 +80,7 @@ const REMOVING: readonly ProposalKind[] = [
 	'planRemove',
 	'noteRemove',
 	'dateRemove',
+	'momentRemove',
 	'personDelete',
 	'personMerge'
 ];

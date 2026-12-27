@@ -39,7 +39,7 @@ The runner sends one request at a time, since the household shares the model.
 
 | File | Holds |
 |---|---|
-| `household.ts` | an invented household of 150 people, their links, and the gifts, to-dos, outings, notes and yearly dates on record |
+| `household.ts` | an invented household of 150 people, their links, and the gifts, to-dos, outings, notes, moments and yearly dates on record |
 | `records.ts` | those records as the product reads them |
 | `cases.ts` | the texts the prompts were tuned on, with the changes expected |
 | `holdout.ts` | texts written afterwards; fix general rules with them, never the prompt's wording for one case |
@@ -48,7 +48,7 @@ The runner sends one request at a time, since the household shares the model.
 | `model.ts` | the app's adapter, with the endpoint kept out of everything printed |
 | `score.ts` | right, missed (something absent, nothing wrong) or wrong (anything that should not be there) |
 
-Every change to a record in the cases of `gift`, `records` and `removal`, a given gift included, fits
+Every change to a record in the cases of `gift`, `records`, `removal` and `slice15`, a given gift included, fits
 exactly one open record of its person. Other people hold some of the same titles, and some records are
 already bought or done. A new wish is not on record unless another case needs it. The score does not
 look at which record was found, so the numbers stay comparable with those from before the records.

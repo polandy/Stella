@@ -1,4 +1,5 @@
 import { foldName } from '../immich/match';
+import { genderSaid, gendersIn } from './gender-said';
 import { contactRemovalOf, contactValueOf } from './contact-values';
 import type { PersonChoice } from './people';
 import type { PersonChangeKind, PersonRecordKind, Proposal, SettledChange } from './proposals';
@@ -51,7 +52,12 @@ function personChangeOf(
 	const base = { kind, text: text.trim(), day: null, said, dated: null };
 	switch (kind) {
 		case 'name':
+		case 'describe':
 			return base.text ? base : null;
+		case 'gender': {
+			const gender = genderSaid(base.text, said);
+			return gender && { ...base, text: gender };
+		}
 		case 'contact': {
 			const contact = contactValueOf(text, said);
 			return contact && { ...base, contact };
@@ -86,6 +92,8 @@ export function addPersonChange(
 	today: string
 ): boolean {
 	const { person } = change;
+	// Read into a name or a pronoun, so dropped without a word.
+	if (kind === 'gender' && gendersIn(change.said).length === 0) return true;
 	const row = personChangeOf(kind, change, today);
 	if (!row) return false;
 	if (!joinedJob(rows, person, row))

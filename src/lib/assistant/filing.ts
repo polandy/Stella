@@ -61,7 +61,12 @@ const KINDS: Record<FiledAction, Proposal['kind']> = {
 	'gift.edit': 'giftEdit',
 	'todo.edit': 'todoEdit',
 	'plan.edit': 'planEdit',
-	'plan.book': 'planBook'
+	'plan.book': 'planBook',
+	'journal.edit': 'momentChange',
+	'journal.remove': 'momentRemove',
+	'note.edit': 'noteChange',
+	'description.set': 'describe',
+	'gender.set': 'gender'
 };
 
 const isFiled = (change: SettledChange): change is SettledChange<FiledAction> =>

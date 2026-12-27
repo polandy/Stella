@@ -13,6 +13,8 @@ export const BLOCKED = {
 	choose: { say: 'assistant.chooseFirst', wrong: false },
 	noLink: { say: 'assistant.noLink', wrong: false },
 	notMine: { say: 'assistant.notMine', wrong: false },
+	hasPhotos: { say: 'assistant.error.momentHasPhotos', wrong: false },
+	reword: { say: 'assistant.reword', wrong: false },
 	notAdmin: { say: 'assistant.adminOnly', wrong: false },
 	ownPerson: { say: 'errors.member.notYourself', wrong: false },
 	photos: { say: 'assistant.photosFirst', wrong: false },
@@ -37,3 +39,13 @@ export const BLOCKED = {
 	// Told by its own sentence, which names the words and the person.
 	noRecord: null
 } as const satisfies Record<Blocked, { say: MessageKey; wrong: boolean } | null>;
+
+/** Rows with nothing to keep or leave have no box. */
+const BOXLESS: readonly (Blocked | null)[] = [
+	'noLink',
+	'noRecord',
+	'notMine',
+	'notAdmin',
+	'hasPhotos'
+];
+export const isBoxless = (blocked: Blocked | null): boolean => BOXLESS.includes(blocked);

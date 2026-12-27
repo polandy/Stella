@@ -20,6 +20,7 @@ import {
 	type Built,
 	type Context
 } from './proposal-records';
+import { buildOwn } from './proposal-own';
 import { recordNamed } from './proposal-named';
 import { buildPerson } from './proposal-people';
 import { peopleToKeepFrom } from '../shared/idea-on-person';
@@ -51,6 +52,7 @@ export const REMOVING: readonly ChangeAction[] = [
 	'todo_remove',
 	'outing_remove',
 	'note_remove',
+	'moment_remove',
 	'yearly_date_remove',
 	'contact_remove',
 	'relation_remove',
@@ -77,8 +79,12 @@ const EDITING: readonly ChangeAction[] = [
 	'todo_change',
 	'outing_change',
 	'outing_book',
-	'stock_give'
+	'stock_give',
+	'moment_change',
+	'note_change'
 ];
+/** A correction, even where nothing is on record yet. */
+const CORRECTING: readonly ChangeAction[] = ['describe', 'gender_set'];
 /** Out of the way and back again, which also name somebody no list shows. */
 const ARCHIVING: readonly ChangeAction[] = ['person_archive', 'person_restore'];
 /** What one change does to a person on record or added in this proposal. */
@@ -88,7 +94,9 @@ const build = async (
 	change: ProposedChange,
 	personId: string
 ): Promise<Built> =>
-	(await buildRecord(deps, at, change, personId)) ?? buildPerson(deps, at, change, personId);
+	(await buildOwn(deps, at, change, personId)) ??
+	(await buildRecord(deps, at, change, personId)) ??
+	buildPerson(deps, at, change, personId);
 
 /** The person a change is about: `personIds[0]` of a moment, the new one of a `person_add`. */
 const subjectOf = (change: ProposedChange): string => {
@@ -291,7 +299,10 @@ export async function weigh(
 		];
 		const risk: Risk = removes
 			? 'removes'
-			: takesOff || ARCHIVING.includes(change.action) || (replaced !== null && !adds && !onRecord)
+			: takesOff ||
+				  ARCHIVING.includes(change.action) ||
+				  CORRECTING.includes(change.action) ||
+				  (replaced !== null && !adds && !onRecord)
 				? 'changes'
 				: 'adds';
 		const isPrivate =

@@ -56,10 +56,14 @@ export interface PersonField {
 		| 'goes'
 		| 'logKind'
 		| 'count'
-		| 'stockOccasion';
+		| 'stockOccasion'
+		| 'text'
+		| 'description'
+		| 'gender';
 	before: string | null;
 	after: string;
-	edit: 'text' | 'optionalText' | 'day' | readonly PersonOption[] | null;
+	/** `lines` is text that may hold line breaks. */
+	edit: 'text' | 'lines' | 'optionalText' | 'day' | readonly PersonOption[] | null;
 	/** Of a link: whose page the line is on, and whom it is about. */
 	page?: string;
 	about?: string;
@@ -91,6 +95,8 @@ type PersonCommandType =
 	| 'contact.archive'
 	| 'contact.remove'
 	| 'contact.merge'
+	| 'contact.describe'
+	| 'contact.setGender'
 	| RecordAction
 	| AddedAction;
 /** A command without its frame. */
@@ -115,8 +121,12 @@ export type PersonBlocked =
 	| 'refused'
 	/** No record fits the words, or none the member may see. */
 	| 'noRecord'
-	/** A note somebody else wrote: only its author changes or removes it. */
+	/** A note or a moment somebody else wrote: only its author changes or removes it. */
 	| 'notMine'
+	/** A moment that holds photos: `page` leads to where it can be removed. */
+	| 'hasPhotos'
+	/** The words to change are not in the text; the member corrects it in the row. */
+	| 'reword'
 	/** A value that is no whole number. */
 	| 'badValue'
 	/** Only an admin deletes or merges. */
@@ -167,6 +177,8 @@ export interface PersonChange {
 	widows?: HoldingPartner | null;
 	/** Of a gift given on an idea: the day the idea was noted. */
 	fromIdea?: string;
+	/** The page a change that cannot be made here is made on. */
+	page?: string;
 }
 
 /** The member's own words and picks laid over a change, by field name. */

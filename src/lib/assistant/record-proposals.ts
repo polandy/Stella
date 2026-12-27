@@ -28,12 +28,31 @@ const WANTED: Record<RecordChangeKind, { kind: RecordKind; stages: readonly Reco
 	todoEdit: { kind: 'todo', stages: ['open'] },
 	planEdit: { kind: 'plan', stages: ['open'] },
 	planBook: { kind: 'plan', stages: ['open'] },
-	stockGive: { kind: 'stock', stages: ['open'] }
+	stockGive: { kind: 'stock', stages: ['open'] },
+	momentChange: { kind: 'moment', stages: ['open'] },
+	momentRemove: { kind: 'moment', stages: ['open'] },
+	noteChange: { kind: 'note', stages: ['open'] }
 };
 
+/** Found by its day too, so its words may be left out. */
+export const isMomentChange = (kind: Proposal['kind']) =>
+	kind === 'momentChange' || kind === 'momentRemove';
+
 const IDEAS = { kind: 'gift', stages: ['open'] } as const;
-const REWORDING: readonly RecordChangeKind[] = ['giftEdit', 'todoEdit', 'planEdit'];
-const DATED: readonly RecordChangeKind[] = ['todoEdit', 'planEdit', 'planBook'];
+const REWORDING: readonly RecordChangeKind[] = [
+	'giftEdit',
+	'todoEdit',
+	'planEdit',
+	'momentChange',
+	'noteChange'
+];
+const DATED: readonly RecordChangeKind[] = [
+	'todoEdit',
+	'planEdit',
+	'planBook',
+	'momentChange',
+	'momentRemove'
+];
 
 /** What `proposal` may mean on record: a change to a record, or a gift given, which may mark an idea given instead. */
 export function wantedOf({ kind, given }: Pick<Proposal, 'kind' | 'given'>) {
@@ -43,7 +62,7 @@ export function wantedOf({ kind, given }: Pick<Proposal, 'kind' | 'given'>) {
 	return isRecordChange(kind) ? WANTED[kind] : null;
 }
 
-/** Adds the change as a row about the record its text names; false without that text. */
+/** Adds the change as a row about the record its text names, or a moment its day does; false without either. */
 export function addRecordChange(
 	rows: Proposal[],
 	kind: RecordChangeKind,
@@ -53,7 +72,7 @@ export function addRecordChange(
 	const [words = '', renamed = ''] = REWORDING.includes(kind)
 		? text.split(/\s*(?:->|→)\s*/).map((part) => part.trim())
 		: [text.trim()];
-	if (!words) return false;
+	if (!words && !(isMomentChange(kind) && day)) return false;
 	const giver: PersonChoice | null = kind === 'giftAssign' ? other : null;
 	rows.push({
 		...NO_ITEM,

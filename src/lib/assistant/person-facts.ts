@@ -5,6 +5,7 @@ import { foldName } from '../immich/match';
 import type { ContactFieldKind } from '../people/contact-fields';
 import type { StoredName } from '../people/display-name';
 import type { HoldingPartner } from '../people/identity-card';
+import type { Gender } from '../people/gender';
 import type { Job } from '../people/job';
 
 // A person fact (docs/dev/02 §2.28.10) is weighed against what is on record: the same value is no suggestion, a different one shows old → new.
@@ -103,6 +104,8 @@ export interface RecordedHome {
 /** What a change to the person itself is compared with (docs/dev/02 §2.28.11), as the member sees it. */
 export interface RecordedPerson extends StoredName, Job {
 	formerName: string | null;
+	description: string | null;
+	gender: Gender | null;
 	deceased: boolean;
 	deathDay: string | null;
 	archived: boolean;
@@ -121,6 +124,8 @@ export const NOBODY: RecordedPerson = {
 	lastName: null,
 	nickname: null,
 	formerName: null,
+	description: null,
+	gender: null,
 	jobTitle: null,
 	company: null,
 	deceased: false,

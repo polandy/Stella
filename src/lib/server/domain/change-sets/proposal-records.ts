@@ -1,6 +1,11 @@
 import { commandOf, type ItemKind } from '../../../assistant/proposals';
 import { startsAsSurprise } from '../../../assistant/gift-surprise';
-import { ARCHIVED, deathValue, type RecordedPerson } from '../../../assistant/person-facts';
+import {
+	ARCHIVED,
+	deathValue,
+	joinedValues,
+	type RecordedPerson
+} from '../../../assistant/person-facts';
 import { NEW_PERSON_PREFIX, readItem, type ProposedChange } from '../../../assistant/writes';
 import type { JsonCommand } from '../../../commands/commands';
 import type { Viewer } from '../../access/visibility';
@@ -111,6 +116,14 @@ export function afterOf(command: Omit<JsonCommand, 'id' | 'issuedAt'>): string |
 			return one.payload.year;
 		case 'contact.archive':
 			return ARCHIVED;
+		case 'journal.edit':
+			return one.payload.body;
+		case 'note.edit':
+			return joinedValues([one.payload.body, one.payload.title]);
+		case 'contact.describe':
+			return one.payload.description;
+		case 'contact.setGender':
+			return one.payload.gender;
 		default:
 			return null;
 	}

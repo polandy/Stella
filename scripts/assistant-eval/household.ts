@@ -46,6 +46,8 @@ export interface EvalRecord {
 	title: string | null;
 	/** `open` unless said. */
 	stage?: RecordStage;
+	/** Of a moment: the day it tells of. */
+	on?: string;
 }
 
 const person = (
@@ -162,6 +164,25 @@ const SPOKEN_OF: EvalRecord[] = [
 	record('sandra', 'date', null)
 ];
 
+const moment = (of: string, on: string, body: string): EvalRecord => ({
+	of,
+	kind: 'moment',
+	title: body,
+	on
+});
+
+/** The member's own journal, for the cases of `slice15`. */
+const MOMENTS: EvalRecord[] = [
+	moment('emma', '2026-12-20', 'Mit Emma im Zoo gewesen'),
+	moment('greta', '2026-12-05', 'Hike along the river with Greta'),
+	moment('tim', '2026-12-14', 'Mit Tim Pizza gegessen'),
+	moment('nora', '2026-11-28', 'Concert with Nora'),
+	moment('rosa', '2026-12-12', 'Znacht bei Rosa, es gab Raclette'),
+	moment('hans', '2026-12-20', 'Evening at the cinema with Hans'),
+	moment('oskar', '2026-12-06', 'Schlitteln mit Oskar'),
+	moment('sophie', '2026-12-10', 'Coffee with Sophie')
+];
+
 /** Everything else on record: the same titles at other people, more of the same kind, and some already done. */
 const OTHER_RECORDS: EvalRecord[] = [
 	record('elias', 'gift', 'Teleskop'),
@@ -186,4 +207,4 @@ const OTHER_RECORDS: EvalRecord[] = [
 	record('markus', 'date', null)
 ];
 
-export const RECORDS: readonly EvalRecord[] = [...SPOKEN_OF, ...OTHER_RECORDS];
+export const RECORDS: readonly EvalRecord[] = [...SPOKEN_OF, ...MOMENTS, ...OTHER_RECORDS];

@@ -24,8 +24,11 @@
 		const key = `assistant.record.stage.${kind}.${stage}`;
 		return hasMessage(key) ? t(key) : '';
 	};
+	// A moment is told by the day it is about.
 	const detail = (entry: RecordEntry) =>
-		t('assistant.record.noted', { stage: stageOf(entry), on: fullDay(i18n, entry.notedOn) });
+		entry.kind === 'moment'
+			? fullDay(i18n, entry.notedOn)
+			: t('assistant.record.noted', { stage: stageOf(entry), on: fullDay(i18n, entry.notedOn) });
 </script>
 
 <div class="flex flex-col gap-2" role="group" aria-label={label} data-testid="record-pick">
