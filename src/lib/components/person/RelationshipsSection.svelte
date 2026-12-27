@@ -60,26 +60,17 @@
 	/** The list and the worked-out relatives unfolded, by the card's one *Show more*. */
 	let expanded = $state(false);
 
-	// A primitive, so a reload of this person's data is not read as a new person; someone else's card opens quiet.
-	const contactId = $derived(c.id);
-	$effect(() => {
-		void contactId;
-		editing = false;
-		expanded = false;
-	});
-
 	// A row in its undo window (docs/dev/02 §2.23) is gone from the list and back on *Undo*; the counts follow.
 	const removals = useRemovals();
 	const shown = <T extends { id: string }>(kind: RemovalKind, rows: T[]) =>
 		rows.filter((row) => !removals.isPending(removalKey(kind, row.id)));
 	const visibleRelationships = $derived(shown('relationship', data.relationships));
-	// A link added during the visit unfolds the card, so the new person is not hidden; counted per person.
-	let seenLinks = { contactId: '', count: 0 };
+	// A link added during the visit unfolds the card, so the new person is not hidden.
+	let seenCount: number | null = null;
 	$effect(() => {
-		const id = contactId;
 		const count = visibleRelationships.length;
-		if (seenLinks.contactId === id && count > seenLinks.count) expanded = true;
-		seenLinks = { contactId: id, count };
+		if (seenCount !== null && count > seenCount) expanded = true;
+		seenCount = count;
 	});
 	// What the fold leaves out (docs/dev/05 §5.5); edit mode unfolds it, as a hidden row cannot be corrected.
 	const unfolded = $derived(expanded || editing);
