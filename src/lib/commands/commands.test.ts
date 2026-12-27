@@ -117,6 +117,20 @@ describe('the command vocabulary', () => {
 			expect([type, kindOf(type), isQueueable(type)]).toEqual([type, 'remove', false]);
 	});
 
+	it('changes a moment, a note, a description, a gender and a circle only while Stella is in reach', () => {
+		for (const type of [
+			'journal.edit',
+			'note.edit',
+			'contact.describe',
+			'contact.setGender',
+			'circle.create',
+			'circle.rename',
+			'circle.setRole'
+		] as const)
+			expect([type, kindOf(type), isQueueable(type)]).toEqual([type, 'change', false]);
+		expect([kindOf('journal.remove'), isQueueable('journal.remove')]).toEqual(['remove', false]);
+	});
+
 	it('changes or ends a link, a membership or a tag only while Stella is in reach', () => {
 		expect([kindOf('relationship.edit'), isQueueable('relationship.edit')]).toEqual([
 			'change',

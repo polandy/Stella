@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
-import { removeMember } from '#lib/server/domain/circles/members.js';
+import { removeMember, setMembersRole } from '#lib/server/domain/circles/members.js';
 import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
 import {
 	circleRepositoryWith,
@@ -29,9 +29,15 @@ function household(person = true) {
 	});
 	const memberships = inMemoryCircleMemberships([membership('k1', 'anna')]);
 	const services = {
-		circles: { memberRoleDeps: { circles, memberships, clock: fixedClock(5000) } },
 		offline: {
 			commandDeps: commandDepsWith({
+				'circle.setRole': async (actor, { contactId, circleId, role }) => {
+					if (!person || contactId !== 'anna') throw new ContactGoneError();
+					const viewer = { id: actor.userId, householdId: actor.householdId };
+					const deps = { circles, memberships, clock: fixedClock(5000) };
+					await setMembersRole(deps, viewer, circleId, [contactId], role);
+					return { circleId };
+				},
 				'circle.leave': async (actor, { contactId, circleId }) => {
 					if (!person || contactId !== 'anna') throw new ContactGoneError();
 					const viewer = { id: actor.userId, householdId: actor.householdId };
@@ -75,6 +81,21 @@ describe('setCircleRole', () => {
 			);
 		}
 		expect(reroled).toEqual([]);
+	});
+});
+
+describe('setCircleRole for a person the viewer cannot see', () => {
+	it('is a page not found and changes no role', async () => {
+		const { services, reroled } = household(false);
+		const answer = await reRole(services, formOf({ circleId: 'k1', role: 'Alto' }));
+		expect(answer).toMatchObject({ kind: 'error', status: 404 });
+		expect(reroled).toEqual([]);
+	});
+
+	it('takes the role away when it is blank', async () => {
+		const { services, reroled } = household();
+		await reRole(services, formOf({ circleId: 'k1', role: '  ' }));
+		expect(reroled).toEqual([['k1', ['anna'], null]]);
 	});
 });
 
