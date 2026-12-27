@@ -215,6 +215,8 @@ calls (`Pick<ContactDirectoryReads, 'listVisibleTo'>`), as its own field of `dep
 with coverage, and `scripts/changed-coverage.ts` (rules in `src/lib/changed-coverage.ts`) fails
 it for a source line the branch wrote that no unit test ran. Locally: `bun run test:coverage`,
 then `bun run coverage:changed` (against `origin/main`; uncommitted and untracked files count).
+On a push `verify` checks out the pushed commit alone: that step is skipped there, and fetching
+every branch would only spend the job's ten minutes.
 
 - **Source** is what the test-first order (§8.10) calls source. A `.svelte` component is not
   judged: the e2e suite drives those.

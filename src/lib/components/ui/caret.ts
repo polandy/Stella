@@ -156,3 +156,11 @@ export function keepCaretClear<E extends PageElement<E>>(
 		behavior: 'instant'
 	});
 }
+
+/** What to type at the caret so that `sign` opens its list: a space first after a word, nothing where it was just typed. */
+export function signToType(text: string, caret: number, sign: '@' | '#'): string {
+	const before = text.slice(0, caret);
+	const opensHere = (written: string) => /(?:^|[\s([{])$/u.test(written);
+	if (before.endsWith(sign) && opensHere(before.slice(0, -1))) return '';
+	return opensHere(before) ? sign : ` ${sign}`;
+}

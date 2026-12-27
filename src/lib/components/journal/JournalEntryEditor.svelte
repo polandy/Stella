@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FocusDialog from '#lib/components/ui/FocusDialog.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import ImmichLibraryPicker from '#lib/components/immich/ImmichLibraryPicker.svelte';
 	import PersonSearchSelect from '#lib/components/people/PersonSearchSelect.svelte';
@@ -75,6 +76,8 @@
 	let error = $state<string | null>(null);
 	let libraryOpen = $state(false);
 	let fields: ReturnType<typeof MomentFields> | undefined = $state();
+	let focus: ReturnType<typeof FocusDialog> | undefined = $state();
+	let isFull = $state(false);
 
 	onMount(() => {
 		if (editing.broughtBack !== edit) return;
@@ -168,6 +171,7 @@
 				return;
 			}
 			if (result.type === 'error') throw new Error();
+			focus?.leaveNow();
 			editing.done();
 			const setId = result.type === 'success' ? result.data?.changeSetId : null;
 			const told = { what: 'edited', entryId: id, setId: setId ? String(setId) : null } as const;
@@ -181,79 +185,88 @@
 	}
 </script>
 
-<form
-	method="POST"
-	action="/contacts/{contactId}/journal?/edit"
-	onsubmit={save}
-	class="flex flex-col gap-3"
-	data-testid="journal-entry-editor"
+<FocusDialog
+	bind:this={focus}
+	bind:isFull
+	label={t('journal.editEntry')}
+	onswitched={() => fields?.resumeText()}
+	onfitted={() => fields?.keepTextInView()}
 >
-	<input type="hidden" name="id" value={entry.id} />
-	<MomentFields
-		bind:this={fields}
-		bind:title={edit.title}
-		bind:body={edit.body}
-		names={entry.mentionNames}
-		{candidates}
-		{tags}
-		visibility={entry.visibility}
-		{error}
-		saving={editing.saving}
-		saveLabel={t('journal.saveChanges')}
-		{isPrimary}
-		{immichLibrary}
-		onfiles={(files) => (edit.files = [...edit.files, ...files])}
-		onimmich={() => (libraryOpen = true)}
-		oncancel={() => void editing.cancel()}
+	<form
+		method="POST"
+		action="/contacts/{contactId}/journal?/edit"
+		onsubmit={save}
+		class={isFull ? 'h-full' : 'flex flex-col gap-3'}
+		data-testid="journal-entry-editor"
 	>
-		{#snippet about()}
-			<div class="flex flex-col gap-1 text-sm">
-				<label for="journal-subjects-{entry.id}" class="text-fg-muted">
-					{t('journal.subjects.label')}
-				</label>
-				<PersonSearchSelect
-					id="journal-subjects-{entry.id}"
-					people={pool}
-					name="subjectIds"
-					multiple
-					min={1}
-					bind:selectedIds={edit.subjectIds}
-					describedBy={edit.subjectIds.length === 1
-						? `journal-subjects-hint-${entry.id}`
-						: undefined}
-					placeholder={t('journal.subjects.add')}
+		<input type="hidden" name="id" value={entry.id} />
+		<MomentFields
+			bind:this={fields}
+			bind:title={edit.title}
+			bind:body={edit.body}
+			bind:isFull
+			names={entry.mentionNames}
+			{candidates}
+			{tags}
+			visibility={entry.visibility}
+			{error}
+			saving={editing.saving}
+			saveLabel={t('journal.saveChanges')}
+			{isPrimary}
+			{immichLibrary}
+			onfiles={(files) => (edit.files = [...edit.files, ...files])}
+			onimmich={() => (libraryOpen = true)}
+			oncancel={() => void editing.cancel()}
+		>
+			{#snippet about()}
+				<div class="flex flex-col gap-1 text-sm">
+					<label for="journal-subjects-{entry.id}" class="text-fg-muted">
+						{t('journal.subjects.label')}
+					</label>
+					<PersonSearchSelect
+						id="journal-subjects-{entry.id}"
+						people={pool}
+						name="subjectIds"
+						multiple
+						min={1}
+						bind:selectedIds={edit.subjectIds}
+						describedBy={edit.subjectIds.length === 1
+							? `journal-subjects-hint-${entry.id}`
+							: undefined}
+						placeholder={t('journal.subjects.add')}
+					/>
+					{#if edit.subjectIds.length === 1}
+						<p id="journal-subjects-hint-{entry.id}" class="text-xs text-fg-muted">
+							{t('journal.subjects.lastOne')}
+						</p>
+					{/if}
+				</div>
+			{/snippet}
+			<!-- Day and audience are the entry's identity, so they are words here, not choices (docs/dev/02 §2.20). -->
+			{#snippet day()}
+				<span class={FIXED} data-testid="fixed-day">
+					<Icon name="calendar" size={13} />{pickedDayLabel(i18n, dayOfEntry, today)}
+				</span>
+			{/snippet}
+			{#snippet photos()}
+				<MomentPhotos
+					photos={entry.photos}
+					immichPhotos={entry.immichPhotos}
+					bind:removing={edit.removing}
+					bind:unlinking={edit.unlinking}
+					bind:files={edit.files}
+					bind:linking={edit.linking}
 				/>
-				{#if edit.subjectIds.length === 1}
-					<p id="journal-subjects-hint-{entry.id}" class="text-xs text-fg-muted">
-						{t('journal.subjects.lastOne')}
-					</p>
-				{/if}
-			</div>
-		{/snippet}
-		<!-- Day and audience are the entry's identity, so they are words here, not choices (docs/dev/02 §2.20). -->
-		{#snippet day()}
-			<span class={FIXED} data-testid="fixed-day">
-				<Icon name="calendar" size={13} />{pickedDayLabel(i18n, dayOfEntry, today)}
-			</span>
-		{/snippet}
-		{#snippet photos()}
-			<MomentPhotos
-				photos={entry.photos}
-				immichPhotos={entry.immichPhotos}
-				bind:removing={edit.removing}
-				bind:unlinking={edit.unlinking}
-				bind:files={edit.files}
-				bind:linking={edit.linking}
-			/>
-		{/snippet}
-		{#snippet audience()}
-			<span class={FIXED} data-testid="fixed-audience">
-				<Icon name={entry.visibility === 'shared' ? 'shared' : 'private'} size={13} />
-				{entry.visibility === 'shared' ? t('common.shared') : t('common.private')}
-			</span>
-		{/snippet}
-	</MomentFields>
-</form>
+			{/snippet}
+			{#snippet audience()}
+				<span class={FIXED} data-testid="fixed-audience">
+					<Icon name={entry.visibility === 'shared' ? 'shared' : 'private'} size={13} />
+					{entry.visibility === 'shared' ? t('common.shared') : t('common.private')}
+				</span>
+			{/snippet}
+		</MomentFields>
+	</form>
+</FocusDialog>
 
 {#if immichLibrary}
 	<ImmichLibraryPicker bind:open={libraryOpen} day={dayOfEntry} onlink={link} />

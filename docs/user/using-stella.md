@@ -719,6 +719,12 @@ the bottom of the screen. If you cancel, *Moment discarded* offers **Undo** for 
 brings everything back, photos included. Writing on a day that already has your moment adds to it rather than replacing it, and a line under the text tells you so; to
 change what is there, use *Edit moment*.
 
+**Focus** gives a moment the whole window. Tap *Focus* above the text, or press ⌘/Ctrl+Shift+Enter,
+while you write or edit in the journal, or edit a moment in Activity. The form is the same: your
+text and your place in it stay as they are. *Leave* and *Save* are at the top; the bar below has
+photos, `@` for people, `#` for tags and, for a new moment, who sees it. *Leave* or Esc brings you
+back to the page and discards nothing. If a list or menu is open, Esc closes that first.
+
 **A moment about several people** — an evening with the Brunners, say — is one moment, not one
 per person. It shows in the journal and Activity of each of them, with *with Sandra, Lea and Tim*
 and their small faces under it, and on Home as one row: *You wrote about Markus, Sandra, Lea and
