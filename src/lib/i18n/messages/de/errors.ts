@@ -228,6 +228,7 @@ export const errors: ErrorsMessages = {
 	'errors.circle.needName': 'Bitte gib einen Namen für den Kreis ein.',
 	'errors.circle.couldNotAdd': 'Der Kreis konnte nicht hinzugefügt werden.',
 	'errors.circle.notFound': 'Kreis nicht gefunden',
+	'errors.circle.notMember': 'Diese Person ist nicht (mehr) in diesem Kreis.',
 	'errors.circle.periodBackwards': 'Der Zeitraum kann nicht enden, bevor er beginnt.',
 	'errors.circle.loop': (p) =>
 		`Das geht nicht: ${p.name} läge sonst in sich selbst. Bitte einen anderen Kreis wählen.`,
