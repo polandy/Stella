@@ -77,6 +77,17 @@ describe('ci.yml', () => {
 		);
 	});
 
+	it('holds a pull request to the unit coverage of its changed lines', async () => {
+		const steps = jobOf((await workflow()).jobs, 'verify').steps ?? [];
+		const run = steps.map((step) => step.run);
+		const check = steps.find((step) => step.run?.startsWith('bun run coverage:changed'));
+		expect(run.indexOf('bun run test:coverage')).toBeGreaterThan(-1);
+		expect(run.indexOf(check?.run)).toBeGreaterThan(run.indexOf('bun run test:coverage'));
+		expect(check?.if).toBe("github.event_name == 'pull_request'");
+		expect(check?.run).toBe('bun run coverage:changed "origin/$BASE_REF"');
+		expect(check?.env).toEqual({ BASE_REF: '${{ github.base_ref }}' });
+	});
+
 	it('gates each costly job on the plan alone', async () => {
 		const { jobs } = await workflow();
 		for (const id of ['image', 'e2e']) {

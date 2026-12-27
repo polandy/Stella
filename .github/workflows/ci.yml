@@ -77,6 +77,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The changed lines are read against the base branch.
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
@@ -93,7 +95,11 @@ jobs:
       - run: ./scripts/lint-workflows.sh
       - run: bun run check
       - run: bun run types:ratchet
-      - run: bun run test
+      - run: bun run test:coverage
+      - run: bun run coverage:changed "origin/$BASE_REF"
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
       # The dev server runs in a third runtime — Vite's module runner under Bun — that
       # neither the unit tests nor the e2e build exercise, so it needs its own check.
       - run: ./scripts/dev-smoke.sh
