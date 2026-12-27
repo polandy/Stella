@@ -152,7 +152,7 @@ describe('loadVisibleGraph', () => {
 		set('mara', { birthDate: '1938-04-02', isDeceased: 1, deathDate: '2019-11-30' });
 		set('jonas', { birthDate: '1941', birthDatePrecision: 'year' });
 		// A year worked out from an age, and a birthday without a year, say no year to print.
-		set('lio', { birthDate: '1990', birthDatePrecision: 'age' });
+		set('lio', { birthYearEstimate: '1990' });
 		seedContact('ida', 'Ida');
 		set('ida', { birthDate: '--05-12', birthDatePrecision: 'month_day' });
 

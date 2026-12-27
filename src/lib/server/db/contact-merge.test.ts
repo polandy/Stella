@@ -4,9 +4,11 @@ import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Remover } from '../access/visibility';
 import type { ActivityOf } from '../domain/activity/activity';
 import { mergeProfiles, type MergeableProfile } from '../domain/contacts/merge-profile';
+import { storedBirth } from '../domain/contacts/stored-birth';
 import { relationshipPair } from '../../relationships/endpoints';
 import { MergeWouldHideRecordsError } from '../domain/contacts/merge-plan';
 import { mergeContacts } from './contact-merge';
+import { profileBirth } from './profile-birth';
 import { createDrizzleRelationshipRepository } from './relationship-repository';
 import { createDrizzleRelationshipTieReads } from './relationship-tie-reads';
 import * as schema from './schema';
@@ -732,7 +734,7 @@ describe('what would collide', () => {
 
 		it('keeps the merged record’s birthday when the survivor only has an estimated birth year', () => {
 			db.update(schema.contact)
-				.set({ birthDate: '1986', birthDatePrecision: 'age' })
+				.set({ birthYearEstimate: '1986' })
 				.where(eq(schema.contact.id, 'keep'))
 				.run();
 			dupDates();
@@ -755,7 +757,7 @@ describe('what would collide', () => {
 
 		it('writes a whole birth date over the survivor’s estimated birth year', () => {
 			db.update(schema.contact)
-				.set({ birthDate: '1986', birthDatePrecision: 'age' })
+				.set({ birthYearEstimate: '1986' })
 				.where(eq(schema.contact.id, 'keep'))
 				.run();
 
@@ -808,7 +810,7 @@ describe('what would collide', () => {
 			const born = (id: string, [birthDate, birthDatePrecision]: Born) =>
 				db
 					.update(schema.contact)
-					.set({ birthDate, birthDatePrecision })
+					.set(storedBirth({ birthDate, birthDatePrecision }))
 					.where(eq(schema.contact.id, id))
 					.run();
 			const birthday = (id: string, contactId: string, date: string) =>
@@ -831,7 +833,11 @@ describe('what would collide', () => {
 					})
 				).toBe(true);
 				expect(birthdays()).toEqual(rows.keep ? [{ id: 'd-keep', contactId: 'keep' }] : []);
-				const record = db.select().from(schema.contact).where(eq(schema.contact.id, 'keep')).get()!;
+				const record = db
+					.select(profileBirth)
+					.from(schema.contact)
+					.where(eq(schema.contact.id, 'keep'))
+					.get()!;
 				return [record.birthDate, record.birthDatePrecision];
 			}
 
@@ -938,10 +944,7 @@ describe('what would collide', () => {
 					['dup', other]
 				] as const) {
 					db.update(schema.contact)
-						.set({
-							birthDate: profile.birthDate,
-							birthDatePrecision: profile.birthDatePrecision
-						})
+						.set(storedBirth(profile))
 						.where(eq(schema.contact.id, id))
 						.run();
 				}
@@ -958,7 +961,11 @@ describe('what would collide', () => {
 					})
 				).toBe(true);
 				expect(birthdays()).toEqual([{ id: 'd-dup', contactId: 'keep' }]);
-				const kept = db.select().from(schema.contact).where(eq(schema.contact.id, 'keep')).get()!;
+				const kept = db
+					.select(profileBirth)
+					.from(schema.contact)
+					.where(eq(schema.contact.id, 'keep'))
+					.get()!;
 				return [kept.birthDate, kept.birthDatePrecision];
 			}
 

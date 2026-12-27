@@ -163,8 +163,9 @@ describe('import repository', () => {
 		expect(ada).toMatchObject({
 			displayName: 'Ada Test',
 			jobTitle: 'Engineer',
-			birthDate: '2016',
-			birthDatePrecision: 'age'
+			birthDate: null,
+			birthDatePrecision: 'full',
+			birthYearEstimate: '2016'
 		});
 		expect(rows(schema.interactionParticipant)).toBe(1);
 		expect(rows(schema.contactTag)).toBe(2);

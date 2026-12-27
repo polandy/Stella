@@ -18,7 +18,7 @@ Detail stays in the feature doc the term points to.
 | **household member** | Someone with an account in the household; everything they write carries their user id (docs/dev/02 §2.1). | `user` table, `domain/household/members.ts` | user (in copy); *member* alone also names a circle's member |
 | **circle** | A named context people share — class, club, team, workplace, friend group; its people are its *members*, each with an optional role (docs/dev/02 §2.4.2). | `circle`, `circle_membership`, `domain/circles/`, `lib/circles/`, `/circles` | group, context (for the record) |
 | **relationship** | A link someone entered between two people, with a type and a direction (docs/dev/02 §2.4). | `relationship`, `relationship_type`, `domain/relationships/`, `lib/relationships/`; its two ends as stored are a `RelationshipPair` (`lib/relationships/endpoints.ts`) | connection; *edge* only inside `lib/graph/` |
-| **partial date** | A date known only in part — a whole day, a day without its year, a year, or a year estimated from an age (§3.4). A birth date is one. | `birth_date` + `birth_date_precision` on `contact`, `PartialDate` in `lib/dates/partial-date.ts` | fuzzy date (in code), incomplete date |
+| **partial date** | A date known only in part — a whole day, a day without its year, a year, or a year estimated from an age (§3.4). A birth date is one. | `birth_date` + `birth_date_precision` on `contact`, an estimated year in `birth_year_estimate`, `PartialDate` in `lib/dates/partial-date.ts` | fuzzy date (in code), incomplete date |
 | **kin** | A relative nobody entered — grandparent, cousin, in-law — named from the relationships the viewer may see, for display only and never stored (docs/dev/02 §2.4.1). | `lib/kinship/` | inferred relationship (as if it were stored) |
 | **journal entry** | A dated diary record about one or more people (its *subjects*, the first the *anchor*), by one author, for one day (docs/dev/02 §2.20, §2.20.3). The UI calls every journal entry a *moment*. | `journal_entry`, `journal_subject`, `journal_mention`, `domain/journal/`, `/contacts/[id]/journal` | diary entry, post |
 | **subject** | A person a journal entry is *about*: it lands in their journal and Activity. Not a mention, which is a passive `@`-reference (docs/dev/02 §2.20.3). | `journal_entry.contact_id` (the anchor) + `journal_subject` | participant (that is a touchpoint's) |
@@ -72,7 +72,8 @@ Detail stays in the feature doc the term points to.
   every `when_kind` (null or one of `src/lib/when` `WHEN_KINDS`) are known values; on `todo` and
   `activity_idea`, `done_at` and `done_on` are set together and `done_by` only on a done row (it
   may stay null: a restore drops a ticker who is not a member there); `relationship.parent_kind` is
-one of the four kinds on a `parent_child` row and null on every other (`0048`). Migration `0046_row_rules`
+one of the four kinds on a `parent_child` row and null on every other (`0048`); `contact.birth_date_precision`
+  is never `age`, and `contact.birth_year_estimate` stands beside no birth date but a `month_day` (`0059`). Migration `0046_row_rules`
   adds them as `BEFORE INSERT` / `BEFORE UPDATE` triggers that abort with
   `CHECK constraint failed: <rule>` — a real CHECK needs a table rebuild, unsafe here (ADR-137) —
   and stops loudly on a database that already holds a row breaking one. A new enum column or
@@ -274,8 +275,9 @@ The central person entity.
 | pronouns | text null | unused — kept so archives and migrations stay unchanged |
 | description | text null | one-liner |
 | avatar_photo_id | text fk → photo.id null | |
-| birth_date | text null | ISO date; see 3.4 partial dates |
-| birth_date_precision | text | `'full' \| 'month_day' \| 'year' \| 'age'` |
+| birth_date | text null | `YYYY-MM-DD`, `--MM-DD` or `YYYY`; see 3.4 partial dates |
+| birth_date_precision | text | `'full' \| 'month_day' \| 'year'` |
+| birth_year_estimate | text null | `YYYY` worked out from an age (§3.4); only while `birth_date` is empty or `month_day` |
 | is_deceased | int | 0/1; set and taken back by `setDeath` (docs/dev/02 §2.13.6), an import or a merge |
 | death_date | text null | full ISO day; null while the person lives or the day is not known, cleared with `is_deceased` |
 | job_title | text null | free text, trimmed, ≤ 200 chars (checked by the use-case `setJob`); indexed for search |
@@ -1271,7 +1273,7 @@ left out of the household export (§2.15).
 
 ## 3.4 Partial & fuzzy dates
 
-People often don't know a full birthdate. We store the ISO string plus a **precision**:
+People often don't know a full birthdate. In code a date has one of four **precisions**:
 
 - `full` — `1990-04-23`
 - `month_day` — `--04-23` (birthday known, year unknown)
@@ -1279,6 +1281,22 @@ People often don't know a full birthdate. We store the ISO string plus a **preci
 - `age` — an approximate birth year worked out from an age (*this year − age*), entered or
   imported; flagged as estimate. Its age is *this year − that year*, so it grows at New Year
   with no reference day kept (`estimatedAge`, docs/dev/02 §2.13.1).
+
+The first three are stored in `birth_date` with `birth_date_precision`. An estimate is stored in
+`birth_year_estimate` (ADR-151), so `age` is no stored value; one rule each way keeps the two apart:
+
+- **Reading** (`profileBirth`, `src/lib/server/db/profile-birth.ts`): an estimate with no birth
+  date beside it reads as that `YYYY` with precision `age`. Every read of a profile's birth date
+  takes it from there; a query on the raw columns would miss the estimate without an error. An
+  estimate beside a day without a year is stored but not shown: the person reads as that day.
+- **Writing** (`storedBirth`, `src/lib/server/domain/contacts/stored-birth.ts`): an `age` value goes
+  into `birth_year_estimate` and empties `birth_date`; a full date, a year or no date at all clears
+  the estimate; a day without a year leaves it as it is.
+
+An **archive** (§2.15) writes an estimate alone as `birth_date: YYYY` with
+`birth_date_precision: age`, as before the column, so an older Stella reads it; it names
+`birth_year_estimate` only beside a day without a year. A restore reads both forms, and where an
+archive names an estimate beside a full date or a year, the date wins and the estimate is left out.
 
 The UI renders accordingly (e.g. age hidden when only month/day known). Reminders use
 `month_day`/`full`.
@@ -1290,8 +1308,8 @@ precisions a birthday and its reminder can fall on (the SQL filter reads the sam
 `comparePartialDates` orders two as far as both say — `null` for a year-less day against a dated
 one, and for two dates in one year when either knows only the year. Reading a day into its parts
 (`dayParts`), and asking whether it is a whole day that exists (`isWholeDay`, what a
-relationship's `since_date` must be), is `src/lib/dates/calendar.ts`. The storage keeps its two
-columns, and so do the contact rows the repository hands out; `dayLabel` stays the one formatter.
+relationship's `since_date` must be), is `src/lib/dates/calendar.ts`. The contact rows the
+repository hands out carry the value and its precision as two fields; `dayLabel` stays the one formatter.
 
 A photo's `taken_at` is a moment, not a partial date: `src/lib/media/taken-at.ts` holds its rule,
 and the SQL that orders photos by it (`db/photo-dated-at.ts`) is held to the same answers by its

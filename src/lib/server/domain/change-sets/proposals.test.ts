@@ -553,9 +553,11 @@ describe('each action through both calls', () => {
 				.all()
 				.map((one) => [one.id, one])
 		);
-		expect([people.lea?.birthDate, Boolean(people.mia?.isDeceased), people.mia?.deathDate]).toEqual(
-			['2019', true, '2026-12-01']
-		);
+		expect([
+			people.lea?.birthYearEstimate,
+			Boolean(people.mia?.isDeceased),
+			people.mia?.deathDate
+		]).toEqual(['2019', true, '2026-12-01']);
 	});
 
 	it('person_archive and person_restore, each saying what it was before', async () => {

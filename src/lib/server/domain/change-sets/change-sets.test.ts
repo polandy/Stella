@@ -299,7 +299,9 @@ describe('undoChangeSet', () => {
 			]
 		});
 		expect(world.db.select().from(contactField).all()).toEqual([]);
-		expect(world.db.select().from(schema.contact).all()).toMatchObject([{ birthDate: '2020' }]);
+		expect(world.db.select().from(schema.contact).all()).toMatchObject([
+			{ birthYearEstimate: '2020' }
+		]);
 	});
 
 	it('a birthday whose person got a birth year since is kept', async () => {
@@ -308,7 +310,9 @@ describe('undoChangeSet', () => {
 		await world.deps.handlers['contact.birthEstimate'](other, add.birthYear('2019').payload);
 		expect(await undo()).toMatchObject({ kept: [{ type: 'date.add', title: '2018-03-04' }] });
 		expect(rows()).toEqual([0, 0, 0, 1]);
-		expect(world.db.select().from(schema.contact).all()).toMatchObject([{ birthDate: '2019' }]);
+		expect(world.db.select().from(schema.contact).all()).toMatchObject([
+			{ birthYearEstimate: '2019' }
+		]);
 	});
 
 	it('undo by another member is refused', async () => {

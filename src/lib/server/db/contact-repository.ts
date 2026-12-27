@@ -13,11 +13,13 @@ import type {
 import { activityEntry, type ActivityOf } from '../domain/activity/activity';
 import type { PersonValueStore } from '../domain/change-sets/change-inverses';
 import type { MergeableProfile } from '../domain/contacts/merge-profile';
+import { storedBirth } from '../domain/contacts/stored-birth';
 import { mergeContacts } from './contact-merge';
 import type { NameWrite } from '../domain/contacts/name-parts';
 import { readGender, type Gender } from '../../people/gender';
 import type { Job } from '../../people/job';
 import { replaceSubjectEverywhere } from './journal-subjects';
+import { profileBirth } from './profile-birth';
 import { recordedBirth } from './recorded-birth';
 import type * as schema from './schema';
 import {
@@ -46,8 +48,7 @@ const mergeableColumns = {
 	pronouns: contactTable.pronouns,
 	description: contactTable.description,
 	avatarPhotoId: contactTable.avatarPhotoId,
-	birthDate: contactTable.birthDate,
-	birthDatePrecision: contactTable.birthDatePrecision,
+	...profileBirth,
 	isDeceased: contactTable.isDeceased,
 	deathDate: contactTable.deathDate,
 	jobTitle: contactTable.jobTitle,
@@ -73,8 +74,7 @@ const contactColumns = {
 	howWeMet: contactTable.howWeMet,
 	metDate: contactTable.metDate,
 	metPlace: contactTable.metPlace,
-	birthDate: contactTable.birthDate,
-	birthDatePrecision: contactTable.birthDatePrecision,
+	...profileBirth,
 	recordedBirth,
 	gender: contactTable.gender,
 	jobTitle: contactTable.jobTitle,
@@ -149,7 +149,9 @@ export function createDrizzleContactRepository(
 
 	return {
 		async insert(contact: NewContact) {
-			db.insert(contactTable).values(contact).run();
+			db.insert(contactTable)
+				.values({ ...contact, ...storedBirth(contact) })
+				.run();
 		},
 
 		async findByIdVisibleTo(viewer: Viewer, id: string): Promise<Contact | null> {

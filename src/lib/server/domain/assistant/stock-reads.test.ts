@@ -4,6 +4,7 @@ import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { testConfig } from '../../testing/test-config';
 import { testDb } from '../../testing/test-db';
+import { storedBirth } from '../contacts/stored-birth';
 import { fixedClock } from '../testing/clock';
 import { sequentialIds } from '../testing/ids';
 
@@ -79,7 +80,12 @@ beforeEach(() => {
 			.run();
 	leaIsBorn = (profile, row) => {
 		db.update(schema.contact)
-			.set({ birthDate: profile, birthDatePrecision: profile?.length === 4 ? 'age' : 'full' })
+			.set(
+				storedBirth({
+					birthDate: profile,
+					birthDatePrecision: profile?.length === 4 ? 'age' : 'full'
+				})
+			)
 			.where(eq(schema.contact.id, 'lea'))
 			.run();
 		if (row !== null)

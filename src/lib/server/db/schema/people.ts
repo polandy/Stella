@@ -1,7 +1,7 @@
 import { index, integer, primaryKey, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core';
 import { now, type Visibility } from './columns';
 import { household, user } from './household';
-import type { DatePrecision } from '../../../dates/partial-date';
+import type { StoredDatePrecision } from '../../domain/contacts/stored-birth';
 import type { ContactFieldKind } from '../../../people/contact-fields';
 
 export const contact = sqliteTable(
@@ -28,9 +28,11 @@ export const contact = sqliteTable(
 		avatarPhotoId: text('avatar_photo_id'),
 		birthDate: text('birth_date'),
 		birthDatePrecision: text('birth_date_precision')
-			.$type<DatePrecision>()
+			.$type<StoredDatePrecision>()
 			.notNull()
 			.default('full'),
+		// A year worked out from an age, only without a birth date or beside a `--MM-DD` (docs/dev/03 §3.4).
+		birthYearEstimate: text('birth_year_estimate'),
 		isDeceased: integer('is_deceased').notNull().default(0),
 		deathDate: text('death_date'),
 		jobTitle: text('job_title'),

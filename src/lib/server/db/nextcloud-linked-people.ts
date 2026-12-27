@@ -4,6 +4,7 @@ import type { NextcloudSource } from '../../import-match/card';
 import { contactInBookFor } from '../access/query-scoping';
 import type { Viewer } from '../access/visibility';
 import type { LinkedPerson } from '../domain/nextcloud/store';
+import { profileBirth } from './profile-birth';
 import type * as schema from './schema';
 import {
 	contact,
@@ -49,8 +50,7 @@ export function readLinkedPeople(
 			nickname: contact.nickname,
 			company: contact.company,
 			jobTitle: contact.jobTitle,
-			birthDate: contact.birthDate,
-			birthDatePrecision: contact.birthDatePrecision,
+			...profileBirth,
 			avatarPhotoId: contact.avatarPhotoId,
 			photoId: photo.id,
 			photoPath: photo.filePath,

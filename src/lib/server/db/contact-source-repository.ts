@@ -7,6 +7,7 @@ import type {
 	RememberedAnswer,
 	SourceLink
 } from '../domain/import/source-links';
+import { profileBirth } from './profile-birth';
 import type * as schema from './schema';
 import {
 	contact,
@@ -103,8 +104,7 @@ export function createDrizzleContactSourceRepository(db: Db): ContactSourceRepos
 					nickname: contact.nickname,
 					company: contact.company,
 					jobTitle: contact.jobTitle,
-					birthDate: contact.birthDate,
-					birthDatePrecision: contact.birthDatePrecision,
+					...profileBirth,
 					avatarPhotoId: contact.avatarPhotoId
 				})
 				.from(contact)

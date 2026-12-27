@@ -1,6 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { contactBrowsableBy } from '../access/query-scoping';
+import { storedBirth } from '../domain/contacts/stored-birth';
 import type { Viewer } from '../access/visibility';
 import {
 	localizedActivityEntry,
@@ -51,8 +52,13 @@ export function createDrizzleContactReviewWriter(
 				const inserted = writeImportPlan(tx, write.newPeople);
 
 				for (const completion of write.completions) {
+					const { birthDate, birthDatePrecision, ...rest } = completion.set;
+					const birth =
+						birthDate !== undefined && birthDatePrecision !== undefined
+							? storedBirth({ birthDate, birthDatePrecision })
+							: {};
 					tx.update(contact)
-						.set({ ...completion.set, updatedAt: write.at })
+						.set({ ...rest, ...birth, updatedAt: write.at })
 						.where(eq(contact.id, completion.personId))
 						.run();
 					if (completion.fields.length > 0) tx.insert(contactField).values(completion.fields).run();

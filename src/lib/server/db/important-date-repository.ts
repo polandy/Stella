@@ -5,11 +5,15 @@ import type { Viewer } from '../access/visibility';
 import type { BirthValueStore } from '../domain/change-sets/inverses';
 import type { ImportantDateRepository, NewImportantDate } from '../domain/dates/important-dates';
 import type { UpcomingSource } from '../domain/dates/upcoming';
+import { storedBirth } from '../domain/contacts/stored-birth';
+import { profileBirth } from './profile-birth';
 import type * as schema from './schema';
 import { contact, importantDate } from './schema';
 import { DAY_PRECISIONS } from '../../dates/partial-date';
 
 // Drizzle adapter for the ImportantDateRepository port, scoped by the contact's `contactVisibleTo`; sources add birthdays derived from a birth date that names a day, so none is stored twice (docs/dev/02 §2.13).
+
+const NO_BIRTH_DATE = storedBirth({ birthDate: null, birthDatePrecision: 'full' });
 
 /** SQLite has no boolean; these columns are 0/1. */
 const asBool = (value: number) => value === 1;
@@ -30,7 +34,7 @@ export function createDrizzleImportantDateRepository(
 	};
 
 	// A birth year alone (`year`/`age`), which a day or a new estimate may replace.
-	const namesNoDay = notInArray(contact.birthDatePrecision, [...DAY_PRECISIONS]);
+	const namesNoDay = notInArray(profileBirth.birthDatePrecision, [...DAY_PRECISIONS]);
 
 	return {
 		async insert(d: NewImportantDate, options = {}) {
@@ -58,7 +62,7 @@ export function createDrizzleImportantDateRepository(
 					.run();
 				if (options.replacesBirthYear) {
 					tx.update(contact)
-						.set({ birthDate: null, birthDatePrecision: 'full', updatedAt: d.updatedAt })
+						.set({ ...NO_BIRTH_DATE, updatedAt: d.updatedAt })
 						.where(and(eq(contact.id, d.contactId), namesNoDay))
 						.run();
 				}
@@ -70,8 +74,8 @@ export function createDrizzleImportantDateRepository(
 				.update(contact)
 				.set(
 					year === null
-						? { birthDate: null, birthDatePrecision: 'full', updatedAt }
-						: { birthDate: year, birthDatePrecision: 'age', updatedAt }
+						? { ...NO_BIRTH_DATE, updatedAt }
+						: { ...storedBirth({ birthDate: year, birthDatePrecision: 'age' }), updatedAt }
 				)
 				.where(
 					and(
@@ -181,15 +185,15 @@ export function createDrizzleImportantDateRepository(
 			return db
 				.select({
 					contactId: contact.id,
-					year: contact.birthDate,
+					year: profileBirth.birthDate,
 					isDeceased: contact.isDeceased
 				})
 				.from(contact)
 				.where(
 					and(
 						contactBrowsableBy(viewer),
-						isNotNull(contact.birthDate),
-						notInArray(contact.birthDatePrecision, [...DAY_PRECISIONS])
+						isNotNull(profileBirth.birthDate),
+						notInArray(profileBirth.birthDatePrecision, [...DAY_PRECISIONS])
 					)
 				)
 				.all()
@@ -207,9 +211,9 @@ export function createDrizzleBirthValueStore(
 	db: BunSQLiteDatabase<typeof schema>
 ): BirthValueStore {
 	return {
-		async putBack(viewer, contactId, { birthDate, birthDatePrecision, updatedAt }) {
+		async putBack(viewer, contactId, { updatedAt, ...birth }) {
 			db.update(contact)
-				.set({ birthDate, birthDatePrecision, updatedAt })
+				.set({ ...storedBirth(birth), updatedAt })
 				.where(and(eq(contact.id, contactId), contactVisibleTo(viewer)))
 				.run();
 		}
