@@ -50,8 +50,10 @@ export function createPersonFactReads(deps: PersonFactReadDeps): PersonFactReads
 				deps.ties.listForContactVisibleTo(viewer, contactId)
 			]);
 			const { displayName, firstName, lastName, nickname, formerName, jobTitle, company } = contact;
+			const { description, gender } = contact;
 			return {
 				...{ displayName, firstName, lastName, nickname, formerName, jobTitle, company },
+				...{ description, gender },
 				deceased: contact.isDeceased,
 				deathDay: contact.deathDate,
 				archived: contact.archivedAt !== null,

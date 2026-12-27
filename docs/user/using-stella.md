@@ -269,6 +269,14 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   for you. When several fit, the row asks which; when none does it says *Stella finds no gift idea “Teleskop”
   for Oskar*, and for a gift bought or a to-do ticked off (never a removal) offers *Add it instead*. Only the author removes a note. *Undo
   everything* brings back what was removed, as it was.
+- **Put your own words right**: *Im Moment von gestern mit Lea steht Kino, richtig ist Theater*, *In the note on Lea it
+  says cello, it should be violin*. Stella changes only those words and shows the text before and after; when it can't
+  find them, correct the text on the row yourself (Shift+Enter starts a new line). It finds a moment by its day, or by its words among
+  your last 60 days. *Lösch den Moment von gestern mit Lea* suggests removing it, never ticked for you; a
+  moment with photos is removed on its own page, which the row links to. Somebody else's moment or note only they can
+  change.
+- **Describe somebody, or note their gender**: *Describe Lea as the neighbour with the dog* replaces the description on their
+  page, *Lea is female* sets the gender. Stella never guesses a gender from a name or from *he* or *she*.
 - **Put somebody away**: *Archive Greta Kern* suggests archiving them, which only hides them and can be undone. Tick the row
   yourself: it is never ticked for you.
 - **Delete somebody, or merge two entries for the same person**: *Please delete Felix Berger altogether*, *Lea is the

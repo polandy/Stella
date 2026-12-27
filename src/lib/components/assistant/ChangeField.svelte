@@ -85,6 +85,8 @@
 				? t('dates.died.dayNotKnown')
 				: null
 	);
+	/** A moment's or a note's text may hold line breaks: Shift+Enter writes one. */
+	const lines = $derived(edit?.type === 'text' && edit.lines === true);
 	// No occasion is a choice; only an emptied text or day is missing.
 	const missing = $derived(
 		(edit?.type === 'text' || edit?.type === 'day') && whenEmpty === null && !field.after.trim()
@@ -167,7 +169,7 @@
 		if (!editing || event.isComposing) return;
 		const onButton = event.target instanceof HTMLButtonElement;
 		if (event.key === 'Escape') restore();
-		else if (event.key === 'Enter' && !onButton) void close();
+		else if (event.key === 'Enter' && !onButton && !(event.shiftKey && lines)) void close();
 		else return;
 		event.preventDefault();
 		event.stopPropagation();

@@ -1,5 +1,6 @@
 import { GIFT_OCCASION_PRESETS } from '../gifts/gifts';
 import { STOCK_MAX_COUNT } from '../gifts/stock';
+import { GENDERS } from '../people/gender';
 import { STOCK_OCCASIONS } from '../gifts/stock-assign';
 import { INTERACTION_KINDS } from '../story/interaction-kinds';
 import { RELATIONS } from './reading';
@@ -95,7 +96,7 @@ const FIELD_SCHEMAS: Record<string, object> = {
 	},
 	coGiverIds: ids('Those giving the gift together with the giver.'),
 	occasion: { type: 'string', enum: [...GIFT_OCCASION_PRESETS] },
-	recordId: id('the record (gift, to-do, outing, note, date or contact field)'),
+	recordId: id('the record (gift, to-do, outing, note, moment, date or contact field)'),
 	place: { type: 'string', description: 'Where a bought gift waits until given.' },
 	value: {
 		type: 'integer',
@@ -131,13 +132,22 @@ const FIELD_SCHEMAS: Record<string, object> = {
 	ageFrom: { type: 'integer', minimum: 0, description: 'The youngest age it suits.' },
 	ageTo: { type: 'integer', minimum: 0, description: 'The oldest age it suits.' },
 	boughtOn: isoDay,
-	boughtAt: { type: 'string', description: 'The shop.' }
+	boughtAt: { type: 'string', description: 'The shop.' },
+	gender: { type: 'string', enum: [...GENDERS] }
+};
+
+const wholeText = {
+	type: 'string',
+	description: 'The whole new text. Keep every @{contact:…} the text before has: it is a mention.'
 };
 
 /** Fields that mean something else on one action. */
 const OVERRIDES: Record<string, object> = {
 	'contact_remove.kind': { type: 'string', enum: ['job'] },
 	'contact_log.kind': { type: 'string', enum: [...INTERACTION_KINDS] },
+	'moment_change.text': wholeText,
+	'note_change.text': wholeText,
+	'describe.text': { type: 'string', description: 'Replaces the description.' },
 	'stock_give.occasion': { type: 'string', enum: [...STOCK_OCCASIONS] },
 	'stock_give.recordId': id('the stock item (list_stock)')
 };

@@ -51,6 +51,11 @@ export const KINDS = {
 	'plan.edit': { icon: 'explore', data: 'plan' },
 	'plan.book': { icon: 'explore', data: 'plan' },
 	'stock.assign': { icon: 'stored', data: 'stock' },
+	'journal.edit': { icon: 'journal', data: 'journal' },
+	'journal.remove': { icon: 'journal', data: 'journal' },
+	'note.edit': { icon: 'note', data: 'note' },
+	'description.set': { icon: 'write', data: 'description' },
+	'gender.set': { icon: 'rename', data: 'gender' },
 	'interaction.log': { icon: 'call', data: 'log' },
 	'giftGroup.add': { icon: 'gift', data: 'group' },
 	'stock.add': { icon: 'stored', data: 'stock' },
@@ -73,5 +78,8 @@ export const RECORD_NOUNS = {
 	'todo.edit': 'todo',
 	'plan.edit': 'plan',
 	'plan.book': 'plan',
-	'stock.assign': 'stock'
+	'stock.assign': 'stock',
+	'journal.edit': 'moment',
+	'journal.remove': 'moment',
+	'note.edit': 'note'
 } as const;

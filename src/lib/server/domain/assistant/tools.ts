@@ -244,6 +244,7 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 				viewer,
 				kept,
 				pickable,
+				today,
 				async (id) => (await factsOf(id)).birthday !== null
 			);
 		}
