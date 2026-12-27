@@ -830,7 +830,7 @@ describe('what would collide', () => {
 						updatedAt: 999
 					})
 				).toBe(true);
-				expect(birthdays()).toEqual([{ id: 'd-keep', contactId: 'keep' }]);
+				expect(birthdays()).toEqual(rows.keep ? [{ id: 'd-keep', contactId: 'keep' }] : []);
 				const record = db.select().from(schema.contact).where(eq(schema.contact.id, 'keep')).get()!;
 				return [record.birthDate, record.birthDatePrecision];
 			}
@@ -873,15 +873,47 @@ describe('what would collide', () => {
 				],
 				['the survivor’s own year', ['1979', 'year'], ['1981-05-05', 'full'], {}, ['1979', 'year']],
 				[
-					'the survivor’s own day',
+					'their recorded year on the survivor’s own day',
 					['--05-05', 'month_day'],
 					['1981-05-05', 'full'],
 					{},
-					['--05-05', 'month_day']
+					['1981-05-05', 'full']
+				],
+				[
+					'their bare year on the survivor’s own day',
+					['--05-05', 'month_day'],
+					['1981', 'year'],
+					{},
+					['1981-05-05', 'full']
+				],
+				[
+					'their row’s year on the survivor’s own day',
+					['--05-05', 'month_day'],
+					BLANK,
+					{ dup: '1981-05-05' },
+					['1981-05-05', 'full']
 				],
 				['no year anywhere', BLANK, ['--06-06', 'month_day'], {}, BLANK]
 			])('keeps %s', (_, survivor, duplicate, dupRow, expected) => {
 				expect(mergeAndRead(survivor, duplicate, { ...YEARLESS, ...dupRow })).toEqual(expected);
+			});
+
+			it.each<[string, Born, Record<string, string>]>([
+				['record date', ['1981-05-05', 'full'], {}],
+				['bare year', ['1981', 'year'], {}],
+				['birthday row, which goes', BLANK, { dup: '1981-05-05' }]
+			])('without a row of their own joins the year of their %s', (_, duplicate, rows) => {
+				expect(mergeAndRead(['--05-05', 'month_day'], duplicate, rows)).toEqual([
+					'1981-05-05',
+					'full'
+				]);
+			});
+
+			it('leaves a year-less record day when the survivor’s row names a year', () => {
+				const dayOnly: Born = ['--05-05', 'month_day'];
+				expect(mergeAndRead(dayOnly, ['1981-05-05', 'full'], { keep: '1980-05-05' })).toEqual(
+					dayOnly
+				);
 			});
 
 			it('leaves the record blank when the survivor’s row names a year', () => {
