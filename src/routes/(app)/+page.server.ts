@@ -20,7 +20,6 @@ import type { Actions, PageServerLoad } from './$types';
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { MessageKey } from '#lib/i18n/translate.js';
 import { linkHintHref } from '#lib/stream/link-hint.js';
-import { askedIn } from '#lib/assistant/ask-link.js';
 import { welcomeSteps } from '#lib/stream/welcome.js';
 import { todayFor } from '#lib/dates/today.js';
 import { datesForHome } from './home-dates';
@@ -33,7 +32,7 @@ import { streamForView } from './_shared/stream-view';
 import { memoryBandForView } from './_shared/memories-view';
 import { readChristmas } from './_shared/christmas-summary';
 import { askAction } from './ask';
-import { closeNewsAction, newsForHome } from './home-news';
+import { closeNewsAction, homeIsBusy, newsForHome } from './home-news';
 import { applyChangeSetAction, undoChangeSetAction } from './change-set';
 import { sortItOutAction } from './sort-it-out';
 import { memoriesOn } from '#lib/server/domain/memories/memories.js';
@@ -120,7 +119,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		selfContactId: user.selfContactId,
 		isAdmin: user.role === 'admin'
 	});
-	const busy = welcome !== null || composer.compose || askedIn(url.searchParams) !== null;
+	const busy = homeIsBusy({ welcome, compose: composer.compose }, url.searchParams);
 
 	return {
 		today: day,

@@ -108,12 +108,15 @@ It waits, unseen, for a later visit when Home opens
   that was refused;
 - with a draft that *Back* put into the composer again.
 
-It also goes for the rest of the visit when a moment is kept on this device. It stands on no other
+It also goes for the rest of the visit when anything waits on this device to be sent: a moment, a
+photo, a ticked to-do. That list is read once the page is drawn, so when something already waits as
+Home opens, the card shows until then. It stands on no other
 screen, and neither the API, the calendar feed nor MCP carries it.
 
 - *Got it* or Escape closes it. Escape counts only while nothing else on the page has the focus and
-  no dialog or menu is open, so it never closes two things.
+  no dialog or menu (the account menu too) is open, so it never closes two things.
 - Out of reach of Stella it closes for the visit, nothing is stored, and the next visit shows it again.
+  Home read offline is the copy kept earlier, so it can still carry a card closed since.
 - It never takes the focus. Closed from inside, it hands the focus to the page (`#content`).
 - A screen reader hears one sentence per version and tab, *Stella was updated to …*; the card is a
   region named by its heading.

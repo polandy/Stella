@@ -1,5 +1,5 @@
 import { rmSync, writeFileSync } from 'node:fs';
-import { expect, test, type Page } from './test';
+import { expect, test, type Locator, type Page } from './test';
 import { appReady, mention, signIn } from './app';
 import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
 
@@ -50,6 +50,24 @@ const stored = (page: Page) =>
 async function openHome(page: Page): Promise<void> {
 	await page.goto('/');
 	await appReady(page);
+}
+
+/** Offers `link` to a preload: a press starts one at once, where a hover waits for the pointer to rest. */
+async function offerPreload(link: Locator): Promise<void> {
+	await link.hover();
+	await link.dispatchEvent('mousedown');
+}
+
+/** Offers `link` to a preload, then `control`, which does preload; the full list must not be asked for. */
+async function expectNoPreload(page: Page, link: Locator, control: Locator): Promise<void> {
+	const asked: string[] = [];
+	page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+	const path = await control.getAttribute('href');
+	await offerPreload(link);
+	const preloaded = page.waitForRequest((request) => request.url().includes(`${path}/__data`));
+	await offerPreload(control);
+	await preloaded;
+	expect(asked.filter((at) => at.startsWith('/settings/whats-new'))).toEqual([]);
 }
 
 /** The member has seen `from`; then `to` is rolled out and Home opened. */
@@ -139,6 +157,54 @@ test('Escape closes it at rest, but not from the text field or under a dialog', 
 	await expect(card(page)).toHaveCount(0);
 });
 
+test('Escape with the focus on the page spares the card under a dialog or an open menu', async ({
+	page
+}) => {
+	await update(page, v(1), v(2));
+	const escapeFromThePage = async () => {
+		await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+		expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+		await page.keyboard.press('Escape');
+	};
+	await page.keyboard.press('ControlOrMeta+k');
+	const palette = page.getByRole('dialog').filter({ visible: true });
+	await expect(palette).toBeVisible();
+	await escapeFromThePage();
+	await expect(card(page)).toBeVisible();
+	await page.reload();
+	await appReady(page);
+	await expect(card(page)).toBeVisible();
+
+	const menu = page.locator('details[data-menu]').filter({ visible: true });
+	await menu.locator('summary').click();
+	await expect(menu.getByRole('button', { name: 'Sign out' })).toBeVisible();
+	await escapeFromThePage();
+	await expect(card(page)).toBeVisible();
+	// The control: with the menu shut the same key closes the card.
+	await menu.locator('summary').click();
+	await escapeFromThePage();
+	await expect(card(page)).toHaveCount(0);
+});
+
+test('Got it out of reach closes it for this visit only', async ({ page, context }) => {
+	await update(page, v(1), v(2));
+	await context.setOffline(true);
+	const failed = page.waitForEvent('requestfailed', (request) =>
+		request.url().includes('/closeNews')
+	);
+	await gotIt(page).click();
+	await failed;
+	await expect(card(page)).toHaveCount(0);
+	// Home still answers, so no error page took its place.
+	await page.getByLabel('What happened?').pressSequentially('still here');
+	await expect(page.getByLabel('What happened?')).toHaveValue('still here');
+	await expect(page.getByTestId('stream')).toBeVisible();
+
+	await context.setOffline(false);
+	await openHome(page);
+	await expect(card(page)).toBeVisible();
+});
+
 test('skipped versions stand newest first, three at most', async ({ page }) => {
 	await update(page, v(1), v(12));
 	await expect(card(page).getByRole('heading', { level: 3 })).toHaveText([
@@ -178,14 +244,11 @@ test('the full list opens from the card and counts as seen, but a hover does not
 }) => {
 	await update(page, v(3), v(10));
 	const all = card(page).getByRole('link', { name: 'All news' });
-	const asked: string[] = [];
-	page.on('request', (request) => asked.push(new URL(request.url()).pathname));
-	await all.hover();
-	// A link that does preload, hovered after it: its request says a preload had its chance.
-	const preloaded = page.waitForRequest((request) => request.url().includes('/settings/__data'));
-	await page.getByRole('link', { name: 'Settings', exact: true }).first().hover();
-	await preloaded;
-	expect(asked.filter((path) => path.startsWith('/settings/whats-new'))).toEqual([]);
+	await expectNoPreload(
+		page,
+		all,
+		page.getByRole('link', { name: 'Settings', exact: true }).first()
+	);
 	await openHome(page);
 	await expect(card(page)).toBeVisible();
 
@@ -200,6 +263,19 @@ test('the full list opens from the card and counts as seen, but a hover does not
 	await expect(page.getByText('This version', { exact: true })).toHaveCount(1);
 	await openHome(page);
 	await expect(card(page)).toHaveCount(0);
+});
+
+test('hovering or pressing the link in Settings does not count as seen', async ({ page }) => {
+	await update(page, v(1), v(2));
+	await page.goto('/settings');
+	await appReady(page);
+	await expectNoPreload(
+		page,
+		page.locator('#content a[href="/settings/whats-new"]'),
+		page.locator('#content a[href="/settings/members"]')
+	);
+	await openHome(page);
+	await expect(card(page)).toBeVisible();
 });
 
 test('the list is reached from the version number, in German too', async ({ page }) => {
@@ -238,6 +314,41 @@ test('waits while the composer was asked for or holds a draft', async ({ page })
 	await page.goBack();
 	await expect(page.getByLabel('What happened?')).toHaveValue(/half a thought/);
 	await expect(card(page)).toHaveCount(0);
+});
+
+test('waits after a save that was refused', async ({ page }) => {
+	await update(page, v(1), v(2));
+	await expect(card(page)).toBeVisible();
+	// Posted as without JavaScript, so the refusal comes back as a page of its own.
+	await page.evaluate(() => {
+		const form = document.createElement('form');
+		form.method = 'POST';
+		form.action = '/?/capture';
+		document.body.append(form);
+		form.submit();
+	});
+	await expect(page.getByText('Write what happened first.', { exact: true })).toBeVisible();
+	await appReady(page);
+	await expect(card(page)).toHaveCount(0);
+	await openHome(page);
+	await expect(card(page)).toBeVisible();
+});
+
+test('is not pushed in by a later load of the open page', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await update(page, v(1), v(2));
+	await page.goto('/?compose');
+	await appReady(page);
+	const sheet = page.getByTestId('compose-sheet');
+	await expect(sheet).toBeVisible();
+	const loaded = page.waitForResponse((response) => response.url().includes('/__data.json'));
+	await page.keyboard.press('Escape');
+	expect(await (await loaded).text()).toContain('Point two');
+	// The sheet goes with the load that brought the news.
+	await expect(sheet).toHaveCount(0);
+	await expect(card(page)).toHaveCount(0);
+	await openHome(page);
+	await expect(card(page)).toBeVisible();
 });
 
 test('waits while a moment is kept on this device', async ({ page, context }) => {

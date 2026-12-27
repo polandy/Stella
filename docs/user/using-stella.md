@@ -1978,8 +1978,9 @@ headlines only. If you skipped a few versions, they stand in one card, the newes
 - **All news** opens the full list. You find it again any time under **Settings → About → What's
   new?**
 
-The card waits while you have something half written, or a moment on this device that has not been
-sent yet. Each member of the household sees it for themselves.
+The card waits while you have something half written, or something on this device that has not been
+sent yet, such as a moment, a photo or a ticked to-do. Each member of the household sees it for
+themselves.
 
 ## Stella on your phone
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { WhatsNewDeps } from '#lib/server/domain/household/whats-new.js';
 import { answerOf, formOf, MEMBER, routeEvent } from '#lib/server/testing/index.js';
-import { closeNewsAction, newsForHome } from './home-news';
+import { closeNewsAction, homeIsBusy, newsForHome } from './home-news';
 import { load } from './settings/whats-new/+page.server';
 
 // The edges of what an update brought (docs/dev/09 §9.4): Home's notice, *Got it*, and the full list.
@@ -37,6 +37,22 @@ const GERMAN = {
 	version: '0.1.10',
 	points: [{ title: 'Hallo.', sentence: 'Einmal gesagt.', place: 'Einstellungen > Über Stella' }]
 };
+
+describe('homeIsBusy', () => {
+	const quiet = { welcome: null, compose: false };
+	const step = { id: 'add', href: '/contacts/new', done: false } as const;
+
+	it.each([
+		['plain Home', quiet, '', false],
+		['a narrowed stream', quiet, 'kind=note', false],
+		['an empty question', quiet, 'ask=%20', false],
+		['the first-run card', { ...quiet, welcome: [step] }, '', true],
+		['the composer asked for', { ...quiet, compose: true }, '', true],
+		['a question in the address', quiet, 'ask=Who%3F', true]
+	])('%s', (_name, home, query, busy) => {
+		expect(homeIsBusy(home, new URLSearchParams(query))).toBe(busy);
+	});
+});
 
 describe('newsForHome', () => {
 	it("shows the update in the reader's language and stores nothing", async () => {

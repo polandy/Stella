@@ -42,7 +42,8 @@
 		spoken = t('whatsNew.announce', { version: newest });
 	});
 
-	const OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"], dialog[open]';
+	const OVERLAY =
+		'[role="dialog"], [role="alertdialog"], [role="menu"], dialog[open], details[data-menu][open]';
 
 	// Captured, so a dialog the same key closes is still there to be seen.
 	function onEscape(event: KeyboardEvent) {
