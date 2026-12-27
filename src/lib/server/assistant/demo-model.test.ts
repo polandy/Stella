@@ -279,7 +279,44 @@ describe('createDemoModel', () => {
 		[
 			'Lösch den Jahrestag Hochzeitstag bei Nina',
 			{ action: 'yearly_date_remove', person: 'Nina', text: 'Hochzeitstag' }
-		]
+		],
+		[
+			'Im Moment von gestern mit Lea steht Kino, richtig ist Theater.',
+			{ action: 'moment_change', person: 'Lea', text: 'Kino -> Theater', when: 'von gestern' }
+		],
+		[
+			'In the moment with Lea from yesterday it says cinema, it should be theatre',
+			{ action: 'moment_change', person: 'Lea', text: 'cinema -> theatre', when: 'from yesterday' }
+		],
+		[
+			'Lösch den Moment von gestern mit Lea',
+			{ action: 'moment_remove', person: 'Lea', when: 'von gestern' }
+		],
+		[
+			'Delete the moment with Lea from yesterday',
+			{ action: 'moment_remove', person: 'Lea', when: 'from yesterday' }
+		],
+		[
+			'In der Notiz zu Lea steht Cello, richtig ist Geige',
+			{ action: 'note_change', person: 'Lea', text: 'Cello -> Geige' }
+		],
+		[
+			'In the note on Lea it says cello, it should be violin',
+			{ action: 'note_change', person: 'Lea', text: 'cello -> violin' }
+		],
+		[
+			'Beschreib Lea als Nachbarin mit Dackel',
+			{ action: 'describe', person: 'Lea', text: 'Nachbarin mit Dackel' }
+		],
+		[
+			'Describe Lea as the neighbour with the dog',
+			{ action: 'describe', person: 'Lea', text: 'the neighbour with the dog' }
+		],
+		[
+			'Das Geschlecht von Lea ist weiblich',
+			{ action: 'gender_set', person: 'Lea', text: 'weiblich' }
+		],
+		['The gender of Lea is female', { action: 'gender_set', person: 'Lea', text: 'female' }]
 	])('reads the change to a record in %s', async (text, change) => {
 		expect(await ask(text)).toEqual({ intent: 'change', changes: [change] });
 	});

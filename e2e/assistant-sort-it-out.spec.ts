@@ -2921,3 +2921,41 @@ test('a giver is put on an idea still open', async ({ page }) => {
 		await expect(giftIdea(page, title)).toContainText('We are giving it', { timeout: 1000 });
 	}).toPass();
 });
+
+test('a word in an own moment is put right, and undo brings the old text back', async ({
+	page
+}, testInfo) => {
+	const { first, url } = await addOwnPerson(page);
+	const wrong = `Kino${runLetters()}`;
+	const right = `Theater${runLetters()}`;
+	await sortOnHome(page, `Mit ${first} im ${wrong} gewesen`);
+	await saveAll(page);
+	await expectOnPage(page, url, [['#section-story', new RegExp(wrong)]]);
+
+	await sortOnHome(page, `Im Moment von heute mit ${first} steht ${wrong}, richtig ist ${right}`);
+	const change = row(page, 'journal');
+	await expect(change).toContainText('Change a moment');
+	const text = fieldOf(change, 'text');
+	await expect(text.getByTestId('proposal-previous')).toContainText(wrong);
+	await expect(text.locator('[data-value]')).toContainText(right);
+	await expect(change.getByRole('checkbox')).toBeChecked();
+	for (const [width, height] of [
+		[360, 800],
+		[390, 844],
+		[1194, 834]
+	] as const) {
+		await page.setViewportSize({ width, height });
+		await expectFitsWidth(page);
+		await proposals(page).screenshot({ path: testInfo.outputPath(`moment-change-${width}.png`) });
+	}
+	await saveAll(page);
+
+	const other = await page.context().newPage();
+	await expectOnPage(other, url, [['#section-story', new RegExp(right)]]);
+	await expect(other.locator('#section-story')).not.toContainText(wrong);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await expectOnPage(other, url, [['#section-story', new RegExp(wrong)]]);
+	await expect(other.locator('#section-story')).not.toContainText(right);
+});
