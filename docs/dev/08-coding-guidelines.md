@@ -500,15 +500,55 @@ A change is done when:
   instead, the PR is authored by `github-actions[bot]`, a `CONTRIBUTOR`: its run waits
   forever on "Approve and run" and is reported as a failure once the merge deletes the
   branch. There is no fallback: without the secrets the workflow fails loudly.
+- **One check, `full set`, stands for the costly jobs.** The costly jobs of `ci.yml` are the
+  eight `e2e` shards and `image`; everything else (`plan`, `verify`, `pr-check`) is quick. The
+  `plan` job decides per run whether the costly jobs run (`scripts/ci-full.ts`; the quick jobs
+  start at once and do not wait for it), and the
+  `full set` job runs with `if: always()`, needs `plan` and every costly job, and is green only
+  when each costly job succeeded on this commit or the run's mode did not need them. It derives
+  that mode again from the run's own context rather than trusting `plan`, and a skipped,
+  failed, cancelled or missing costly job, a failed `plan` or a `plan` that names another mode
+  makes it red: GitHub counts a skipped job as passed, so `full set` never passes by a skip.
+  The ruleset requires the checks `verify`, `pr-check` and `full set`.
+- **The merge turn, dormant until switched on.** The repository variable `FULL_AT_TURN` decides
+  where the costly jobs of an ordinary pull request run. Unset, empty or anything other than
+  exactly `true`: on every push of the pull request, as before, and its run's `full set` is the
+  check. `true`: a pull request run of this repository runs only the quick jobs, and its summary
+  is named `full set (deferred to the merge turn)` and passes, so it can never stand in for
+  `full set`. The costly jobs then run once per merge on a push to `fanin/full` (only the costly
+  jobs, as the commit ran the quick ones as a pull request head) or `fanin/train` (every job),
+  and that run's `full set` lands on the same commit. A pull request from a fork sees no
+  variables, and `plan` also ignores the switch for one, so a fork always runs fully. Pushes to
+  `fanin/full` and `fanin/train` run the same way whatever the switch says; nothing pushes there
+  while it is off. Each of the two refs keeps one run: a newer push cancels the older one, as on
+  a pull request branch. Main keeps every run.
 - **A push to `main` does not test an already tested tree again.** Its `ci` run skips the `e2e`
-  shards and `image` when all five hold (`scripts/ci-reuse.sh`): exactly one pull request into
-  `main` was merged as that commit; the commit's git tree equals the tree of that pull request's
-  head; that head already held the merge commit's parent (the run tests the head merged with
-  `main`, so a head that was behind proves nothing about its own tree); the newest
-  `pull_request` run of `ci.yml` on that head completed green; and every job of that run
-  succeeded — only the skip of the push-only `reuse` job is accepted. `verify` always runs: it
-  keeps one real check on every main commit and refreshes the caches later pull requests read
-  (the browser cache too). Anything unproven, an API error included, is a full run.
+  shards and `image` when one of two sources proves the tree (`scripts/ci-reuse.sh`), the pull
+  request head first:
+  - *The merged pull request's head*: exactly one pull request into `main` was merged as that
+    commit; the commit's git tree equals the tree of that pull request's head; that head already
+    held the merge commit's parent (a `pull_request` run tests the head merged with `main`, so a
+    head that was behind proves nothing about its own tree); and the newest `ci.yml` run on that
+    head that has a job named exactly `full set` — a `pull_request` run, or a push run on
+    `fanin/full` or `fanin/train` — completed green with that job green. A deferred run's summary
+    is not named `full set`, so it is passed over.
+  - *The commit `fanin/train` points at*: its tree equals the pushed commit's tree, and its
+    newest push run on `fanin/train` with a `full set` job completed green with that job green.
+    A push run tests exactly that commit, so no merge base needs checking.
+
+  `verify` always runs on main: it keeps one real check on every main commit and refreshes the
+  caches later pull requests read (the browser cache too, which only a main run saves). Anything unproven, a red or pending
+  run, a run from before `full set` existed, or an API error, is a full run; and the main run's
+  own `full set` passes on a reuse only because `plan` recorded that verdict.
+- **A release pull request runs its costly jobs only on request.** release-please rewrites its
+  pull request on every merge to `main`, and each rewrite used to run the whole set for nothing.
+  So the first attempt of a `ci` run on a release pull request — head branch starting with
+  `release-please--` in this repository; a fork or a branch merely named alike is an ordinary
+  pull request — runs only the quick jobs, and its `full set` is red with the command that starts
+  the full run: `gh run rerun <run id>`. That second attempt runs every job, and its `full set`
+  decides. Re-running only the failed jobs re-runs `full set` alone, which stays red and names
+  the same command. This holds whatever `FULL_AT_TURN` says, so a release pull request is tested
+  in its own run before it merges, not at the merge turn.
 
 ## 8.10 Working agreement
 
@@ -535,7 +575,7 @@ magic literals, no timing-based tests) apply on top of this.
 - **Agents**: implementation goes to the `stella-implementer` agent, reviews to
   `stella-reviewer` (`.claude/agents/`), which carry these rules so a brief only states scope,
   tier and decisions. Agents read doc *sections*, not whole docs; never run the whole
-  `bun run test:e2e` (CI does, on every push) — but a PR that adds or edits an
+  `bun run test:e2e` (CI does, on every push or at the merge turn, §8.9) — but a PR that adds or edits an
   `e2e/*.spec.ts` runs that spec alone locally (`./e2e/run.sh e2e/<spec>.spec.ts`), plus the
   specs `.claude/skills/feature-review/affected-specs.sh` lists, and pushes once they are green,
   so a fresh spec does not cost a CI round-trip to find out whether it works; and read a red run with `scripts/ci-failures.sh <PR>` before reaching for
