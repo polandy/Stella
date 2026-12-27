@@ -215,6 +215,103 @@ test('on a person’s page a kept moment open for editing stays, and the text fo
 	await expect(kept.filter({ hasText: `Harke ${letters}` })).toHaveCount(1);
 });
 
+/** Keeps two moments on the person's page, edits one and takes the other back, whose text then waits. */
+async function undoWhileEditingOnPerson(page: Page, letters: string): Promise<void> {
+	const kept = page.getByTestId('kept-moments').locator('article');
+	await page.route(COMMANDS, (route) => route.abort());
+	for (const text of [`Harke ${letters}`, `Spaten ${letters}`]) {
+		await openStoryComposer(page);
+		await storyField(page).fill(text);
+		// From the keyboard: the card may still be gliding, and a press on *Save* would miss it.
+		await storyField(page).press('ControlOrMeta+Enter');
+		await expect(kept.filter({ hasText: text })).toHaveCount(1);
+		await expect(composer(page)).toHaveCount(0);
+	}
+	await kept
+		.filter({ hasText: `Harke ${letters}` })
+		.getByRole('button', { name: 'Edit' })
+		.click();
+	await expect(storyField(page)).toHaveValue(`Harke ${letters}`);
+	await toast(page).last().getByRole('button', { name: 'Undo' }).click();
+	await expect(undone(page)).toHaveText('Undone');
+	await expect(kept.filter({ hasText: `Spaten ${letters}` })).toHaveCount(0);
+}
+
+const homeLink = (page: Page) => page.getByRole('link', { name: 'Home' }).first();
+
+test('the text waiting for a kept moment’s edit goes to Home when the person’s page is left', async ({
+	page
+}) => {
+	const letters = await onNewPerson(page);
+	await undoWhileEditingOnPerson(page, letters);
+	await follow(homeLink(page));
+	await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
+});
+
+test('leaving the person’s page with text waiting does not lead to Home', async ({ page }) => {
+	const letters = await onNewPerson(page);
+	await undoWhileEditingOnPerson(page, letters);
+	await follow(page.getByRole('link', { name: 'People' }).first());
+	await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+	await expect(page).toHaveURL(/\/contacts$/);
+	await follow(homeLink(page));
+	await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
+});
+
+test('a Back to Home on a window narrowed since keeps both texts for the sheet', async ({
+	page
+}) => {
+	const letters = await onNewPerson(page);
+	const person = new URL(page.url()).pathname;
+	await follow(homeLink(page));
+	await homeField(page).fill('Typed on Home');
+	await follow(page.getByRole('link', { name: 'People' }).first());
+	await follow(page.locator(`a[href="${person}"]`).first());
+	await expect(page).toHaveURL(new RegExp(`${person}$`));
+	await undoWhileEditingOnPerson(page, letters);
+	await page.setViewportSize({ width: 412, height: 915 });
+	await page.evaluate(() => history.go(-2));
+	await expect(page).toHaveURL(/\/$/);
+	await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
+	await expect(homeField(page)).toHaveValue(`Spaten ${letters}\n\nTyped on Home`);
+});
+
+test('a Back to Home keeps both the text that waited and what Home held', async ({ page }) => {
+	const letters = await onNewPerson(page);
+	const person = new URL(page.url()).pathname;
+	await follow(homeLink(page));
+	await homeField(page).fill('Typed on Home');
+	await follow(page.getByRole('link', { name: 'People' }).first());
+	await follow(page.locator(`a[href="${person}"]`).first());
+	await expect(page).toHaveURL(new RegExp(`${person}$`));
+	await undoWhileEditingOnPerson(page, letters);
+	await page.evaluate(() => history.go(-2));
+	await expect(homeField(page)).toHaveValue(`Spaten ${letters}\n\nTyped on Home`);
+});
+
+test('on Home the text waiting for a kept moment’s edit is there again after leaving', async ({
+	page
+}) => {
+	const letters = runLetters();
+	await holdClock(page);
+	await page.route(COMMANDS, (route) => route.abort());
+	await keepOnHome(page, `Harke ${letters}`);
+	await keepOnHome(page, `Spaten ${letters}`);
+	const outbox = page.getByTestId('outbox');
+	await outbox
+		.locator('article', { hasText: `Harke ${letters}` })
+		.getByRole('button', { name: 'Edit' })
+		.click();
+	await expect(homeField(page)).toHaveValue(new RegExp(`Harke ${letters}`));
+	await toast(page).last().getByRole('button', { name: 'Undo' }).click();
+	await expect(undone(page)).toHaveText('Undone');
+	await expect(outbox).not.toContainText(`Spaten ${letters}`);
+	await follow(page.getByRole('link', { name: 'People' }).first());
+	await expect(page).toHaveURL(/\/contacts$/);
+	await follow(homeLink(page));
+	await expect(homeField(page)).toHaveValue(new RegExp(`^Spaten ${letters}`));
+});
+
 test('on the journal page the focus is on the moment after an edit or a removal is undone', async ({
 	page
 }) => {
@@ -269,6 +366,52 @@ test('pictures added in an edit go again with its Undo, those from Immich too', 
 
 test.describe('on a phone', () => {
 	test.use({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } });
+
+	// Home's load of older moments, landing late, would close an opened sheet: held for good.
+	test.beforeEach(({ page }) => page.route(/__data\.json\?(.*&)?pages=/, () => {}));
+
+	test('a Back to Home leaves the text that waited for the sheet', async ({ page }) => {
+		const letters = await onNewPerson(page);
+		const person = new URL(page.url()).pathname;
+		await follow(homeLink(page));
+		await follow(page.getByRole('link', { name: 'People' }).first());
+		await follow(page.locator(`a[href="${person}"]`).first());
+		await expect(page).toHaveURL(new RegExp(`${person}$`));
+		await undoWhileEditingOnPerson(page, letters);
+		await page.evaluate(() => history.go(-2));
+		await expect(page).toHaveURL(/\/$/);
+		await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
+		await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
+	});
+
+	test('the text that waited survives leaving Home before the sheet was opened', async ({
+		page
+	}) => {
+		const letters = await onNewPerson(page);
+		await undoWhileEditingOnPerson(page, letters);
+		await follow(homeLink(page));
+		await expect(page.getByTestId('outbox')).toContainText(`Harke ${letters}`);
+		await follow(page.getByRole('link', { name: 'People' }).first());
+		await expect(page).toHaveURL(/\/contacts$/);
+		await follow(page.locator('nav').getByRole('link', { name: 'Write a moment' }));
+		await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
+	});
+
+	test('the text that waited follows a kept moment edited before the sheet was opened', async ({
+		page
+	}) => {
+		const letters = await onNewPerson(page);
+		await undoWhileEditingOnPerson(page, letters);
+		await follow(homeLink(page));
+		await page
+			.getByTestId('outbox')
+			.locator('article', { hasText: `Harke ${letters}` })
+			.getByRole('button', { name: 'Edit' })
+			.click();
+		await expect(homeField(page)).toHaveValue(`Harke ${letters}`);
+		await homeField(page).press('ControlOrMeta+Enter');
+		await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
+	});
 
 	test('what the closed sheet held stays below the text taken back', async ({ page }) => {
 		const letters = runLetters();
