@@ -73,7 +73,8 @@ export class EntryEditing {
 		if (this.saving || !left) return;
 		this.putAway();
 		await tick();
-		document.querySelector<HTMLElement>(`[data-edits="${left.id}"]`)?.focus();
+		const pencil = document.querySelector(`[data-edits="${left.id}"]`);
+		if (pencil instanceof HTMLElement) pencil.focus();
 	}
 
 	/** The edit is saved. */

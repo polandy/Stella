@@ -20,6 +20,7 @@
 	import { tellApart } from '#lib/people/namesakes.js';
 	import { onMount, tick } from 'svelte';
 	import { BLUR_CLOSE_MS } from '#lib/components/ui/blur-close.js';
+	import { browserPage } from '#lib/components/ui/caret-page.svelte.js';
 	import { fitToText, keepCaretClear } from '#lib/components/ui/caret.js';
 
 	// Offers people on `@` and, given `tags`, tags on `#` (docs/dev/02 §2.20.1, §2.20.2); it cannot create a person; a pick is stored as an id token so namesakes stay apart; without script the typed text posts; it grows with its text (docs/dev/05 §5.7).
@@ -138,7 +139,7 @@
 		showCaret();
 	}
 
-	const showCaret = () => textarea && keepCaretClear(textarea, bar);
+	const showCaret = () => textarea && keepCaretClear(textarea, bar, browserPage);
 
 	/** The cursor in the field, after its text. */
 	export function focusEnd(): void {
@@ -152,7 +153,7 @@
 	let width = $state(0);
 	$effect(() => {
 		void [text, width];
-		if (textarea) fitToText(textarea);
+		if (textarea) fitToText(textarea, browserPage);
 	});
 
 	function refreshPicker() {

@@ -3,6 +3,7 @@
 	import { listPlacement, type ListPlacement } from '#lib/mentions/picker.js';
 	import { listBesideCaret } from '#lib/ui/caret-list.js';
 	import { caretBox, visibleBand } from './caret';
+	import { browserPage } from './caret-page.svelte';
 
 	// The line of a field the `@` or `#` being typed stands on: its list hangs from it, or stands on it where there is more room above (docs/dev/05 §5.7).
 	interface Props {
@@ -29,14 +30,14 @@
 	$effect(() => {
 		void [query, resizes];
 		if (!line) return;
-		const caret = caretBox(field, start);
+		const caret = caretBox(field, start, browserPage);
 		at = {
 			...listBesideCaret(caret.left, field.offsetWidth),
 			top: caret.top,
 			height: caret.bottom - caret.top
 		};
 		const { top } = field.getBoundingClientRect();
-		const band = visibleBand(field);
+		const band = visibleBand(field, browserPage);
 		placement = listPlacement(
 			{
 				above: top + caret.top - band.top - EDGE_GAP,
