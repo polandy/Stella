@@ -167,6 +167,7 @@ export const assistant: AssistantMessages = {
 	'assistant.occasionNone': 'Keiner',
 	'assistant.nobody': 'Niemand',
 	'assistant.effect.given': (p) => `Erscheint bei ${p.name} unter „Geschenkt“.`,
+	'assistant.effect.surprise': (p) => `Eine Überraschung: vor ${p.name} verborgen.`,
 	'assistant.effect.stillFound': (p) => `${p.name} bleibt auch unter „${p.former}“ auffindbar.`,
 	'assistant.effect.livesWith.only': (p) =>
 		`${p.others} ${p.count === 1 ? 'wohnt' : 'wohnen'} auch dort und ${p.count === 1 ? 'bleibt' : 'bleiben'}; nur ${p.name} zieht aus.`,

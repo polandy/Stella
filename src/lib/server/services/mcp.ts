@@ -25,7 +25,7 @@ export interface McpServices {
 	clock: Clock;
 }
 
-export interface McpWiring extends Pick<AssistantWiring, 'directory' | 'reads'> {
+export interface McpWiring extends Pick<AssistantWiring, 'directory' | 'reads' | 'ownPeople'> {
 	/** A confirmation applies as the preview's change set does. */
 	changeSets: ChangeSetServices;
 	clock: Clock;
@@ -34,10 +34,11 @@ export interface McpWiring extends Pick<AssistantWiring, 'directory' | 'reads'> 
 
 export function createMcpServices(wiring: McpWiring): McpServices {
 	const { tools } = createAssistantToolLayer(wiring);
-	const { changeSets, clock, version } = wiring;
+	const { changeSets, clock, ownPeople, version } = wiring;
 	const proposalDeps: ProposalDeps = {
 		proposals: changeSets.proposals,
 		changeSets: changeSets.changeSetDeps,
+		ownPeople,
 		// A proposal's and a command's id is a ULID (`CommandIdSchema`), whatever ids the records are given.
 		ids: ulidGenerator
 	};
