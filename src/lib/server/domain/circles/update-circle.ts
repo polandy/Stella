@@ -12,7 +12,7 @@ import {
 // Visibility is not editable here: making a shared circle private would hide its memberships and photos from the household. Nothing is written to the stream.
 
 export interface UpdateCircleDeps {
-	circles: Pick<CircleRepository, 'update'> & CircleNestingDeps['circles'];
+	circles: Pick<CircleRepository, 'update' | 'getVisibleTo'> & CircleNestingDeps['circles'];
 	nesting: CircleNestingDeps['nesting'];
 	clock: Clock;
 }
@@ -38,4 +38,24 @@ export async function updateCircle(
 	if (!updated) throw new CircleGoneError();
 	if (move) await applyCircleMove(deps, viewer, move);
 	return move;
+}
+
+/** Gives a circle another name and keeps everything else it says about itself; an unseen circle answers `CircleGoneError`. */
+export async function renameCircle(
+	deps: UpdateCircleDeps,
+	viewer: Viewer,
+	circleId: string,
+	name: string
+): Promise<void> {
+	const circle = await deps.circles.getVisibleTo(viewer, circleId);
+	if (!circle) throw new CircleGoneError();
+	const { description, kind, color, startDate, endDate } = circle;
+	await updateCircle(deps, viewer, circleId, {
+		name,
+		description,
+		kind,
+		color,
+		startDate,
+		endDate
+	});
 }

@@ -181,6 +181,49 @@ export const FieldEditSchema = v.object({
 /** A field taken off a person (docs/dev/02 §2.3). */
 export const FieldRemoveSchema = v.object({ contactId: nonEmpty, fieldId: nonEmpty });
 
+/** A moment's text on a person's journal, reworded; only its author may (docs/dev/02 §2.20). */
+export const JournalEditSchema = v.object({
+	contactId: nonEmpty,
+	entryId: nonEmpty,
+	body: requiredText,
+	title: optionalText
+});
+
+/** A moment of the member's own taken off a person's journal, its photos with it. */
+export const JournalRemoveSchema = v.object({ contactId: nonEmpty, entryId: nonEmpty });
+
+/** A note reworded; only its author may (docs/dev/02 §2.5). */
+export const NoteEditSchema = v.object({
+	contactId: nonEmpty,
+	noteId: nonEmpty,
+	body: requiredText,
+	title: optionalText,
+	/** Shared or private from now on; absent leaves the note as it is. */
+	visibility: v.optional(v.picklist(['shared', 'private']))
+});
+
+/** A person's description, replaced (docs/dev/02 §2.2). */
+export const ContactDescribeSchema = v.object({ contactId: nonEmpty, description: requiredText });
+
+/** A person's gender; null clears it (docs/dev/02 §2.2). */
+export const ContactSetGenderSchema = v.object({
+	contactId: nonEmpty,
+	gender: v.nullable(v.picklist(GENDERS))
+});
+
+/** A new circle by name, shared with the household. */
+export const CircleCreateSchema = v.object({ name: requiredText });
+
+/** A circle's name changed. */
+export const CircleRenameSchema = v.object({ circleId: nonEmpty, name: requiredText });
+
+/** One member's role in a circle; empty clears it. */
+export const CircleSetRoleSchema = v.object({
+	contactId: nonEmpty,
+	circleId: nonEmpty,
+	role: optionalText
+});
+
 /** A note taken off a person; only its author may (docs/dev/02 §2.5). */
 export const NoteRemoveSchema = v.object({ contactId: nonEmpty, noteId: nonEmpty });
 

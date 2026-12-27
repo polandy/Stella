@@ -2,6 +2,8 @@ import type { AssistantMessages } from '../en/assistant';
 
 /** German for `messages/en/assistant.ts`. */
 export const assistant: AssistantMessages = {
+	'assistant.error.momentHasPhotos':
+		'Dieser Moment enthält Fotos und bleibt. Entferne ihn auf seiner Seite.',
 	'assistant.error.tagGone':
 		'Dieses Schlagwort hat sich inzwischen geändert. Bitte noch einmal sortieren.',
 	'assistant.error.unreachable': 'Der Assistent ist gerade nicht erreichbar.',
