@@ -35,6 +35,9 @@ vite.config.ts.timestamp-*
 /playwright-report
 /blob-report
 
+# Unit coverage report
+/coverage
+
 # Local Claude Code settings (per-machine, never shared)
 .claude/settings.local.json
 
