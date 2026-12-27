@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from './test';
 import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 import { LOCALE_COOKIE } from '../src/lib/i18n/locales';
 import { addPerson, appReady, pickPerson, signIn } from './app';
-import { atPhoneLooks, expectFitsWidth } from './width';
+import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
 
 // The short forms under the write field (docs/dev/02 §2.22.1); each case notes things about a person of its own.
 
@@ -338,8 +338,10 @@ test.describe('desktop', () => {
 		await expect(form(page)).toHaveCount(0);
 		await expect(field(page)).toHaveValue(SENTENCE);
 
-		await page.setViewportSize({ width: 1194, height: 834 });
-		await expectFitsWidth(page);
+		for (const size of FITTED_SIZES) {
+			await page.setViewportSize(size);
+			await expectFitsWidth(page);
+		}
 		await chip(page, 'To-do').click();
 		await expectFitsWidth(page);
 	});

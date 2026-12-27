@@ -31,6 +31,44 @@ export function savedNotice(at: {
 	return { text, undo, show: what === 'saved' };
 }
 
+/** A record added by hand, whose toast names whom it is for. */
+export type AddedKind = 'idea' | 'todo' | 'outing';
+
+const ADDED_TEXT = {
+	idea: 'undo.saved.idea',
+	todo: 'undo.saved.todo',
+	outing: 'undo.saved.outing'
+} as const satisfies Record<AddedKind, MessageKey>;
+
+export function addedNotice(at: { kind: AddedKind; online: boolean; setId: string | null }): {
+	text: (typeof ADDED_TEXT)[AddedKind];
+	undo: 'set' | 'disabled' | 'none';
+} {
+	const { kind, online, setId } = at;
+	const undo = setId === null ? 'none' : online ? 'set' : 'disabled';
+	return { text: ADDED_TEXT[kind], undo };
+}
+
+/** The form field with which a JavaScript form asks its action to answer in place with the set's id. */
+export const ANSWER_IN_PLACE = 'stays';
+
+/** The change set an answer names; null where it has none. */
+export function setIdOf(answer: unknown): string | null {
+	if (typeof answer !== 'object' || answer === null || !('changeSetId' in answer)) return null;
+	return typeof answer.changeSetId === 'string' ? answer.changeSetId : null;
+}
+
+/** Whether the set's undo took an added record back. */
+export function tookRecordBack({
+	status,
+	kept = []
+}: {
+	status: string;
+	kept?: readonly unknown[];
+}): boolean {
+	return status === 'undone' && kept.length === 0;
+}
+
 /** Whether the set's undo took the moment itself back; a person it added who is needed elsewhere may stay. */
 export function tookMomentBack(answer: {
 	status: string;

@@ -95,7 +95,7 @@ for (const [device, size] of [
 		await block(page)
 			.getByRole('checkbox', { name: `Done: ${title}` })
 			.check();
-		const toast = page.getByTestId('toast-undo');
+		const toast = page.getByTestId('toast-undo').filter({ hasText: 'Done:' });
 		await expect(toast).toContainText(`Done: ${title}`);
 		await expect(block(page).getByRole('checkbox', { name: `Done: ${title}` })).toBeChecked();
 		await expect(block(page).getByText(title, { exact: true })).toHaveCSS(

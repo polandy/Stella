@@ -21,7 +21,6 @@ export const giftsChristmas: GiftsChristmasMessages = {
 	'gifts.christmas.ideaTooLong': (p) => `Eine Idee darf höchstens ${p.max} Zeichen lang sein.`,
 	'gifts.christmas.add': 'Hinzufügen',
 	'gifts.christmas.ideaMissing': 'Schreib zuerst die Idee.',
-	'gifts.christmas.ideaNoted': (p) => `Idee für ${p.name} notiert`,
 	'gifts.christmas.openPage': (p) => `Seite von ${p.name} öffnen`,
 	'gifts.christmas.someoneElse': 'Noch jemand für Weihnachten',
 	'gifts.christmas.pick': 'Namen tippen…',

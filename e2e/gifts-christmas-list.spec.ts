@@ -335,13 +335,13 @@ test('Undo on the toast of a noted idea takes the idea away again, and says when
 	await expect(lines.filter({ hasText: gloves })).toHaveCount(1);
 
 	// The take-back is refused by the network: the idea stays and the toast says so.
-	await page.route(/removeIdea/, (route) => route.abort());
+	await page.route(/undoChangeSet/, (route) => route.abort());
 	await note(kite);
 	await toast
 		.filter({ hasText: `Idea noted for ${first}` })
 		.getByRole('button', { name: 'Undo' })
 		.click();
-	await expect(page.getByText('Could not save the gift.')).toBeVisible();
+	await expect(page.getByText('That could not be undone.')).toBeVisible();
 	await expect(lines.filter({ hasText: kite })).toHaveCount(1);
 });
 

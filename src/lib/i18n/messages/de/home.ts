@@ -280,8 +280,6 @@ export const home: HomeMessages = {
 	'home.forms.needPersonTodo': 'Wähle, um wen es beim Todo geht.',
 	'home.forms.needIdea': 'Sag, was die Idee ist.',
 	'home.forms.needTodo': 'Sag, was zu tun ist.',
-	'home.forms.ideaNoted': (p: { name: string }) => `Idee für ${p.name} notiert`,
-	'home.forms.todoSaved': (p: { name: string }) => `Todo für ${p.name} gespeichert`,
 	'home.forms.open': 'Öffnen',
 	'home.forms.offline':
 		'Dieses Formular braucht eine Verbindung. Was du getippt hast, bleibt hier.',

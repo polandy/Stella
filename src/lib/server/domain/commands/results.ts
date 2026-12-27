@@ -46,7 +46,7 @@ export interface CommandResults {
 	'circleGallery.photo': string;
 	'note.add': { noteId: string };
 	'interaction.log': { interactionId: string };
-	'gift.add': { giftId: string };
+	'gift.add': { giftId: string; changeSetId?: string };
 	'gift.edit': { giftId: string };
 	'gift.markGiven': { giftId: string };
 	'gift.markBought': { giftId: string };
@@ -67,12 +67,12 @@ export interface CommandResults {
 	'stock.edit': { stockItemId: string };
 	'stock.remove': { stockItemId: string };
 	'stock.assign': { giftIds: string[] };
-	'todo.add': { todoId: string };
+	'todo.add': { todoId: string; changeSetId?: string };
 	'todo.tick': { todoId: string };
 	'todo.edit': { todoId: string };
 	'todo.untick': { todoId: string };
 	'todo.remove': { todoId: string };
-	'plan.add': { planId: string };
+	'plan.add': { planId: string; changeSetId?: string };
 	'plan.book': { planId: string };
 	'plan.done': { planId: string };
 	'plan.edit': { planId: string };
