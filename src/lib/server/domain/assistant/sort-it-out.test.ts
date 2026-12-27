@@ -18,6 +18,7 @@ import { fakeOwnPeople } from '../shared/idea-on-person.fixture';
 import { inMemoryCircleDirectory, someCircle } from '../testing/circles';
 import { inMemoryKinshipGraph, inMemoryRelationshipTies, someTie } from '../testing/relationships';
 import { relatedReads } from '../testing/related';
+import { NO_MOMENTS } from '../testing/moments';
 import type { RecordReads } from './weigh-records';
 import { NO_RECORDS } from '../../../commands/record-counts';
 import type { Gift } from '../gifts/gifts';
@@ -82,6 +83,7 @@ const changing = (...changes: unknown[]) => answering({ intent: 'change', change
 
 /** No record of anybody: the tests of other changes weigh none. */
 const noRecords: RecordReads = {
+	...NO_MOMENTS,
 	gifts: { listForContactVisibleTo: async () => [] },
 	todos: {
 		listOpenForContactVisibleTo: async () => [],

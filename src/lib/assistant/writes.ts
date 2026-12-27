@@ -4,6 +4,7 @@ import { isRealCalendarDay } from '../dates/calendar';
 import { GIFT_OCCASION_PRESETS } from '../gifts/gifts';
 import { MAX_VALUE } from '../gifts/value';
 import { STOCK_MAX_COUNT } from '../gifts/stock';
+import { GENDERS } from '../people/gender';
 import { STOCK_OCCASIONS } from '../gifts/stock-assign';
 import { INTERACTION_KINDS } from '../story/interaction-kinds';
 import { MONTH_SHAPE } from '../when/when';
@@ -155,7 +156,12 @@ export const CHANGE_FIELDS = {
 		note: opt(Text),
 		url: opt(Text)
 	},
-	outing_book: { personId: Id, recordId: Id, day: opt(Day) }
+	outing_book: { personId: Id, recordId: Id, day: opt(Day) },
+	moment_change: { personId: Id, recordId: Id, text: Text },
+	moment_remove: { personId: Id, recordId: Id },
+	note_change: { personId: Id, recordId: Id, text: Text },
+	describe: { personId: Id, text: Text },
+	gender_set: { personId: Id, gender: v.picklist(GENDERS) }
 } as const;
 
 export type ChangeAction = keyof typeof CHANGE_FIELDS;
@@ -273,7 +279,12 @@ const ChangeSchema = v.variant('action', [
 	of('gift_change', CHANGE_FIELDS.gift_change),
 	of('todo_change', CHANGE_FIELDS.todo_change),
 	of('outing_change', CHANGE_FIELDS.outing_change),
-	of('outing_book', CHANGE_FIELDS.outing_book)
+	of('outing_book', CHANGE_FIELDS.outing_book),
+	of('moment_change', CHANGE_FIELDS.moment_change),
+	of('moment_remove', CHANGE_FIELDS.moment_remove),
+	of('note_change', CHANGE_FIELDS.note_change),
+	of('describe', CHANGE_FIELDS.describe),
+	of('gender_set', CHANGE_FIELDS.gender_set)
 ]);
 
 /** One change as a client proposed it, its fields checked. */

@@ -339,5 +339,72 @@ export const HOLDOUT: readonly EvalCase[] = [
 		category: 'slice14',
 		text: 'Booked the climbing hall with Tim for Friday',
 		expect: [{ action: 'plan.book', person: 'tim', day: '2026-12-25' }]
+	},
+	{
+		id: 'h-moment-change-de',
+		category: 'slice15',
+		text: 'Beim Znacht vom 12. Dezember mit Rosa habe ich Raclette geschrieben, es war Fondue',
+		expect: [{ action: 'journal.edit', person: 'rosa', text: 'raclette fondue', day: '2026-12-12' }]
+	},
+	{
+		id: 'h-moment-change-en',
+		category: 'slice15',
+		text: 'Yesterday I wrote cinema for the evening with Hans, please make it theatre in the journal',
+		expect: [{ action: 'journal.edit', person: 'hans', text: 'cinema theatre' }]
+	},
+	{
+		id: 'h-moment-remove-de',
+		category: 'slice15',
+		text: 'Der Moment vom Schlitteln mit Oskar kann aus dem Tagebuch raus',
+		expect: [{ action: 'journal.remove', person: 'oskar', text: 'schlitteln' }]
+	},
+	{
+		id: 'h-moment-remove-en',
+		category: 'slice15',
+		text: 'Delete my moment with Sophie from 10 December',
+		expect: [{ action: 'journal.remove', person: 'sophie', day: '2026-12-10' }]
+	},
+	{
+		id: 'h-note-change-de',
+		category: 'slice15',
+		text: 'Die Notiz bei Jonas stimmt nicht: statt Kaffee muss es Tee heissen',
+		expect: [{ action: 'note.edit', person: 'jonas', text: 'kaffee tee' }]
+	},
+	{
+		id: 'h-note-change-en',
+		category: 'slice15',
+		text: 'The note on Luca should say Haselnussallergie instead of Nussallergie',
+		expect: [{ action: 'note.edit', person: 'luca', text: 'haselnuss nussallergie' }]
+	},
+	{
+		id: 'h-describe-de',
+		category: 'slice15',
+		text: 'Ändere die Beschreibung von Greta zu: Kollegin aus dem Archiv',
+		expect: [{ action: 'description.set', person: 'greta', text: 'kollegin archiv' }]
+	},
+	{
+		id: 'h-describe-en',
+		category: 'slice15',
+		text: "Set Elias's description to retired pilot",
+		expect: [{ action: 'description.set', person: 'elias', text: 'pilot' }]
+	},
+	{
+		id: 'h-gender-de',
+		category: 'slice15',
+		text: 'Bei Theo fehlt das Geschlecht: männlich',
+		expect: [{ action: 'gender.set', person: 'theo', text: 'male' }]
+	},
+	{
+		id: 'h-gender-en',
+		category: 'slice15',
+		text: 'Sophie is female, please record that',
+		expect: [{ action: 'gender.set', person: 'sophie', text: 'female' }]
+	},
+	{
+		id: 'h-gender-not-said-en',
+		category: 'slice15',
+		intent: 'moment',
+		text: 'Met Elias at the station, he looked well',
+		expect: []
 	}
 ];

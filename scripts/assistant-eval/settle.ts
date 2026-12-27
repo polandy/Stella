@@ -142,7 +142,12 @@ const KIND_ACTIONS: Record<Proposal['kind'], Action> = {
 	giftEdit: 'gift.edit',
 	todoEdit: 'todo.edit',
 	planEdit: 'plan.edit',
-	planBook: 'plan.book'
+	planBook: 'plan.book',
+	momentChange: 'journal.edit',
+	momentRemove: 'journal.remove',
+	noteChange: 'note.edit',
+	describe: 'description.set',
+	gender: 'gender.set'
 };
 const matchOf = (choice: PersonChoice): Match =>
 	choice.status === 'known'

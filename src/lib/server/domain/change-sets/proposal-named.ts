@@ -53,6 +53,13 @@ export async function recordNamed(
 			const plan = records.plans.find(({ id }) => id === recordId);
 			return plan ? { title: plan.title, private: own(plan) } : null;
 		}
+		case 'moment_change':
+		case 'moment_remove': {
+			const all = await deps.moments.journal.listForContactVisibleTo(at.viewer, personId);
+			const moment = all.find(({ id }) => id === recordId);
+			return moment ? { title: moment.body, private: own(moment) } : null;
+		}
+		case 'note_change':
 		case 'note_remove': {
 			const note = records.notes.find(({ id }) => id === recordId);
 			return note ? { title: note.body, private: own(note) } : null;

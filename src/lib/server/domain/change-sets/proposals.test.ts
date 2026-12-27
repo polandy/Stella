@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import * as v from 'valibot';
 import { createDrizzleProposalRepository } from '../../db/change-set-repository';
+import { createDrizzleEntryImmichPhotoReads } from '../../db/entry-immich-photos';
 import { createDrizzleGiftRepository } from '../../db/gift-repository';
+import { createDrizzleJournalPhotoReads } from '../../db/journal-photo-reads';
+import { createDrizzleJournalRepository } from '../../db/journal-repository';
 import { createDrizzleOwnPersonReads } from '../../db/own-person-reads';
 import * as schema from '../../db/schema';
 import { seedRelationshipTypes } from '../../db/seed';
@@ -51,6 +54,11 @@ beforeEach(() => {
 		proposals: createDrizzleProposalRepository(world.db),
 		changeSets: world.deps,
 		ownPeople: createDrizzleOwnPersonReads(world.db),
+		moments: {
+			journal: createDrizzleJournalRepository(world.db, ulidGenerator),
+			photos: createDrizzleJournalPhotoReads(world.db),
+			immichPhotos: createDrizzleEntryImmichPhotoReads(world.db)
+		},
 		ids: ulidGenerator
 	};
 });
@@ -935,5 +943,150 @@ describe('a gift with a giver for another member (§2.28.10)', () => {
 		]);
 		expect(hidden.proposed.changes[0]?.effects).toEqual([]);
 		expect(await titlesFor(U2)).toEqual(expect.not.arrayContaining(['Ring']));
+	});
+});
+
+describe('own moments, notes, a description and a gender (§2.28.16)', () => {
+	const moment = (id: string, createdBy = 'u1', visibility: 'shared' | 'private' = 'shared') => {
+		const entryDate = createdBy === 'u1' ? '2026-12-20' : '2026-12-19';
+		world.db
+			.insert(journalEntry)
+			.values({
+				...{ id, householdId: 'h1', contactId: 'lea', createdBy, visibility },
+				...{ entryDate, body: 'At the cinema', subjectKey: 'lea' }
+			})
+			.run();
+	};
+	const someNote = (id: string, createdBy = 'u1', visibility: 'shared' | 'private' = 'shared') =>
+		world.db
+			.insert(note)
+			.values({
+				...{ id, householdId: 'h1', contactId: 'lea', createdBy, visibility },
+				...{ title: 'Music', body: 'Plays the cello' }
+			})
+			.run();
+	const momentsNow = () => world.db.select().from(journalEntry).all();
+	const lea = () => world.db.select().from(contact).where(eq(contact.id, 'lea')).get();
+
+	it('moment_change says the text before and after, and undo brings it back', async () => {
+		moment('m1');
+		const change = onLea('m', 'moment_change', { recordId: 'm1', text: 'At the theatre' });
+		const { proposed, confirmed } = await both([change]);
+		expect(proposed.changes).toMatchObject([
+			{
+				action: 'moment_change',
+				fields: [{ name: 'text', before: 'At the cinema', after: 'At the theatre' }],
+				risk: 'changes'
+			}
+		]);
+		expect(momentsNow().map(({ body }) => body)).toEqual(['At the theatre']);
+		if (!('changeSetId' in confirmed)) throw new Error('not applied');
+		await undoChanges(deps, actor, { changeSetId: String(confirmed.changeSetId) });
+		expect(momentsNow().map(({ body }) => body)).toEqual(['At the cinema']);
+	});
+
+	it('moment_remove names the moment as a removal, and only a kept one is taken off', async () => {
+		moment('m1');
+		const { proposed } = await both([onLea('m', 'moment_remove', { recordId: 'm1' })]);
+		expect(proposed.changes).toMatchObject([{ action: 'moment_remove', risk: 'removes' }]);
+		expect(JSON.stringify(proposed.changes)).toContain('At the cinema');
+		expect(momentsNow()).toEqual([]);
+	});
+
+	it('moment_remove is refused where the moment holds a photo, its own or from Immich', async () => {
+		const reason = 'Change m: the moment holds photos; it is removed on its page only';
+		const remove = [onLea('m', 'moment_remove', { recordId: 'm1' })];
+		moment('m1');
+		world.db
+			.insert(schema.journalImmichPhoto)
+			.values({ journalEntryId: 'm1', assetId: 'a1' })
+			.run();
+		expect(await refusal(remove)).toBe(reason);
+		world.db.delete(schema.journalImmichPhoto).run();
+		expect(await refusal(remove)).toBeNull();
+		world.db
+			.insert(schema.photo)
+			.values({
+				...{ id: 'p1', householdId: 'h1', createdBy: 'u1', contactId: 'lea' },
+				...{ journalEntryId: 'm1', filePath: 'a', thumbPath: 'b', mime: 'image/webp' }
+			})
+			.run();
+		expect(await refusal(remove)).toBe(reason);
+		// Its text may still be corrected.
+		const correct = onLea('m', 'moment_change', { recordId: 'm1', text: 'x' });
+		expect(await refusal([correct])).toBeNull();
+	});
+
+	it('note_change keeps the title of the note', async () => {
+		someNote('n1');
+		const change = onLea('n', 'note_change', { recordId: 'n1', text: 'Plays the violin' });
+		const { proposed } = await both([change]);
+		expect(proposed.changes).toMatchObject([{ action: 'note_change', risk: 'changes' }]);
+		expect(
+			world.db
+				.select()
+				.from(note)
+				.all()
+				.map(({ title, body }) => [title, body])
+		).toEqual([['Music', 'Plays the violin']]);
+	});
+
+	it('refuses somebody else’s moment and note, and one the member does not see', async () => {
+		moment('theirs', 'u2');
+		moment('hidden', 'u2', 'private');
+		someNote('theirNote', 'u2');
+		someNote('hiddenNote', 'u2', 'private');
+		const cases = [
+			['moment_change', 'theirs', 'hidden', { text: 'x' }],
+			['moment_remove', 'theirs', 'hidden', {}],
+			['note_change', 'theirNote', 'hiddenNote', { text: 'x' }]
+		] as const;
+		for (const [action, seen, unseen, more] of cases) {
+			expect(await refusal([onLea('k', action, { recordId: seen, ...more })])).toBe(
+				'Change k: only the person who wrote it can change or remove it'
+			);
+			expect(await refusal([onLea('k', action, { recordId: unseen, ...more })])).toBe(
+				`Change k: no record the member sees has the id ${unseen}`
+			);
+		}
+	});
+
+	it('marks a change to the member’s own private moment and note as private', async () => {
+		moment('m1', 'u1', 'private');
+		someNote('n1', 'u1', 'private');
+		const { changes } = await propose([
+			onLea('m', 'moment_change', { recordId: 'm1', text: 'x' }),
+			onLea('n', 'note_change', { recordId: 'n1', text: 'x' })
+		]);
+		expect(changes.map((one) => one.private)).toEqual([true, true]);
+	});
+
+	it('describe and gender_set are corrections, also where nothing is on record yet', async () => {
+		const { proposed } = await both([
+			onLea('d', 'describe', { text: 'Neighbour' }),
+			onLea('g', 'gender_set', { gender: 'female' })
+		]);
+		expect(proposed.changes.map(({ risk }) => risk)).toEqual(['changes', 'changes']);
+		expect(lea()).toMatchObject({ description: 'Neighbour', gender: 'female' });
+		// What *Sort it out* shows as the value before.
+		const viewer = { id: 'u1', householdId: 'h1' };
+		expect(await deps.changeSets.reads.facts.recordedPerson(viewer, 'lea')).toMatchObject({
+			description: 'Neighbour',
+			gender: 'female'
+		});
+		const again = await propose([
+			onLea('d', 'describe', { text: 'Colleague' }),
+			onLea('g', 'gender_set', { gender: 'female' })
+		]);
+		expect(again.changes[0]?.fields).toEqual([
+			{ name: 'description', before: 'Neighbour', after: 'Colleague' }
+		]);
+		expect(again.changes[1]?.effects).toEqual([{ type: 'onRecord' }]);
+	});
+
+	it('gender_set takes only the genders Stella has', async () => {
+		expect(await refusal([onLea('g', 'gender_set', { gender: 'woman' })])).toStartWith(
+			'Change g does not fit: gender: '
+		);
 	});
 });

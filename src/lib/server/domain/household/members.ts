@@ -21,7 +21,7 @@ export interface MemberDeps {
 
 /** A lookup from user id to name for one household; ids from anywhere else answer `null`, so an outsider's item is never attributed to a name. */
 export async function authorNames(
-	deps: MemberDeps,
+	deps: { members: Pick<MemberRepository, 'listAuthors'> },
 	householdId: string
 ): Promise<(userId: string) => string | null> {
 	const authors = await deps.members.listAuthors(householdId);

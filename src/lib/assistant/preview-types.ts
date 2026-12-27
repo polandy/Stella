@@ -47,7 +47,7 @@ export type FieldName =
 	| PersonField['name'];
 
 export type FieldEdit =
-	| { type: 'text'; optional?: boolean }
+	| { type: 'text'; optional?: boolean; lines?: boolean }
 	| {
 			type: 'day';
 			day: string;
@@ -147,6 +147,8 @@ export interface PreviewRow {
 	refusal?: string | null;
 	/** A change to a record that found none, which may add the gift idea or the to-do instead. */
 	instead?: boolean;
+	/** The page a change that cannot be made here is made on. */
+	page?: string;
 	/** Its person has to be on record: the row adds nobody. */
 	recordedOnly?: boolean;
 	/** Saved without any other row, and without an undo. */
@@ -208,6 +210,11 @@ const TITLES = {
 	'plan.edit': ['assistant.kind.planEdit'],
 	'plan.book': ['assistant.kind.planBook'],
 	'stock.assign': ['assistant.kind.stockGive'],
+	'journal.edit': ['assistant.kind.momentChange'],
+	'journal.remove': ['assistant.kind.momentRemove'],
+	'note.edit': ['assistant.kind.noteChange'],
+	'description.set': ['assistant.kind.describe', 'assistant.kind.describeChange'],
+	'gender.set': ['assistant.kind.gender', 'assistant.kind.genderChange'],
 	'interaction.log': ['assistant.kind.contactLog'],
 	'giftGroup.add': ['assistant.kind.giftGroup'],
 	'stock.add': ['assistant.kind.stockAdd']
@@ -221,6 +228,7 @@ export function titleOf(action: SetAction | 'moment', changes: boolean) {
 /** The fields that say in words what a row is about. */
 const WORDS: readonly FieldName[] = [
 	...(['title', 'fact', 'task', 'label', 'school', 'shownAs'] as const),
+	...(['text', 'description', 'gender'] as const),
 	...(['phone', 'email', 'address', 'url', 'social', 'atPerson', 'circle', 'tag'] as const),
 	...JOB_PARTS,
 	...NAME_PARTS
