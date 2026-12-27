@@ -1556,7 +1556,8 @@ are in its sub-circles.
 ## Tags
 
 A tag is a label you make up on the spot — *Kegelclub*, *Nachbarn*, *Weihnachtskarte* — by
-typing it on someone's profile. The chips above the people list then filter by it.
+typing it on someone's profile. The chips above the people list then filter by it. Capitals make
+no difference when you type one that exists: *österreich* gives the tag *Österreich*.
 
 There is nothing to tidy up afterwards: a tag exists for as long as someone carries it. Take
 it off the last person and it is gone, chip and all, and the same happens to the tags left
