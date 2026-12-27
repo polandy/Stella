@@ -113,10 +113,13 @@ test('on Home a kept moment open for editing stays, and the text follows once th
 		.getByRole('button', { name: 'Edit' })
 		.click();
 	await expect(homeField(page)).toHaveValue(new RegExp(`Harke ${letters}`));
+	await homeField(page).press('End');
+	await homeField(page).pressSequentially(' changed');
+	const edited = await homeField(page).inputValue();
 	await toast(page).last().getByRole('button', { name: 'Undo' }).click();
 	await expect(undone(page)).toHaveText('Undone');
 	await expect(outbox).not.toContainText(`Spaten ${letters}`);
-	await expect(homeField(page)).toHaveValue(new RegExp(`Harke ${letters}`));
+	await expect(homeField(page)).toHaveValue(edited);
 	await save(page).click();
 	await expect(homeField(page)).toHaveValue(new RegExp(`Spaten ${letters}`));
 	await expect(homeField(page)).toBeFocused();
@@ -142,10 +145,11 @@ test('on a person’s page a kept moment open for editing stays, and the text fo
 		.getByRole('button', { name: 'Edit' })
 		.click();
 	await expect(storyField(page)).toHaveValue(`Harke ${letters}`);
+	await storyField(page).fill(`Harke ${letters} changed`);
 	await toast(page).last().getByRole('button', { name: 'Undo' }).click();
 	await expect(undone(page)).toHaveText('Undone');
 	await expect(kept.filter({ hasText: `Spaten ${letters}` })).toHaveCount(0);
-	await expect(storyField(page)).toHaveValue(`Harke ${letters}`);
+	await expect(storyField(page)).toHaveValue(`Harke ${letters} changed`);
 	await composer(page).getByRole('button', { name: 'Cancel' }).click();
 	await expect(storyField(page)).toHaveValue(`Spaten ${letters}`);
 	await expect(storyField(page)).toBeFocused();
