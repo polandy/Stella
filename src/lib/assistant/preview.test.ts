@@ -9,6 +9,7 @@ import {
 	countOf,
 	wantsOnlyAPerson,
 	momentDefault,
+	photosUnkept,
 	openQuestionsOf,
 	previewOf,
 	savesRowsAlone,
@@ -89,6 +90,7 @@ const fields = (row: PreviewRow | undefined) =>
 	row?.fields.map(({ name, before, after, edit }) => [name, before, after, edit?.type ?? null]);
 const moment = (all: readonly PreviewRow[]) => all.find((row) => row.action === 'moment')!;
 const open = { status: 'open' as const, said: 'Anna', candidateIds: ['a1', 'a2'] };
+const known = (id: string) => ({ status: 'known' as const, id });
 
 describe('a row of each kind', () => {
 	it.each<[string, Partial<Proposal>, unknown, PreviewRow['action'], PreviewRow['risk']]>([
@@ -489,6 +491,86 @@ describe('blocked rows and the count', () => {
 		expect(countOf(all)).toBe(3);
 		const none = toggled(toggled(toggled(review([proposal('0')]), '0'), 'none'), 'moment');
 		expect(countOf(previewOf(momentToggled(none, true), context()))).toBe(0);
+	});
+});
+
+describe('the moment beside a surprise', () => {
+	const surprise = proposal('0', {
+		giver: { status: 'known', id: 'clara' }
+	});
+	const read = { type: 'surpriseRead', personIds: ['leo'] };
+	const of = (over: Partial<Proposal> = {}, keepFrom = ['leo']) =>
+		review([{ ...surprise, ...over }], { keepFrom });
+	const momentOf = (it: Review, over: Partial<PreviewContext> = {}) =>
+		moment(previewOf(it, context(over)));
+
+	it('starts unticked and says who could read it', () => {
+		expect(momentOf(of())).toMatchObject({ ticked: false, locked: false, effects: [read] });
+	});
+
+	it('is kept when the member ticks it, still saying who could read it', () => {
+		const row = momentOf(momentToggled(of(), false));
+		expect(row.ticked).toBe(true);
+		expect(row.effects.map(({ type }) => type)).toEqual(['keptWith', 'surpriseRead']);
+	});
+
+	it('stays unticked while the gift row is left out, as the text still names the gift', () => {
+		expect(momentOf(toggled(of(), '0')).ticked).toBe(false);
+	});
+
+	it('stays unticked beside another addition', () => {
+		const it = review([surprise, proposal('1', { kind: 'todo' })], { keepFrom: ['leo'] });
+		expect(momentOf(it).ticked).toBe(false);
+	});
+
+	it('names each member once', () => {
+		const it = review(
+			[surprise, { ...surprise, key: '1' }, { ...surprise, key: '2', person: known('mia') }],
+			{ keepFrom: ['leo', 'mia'], names: { leo: 'Leo', mia: 'Mia', clara: 'Clara' } }
+		);
+		expect(momentOf(it).effects).toEqual([{ type: 'surpriseRead', personIds: ['leo', 'mia'] }]);
+	});
+
+	it.each([
+		['a giver still open', { giver: open }],
+		['the household as giver', { giver: null, withUs: true }],
+		[
+			'a recipient still open who may be a member',
+			{ person: { status: 'open', said: 'Leo', candidateIds: ['leo', 'leon'] } }
+		]
+	] as [string, Partial<Proposal>][])('starts unticked with %s', (_, over) => {
+		expect(momentOf(of(over), { anchorId: 'clara' }).ticked).toBe(false);
+	});
+
+	it.each([
+		['nobody gives it', { giver: null }, {}],
+		['it was already given', { given: true, day: '2026-12-01' }, {}],
+		['the composer is private', {}, { visibility: 'private' }]
+	] as [string, Partial<Proposal>, Partial<PreviewContext>][])(
+		'starts ticked when %s',
+		(_, over, at) => {
+			const row = momentOf(of(over), at);
+			expect(row.ticked).toBe(true);
+			expect(row.effects.map(({ type }) => type)).toEqual(['keptWith']);
+		}
+	);
+
+	it('starts ticked when the gift is for nobody it is kept from', () => {
+		expect(momentOf(of({}, ['mia'])).ticked).toBe(true);
+	});
+
+	it('is not held ticked by photos, and Save waits for a choice', () => {
+		const photos = previewOf(of(), context({ photos: 1 }));
+		expect(moment(photos)).toMatchObject({ ticked: false, locked: false });
+		expect(photosUnkept(photos, 1)).toBe(true);
+		const ticked = previewOf(momentToggled(of(), false), context({ photos: 1 }));
+		expect(photosUnkept(ticked, 1)).toBe(false);
+		expect(photosUnkept(previewOf(of(), context()), 0)).toBe(false);
+	});
+
+	it('leaves photos to the nobody hint while the moment is blocked', () => {
+		const blocked = previewOf(of(), context({ photos: 1, allowed: () => false }));
+		expect(photosUnkept(blocked, 1)).toBe(false);
 	});
 });
 
