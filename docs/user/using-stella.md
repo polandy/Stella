@@ -1082,7 +1082,9 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
 - Once an idea's day has passed and it is not ticked, Home asks **Done? Still on?** for a week:
   **Done**, **Next year** (the same day a year later), **Keep without a date**, or **Delete**.
   If someone gave the idea a new day meanwhile, **Next year** or **Keep without a date** from a
-  Home that still asks changes nothing, and so do **Done** and **Delete** when the idea was moved to another day or kept without a date meanwhile. After that week only its card still marks it.
+  Home that still asks changes nothing, and so do **Done** and **Delete** when the idea was moved to
+  another day or kept without a date meanwhile. If someone ticked it off meanwhile, **Delete** there
+  leaves it on the card as done. After that week only its card still marks it.
 - **All outings** — the *Outings* tab of **Coming up**, the card's **⋯** menu, or the `⌘K` / `Ctrl-K` palette — lists every
   open idea of the household: *This month*, *Soon* and *Some time*. Ideas more than about three
   months away and not booked wait behind *Ideas beyond three months*; done ones stay on each card. Tick
