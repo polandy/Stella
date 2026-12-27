@@ -3,7 +3,12 @@ import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import { addMember, setMembersRole } from '../domain/circles/members';
-import { createCircle, type CircleDeps, type MemberRoleDeps } from '../domain/circles/circles';
+import {
+	createCircle,
+	joinCircleByName,
+	type CircleDeps,
+	type MemberRoleDeps
+} from '../domain/circles/circles';
 import type { CircleMembershipReads } from '../domain/circles/memberships';
 import { createDrizzleCircleMembershipReads } from './circle-membership-reads';
 import { createDrizzleCircleNestingReads } from './circle-nesting-reads';
@@ -60,10 +65,43 @@ describe('createCircle + findByNameVisibleTo', () => {
 		expect(found).toMatchObject({ name: 'Kegelclub Bühl', kind: 'club', color: 'mauve' });
 	});
 
+	it('finds a circle whose name starts with a capital umlaut, however it is typed', async () => {
+		const id = await createCircle(deps, creatorU1, { name: 'Ärzte' });
+		for (const typed of ['Ärzte', 'ärzte', 'ÄRZTE']) {
+			expect((await deps.circles.findByNameVisibleTo(viewerU1, typed))?.id).toBe(id);
+		}
+		expect(await deps.circles.findByNameVisibleTo(viewerU1, 'Arzte')).toBeNull();
+	});
+
+	it('joins a second person to the circle Ärzte that is there, making no second one', async () => {
+		seedContact('mara');
+		seedContact('jonas');
+		const first = await joinCircleByName(deps, creatorU1, 'mara', 'Ärzte');
+		expect(await joinCircleByName(deps, creatorU1, 'jonas', 'Ärzte')).toBe(first);
+		expect(db.select({ id: schema.circle.id }).from(schema.circle).all()).toEqual([{ id: first }]);
+	});
+
+	it('takes the exact spelling among circles that differ only in case, else the oldest', async () => {
+		const at = (now: number) => ({ ...deps, clock: { now: () => now } });
+		await createCircle(at(NOW + 2), creatorU1, { name: 'ÄRZTE' });
+		const oldest = await createCircle(at(NOW), creatorU1, { name: 'ärzte' });
+		const exact = await createCircle(at(NOW + 1), creatorU1, { name: 'Ärzte' });
+		const find = async (name: string) =>
+			(await deps.circles.findByNameVisibleTo(viewerU1, name))?.id;
+		expect(await find('Ärzte')).toBe(exact);
+		expect(await find('äRZTE')).toBe(oldest);
+	});
+
 	it('does not find a private circle owned by someone else', async () => {
 		await createCircle(deps, { ...creatorU1, defaultVisibility: 'private' }, { name: 'Secret' });
 		expect(await deps.circles.findByNameVisibleTo(viewerU2, 'Secret')).toBeNull();
 		expect(await deps.circles.findByNameVisibleTo(viewerU1, 'Secret')).not.toBeNull();
+	});
+
+	it('passes over a private circle of someone else for a shared one of that name', async () => {
+		await createCircle(deps, { ...creatorU1, defaultVisibility: 'private' }, { name: 'Ärzte' });
+		const shared = await createCircle(deps, creatorU1, { name: 'ärzte' });
+		expect((await deps.circles.findByNameVisibleTo(viewerU2, 'Ärzte'))?.id).toBe(shared);
 	});
 });
 
