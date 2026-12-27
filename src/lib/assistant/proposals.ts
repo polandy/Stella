@@ -174,8 +174,6 @@ export interface NotYetLine {
 	action: NotYetAction;
 	name: string;
 	personId: string | null;
-	/** Of a circle to join: the proposal *Create it* turns into a row that makes it. */
-	key?: string;
 }
 
 /** The changes Stella cannot make yet, each said once. */

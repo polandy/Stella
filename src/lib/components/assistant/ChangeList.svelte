@@ -5,6 +5,7 @@
 		addedInstead,
 		chosenAs,
 		circleCreated,
+		unknownLines,
 		datedAs,
 		edited,
 		fieldKey,
@@ -74,11 +75,7 @@
 			])
 		)
 	});
-	const unknown = $derived(
-		(review?.sorted.unknown ?? []).filter(
-			(line) => line.key === undefined || !review?.created.includes(line.key)
-		)
-	);
+	const unknown = $derived(review ? unknownLines(review) : []);
 	const changes = $derived(rows.filter((row) => row.action !== 'moment'));
 	const keeping = $derived(rows.filter((row) => row.risk !== 'removes'));
 	const removing = $derived(rows.filter((row) => row.risk === 'removes'));

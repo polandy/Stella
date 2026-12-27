@@ -12,9 +12,10 @@ import {
 	type SortedOut
 } from './proposals';
 import { insteadOf, markingIdea } from './record-proposals';
-import { waitingForCircles, withCircleRows } from './review-circles';
+import { unknownLines, waitingForCircles, withCircleRows } from './review-circles';
 import { alongsideOf, besideOf, filedBy } from './review-beside';
 import { withoutAlone } from './review-edits';
+export { unknownLines };
 import { changeOf, fieldKey, sortedNow, weighedFor } from './review-records';
 
 import {

@@ -1,6 +1,6 @@
 import { foldName } from '../immich/match';
 import { newCircleRef } from './memberships';
-import type { Proposal } from './proposals';
+import type { Proposal, UnknownGroup } from './proposals';
 import type { Review, ReviewRow } from './review';
 import { fieldKey } from './review-records';
 import { NOBODY_ID } from './settle-added';
@@ -11,22 +11,47 @@ import { NOBODY_ID } from './settle-added';
 const circleNameOf = (review: Review, { key, text }: Proposal) =>
 	(review.edits[fieldKey(key, 'circle')] ?? text).trim();
 
+/** The folded names of the unknown circles the member tapped *Create it* on. */
+function namesCreated(review: Review): Set<string> {
+	const joins = review.sorted.proposals.filter((one) => review.created.includes(one.key));
+	return new Set(joins.map((one) => foldName(one.text)));
+}
+
 /** An unknown circle to join waits for the row that makes it, said or asked for; without one it is only a note. */
 export function withCircleRows(review: Review): Proposal[] {
 	const { proposals } = review.sorted;
-	const saidMake = (join: Proposal) =>
-		proposals.find(
-			(one) => one.kind === 'circleCreate' && foldName(one.text) === foldName(join.text)
-		);
+	const created = namesCreated(review);
+	// One row makes a circle, however many join it.
+	const makers = new Map<string, { maker: Proposal; shown: boolean }>();
+	for (const one of proposals) {
+		const name = foldName(one.text);
+		if (one.kind === 'circleCreate' && !makers.has(name))
+			makers.set(name, { maker: one, shown: true });
+	}
 	return proposals.flatMap((one): Proposal[] => {
 		if (one.kind !== 'circleJoin' || one.groups?.length) return [one];
-		const said = saidMake(one);
-		const maker = said ?? (review.created.includes(one.key) ? makeFor(one) : undefined);
-		if (!maker) return [];
-		const name = circleNameOf(review, maker);
-		const group = { id: newCircleRef(name), name, members: [] };
-		return [...(said ? [] : [maker]), { ...one, groups: [group], circleFrom: maker.key }];
+		const name = foldName(one.text);
+		if (!makers.has(name) && created.has(name))
+			makers.set(name, { maker: makeFor(one), shown: false });
+		const made = makers.get(name);
+		if (!made) return [];
+		const first = !made.shown;
+		made.shown = true;
+		const circle = circleNameOf(review, made.maker);
+		const group = { id: newCircleRef(circle), name: circle, members: [] };
+		return [
+			...(first ? [made.maker] : []),
+			{ ...one, groups: [group], circleFrom: made.maker.key }
+		];
 	});
+}
+
+/** The unknown-circle lines still to show: none for a circle a row now makes. */
+export function unknownLines(review: Review): UnknownGroup[] {
+	const created = namesCreated(review);
+	return (review.sorted.unknown ?? []).filter(
+		(line) => line.kind !== 'circle' || line.key === undefined || !created.has(foldName(line.name))
+	);
 }
 
 /** The row *Create it* adds: nobody's, named like the circle the member wants to join. */

@@ -261,7 +261,7 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
 - **Circles and tags**: *Julia is in the choir now*, *Julia gets the tag bike*. Stella finds the circle or tag you have,
   also with a small typing slip. It makes no new tag: *Stella knows no tag “bike”* links to the person's page, where you can.
   For a circle you join, the same line has **Create it**: it adds a row *Create a circle*, ticked, before the joining one, and
-  both are saved together and taken back together by *Undo everything*. Untick the circle's row and the joining one waits
+  both are saved together and taken back together by *Undo everything*. Several people joining the same new circle share that one row. Untick the circle's row and the joining one waits
   (*Create the circle first.*).
 - **Make, rename and give a role in a circle**: *Leg einen neuen Kreis Wandergruppe an*, *Der Kreis Chor heisst jetzt
   Kirchenchor*, *Julia ist im Chor jetzt Leiterin*. Each is a row to tick; the name can be corrected on it. A circle that

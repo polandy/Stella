@@ -73,9 +73,6 @@ export type ProposalKind =
 
 export const isLinkKind = (kind: ProposalKind): kind is LinkKind =>
 	LINK_KINDS.some((one) => one === kind);
-/** Changes to a circle itself, or to a role in it. */
-export const isCircleEdit = (kind: ProposalKind): boolean =>
-	kind === 'circleCreate' || kind === 'circleRename' || kind === 'circleRole';
 export const isMembership = (kind: ProposalKind): kind is MembershipKind =>
 	MEMBERSHIP_KINDS.some((one) => one === kind);
 export const isRelated = (kind: ProposalKind): kind is RelatedKind =>
