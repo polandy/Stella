@@ -337,6 +337,46 @@ describe('answering a passed idea', () => {
 		expect(plans.rows.get(ref.planId)).toEqual(before as never);
 	});
 
+	it('leaves a moved outing open when a stale Done from Home arrives', async () => {
+		const ref = await passed();
+		await editPlan(deps, ANDY, {
+			...zoo(),
+			planId: ref.planId,
+			when: { kind: 'on_date', on: '2026-12-05' }
+		});
+		const before = { ...plans.rows.get(ref.planId) };
+		await donePlan(deps, JULIA, ref);
+		expect(plans.rows.get(ref.planId)).toEqual(before as never);
+		expect(before.doneAt).toBeNull();
+	});
+
+	it('leaves a moved outing there when a stale Delete from Home arrives', async () => {
+		const ref = await passed();
+		await editPlan(deps, ANDY, {
+			...zoo(),
+			planId: ref.planId,
+			when: { kind: 'on_date', on: '2026-12-05' }
+		});
+		await removePlan(deps, JULIA, ref);
+		expect(plans.rows.has(ref.planId)).toBe(true);
+	});
+
+	it('leaves an outing kept for some time when a stale Done or Delete arrives', async () => {
+		const ref = await passed();
+		await answerPlanWhen(deps, ANDY, { ...ref, when: null });
+		await donePlan(deps, JULIA, ref);
+		await removePlan(deps, JULIA, ref);
+		expect(plans.rows.get(ref.planId)).toMatchObject({ when: null, doneAt: null });
+	});
+
+	it('still ticks and removes the outing on the day Home asked about', async () => {
+		const ref = await passed();
+		await donePlan(deps, JULIA, ref);
+		expect(plans.rows.get(ref.planId)?.doneAt).not.toBeNull();
+		await removePlan(deps, JULIA, ref);
+		expect(plans.rows.has(ref.planId)).toBe(false);
+	});
+
 	it('lists the open ones for Home, not the done', async () => {
 		const ref = await passed();
 		await addPlan(deps, ANDY, zoo('Lake'));
