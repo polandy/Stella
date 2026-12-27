@@ -4,10 +4,9 @@
 </script>
 
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import Logo from '#lib/components/shell/Logo.svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import NewsPoints from '#lib/components/whatsnew/NewsPoints.svelte';
+	import NewsPoints from './NewsPoints.svelte';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
@@ -16,11 +15,14 @@
 	// Home's notice after an update (docs/dev/09 §9.4); whether it stands is `HomeNotice`'s.
 	let {
 		news,
+		mark,
 		onclose,
 		onclosed
 	}: {
 		/** Newest first, never empty. */
 		news: readonly ReleaseNews[];
+		/** Stella's mark beside the heading. */
+		mark: Snippet;
 		onclose: () => void;
 		/** The card has folded away. */
 		onclosed: () => void;
@@ -72,7 +74,7 @@
 >
 	<p class="sr-only" role="status">{spoken}</p>
 	<header class="flex items-center gap-3">
-		<span aria-hidden="true"><Logo size={34} /></span>
+		<span aria-hidden="true">{@render mark()}</span>
 		<div class="min-w-0">
 			<h2 id="whats-new-title" class="text-lg font-semibold text-fg">
 				{news.length > 1 ? t('whatsNew.many') : t('whatsNew.one', { version: newest })}
