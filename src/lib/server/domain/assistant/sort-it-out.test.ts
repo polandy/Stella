@@ -1,3 +1,4 @@
+import { NO_STOCK } from '../../../../../scripts/assistant-eval/records';
 import { describe, expect, it } from 'bun:test';
 import type { PersonChoice } from '../../../assistant/people';
 import { NOBODY, type RecordedFacts, type RecordedPerson } from '../../../assistant/person-facts';
@@ -85,7 +86,8 @@ const noRecords: RecordReads = {
 	},
 	plans: { listForContactVisibleTo: async () => [] },
 	notes: { listForContactVisibleTo: async () => [] },
-	dates: { listForContactVisibleTo: async () => [] }
+	dates: { listForContactVisibleTo: async () => [] },
+	stock: { listVisibleTo: async () => [], piecesVisibleTo: async () => [] }
 };
 
 /** The shared weighing over a record per contact. */
@@ -110,7 +112,8 @@ const toolsWith = (
 			recordedPerson: async (_viewer, contactId) => people[contactId] ?? null
 		},
 		related: relatedReads(related),
-		records: noRecords
+		records: noRecords,
+		stock: NO_STOCK
 	});
 
 const input = { text: 'Anna wünscht sich ein Fondue-Set.', named: [], today: '2026-12-01' };

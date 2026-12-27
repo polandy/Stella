@@ -354,7 +354,7 @@ test('an MCP client reads with a read token, and a full one proposes a note that
 		capabilities: { tools: {} }
 	});
 	expect(init.result.instructions).toContain('show that proposal to your user');
-	const reads = ['person', 'upcoming', 'search', 'circles'];
+	const reads = ['person', 'upcoming', 'search', 'circles', 'list_stock', 'suggest_stock'];
 	expect(await toolNames(page, read)).toEqual(reads);
 	expect(await toolNames(page, full)).toEqual([
 		...reads,
