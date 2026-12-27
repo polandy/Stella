@@ -26,6 +26,17 @@ const GENDER = new RegExp(
 	'u'
 );
 
+/** *Lege den Kreis Wandergruppe an*. */
+const CIRCLE_MADE = /^(?:Lege? den Kreis (.+?) an|Create the circle (.+))$/u;
+/** *Der Kreis Chor heisst jetzt Kirchenchor*. */
+const CIRCLE_RENAMED =
+	/^(?:Der Kreis (.+?) heisst jetzt (.+)|The circle (.+?) is now called (.+))$/u;
+/** *Lea ist im Kreis Chor jetzt Leiterin*. */
+const CIRCLE_ROLE = new RegExp(
+	`^(?:${NAME} ist im Kreis (.+?) jetzt (.+)|${NAME} is now (.+?) in the circle (.+))$`,
+	'u'
+);
+
 const change = (action: ActionWord, fields: Partial<RawChange>): RawChange => ({
 	...{ person: null, other: null, relation: null, text: null, when: null },
 	...fields,
@@ -67,7 +78,31 @@ export function ownOf(sentence: string): RawChange[] {
 			})
 		];
 	const gender = GENDER.exec(sentence);
-	return gender
-		? [change('gender_set', { person: gender[1] ?? gender[2] ?? null, text: gender[3] ?? null })]
-		: [];
+	if (gender)
+		return [
+			change('gender_set', { person: gender[1] ?? gender[2] ?? null, text: gender[3] ?? null })
+		];
+	return circlesOf(sentence);
+}
+
+/** A circle made or renamed, or somebody's role in one. */
+function circlesOf(sentence: string): RawChange[] {
+	const made = CIRCLE_MADE.exec(sentence);
+	if (made) return [change('circle_create', { text: made[1] ?? made[2] ?? null })];
+	const renamed = CIRCLE_RENAMED.exec(sentence);
+	if (renamed)
+		return [
+			change('circle_rename', {
+				text: `${renamed[1] ?? renamed[3]} -> ${renamed[2] ?? renamed[4]}`
+			})
+		];
+	const role = CIRCLE_ROLE.exec(sentence);
+	if (!role) return [];
+	const [, de, circleDe, roleDe, en, roleEn, circleEn] = role;
+	return [
+		change('circle_role', {
+			person: de ?? en ?? null,
+			text: de ? `${circleDe} -> ${roleDe}` : `${circleEn} -> ${roleEn}`
+		})
+	];
 }

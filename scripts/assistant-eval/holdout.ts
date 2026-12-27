@@ -406,5 +406,41 @@ export const HOLDOUT: readonly EvalCase[] = [
 		intent: 'moment',
 		text: 'Met Elias at the station, he looked well',
 		expect: []
+	},
+	{
+		id: 'h-circle-create-de',
+		category: 'slice15',
+		text: 'Mach einen Kreis für die Nachbarschaft Eichweg auf',
+		expect: [{ action: 'circle.create', person: '', text: 'eichweg' }]
+	},
+	{
+		id: 'h-circle-create-en',
+		category: 'slice15',
+		text: 'Add a circle for the Climbing Club',
+		expect: [{ action: 'circle.create', person: '', text: 'climbing club' }]
+	},
+	{
+		id: 'h-circle-rename-de',
+		category: 'slice15',
+		text: 'Nenn den Kreis Chor bitte in Kirchenchor um',
+		expect: [{ action: 'circle.rename', person: '', text: 'chor kirchenchor' }]
+	},
+	{
+		id: 'h-circle-rename-en',
+		category: 'slice15',
+		text: 'The Turnverein circle should be called Gym Club from now on',
+		expect: [{ action: 'circle.rename', person: '', text: 'turnverein gym club' }]
+	},
+	{
+		id: 'h-circle-role-de',
+		category: 'slice15',
+		text: 'Greta ist im Chor die Leiterin',
+		expect: [{ action: 'circle.setRole', person: 'greta', text: 'chor leiterin' }]
+	},
+	{
+		id: 'h-circle-role-en',
+		category: 'slice15',
+		text: 'Make Hans the treasurer of the Turnverein',
+		expect: [{ action: 'circle.setRole', person: 'hans', text: 'turnverein treasurer' }]
 	}
 ];

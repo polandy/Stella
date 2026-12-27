@@ -1090,3 +1090,122 @@ describe('own moments, notes, a description and a gender (§2.28.16)', () => {
 		);
 	});
 });
+
+describe('circles: make, rename and a role (§2.28.16)', () => {
+	const circles = () => world.db.select().from(schema.circle).all();
+	const memberOf = async (name = 'Chor') => {
+		await handlers['circle.join'](actor, { contactId: 'tom', circleName: name, role: null });
+		return circles().find((one) => one.name === name)?.id ?? '';
+	};
+	const roleOf = (contactId: string) =>
+		world.db
+			.select()
+			.from(circleMembership)
+			.all()
+			.find((one) => one.contactId === contactId)?.role;
+
+	it('circle_create is an addition about nobody, and undo takes the circle away again', async () => {
+		const { proposed, confirmed } = await both([
+			{ key: 'c', action: 'circle_create', text: 'Hiking group' }
+		]);
+		expect(proposed.changes).toMatchObject([
+			{
+				...{ action: 'circle_create', risk: 'adds', person: { id: '', name: '' } },
+				fields: [{ name: 'circle', before: null, after: 'Hiking group' }]
+			}
+		]);
+		expect(circles().map(({ name }) => name)).toEqual(['Hiking group']);
+		if (!('changeSetId' in confirmed)) throw new Error('not applied');
+		await undoChanges(deps, actor, { changeSetId: String(confirmed.changeSetId) });
+		expect(circles()).toEqual([]);
+	});
+
+	it('circle_create finds the name taken, in any case, and writes nothing', async () => {
+		await memberOf();
+		const proposed = await propose([{ key: 'c', action: 'circle_create', text: ' chor ' }]);
+		expect(proposed.changes[0]?.effects).toEqual([{ type: 'onRecord' }]);
+		const answer = await confirm(proposed.proposalId, ['c']);
+		expect(JSON.stringify(answer)).toContain('on record');
+		expect(circles()).toHaveLength(1);
+	});
+
+	it('circle_rename shows the old name, renames, and undo brings the old one back', async () => {
+		const circleId = await memberOf();
+		const { proposed, confirmed } = await both([
+			{ key: 'r', action: 'circle_rename', circleId, text: 'Kirchenchor' }
+		]);
+		expect(proposed.changes).toMatchObject([
+			{
+				risk: 'changes',
+				fields: [{ name: 'circle', before: 'Chor', after: 'Kirchenchor' }]
+			}
+		]);
+		expect(circles().map(({ name }) => name)).toEqual(['Kirchenchor']);
+		if (!('changeSetId' in confirmed)) throw new Error('not applied');
+		await undoChanges(deps, actor, { changeSetId: String(confirmed.changeSetId) });
+		expect(circles().map(({ name }) => name)).toEqual(['Chor']);
+	});
+
+	it('circle_rename to the name it has is on record, and an unseen circle is refused', async () => {
+		const circleId = await memberOf();
+		const same = await propose([{ key: 'r', action: 'circle_rename', circleId, text: 'Chor' }]);
+		expect(same.changes[0]?.effects).toEqual([{ type: 'onRecord' }]);
+		world.db
+			.insert(schema.circle)
+			.values({
+				...{ id: 'hidden', name: 'Geheim', householdId: 'h1', createdBy: 'u2' },
+				visibility: 'private'
+			})
+			.run();
+		const refused = await refusal([
+			{ key: 'r', action: 'circle_rename', circleId: 'hidden', text: 'Offen' }
+		]);
+		expect(refused).toBe('Change r: no circle the member sees has the id hidden');
+	});
+
+	it('circle_role sets the role of a member, shows the one it replaces, and undo restores it', async () => {
+		const circleId = await memberOf();
+		await handlers['circle.setRole'](actor, { contactId: 'tom', circleId, role: 'Cashier' });
+		const { proposed, confirmed } = await both([
+			{ key: 'k', action: 'circle_role', personId: 'tom', circleId, text: 'Conductor' }
+		]);
+		expect(proposed.changes[0]?.fields).toEqual([
+			{ name: 'role', before: 'Cashier', after: 'Conductor' },
+			{ name: 'circle', before: null, after: 'Chor' }
+		]);
+		expect(roleOf('tom')).toBe('Conductor');
+		if (!('changeSetId' in confirmed)) throw new Error('not applied');
+		await undoChanges(deps, actor, { changeSetId: String(confirmed.changeSetId) });
+		expect(roleOf('tom')).toBe('Cashier');
+	});
+
+	it('circle_role is refused for somebody who is not in the circle, and for an unseen circle', async () => {
+		const circleId = await memberOf();
+		expect(
+			await refusal([{ key: 'k', action: 'circle_role', personId: 'mia', circleId, text: 'Boss' }])
+		).toBe('Change k: the person is not in the circle Chor');
+		expect(
+			await refusal([
+				{ key: 'k', action: 'circle_role', personId: 'tom', circleId: 'nope', text: 'Boss' }
+			])
+		).toBe('Change k: no circle the member sees has the id nope');
+	});
+
+	it('circle_role with the role the person has is on record', async () => {
+		const circleId = await memberOf();
+		await handlers['circle.setRole'](actor, { contactId: 'tom', circleId, role: 'Cashier' });
+		const proposed = await propose([
+			{ key: 'k', action: 'circle_role', personId: 'tom', circleId, text: 'Cashier' }
+		]);
+		expect(proposed.changes[0]?.effects).toEqual([{ type: 'onRecord' }]);
+	});
+
+	it('fields it does not know are refused, naming the change', async () => {
+		expect(
+			await refusal([{ key: 'c', action: 'circle_create', text: 'X', personId: 'tom' }])
+		).toStartWith('Change c does not fit');
+		expect(await refusal([{ key: 'r', action: 'circle_rename', text: 'X' }])).toStartWith(
+			'Change r does not fit: circleId'
+		);
+	});
+});

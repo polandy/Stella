@@ -6,6 +6,8 @@ export const BLOCKED = {
 	onRecord: { say: 'assistant.onRecord', wrong: false },
 	gone: { say: 'assistant.gone', wrong: false },
 	newPerson: { say: 'assistant.needsNew', wrong: false },
+	newCircle: { say: 'assistant.needsCircle', wrong: false },
+	notInCircle: { say: 'assistant.notInCircle', wrong: false },
 	noLastName: { say: 'assistant.noLastName', wrong: true },
 	sharedHome: { say: 'assistant.sharedHome', wrong: false },
 	noName: { say: 'errors.contact.emptyName', wrong: true },

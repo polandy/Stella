@@ -14,6 +14,7 @@ import {
 	type Proposal
 } from './proposals';
 import type { Review, ReviewRow } from './review';
+import { newCircleRef } from './memberships';
 import { choiceKey, personOf, type SetCommand } from './review-people';
 
 // Those named beside a row's person, and what the frame adds to a row's command (docs/dev/02 §2.28.14).
@@ -89,7 +90,13 @@ export function filedBy(
 	contactId: string,
 	framed: () => CommandFrame
 ): SetCommand[] {
-	const first = { key: row.key, command: sentBy(row, contactId, framed()) };
+	const command = sentBy(row, contactId, framed());
+	// The joins of the circle it makes call it by this name.
+	const first = {
+		key: row.key,
+		command,
+		...(command.type === 'circle.create' && { as: newCircleRef(command.payload.name) })
+	};
 	const then = row.change?.then;
 	if (!then) return [first];
 	const { id, issuedAt } = framed();

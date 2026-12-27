@@ -26,7 +26,14 @@ export type SetAction =
 export type Risk = 'adds' | 'changes' | 'removes';
 /** Why a row cannot be saved: an open person or giver, nobody for the moment, or what the change itself says. */
 export type Blocked =
-	'photos' | 'person' | 'giver' | 'noPerson' | 'newPerson' | 'noLastName' | PersonBlocked;
+	| 'photos'
+	| 'person'
+	| 'giver'
+	| 'noPerson'
+	| 'newPerson'
+	| 'newCircle'
+	| 'noLastName'
+	| PersonBlocked;
 
 export type FieldName =
 	| 'title'
@@ -193,6 +200,9 @@ const TITLES = {
 	'relationship.remove': ['assistant.kind.relationshipRemove'],
 	'circle.join': ['assistant.kind.circleJoin'],
 	'circle.leave': ['assistant.kind.circleLeave'],
+	'circle.create': ['assistant.kind.circleCreate'],
+	'circle.rename': ['assistant.kind.circleRename'],
+	'circle.setRole': ['assistant.kind.circleRole', 'assistant.kind.circleRoleChange'],
 	'tag.add': ['assistant.kind.tagAdd'],
 	'tag.remove': ['assistant.kind.tagRemove'],
 	'gift.markBought': ['assistant.kind.giftBought'],
@@ -229,7 +239,7 @@ export function titleOf(action: SetAction | 'moment', changes: boolean) {
 const WORDS: readonly FieldName[] = [
 	...(['title', 'fact', 'task', 'label', 'school', 'shownAs'] as const),
 	...(['text', 'description', 'gender'] as const),
-	...(['phone', 'email', 'address', 'url', 'social', 'atPerson', 'circle', 'tag'] as const),
+	...(['phone', 'email', 'address', 'url', 'social', 'atPerson', 'circle', 'role', 'tag'] as const),
 	...JOB_PARTS,
 	...NAME_PARTS
 ];

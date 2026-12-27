@@ -88,7 +88,7 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 | family tree: suggested relatives, last names | form | – | – | partly | C | page |
 | **Circle** join | `circle.join` | yes | – | in its set | A | done |
 | leave | `circle.leave` | yes | – | in its set; 8 s | R | done |
-| create, rename, role | form | – | – | none | A, C | slice 15 |
+| create, rename, role | `circle.create`, `circle.rename`, `circle.setRole` | yes | yes | in its set | A, C | done |
 | delete, move, arrange | form | – | – | arrange only | C, R | page |
 | **Tag** add / remove | `tag.assign` / `tag.remove` | yes | – | in its set; remove 8 s | A, R | done |
 | **Note** add | `note.add` | yes | yes | none | A | done |
@@ -165,7 +165,7 @@ Built (slice 7): what a contact detail is, a job's title and employer, an addres
 a new name: [§2.28.11](../features/2.28-assistant.md#22811-changes-to-the-person).
 
 - **Circles and tags** are built (slice 8): [§2.28.12](../features/2.28-assistant.md#22812-relationships-circles-and-tags).
-  Only slice 15 can create a circle, as a row.
+  Slice 15 created a circle as a row of its own: [§2.28.16](../features/2.28-assistant.md#22816-own-moments-notes-description-gender-and-circles).
 - **Bought.** The place it is kept at and its value are two empty fields on the row.
 - **Group gifts, contact log and stock** are built (slice 14): [§2.28.14](../features/2.28-assistant.md#22814-contact-log-group-gifts-stock-and-changing-what-is-there).
 
@@ -315,7 +315,7 @@ Offline there is no preview, so no change set waits on a device. The outbox stay
 Built in slice 12: propose, then confirm, the `people` part of the `person` read and the `circles`
 read, [§2.28.10](../features/2.28-assistant.md#22810-the-shared-tool-layer). The direct write
 tools are gone (decision 3). Slice 13 added `person_archive` and `person_restore`, slice 14 its own actions;
-slice 15 added those for own moments, notes, descriptions and genders to `propose_changes`; its circle actions follow. Slice 14 also added `list_stock` and `suggest_stock`, read as
+slice 15 added those for own moments, notes, descriptions, genders and circles to `propose_changes`. Slice 14 also added `list_stock` and `suggest_stock`, read as
 docs/dev/features/gift-stock.md defines them, which a **read** token may use.
 
 ## 9. Privacy and safety
@@ -350,7 +350,7 @@ docs/dev/features/gift-stock.md defines them, which a **read** token may use.
 | 12 | built: §2.28.10 propose and confirm, more reads; breaking for MCP clients; docs/dev/03; `docs/user/mcp.md` |
 | 13 | built: §2.28.15 archive, delete and merge a person, §2.28.2, §2.28.10, §2.2; docs/dev/04 §4.11.2; `docs/user/using-stella.md`, `docs/user/mcp.md` |
 | 14 | built: §2.28.2, §2.28.10, §2.28.14; §2.6, §2.25, §2.27, gift-stock.md, docs/dev/04 §4.3; `docs/user/using-stella.md`, `docs/user/mcp.md` |
-| 15 | built: §2.28.16 own moments, notes, descriptions and gender, §2.28.2, §2.28.10, §2.2, §2.5, §2.20; `docs/user/using-stella.md`, `docs/user/mcp.md`. Open: circles |
+| 15 | built: §2.28.16 own moments, notes, descriptions, gender and circles, §2.28.2, §2.28.5, §2.28.10, §2.28.12, §2.2, §2.4, §2.5, §2.20; `docs/user/using-stella.md`, `docs/user/mcp.md` |
 
 ## 11. Slice plan
 
@@ -375,7 +375,7 @@ spec as §10 says.
 | 12 | MCP: propose, then confirm (built) | 11 | `claude-opus-5-6` | A public interface with expiry and replay that replaces tools clients already use. |
 | 13 | Archive, merge and delete a person (built) | 12 | `claude-opus-5-6` | The only changes that cannot be taken back. |
 | 14 | Contact log, group gifts, stock, changing gifts, to-dos and outings (built) | 13 | `claude-sonnet-5-6` | The established pattern over existing commands; the prompt grows and is measured. |
-| 15 | Own moments, notes, descriptions and circles (built but for the circles) | 14 | `claude-sonnet-5-6` | The same pattern again, with commands for four form actions. |
+| 15 | Own moments, notes, descriptions and circles (built) | 14 | `claude-sonnet-5-6` | The same pattern again, with commands for four form actions. |
 
 ### 11.1 Taken over from the earlier plan
 
@@ -460,8 +460,8 @@ Decided on 2026-12-22, with the approval of concept and mockup.
   action word per kind)
 - A new address in a shared home: for whom? → for this person, *everyone* one tap away (moving one too
   few is easier to put right than moving people nobody named; alternative: everyone)
-- Unknown circle or tag? → said, nothing created (a slip would found a new circle; alternative: create it
-  as the page's own field does)
+- Unknown circle or tag? → said; a circle to join may be made by a row the member asks for with *Create it*
+  (slice 15; a slip would otherwise found a new circle; alternative: create it as the page's own field does)
 - Which slice holds the stock reads for MCP? → 14, with the other stock changes (alternative: 12, which is
   large enough)
 - When do later kinds reach MCP? → in their own slice from 13 on (alternative: one catch-up slice at the

@@ -1,5 +1,4 @@
 import { foldName } from '../immich/match';
-import type { GiftOccasionPreset } from '../gifts/gifts';
 import {
 	isProposedNew,
 	matchName,
@@ -17,7 +16,9 @@ import { ageIn } from './age';
 import { ACTION_WORDS, RELATIONS, type Action, type RawChange } from './reading';
 import { inverseOf } from './relations';
 import { resolveWhen, type Lies } from './when';
+import { occasionIn, ownWords } from './settle-words';
 import {
+	circleChange,
 	giversIn,
 	grouped,
 	isMe,
@@ -70,30 +71,6 @@ export const isPronoun = (name: string) => PRONOUN.test(name.trim());
 /** Whether an open name may be added as a new person; a pronoun is no name. */
 export const mayBeAddedAsNew = (choice: PersonChoice) =>
 	choice.status === 'open' && !isPronoun(choice.said);
-
-/** Stretches in quotes or braces. */
-const QUOTED = /"[^"]*"|„[^“"]*[“"]|“[^”]*”|«[^»]*»|\{[^}]*\}/gu;
-/** From so many words on a quotation is somebody else's text, or a program's; a shorter one is a title. */
-const QUOTATION_WORDS = 4;
-/** The text without its longer quotations: what the member says themselves. */
-const ownWords = (text: string) =>
-	text.replace(QUOTED, (span) =>
-		foldName(span).split(' ').length >= QUOTATION_WORDS ? ' ' : span
-	);
-
-const OCCASIONS: readonly [RegExp, GiftOccasionPreset][] = [
-	[/\b(zu|an|for|at)\s+(weihnacht|christmas|xmas)/i, 'christmas'],
-	[
-		/\b(zum|zu (?:sein|ihr|dein)em|for (?:his|her|their|the)|for \S+['’]s?)\s+(?:\d+\.\s+)?(geburtstag|birthday)/i,
-		'birthday'
-	],
-	[/\b(zum|for (?:his|her|their|the))\s+(hochzeitstag|jahrestag|anniversary)/i, 'anniversary']
-];
-/** The one occasion the text names, when the model's words of time leave it out (*heute zum Geburtstag*). */
-function occasionIn(text: string): GiftOccasionPreset | null {
-	const named = OCCASIONS.filter(([words]) => words.test(text));
-	return named.length === 1 ? (named[0]?.[1] ?? null) : null;
-}
 
 /** Said of two people alike, from either end. */
 const isPair = (action: string) => action.startsWith('relationship.') || action === 'person.merge';
@@ -255,6 +232,8 @@ export function settle(
 			said && (raw.action === 'rename' ? said : (renamed.get(foldName(said)) ?? said));
 		const received = action === 'gift.given' && isMe(raw.person) && !isMe(raw.other);
 		if (action === 'stock.add') return stockChange(raw, today);
+		if (action === 'circle.create' || action === 'circle.rename')
+			return circleChange(raw, action, own);
 		const personName = nameOf(received ? raw.other : raw.person);
 		const self: PersonChoice | null =
 			action && isLink(action) && household.selfId

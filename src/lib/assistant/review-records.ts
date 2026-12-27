@@ -67,7 +67,11 @@ export function changeOf(
 		const otherId = other?.status === 'known' ? other.id : '';
 		return linkChange(kind, link, otherId, review.sorted.links ?? NO_LINKS, picks);
 	}
-	if (isMembership(kind)) return membershipChange(kind, proposal.groups ?? [], picks);
+	if (isMembership(kind))
+		return membershipChange(kind, proposal.groups ?? [], picks, {
+			text: proposal.text,
+			renamed: proposal.renamed ?? ''
+		});
 	if (kind === 'name') return nameChange(text, said, record, picks);
 	if (kind === 'death') return deathChange(day, dated?.today ?? '', record, picks);
 	if (kind === 'describe') return descriptionChange(text, record, picks);
