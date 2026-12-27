@@ -401,4 +401,23 @@ describe('a re-send with someone an earlier sending dealt with', () => {
 		expect(plan.residents.map((r) => r.contactId)).toEqual([ANNA.id, idOf('mia')]);
 		expect(plan.fields).toEqual([]);
 	});
+
+	it('leaves out a new address of an existing holder who lives nowhere, though no home was made of it', () => {
+		const plan = planned(sent(['Seeweg 2']), annaAndTim());
+		expect(plan.fields).toEqual([]);
+		expect(plan.homes).toEqual([]);
+		expect(plan.residents).toEqual([]);
+		expect(plan.report.alreadyThere.fields).toBe(1);
+	});
+
+	it('writes that address when the same document names no home', () => {
+		const plan = planned(
+			doc({
+				people: [existing('anna', ANNA.id, { fields: [address('Seeweg 2')] }), person('tim')]
+			}),
+			annaAndTim()
+		);
+		expect(plan.fields.map((f) => f.value)).toEqual(['Seeweg 2']);
+		expect(plan.report.alreadyThere.fields).toBe(0);
+	});
 });
