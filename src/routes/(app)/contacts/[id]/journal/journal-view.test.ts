@@ -5,7 +5,7 @@ import { someJournalEntry } from '#lib/server/domain/testing/index.js';
 import type { Remover } from '#lib/server/access/visibility.js';
 import type { SubjectFace } from '#lib/story/subjects.js';
 import type { EntryImmichPhoto } from '#lib/immich/library.js';
-import { activeTagsFor, journalEntriesFor } from './journal-view';
+import { activeTagsFor, journalEntriesFor, ownMomentsAlone } from './journal-view';
 
 const VIEWER = 'u1';
 
@@ -193,5 +193,41 @@ describe('activeTagsFor', () => {
 	it('is no filter without a tag', () => {
 		expect(activeTagsFor([], tags)).toEqual([]);
 		expect(activeTagsFor(['', ' '], tags)).toEqual([]);
+	});
+});
+
+describe('ownMomentsAlone', () => {
+	const own = (entries: JournalEntry[]) => ownMomentsAlone(entries, VIEWER, 'c1');
+
+	it("names the day and audience of each of the viewer's moments about this person alone", () => {
+		expect(
+			own([
+				entry('e1', { contactId: 'c1', subjectIds: ['c1'], entryDate: '2026-10-09' }),
+				entry('e2', {
+					contactId: 'c1',
+					subjectIds: ['c1'],
+					entryDate: '2026-10-08',
+					visibility: 'private'
+				})
+			])
+		).toEqual([
+			{ id: 'e1', day: '2026-10-09', visibility: 'shared' },
+			{ id: 'e2', day: '2026-10-08', visibility: 'private' }
+		]);
+	});
+
+	it("leaves out another member's moment", () => {
+		expect(own([entry('e1', { createdBy: 'u2', contactId: 'c1', subjectIds: ['c1'] })])).toEqual(
+			[]
+		);
+	});
+
+	it('leaves out a moment about more people, and one about somebody else', () => {
+		expect(
+			own([
+				entry('e1', { contactId: 'c1', subjectIds: ['c1', 'c2'] }),
+				entry('e2', { contactId: 'c2', subjectIds: ['c2'] })
+			])
+		).toEqual([]);
 	});
 });

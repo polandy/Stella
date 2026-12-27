@@ -1,11 +1,12 @@
 <script lang="ts">
+	import CaretList from '#lib/components/ui/CaretList.svelte';
 	import MentionListbox from '#lib/components/ui/MentionListbox.svelte';
 	import TagListbox from '#lib/components/ui/TagListbox.svelte';
 	import TagsLine from '#lib/components/ui/TagsLine.svelte';
 	import type { KnownTag } from '#lib/hashtags/picker.js';
 	import { TagPicker } from '#lib/hashtags/tag-picker.svelte.js';
 	import WhichNamesake from '#lib/components/ui/WhichNamesake.svelte';
-	import { allowedForAudience } from '#lib/mentions/audience.js';
+	import { allowedForAudience, type MentionablePerson } from '#lib/mentions/audience.js';
 	import {
 		activeHandle,
 		handleFor,
@@ -14,29 +15,19 @@
 		type ActiveHandle
 	} from '#lib/mentions/picker.js';
 	import { shiftPicks, toEditable, toStored, type MentionPick } from '#lib/mentions/picks.js';
-	import { unclearHandles } from '#lib/mentions/unclear.js';
+	import { unclearHandles, type UnclearHandle } from '#lib/mentions/unclear.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { tellApart } from '#lib/people/namesakes.js';
 	import { onMount, tick } from 'svelte';
 	import { BLUR_CLOSE_MS } from '#lib/components/ui/blur-close.js';
+	import { browserPage } from '#lib/components/ui/caret-page.svelte.js';
+	import { fitToText, keepCaretClear } from '#lib/components/ui/caret.js';
 
-	// Offers people on `@` and, given `tags`, tags on `#` (docs/dev/02 §2.20.1, §2.20.2); it cannot create a person; a pick is stored as an id token so namesakes stay apart; without script the typed text posts.
+	// Offers people on `@` and, given `tags`, tags on `#` (docs/dev/02 §2.20.1, §2.20.2); it cannot create a person; a pick is stored as an id token so namesakes stay apart; without script the typed text posts; it grows with its text (docs/dev/05 §5.7).
 
-	interface Candidate {
-		id: string;
-		displayName: string;
-		firstName: string | null;
-		lastName: string | null;
-		visibility: 'shared' | 'private';
-		/** What tells namesakes apart in the list (docs/dev/02 §2.2.3). */
-		description?: string | null;
-		metPlace?: string | null;
-		metDate?: string | null;
-		avatarPhotoId: string | null;
-	}
 	interface Props {
 		/** Everyone the author may see; the picker narrows to the audience below. */
-		candidates: Candidate[];
+		candidates: MentionablePerson[];
 		/** Audience of the text being written: a shared one may only name shared people. */
 		visibility?: 'shared' | 'private';
 		name: string;
@@ -53,6 +44,14 @@
 		unclear?: boolean;
 		/** The tags the viewer can see, for the `#` list; without them `#` is only text. */
 		tags?: readonly KnownTag[];
+		/** With `tags`: the line under the field while the text has none. */
+		hint?: string | undefined;
+		/** Bindable: the typed handles that could be several people, for a form that asks in a place of its own. */
+		questions?: UnclearHandle<MentionablePerson>[];
+		/** Off where the form shows `questions` itself. */
+		asksBelow?: boolean;
+		/** What sticks over the foot of the form: the line being written is kept clear of it. */
+		bar?: HTMLElement | undefined;
 	}
 	let {
 		candidates,
@@ -66,7 +65,11 @@
 		label,
 		class: className = '',
 		unclear = $bindable(false),
-		tags
+		tags,
+		hint,
+		questions = $bindable([]),
+		asksBelow = true,
+		bar
 	}: Props = $props();
 
 	const uid = $props.id();
@@ -124,6 +127,7 @@
 	// Outside changes are followed before the next paint, never a frame late.
 	$effect.pre(() => {
 		unclear = unclearNow.length > 0;
+		questions = unclearNow;
 	});
 
 	// Asked again on keyup, except Up and Down while open, which moved the highlight on keydown.
@@ -132,7 +136,25 @@
 		const listOpen = (active && people.length > 0) || tagPicker.open;
 		if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && listOpen) return;
 		refreshPicker();
+		showCaret();
 	}
+
+	const showCaret = () => textarea && keepCaretClear(textarea, bar, browserPage);
+
+	/** The cursor in the field, after its text. */
+	export function focusEnd(): void {
+		if (!textarea) return;
+		textarea.focus({ preventScroll: true });
+		textarea.setSelectionRange(text.length, text.length);
+		showCaret();
+	}
+
+	// Again when the field's width changes, which wraps the text anew.
+	let width = $state(0);
+	$effect(() => {
+		void [text, width];
+		if (textarea) fitToText(textarea, browserPage);
+	});
 
 	function refreshPicker() {
 		if (!textarea) return;
@@ -144,6 +166,8 @@
 	function onInput(event: Event) {
 		changeText((event.currentTarget as HTMLTextAreaElement).value);
 		refreshPicker();
+		// Once the field has grown.
+		void tick().then(showCaret);
 	}
 
 	async function choose(index: number) {
@@ -207,6 +231,7 @@
 <div class="relative">
 	<textarea
 		bind:this={textarea}
+		bind:clientWidth={width}
 		value={text}
 		{name}
 		{rows}
@@ -225,34 +250,44 @@
 		onclick={refreshPicker}
 		onkeyup={onKeyup}
 		onblur={() => setTimeout(closeIfFocusLeft, BLUR_CLOSE_MS)}
-		class={className}></textarea>
+		class="block resize-none overflow-hidden {className}"></textarea>
 
-	{#if active && people.length > 0}
-		<MentionListbox
-			id={listboxId}
-			{people}
-			highlighted={selected}
-			{optionId}
-			{namesakes}
-			onchoose={(i) => void choose(i)}
-			onhighlight={(i) => (selected = i)}
-		/>
-	{/if}
-	{#if tagPicker.open}
-		<TagListbox
-			id={tagListId}
-			rows={tagPicker.rows}
-			highlighted={tagPicker.highlighted}
-			optionId={tagOptionId}
-			onchoose={(i) => void chooseTag(i)}
-			onhighlight={(i) => (tagPicker.highlighted = i)}
-			class="top-full left-2 -mt-1"
-		/>
+	{#if textarea && active && people.length > 0}
+		<CaretList field={textarea} start={active.start} query={active.query}>
+			{#snippet children({ place, maxHeight })}
+				<MentionListbox
+					id={listboxId}
+					{people}
+					highlighted={selected}
+					{optionId}
+					{namesakes}
+					onchoose={(i) => void choose(i)}
+					onhighlight={(i) => (selected = i)}
+					class={place}
+					{maxHeight}
+				/>
+			{/snippet}
+		</CaretList>
+	{:else if textarea && tagPicker.open && tagPicker.active}
+		<CaretList field={textarea} start={tagPicker.active.start} query={tagPicker.active.query}>
+			{#snippet children({ place, maxHeight })}
+				<TagListbox
+					id={tagListId}
+					rows={tagPicker.rows}
+					highlighted={tagPicker.highlighted}
+					optionId={tagOptionId}
+					onchoose={(i) => void chooseTag(i)}
+					onhighlight={(i) => (tagPicker.highlighted = i)}
+					class={place}
+					{maxHeight}
+				/>
+			{/snippet}
+		</CaretList>
 	{/if}
 	{#if tags}
-		<div class="mt-1.5"><TagsLine body={value} known={tags} /></div>
+		<div class="mt-1.5"><TagsLine body={value} known={tags} {hint} /></div>
 	{/if}
-	{#if unclearNow.length}
+	{#if asksBelow && unclearNow.length}
 		<div class="mt-2"><WhichNamesake unclear={unclearNow} /></div>
 	{/if}
 </div>

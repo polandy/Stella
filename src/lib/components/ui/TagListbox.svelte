@@ -13,7 +13,10 @@
 		optionId: (index: number) => string;
 		onchoose: (index: number) => void;
 		onhighlight: (index: number) => void;
-		class?: string;
+		/** Where the list stands and how wide it is. */
+		class: string;
+		/** The most it may grow before it scrolls, in pixels. */
+		maxHeight?: number;
 	}
 	let {
 		id,
@@ -22,7 +25,8 @@
 		optionId,
 		onchoose,
 		onhighlight,
-		class: className = ''
+		class: className,
+		maxHeight
 	}: Props = $props();
 
 	const t = useTranslate();
@@ -33,7 +37,8 @@
 	role="listbox"
 	aria-label={t('composer.tags')}
 	data-testid="tag-picker"
-	class="absolute z-10 w-[min(320px,calc(100%-1rem))] rounded-app border border-border bg-card p-1 shadow-pop {className}"
+	style:max-height={maxHeight === undefined ? undefined : `${maxHeight}px`}
+	class="absolute z-10 overflow-y-auto rounded-app border border-border bg-card p-1 shadow-pop {className}"
 >
 	<!-- A caption for the eye; the listbox carries the same words as its name. -->
 	<li

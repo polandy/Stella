@@ -27,6 +27,11 @@ export class TagPicker {
 		return this.rows.length > 0;
 	}
 
+	/** The tag being typed: where its `#` is and what follows it. */
+	get active(): TagListState['active'] {
+		return this.#state.active;
+	}
+
 	get highlighted(): number {
 		return this.#state.highlighted;
 	}
