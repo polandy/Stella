@@ -7,13 +7,13 @@
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
-	import ComposerPhotos from '#lib/components/stream/ComposerPhotos.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import MentionTextarea from '#lib/components/ui/MentionTextarea.svelte';
 	import WhichNamesake from '#lib/components/ui/WhichNamesake.svelte';
 	import { FIELD } from '#lib/components/ui/field.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import PhotoPick from './PhotoPick.svelte';
 
 	type TextProps = ComponentProps<typeof MentionTextarea>;
 
@@ -138,7 +138,7 @@
 		<!-- Two rows by width, not by wrapping: no label's length moves a button. -->
 		<div class="flex flex-col gap-2 @md:flex-row @md:items-center @md:justify-between">
 			<div class="flex items-center gap-2">
-				<ComposerPhotos count={0} {immichLibrary} disabled={saving} {onfiles} {onimmich} />
+				<PhotoPick {immichLibrary} disabled={saving} {onfiles} {onimmich} />
 				{@render audience()}
 			</div>
 			<div class="flex items-center justify-end gap-2">
