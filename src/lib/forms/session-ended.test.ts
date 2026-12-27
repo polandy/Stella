@@ -6,9 +6,13 @@ describe('answersSignedOut', () => {
 		expect(answersSignedOut({ type: 'redirect', location: '/login' })).toBe(true);
 	});
 
+	it('reads it as a full address with a query too, as the raw-fetch editors do', () => {
+		const location = 'https://stella.test/login?signedOut=1';
+		expect(answersSignedOut({ type: 'redirect', location })).toBe(true);
+	});
+
 	it.each([
 		{ type: 'redirect', location: '/contacts/c-1' },
-		{ type: 'redirect', location: '/login?signedOut=1' },
 		{ type: 'success', location: '/login' },
 		{ type: 'failure' },
 		{ type: 'error' }

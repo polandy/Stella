@@ -1,6 +1,7 @@
 import type { Translate } from '../i18n/translate';
 import type { NoticeLink } from '../undo/pending-removals';
-import { LOGIN_PATH, onSessionEnded } from './session-ended';
+import { SIGN_IN_PATH } from '../undo/submit-action';
+import { onSessionEnded } from './session-ended';
 
 /** Long enough to read and follow; another Save shows it again. */
 const SIGN_IN_NOTICE_MS = 30_000;
@@ -14,7 +15,7 @@ export function noticeSignedOutSaves(notifier: Notifier, t: Translate): () => vo
 	return onSessionEnded(() =>
 		notifier.notifyWithLink(
 			t('auth.sessionEnded.notSaved'),
-			{ label: t('auth.sessionEnded.signIn'), href: LOGIN_PATH, newTab: true },
+			{ label: t('auth.sessionEnded.signIn'), href: SIGN_IN_PATH, newTab: true },
 			SIGN_IN_NOTICE_MS
 		)
 	);

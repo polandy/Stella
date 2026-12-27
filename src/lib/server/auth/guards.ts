@@ -1,5 +1,5 @@
 import { error, redirect } from '@sveltejs/kit';
-import { LOGIN_PATH } from '../../forms/session-ended';
+import { SIGN_IN_PATH } from '../../undo/submit-action';
 import type { Remover, Viewer } from '../access/visibility';
 import { say } from '../i18n/say';
 import type { AuthUser } from './accounts';
@@ -8,7 +8,7 @@ import type { AuthUser } from './accounts';
 
 /** For a route that reads more than who is asking. */
 export function requireUser(locals: Pick<App.Locals, 'user'>): AuthUser {
-	if (!locals.user) throw redirect(302, LOGIN_PATH);
+	if (!locals.user) throw redirect(302, SIGN_IN_PATH);
 	return locals.user;
 }
 

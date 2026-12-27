@@ -1,10 +1,9 @@
+import { readActionAnswer } from '../undo/submit-action';
+
 // A save the server turned away because the session ended (docs/dev/02 §2.1).
 
-/** Where the guards send a visitor without a session. */
-export const LOGIN_PATH = '/login';
-
 export function answersSignedOut(result: { type: string; location?: string }): boolean {
-	return result.type === 'redirect' && result.location === LOGIN_PATH;
+	return readActionAnswer(result) !== result;
 }
 
 // Module state is safe here: only the browser subscribes and announces.

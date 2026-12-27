@@ -133,6 +133,12 @@ closes the question and keeps your text.
 
 A few things worth knowing:
 
+- **While a moment saves**, its field and *Add photos* wait until Stella answers, so nothing you
+  type meanwhile is lost. If Stella refuses it, your text stays in the field.
+- **Signed out meanwhile?** A save made after your session ended is not stored and your text
+  stays: sign in again in another tab and save once more. A note, touchpoint or journal edit says
+  *Could not save the changes*, a profile photo that it could not be uploaded, and other forms
+  show a notice with **Sign in**.
 - **`⌘K` / `Ctrl-K`** from anywhere opens a small palette; **Write a moment** in it puts the
   cursor in the field (`Enter` alone opens the person you opened last, see *Finding things*).
   **`⌘⏎` / `Ctrl-⏎`** saves.
@@ -1053,7 +1059,8 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
   a day never show on Home otherwise.
 - Once an idea's day has passed and it is not ticked, Home asks **Done? Still on?** for a week:
   **Done**, **Next year** (the same day a year later), **Keep without a date**, or **Delete**.
-  After that week only its card still marks it.
+  If someone gave the idea a new day meanwhile, **Next year** or **Keep without a date** from a
+  Home that still asks changes nothing; **Done** and **Delete** still tick or delete it. After that week only its card still marks it.
 - **All outings** — the *Outings* tab of **Coming up**, the card's **⋯** menu, or the `⌘K` / `Ctrl-K` palette — lists every
   open idea of the household: *This month*, *Soon* and *Some time*. Ideas more than about three
   months away and not booked wait behind *Ideas beyond three months*; done ones stay on each card. Tick
@@ -2034,7 +2041,8 @@ as well, or discard it to leave the first version as it is.
 
 If you are no longer signed in to Stella when you press *Save*, nothing is saved and your text
 stays in the form. A notice says so and offers **Sign in**, which opens in a new tab; sign in
-there, come back and save again.
+there, come back and save again. Editing a note, a touchpoint or a journal entry says *Could not
+save the changes* instead, and keeps your text the same way.
 
 If your household reaches Stella through a login page of its own, that sign-in can run out while
 the app is open. The yellow line then says so instead of *offline* and offers **Sign in again**.
