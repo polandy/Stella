@@ -12,6 +12,8 @@ const TRAIN_BRANCH = 'fanin/train';
 const FULL_BRANCH = 'fanin/full';
 /** The summary job whose success proves the costly jobs on that commit. */
 const FULL_SET_JOB = 'full set';
+/** The summary of a green deferred run, the only run without `full set` that is passed over. */
+const DEFERRED_JOB = 'full set (deferred to the merge turn)';
 
 export function field(value: unknown, key: string): unknown {
 	const record: Record<string, unknown> = typeof value === 'object' && value ? { ...value } : {};
@@ -49,7 +51,7 @@ function message(error: unknown): string {
 	return text.replace(/\s+/g, ' ').trim();
 }
 
-/** The run whose green full set proves `commit`, or why there is none: the newest run with one decides. */
+/** The run whose green full set proves `commit`, or why there is none: the newest run decides, a green deferred one is passed over. */
 async function fullSetOf(
 	api: string,
 	commit: string,
@@ -74,11 +76,17 @@ async function fullSetOf(
 			return { missing: `run ${id} lists ${jobs.length} of ${total} jobs` };
 		}
 		const fullSet = jobs.find((job) => text(job, 'name') === FULL_SET_JOB);
-		if (fullSet === undefined) continue;
 		const status = text(run, 'status');
 		const conclusion = textOrNull(run, 'conclusion');
+		const green = status === 'completed' && conclusion === 'success';
+		if (fullSet === undefined) {
+			if (green && jobs.some((job) => text(job, 'name') === DEFERRED_JOB)) continue;
+			return {
+				missing: `${WORKFLOW} run ${id} is ${status}/${conclusion} without a ${FULL_SET_JOB} job`
+			};
+		}
 		const result = textOrNull(fullSet, 'conclusion');
-		if (status === 'completed' && conclusion === 'success' && result === 'success') return { id };
+		if (green && result === 'success') return { id };
 		return {
 			missing: `${WORKFLOW} run ${id} is ${status}/${conclusion}, its ${FULL_SET_JOB} ${result}`
 		};

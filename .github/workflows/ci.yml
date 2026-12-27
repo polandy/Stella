@@ -136,7 +136,8 @@ jobs:
   # CRITICAL vulnerability into it (a dependency, the base image) fails here, not at release.
   image:
     needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.costly == 'true' }}
+    # !cancelled: a skipped or failed `plan` means a full run, not a skipped job; only a plan that says no skips.
+    if: ${{ !cancelled() && needs.plan.outputs.costly != 'false' }}
     runs-on: ubuntu-latest
     # A cold build takes a few minutes; the scan adds one for its database.
     timeout-minutes: 20
@@ -152,7 +153,7 @@ jobs:
 
   e2e:
     needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.costly == 'true' }}
+    if: ${{ !cancelled() && needs.plan.outputs.costly != 'false' }}
     runs-on: ubuntu-latest
     # The slowest shard runs about three minutes; one still going at fifteen is stuck, not slow.
     timeout-minutes: 15

@@ -152,11 +152,12 @@ export function fullSetVerdict(
 	const all = record(needs);
 	const plan = record(all.plan);
 	const planResult = word(plan.result) || 'missing';
+	const mode = ciPlan(context);
+	// Without a plan the costly jobs ran, so the run is judged as a full one.
 	if (planResult !== 'success') {
-		return { ok: false, message: `the plan job is ${planResult}, so the full set is unproven` };
+		return fullRun(mode, all, proof, ` (the plan job is ${planResult}, so this is a full run)`);
 	}
 	const outputs = record(plan.outputs);
-	const mode = ciPlan(context);
 	const said = word(outputs.mode);
 	if (said === 'release-first' && mode === 'release-full') {
 		return {
@@ -183,16 +184,33 @@ export function fullSetVerdict(
 			};
 		}
 	}
-	if (costly) {
-		const results = COSTLY_JOBS.map((id) => [id, word(record(all[id]).result) || 'missing']);
-		if (!results.every(([, result]) => result === 'success')) {
-			const listed = results.map(([id, result]) => `${id} is ${result}`).join(', ');
-			return { ok: false, message: `the costly jobs must succeed on this commit: ${listed}` };
-		}
+	return costly
+		? fullRun(mode, all, proof, '')
+		: quickJobs(mode, all, proof, 'reused: the same tree already has a green full set');
+}
+
+/** Every costly job must have succeeded, then the quick jobs decide. */
+function fullRun(
+	mode: Mode,
+	all: Record<string, unknown>,
+	proof: QuickProof | null,
+	why: string
+): FullSet {
+	const results = COSTLY_JOBS.map((id) => [id, word(record(all[id]).result) || 'missing']);
+	if (!results.every(([, result]) => result === 'success')) {
+		const listed = results.map(([id, result]) => `${id} is ${result}`).join(', ');
+		return { ok: false, message: `the costly jobs must succeed on this commit${why}: ${listed}` };
 	}
-	const done = costly
-		? 'every costly job succeeded on this commit'
-		: 'reused: the same tree already has a green full set';
+	return quickJobs(mode, all, proof, 'every costly job succeeded on this commit');
+}
+
+/** `verify` of this run, or on `fanin/full` the proof from the commit's pull request run. */
+function quickJobs(
+	mode: Mode,
+	all: Record<string, unknown>,
+	proof: QuickProof | null,
+	done: string
+): FullSet {
 	if (mode === 'turn-full') {
 		if (proof === null || !proof.proven) {
 			const reason = proof?.reason ?? 'not read';
