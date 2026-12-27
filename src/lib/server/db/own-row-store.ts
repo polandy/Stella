@@ -4,7 +4,7 @@ import { circleColumnsVisibleTo } from '../access/query-scoping';
 import type { OwnRowStore } from '../domain/change-sets/own-inverses';
 import type * as schema from './schema';
 import { resolveCircleColor, resolveCircleKind } from '../domain/circles/circle-details';
-import { activityIdea, circle } from './schema';
+import { activityIdea, circle, photo } from './schema';
 
 // The rows taking a change set back reads and writes beside the repositories (docs/dev/02 §2.28.5).
 
@@ -41,6 +41,9 @@ export function createDrizzleOwnRowStore(db: BunSQLiteDatabase<typeof schema>): 
 				const hanging = tx.all<{ table: string; column: string }>(
 					sql`SELECT m.name AS "table", f."from" AS "column" FROM sqlite_master AS m, pragma_foreign_key_list(m.name) AS f WHERE m.type = 'table' AND f."table" = 'circle'`
 				);
+				// photo.circle_id has no foreign key, so the schema read misses it.
+				if (tx.select({ id: photo.id }).from(photo).where(eq(photo.circleId, circleId)).get())
+					return false;
 				const isUsed = hanging.some(
 					({ table, column }) =>
 						tx.all(
