@@ -87,6 +87,74 @@ describe('writing a person onto their card', () => {
 		expect(out.match(/^item7\./gm)).toHaveLength(2);
 	});
 
+	const boxed = 'Postfach 12;;Dorfstrasse 1;Bern;;3000;';
+	const short = 'Dorfstrasse 1, 3000 Bern';
+
+	it('keeps the PO box of a line held without it and under another label', () => {
+		const card = base.replace('END:VCARD', `ADR;TYPE=HOME:${boxed}\r\nEND:VCARD`);
+		const out = writeCard(
+			card,
+			{ ...anna, addresses: [{ value: short, label: { known: 'work' } }] },
+			null
+		);
+
+		expect(out).toContain(`ADR;TYPE=WORK:${boxed}\r\n`);
+		expect(out.match(/^ADR/gm)).toHaveLength(1);
+	});
+
+	it('keeps it under a typed label in place of the phone’s own', () => {
+		const card = base.replace(
+			'END:VCARD',
+			`item7.ADR:${boxed}\r\nitem7.X-ABLabel:Chalet\r\nEND:VCARD`
+		);
+		const out = writeCard(
+			card,
+			{ ...anna, addresses: [{ value: short, label: { typed: 'Hut' } }] },
+			null
+		);
+
+		expect(out).toContain(`item2.ADR:${boxed}\r\nitem2.X-ABLABEL:Hut\r\n`);
+		expect(out).not.toContain('Chalet');
+		expect(out.match(/ADR:/g)).toHaveLength(1);
+	});
+
+	it('leaves the line with the PO box to the address that has its label', () => {
+		const card = base.replace('END:VCARD', `ADR;TYPE=HOME:${boxed}\r\nEND:VCARD`);
+		const out = writeCard(
+			card,
+			{
+				...anna,
+				addresses: [
+					{ value: short, label: { known: 'work' } },
+					{ value: short, label: { known: 'home' } }
+				]
+			},
+			null
+		);
+
+		expect(out).toContain(`ADR;TYPE=WORK:;;Dorfstrasse 1\\, 3000 Bern;;;;\r\n`);
+		expect(out).toContain(`ADR;TYPE=HOME:${boxed}\r\n`);
+		expect(out.match(/Postfach 12/g)).toHaveLength(1);
+	});
+
+	it('writes the PO box once when another address holds the whole line', () => {
+		const card = base.replace('END:VCARD', `ADR;TYPE=HOME:${boxed}\r\nEND:VCARD`);
+		const out = writeCard(
+			card,
+			{
+				...anna,
+				addresses: [
+					{ value: 'Dorfstrasse 1, Postfach 12, 3000 Bern', label: { known: 'work' } },
+					{ value: short, label: null }
+				]
+			},
+			null
+		);
+
+		expect(out.match(/Postfach 12/g)).toHaveLength(1);
+		expect(out).toContain(`ADR:;;Dorfstrasse 1\\, 3000 Bern;;;;\r\n`);
+	});
+
 	it('writes a PO box alone once when Stella holds it under another label', () => {
 		const card = base.replace('END:VCARD', 'ADR;TYPE=HOME:Postfach 12;;;;;;\r\nEND:VCARD');
 		const out = writeCard(
