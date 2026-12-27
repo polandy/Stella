@@ -70,7 +70,7 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 |---|---|---|---|---|---|---|
 | **Person** create | `contact.add` | yes | – | in its set | A | done |
 | rename, former name, nickname | `contact.editName` | yes | – | in its set | C | done |
-| gender, description | form | – | – | none | C | slice 15 |
+| gender, description | `contact.setGender`, `contact.describe` | yes | yes | in its set | C | done |
 | birthday | `date.add` | yes | yes | in its set | C | done |
 | birth year from an age | `contact.birthEstimate` | yes | yes | in its set | C | done |
 | death | `contact.setDeath` | yes | – | in its set, *Not deceased* | C | done |
@@ -92,13 +92,13 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 | delete, move, arrange | form | – | – | arrange only | C, R | page |
 | **Tag** add / remove | `tag.assign` / `tag.remove` | yes | – | in its set; remove 8 s | A, R | done |
 | **Note** add | `note.add` | yes | yes | none | A | done |
-| edit | form, author only | – | – | none | C | slice 15 |
+| edit | `note.edit`, author only | yes | yes | in its set | C | done |
 | remove | `note.remove` | yes | – | in its set | R | done |
 | **Date** add | `date.add` | yes | yes | none | A | done |
 | remove | `date.remove` | yes | – | in its set | R | done |
 | mute | form | – | – | none | C | page |
 | **Moment** write | `moment.capture` | yes | yes | none | A | done |
-| edit own, remove | form | – | – | remove 8 s | C, R | slice 15 |
+| edit own, remove | `journal.edit`, `journal.remove` | yes | yes | in its set; remove 8 s | C, R | done |
 | contact log (call, meeting) | `interaction.log` | yes | yes | in its set | A | done |
 | **Gift** idea, given | `gift.add` | yes | yes | none | A | done |
 | bought, given afterwards | `gift.markBought`, `.markGiven` | yes | yes | in its set | C | done |
@@ -315,7 +315,7 @@ Offline there is no preview, so no change set waits on a device. The outbox stay
 Built in slice 12: propose, then confirm, the `people` part of the `person` read and the `circles`
 read, [§2.28.10](../features/2.28-assistant.md#22810-the-shared-tool-layer). The direct write
 tools are gone (decision 3). Slice 13 added `person_archive` and `person_restore`, slice 14 its own actions;
-slice 15 adds its own to `propose_changes`. Slice 14 also added `list_stock` and `suggest_stock`, read as
+slice 15 added those for own moments, notes, descriptions and genders to `propose_changes`; its circle actions follow. Slice 14 also added `list_stock` and `suggest_stock`, read as
 docs/dev/features/gift-stock.md defines them, which a **read** token may use.
 
 ## 9. Privacy and safety
@@ -350,7 +350,7 @@ docs/dev/features/gift-stock.md defines them, which a **read** token may use.
 | 12 | built: §2.28.10 propose and confirm, more reads; breaking for MCP clients; docs/dev/03; `docs/user/mcp.md` |
 | 13 | built: §2.28.15 archive, delete and merge a person, §2.28.2, §2.28.10, §2.2; docs/dev/04 §4.11.2; `docs/user/using-stella.md`, `docs/user/mcp.md` |
 | 14 | built: §2.28.2, §2.28.10, §2.28.14; §2.6, §2.25, §2.27, gift-stock.md, docs/dev/04 §4.3; `docs/user/using-stella.md`, `docs/user/mcp.md` |
-| 15 | §2.28.2, §2.28.10, §2.2 |
+| 15 | built: §2.28.16 own moments, notes, descriptions and gender, §2.28.2, §2.28.10, §2.2, §2.5, §2.20; `docs/user/using-stella.md`, `docs/user/mcp.md`. Open: circles |
 
 ## 11. Slice plan
 
@@ -375,7 +375,7 @@ spec as §10 says.
 | 12 | MCP: propose, then confirm (built) | 11 | `claude-opus-5-6` | A public interface with expiry and replay that replaces tools clients already use. |
 | 13 | Archive, merge and delete a person (built) | 12 | `claude-opus-5-6` | The only changes that cannot be taken back. |
 | 14 | Contact log, group gifts, stock, changing gifts, to-dos and outings (built) | 13 | `claude-sonnet-5-6` | The established pattern over existing commands; the prompt grows and is measured. |
-| 15 | Own moments, notes, descriptions and circles | 14 | `claude-sonnet-5-6` | The same pattern again, with commands for four form actions. |
+| 15 | Own moments, notes, descriptions and circles (built but for the circles) | 14 | `claude-sonnet-5-6` | The same pattern again, with commands for four form actions. |
 
 ### 11.1 Taken over from the earlier plan
 

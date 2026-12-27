@@ -1,20 +1,17 @@
 import { commandOf, type ItemKind } from '../../../assistant/proposals';
 import { startsAsSurprise } from '../../../assistant/gift-surprise';
-import { ARCHIVED, deathValue, type RecordedPerson } from '../../../assistant/person-facts';
+import { deathValue, type RecordedPerson } from '../../../assistant/person-facts';
 import { NEW_PERSON_PREFIX, readItem, type ProposedChange } from '../../../assistant/writes';
 import type { JsonCommand } from '../../../commands/commands';
 import type { Viewer } from '../../access/visibility';
-import { readCommand } from '../../commands/parse';
 import { type SetMoment } from './change-sets';
 import { buildAdded } from './proposal-added';
+import { afterOf } from './proposal-after';
 import type { ProposalDeps, Risk, ShownChange } from './proposals';
 
 // Propose, then confirm (docs/dev/02 §2.28.10): a client's changes are worked out against the record and kept for 10 minutes; only their confirmation writes, as one change set.
 
 // The record actions of a proposal (docs/dev/02 §2.28.10): each change as the command it becomes and what the client is shown.
-
-/** The envelope a command is read with before it is sent; the sent one gets its own id. */
-export const CHECK_ID = '00000000000000000000000000';
 
 /** Refuses the whole proposal, naming the change. */
 export class Refused extends Error {
@@ -95,25 +92,6 @@ function giversOf(personId: string, from: string | undefined, together: readonly
 				? { household: true as const }
 				: null;
 	return { giver, coGivers: others.map((contactId) => ({ contactId })) };
-}
-
-/** What the command sets, as `currentValue` would read it once written; null for a change it cannot tell. */
-export function afterOf(command: Omit<JsonCommand, 'id' | 'issuedAt'>): string | null {
-	const read = readCommand({ ...command, id: CHECK_ID, issuedAt: 0 });
-	if (!read.ok) return null;
-	const { command: one } = read;
-	switch (one.type) {
-		case 'field.add':
-			return one.payload.kind === 'school' ? one.payload.value : null;
-		case 'date.add':
-			return one.payload.kind === 'birthday' ? one.payload.date : null;
-		case 'contact.birthEstimate':
-			return one.payload.year;
-		case 'contact.archive':
-			return ARCHIVED;
-		default:
-			return null;
-	}
 }
 
 /** What a record change does; null for a change on the person itself. */

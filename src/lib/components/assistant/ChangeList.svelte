@@ -99,7 +99,15 @@
 					const earlier = review;
 					return () => onchange(fieldRestored(review, earlier, field.key ?? row.key, what));
 				}}
-				ontext={(text, field) => onchange(edited(review, field.key ?? row.key, text))}
+				ontext={(text, field) =>
+					onchange(
+						edited(
+							review,
+							field.key ?? row.key,
+							text,
+							field.edit?.type === 'text' && field.edit.lines
+						)
+					)}
 				onchoice={(value, field) => onchange(chosenAs(review, field.key ?? row.key, value))}
 				onday={(day) => onchange(datedAs(review, row.key, day))}
 				onoccasion={(occasion) => onchange(occasionAs(review, row.key, occasion))}

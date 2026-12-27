@@ -149,12 +149,17 @@ describe('the evaluation of the product', () => {
 											: 'Oskar',
 							other: 'Emma',
 							relation: 'friend',
-							text: action === 'field.set' ? 'oskar@example.org' : 'Klavier',
+							text:
+								action === 'field.set'
+									? 'oskar@example.org'
+									: action === 'gender.set'
+										? 'männlich'
+										: 'Klavier',
 							when: '3. Mai'
 						}
 					]
 				}),
-				'Oskar, Yara, Emma, Klavier, 3. Mai',
+				'Oskar, Yara, Emma, Klavier, männlich, 3. Mai',
 				TODAY,
 				signal
 			);
@@ -164,13 +169,16 @@ describe('the evaluation of the product', () => {
 
 describe('the records of the invented household', () => {
 	const VIEWER = { id: 'member', householdId: 'household' };
-	const KINDS: readonly RecordKind[] = ['gift', 'todo', 'plan', 'note', 'date'];
-	const CHANGED = /^(gift\.(given|bought|remove)|(todo|plan)\.(done|remove)|(note|date)\.remove)$/;
+	const KINDS: readonly RecordKind[] = ['gift', 'todo', 'plan', 'note', 'date', 'moment'];
+	const CHANGED =
+		/^(gift\.(given|bought|remove)|(todo|plan)\.(done|remove)|(note|date|journal)\.remove)$/;
 	const spoken = ALL_CASES.filter(({ category }) =>
-		['gift', 'records', 'removal'].includes(category)
+		['gift', 'records', 'removal', 'slice15'].includes(category)
 	).flatMap((test) =>
 		test.expect.flatMap((want) => {
-			const kind = KINDS.find((one) => want.action.startsWith(`${one}.`));
+			const kind = want.action.startsWith('journal.')
+				? 'moment'
+				: KINDS.find((one) => want.action.startsWith(`${one}.`));
 			const of = want.person;
 			return kind && CHANGED.test(want.action) && typeof of === 'string' && want.text
 				? [{ id: test.id, kind, of, said: wordingIn(test, want.text) }]
@@ -178,10 +186,11 @@ describe('the records of the invented household', () => {
 		})
 	);
 
-	it('are spoken of by gift, to-do, outing, note and yearly date', () => {
+	it('are spoken of by gift, to-do, outing, note, yearly date and moment', () => {
 		expect([...new Set(spoken.map(({ kind }) => kind))].sort()).toEqual([
 			'date',
 			'gift',
+			'moment',
 			'note',
 			'plan',
 			'todo'

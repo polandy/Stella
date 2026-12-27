@@ -1,6 +1,7 @@
 import type { Viewer } from '../../src/lib/server/access/visibility';
 import type { RecordReads } from '../../src/lib/server/domain/assistant/weigh-records';
 import { NO_GIVER } from '../../src/lib/server/domain/gifts/gifts';
+import { NO_MOMENTS } from '../../src/lib/server/domain/testing/moments';
 import type { RecordKind, RecordStage } from '../../src/lib/assistant/records';
 import { RECORDS } from './household';
 
@@ -12,12 +13,13 @@ const DONE_ON = '2026-11-14';
 const GIFT_STATES = { open: 'idea', bought: 'bought', done: 'given' } as const;
 
 const rowsOf = (contactId: string, kind: RecordKind, createdBy: string) =>
-	RECORDS.flatMap(({ of, kind: one, title, stage = 'open' }, index) =>
+	RECORDS.flatMap(({ of, kind: one, title, stage = 'open', on = '' }, index) =>
 		of === contactId && one === kind
 			? [
 					{
 						stage,
 						title,
+						on,
 						row: {
 							id: `r${index}`,
 							contactId,
@@ -64,6 +66,20 @@ const STOCK_ON_RECORD = {
 	piecesVisibleTo: async () => []
 };
 export const recordReads: RecordReads = {
+	...NO_MOMENTS,
+	moments: {
+		...NO_MOMENTS.moments,
+		journal: {
+			listForContactVisibleTo: async (viewer, contactId) =>
+				rowsOf(contactId, 'moment', viewer.id).map(({ row, title, on }) => ({
+					...row,
+					subjectIds: [contactId],
+					entryDate: on,
+					title: null,
+					body: title ?? ''
+				}))
+		}
+	},
 	stock: STOCK_ON_RECORD,
 	gifts: {
 		listForContactVisibleTo: async (viewer, contactId) =>

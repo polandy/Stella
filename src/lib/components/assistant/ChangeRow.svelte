@@ -17,7 +17,7 @@
 	import type { Distinction } from '#lib/people/namesakes.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 	import ChangeField from './ChangeField.svelte';
-	import { BLOCKED } from './change-blocked.js';
+	import { BLOCKED, isBoxless } from './change-blocked.js';
 	import { KINDS, RECORD_NOUNS } from './change-kinds.js';
 	import PersonPick from './PersonPick.svelte';
 
@@ -84,8 +84,10 @@
 		const noun = Object.entries(RECORD_NOUNS).find(([action]) => action === row.action)?.[1];
 		const choice = row.person?.choice;
 		if (row.blockedBy !== 'noRecord' || !noun || choice?.status !== 'known') return null;
-		const text = row.fields.find((one) => one.name !== 'record')?.after ?? '';
-		return t(`assistant.noRecord.${noun}`, { text, name: firstName(choice.id) });
+		const { name: by, after: text = '' } = row.fields.find((one) => one.name !== 'record') ?? {};
+		const name = firstName(choice.id);
+		if (by === 'date') return t('assistant.noRecord.momentOn', { on: fullDay(i18n, text), name });
+		return t(`assistant.noRecord.${noun}`, { text, name });
 	});
 	/** Today's stock messages name the person. */
 	const blockedText = $derived.by(() => {
@@ -99,13 +101,6 @@
 	});
 	/** A row with no record has no fields: its sentence says it all. */
 	const shownFields = $derived(row.blockedBy === 'noRecord' ? [] : row.fields);
-	/** Rows with nothing to keep or leave have no box. */
-	const boxless = $derived(
-		row.blockedBy === 'noLink' ||
-			row.blockedBy === 'noRecord' ||
-			row.blockedBy === 'notMine' ||
-			row.blockedBy === 'notAdmin'
-	);
 	const checked = $derived(row.ticked && !row.blockedBy);
 	const waiting = $derived(isWaiting(row.blockedBy));
 	/** A row left out reads as such, one that asks something keeps its card. */
@@ -264,7 +259,14 @@
 		<p class="mt-1 text-xs text-fg-muted">{t('assistant.pickFirst')}</p>
 	{/if}
 	{#if blocked}
-		<p class="mt-1 text-xs {blocked.wrong ? 'text-danger' : 'text-fg-muted'}">{blockedText}</p>
+		<p class="mt-1 text-xs {blocked.wrong ? 'text-danger' : 'text-fg-muted'}">
+			{blockedText}
+			{#if row.page}
+				<a class="tap-target font-semibold text-link" href={row.page}>
+					{t('assistant.openMoment')}
+				</a>
+			{/if}
+		</p>
 	{/if}
 	{#if nothingFound}
 		<p class="mt-1 text-sm break-words text-fg-muted" data-testid="proposal-no-record">
@@ -326,7 +328,7 @@
 			{t(merge ? 'assistant.swap' : 'assistant.archiveInstead')}
 		</button>
 	{/if}
-	{#if !boxless}
+	{#if !isBoxless(row.blockedBy)}
 		<label class="absolute top-0.5 right-0.5 grid size-11 cursor-pointer place-items-center">
 			<input
 				type="checkbox"

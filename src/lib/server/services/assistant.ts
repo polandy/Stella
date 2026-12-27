@@ -58,6 +58,9 @@ export interface AssistantWiring {
 		standings: PersonStandingReads;
 		/** The gift stock a sentence hands a piece out of. */
 		stock: RecordReads['stock'] & StockReadDeps['stock'];
+		/** The journal entries a sentence corrects or takes off. */
+		moments: RecordReads['moments'];
+		members: RecordReads['members'];
 	};
 }
 
@@ -113,6 +116,13 @@ export function createAssistantToolLayer({
 			get dates() {
 				return reads.dates;
 			},
+			get moments() {
+				return reads.moments;
+			},
+			get members() {
+				return reads.members;
+			},
+			directory,
 			get stock() {
 				return reads.stock;
 			}

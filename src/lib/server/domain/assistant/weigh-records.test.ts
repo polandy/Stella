@@ -7,9 +7,14 @@ import type { Plan } from '../plans/plans';
 import type { Todo } from '../todos/todos';
 import { previewOf } from '../../../assistant/preview';
 import { reviewOf } from '../../../assistant/review';
+import type { JournalEntry } from '../journal/journal';
+import { somebody } from '../testing/contacts';
+import { someJournalEntry } from '../testing/journal';
+import { NO_MOMENTS } from '../testing/moments';
 import { entriesOf, weighRecords, type RecordReads } from './weigh-records';
 
 const viewer = { id: 'u1', householdId: 'h1' };
+const TODAY = '2026-12-21';
 const AT = Date.UTC(2026, 9, 3, 12);
 const base = { contactId: 'oskar', createdBy: 'u1', visibility: 'shared' as const, createdAt: AT };
 const nobody = {
@@ -58,6 +63,7 @@ const dates = [
 ] as never[];
 
 const reads = (seen: string[] = []): RecordReads => ({
+	...NO_MOMENTS,
 	gifts: {
 		listForContactVisibleTo: async (_v, id) => (
 			seen.push(`gifts ${id}`),
@@ -169,7 +175,8 @@ describe('entries keep their record kind', () => {
 			reads(),
 			viewer,
 			[proposal('dateRemove', 'Namenstag'), proposal('dateRemove', 'Hochzeitstag', { key: '1' })],
-			[]
+			[],
+			TODAY
 		);
 		expect(named?.found?.oskar?.map(({ id }) => id)).toEqual(['d1']);
 		expect(anniversary?.found?.oskar?.map(({ id }) => id)).toEqual(['d2']);
@@ -181,7 +188,7 @@ describe('weighRecords', () => {
 		const open = proposal('giftBought', 'Teleskop', {
 			person: { status: 'open', said: 'Oskar', candidateIds: ['oskar', 'nina'] }
 		});
-		const [weighed] = await weighRecords(reads(), viewer, [open], ['mia']);
+		const [weighed] = await weighRecords(reads(), viewer, [open], ['mia'], TODAY);
 		expect(weighed?.found).toEqual({
 			oskar: [expect.objectContaining({ id: 'g1' })],
 			nina: [],
@@ -194,7 +201,8 @@ describe('weighRecords', () => {
 			reads(),
 			viewer,
 			[proposal('giftBought', 'Teleskop'), proposal('giftRemove', 'Teleskop', { key: '1' })],
-			[]
+			[],
+			TODAY
 		);
 		expect(bought?.found?.oskar?.map(({ id }) => id)).toEqual(['g1']);
 		expect(removal?.found?.oskar?.map(({ id }) => id)).toEqual(['g1', 'g3']);
@@ -204,7 +212,7 @@ describe('weighRecords', () => {
 		const given = proposal('gift', 'Teleskop', { given: true, day: '2026-12-24' });
 		const wish = proposal('gift', 'Teleskop', { key: '1' });
 		const note = proposal('note', 'Teleskop', { key: '2' });
-		const [one, two, three] = await weighRecords(reads(), viewer, [given, wish, note], []);
+		const [one, two, three] = await weighRecords(reads(), viewer, [given, wish, note], [], TODAY);
 		expect(one?.found?.oskar?.map(({ id }) => id)).toEqual(['g1']);
 		expect([two?.found, three?.found]).toEqual([undefined, undefined]);
 	});
@@ -213,7 +221,7 @@ describe('weighRecords', () => {
 		const group = proposal('giftGroup', 'Teleskop', {
 			together: [{ status: 'known', id: 'mia' }]
 		});
-		const [weighed] = await weighRecords(reads(), viewer, [group], ['mia']);
+		const [weighed] = await weighRecords(reads(), viewer, [group], ['mia'], TODAY);
 		expect(weighed?.found).toEqual({
 			oskar: [expect.objectContaining({ id: 'g1' })],
 			mia: []
@@ -228,7 +236,8 @@ describe('weighRecords', () => {
 				proposal('dateRemove', 'Namenstag', { key: '1' }),
 				proposal('dateRemove', 'Hochzeitstag', { key: '2' })
 			],
-			[]
+			[],
+			TODAY
 		);
 		expect(named?.found?.oskar?.map(({ id, kind }) => [id, kind])).toEqual([['d1', 'date']]);
 		expect(unnamed?.found?.oskar?.map(({ id, kind }) => [id, kind])).toEqual([['d2', 'date']]);
@@ -240,7 +249,8 @@ describe('weighRecords', () => {
 			reads(seen),
 			viewer,
 			[proposal('giftBought', 'Teleskop'), proposal('giftRemove', 'Buch', { key: '1' })],
-			[]
+			[],
+			TODAY
 		);
 		expect(seen.filter((line) => line === 'gifts oskar')).toHaveLength(1);
 	});
@@ -269,7 +279,7 @@ describe('the moment beside a hidden record of another stage', () => {
 		['planDone', 'Kino'],
 		['planBook', 'Kino']
 	])('stays unticked for %s on one already past it, photos or not', async (kind, title) => {
-		const proposals = await weighRecords(hidden, viewer, [proposal(kind, title)], []);
+		const proposals = await weighRecords(hidden, viewer, [proposal(kind, title)], [], TODAY);
 		// The change itself still has nothing to act on.
 		expect(proposals[0]?.found?.oskar).toEqual([]);
 		const review = reviewOf(
@@ -299,7 +309,98 @@ describe('the moment beside a hidden record of another stage', () => {
 	});
 
 	it('keeps no title of a record that is not hidden', async () => {
-		const [weighed] = await weighRecords(reads(), viewer, [proposal('giftBought', 'Buch')], []);
+		const [weighed] = await weighRecords(
+			reads(),
+			viewer,
+			[proposal('giftBought', 'Buch')],
+			[],
+			TODAY
+		);
 		expect(weighed?.hiddenTitles).toBeUndefined();
+	});
+});
+
+describe('moments', () => {
+	const moment = (id: string, over: Partial<JournalEntry> = {}) =>
+		someJournalEntry(id, { contactId: 'oskar', entryDate: '2026-12-20', body: 'Im Kino', ...over });
+	const over = (all: JournalEntry[], held: { photo?: string; immich?: string } = {}) => {
+		const asked: string[] = [];
+		const wired: RecordReads = {
+			...reads(),
+			moments: {
+				journal: {
+					listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? all : [])
+				},
+				photos: {
+					listJournalPhotosOfEntries: async (_v, id, ids) => (
+						asked.push(`${id}: ${ids.join()}`),
+						held.photo ? [{ id: 'p1', journalEntryId: held.photo }] : []
+					)
+				},
+				immichPhotos: {
+					listOfEntries: async () =>
+						held.immich ? [{ journalEntryId: held.immich, assetId: 'a1' }] : []
+				}
+			},
+			directory: {
+				listVisibleTo: async () => [
+					somebody('tom', 'Tom Huber', { firstName: 'Tom', lastName: 'Huber' })
+				]
+			},
+			members: {
+				listAuthors: async () => [{ id: 'u2', name: 'Nina' }]
+			}
+		};
+		return { wired, asked };
+	};
+	const found = async (
+		wired: RecordReads,
+		text = 'Kino',
+		day: string | null = null,
+		kind: 'momentChange' | 'momentRemove' = 'momentRemove'
+	) => {
+		const change = proposal(kind, text, { day });
+		const [weighed] = await weighRecords(wired, viewer, [change], [], TODAY);
+		return weighed?.found?.oskar;
+	};
+
+	it('are told by their day and text, with whose they are', async () => {
+		const { wired } = over([
+			moment('m1', { title: 'Abend' }),
+			moment('m2', { createdBy: 'u2', body: 'Im Zoo' })
+		]);
+		expect(await found(wired)).toMatchObject([
+			{ id: 'm1', title: 'Im Kino', also: 'Abend', notedOn: '2026-12-20', mine: true, author: null }
+		]);
+		expect(await found(wired, 'Zoo')).toMatchObject([{ id: 'm2', mine: false, author: 'Nina' }]);
+	});
+
+	it('are found by words within 60 days of today, and by their day beyond', async () => {
+		const { wired } = over([moment('old', { entryDate: '2026-10-21' })]);
+		expect(await found(wired)).toEqual([]);
+		expect(await found(wired, 'Kino', '2026-10-21')).toMatchObject([{ id: 'old' }]);
+	});
+
+	it('say whom they mention, so that a row can name them', async () => {
+		const { wired } = over([moment('m1', { body: 'Kino mit @{contact:tom}' })]);
+		expect(await found(wired, 'Kino mit Tom')).toMatchObject([
+			{ content: { handles: [{ id: 'tom', handle: '@TomHuber', name: 'Tom Huber' }] } }
+		]);
+	});
+
+	it.each([['photo'], ['immich']] as const)('are marked where they hold a %s', async (kind) => {
+		const all = [
+			moment('m1'),
+			moment('m2', { body: 'Im Kino Rex' }),
+			moment('m3', { body: 'Zoo' })
+		];
+		const { wired, asked } = over(all, { [kind]: 'm2' });
+		const marked = await found(wired);
+		expect(marked?.map(({ id, content }) => [id, content?.photos])).toEqual([
+			['m1', undefined],
+			['m2', true]
+		]);
+		// Only those the words mean are looked at.
+		expect(asked).toEqual(['oskar: m1,m2']);
 	});
 });

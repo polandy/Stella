@@ -250,7 +250,6 @@ export const assistant = {
 	'assistant.needsNew': 'Add the new person first.',
 	'assistant.noLastName': 'Add a last name.',
 	'assistant.effect.unknownName': 'Nobody in Stella has this or a similar name.',
-	'assistant.notMine': 'Only the person who wrote a note can remove it.',
 	'assistant.noGiver': 'Pick who gives it.',
 	'assistant.groupOfOne': 'A group gift is for two people or more.',
 	'assistant.giver.us': 'Us',

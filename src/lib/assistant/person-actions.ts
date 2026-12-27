@@ -5,6 +5,8 @@ import type { ContactKind } from './contact-values';
 export type PersonAction =
 	| 'name.set'
 	| 'person.died'
+	| 'description.set'
+	| 'gender.set'
 	| `${ContactKind}.set`
 	| `${ContactKind}.remove`
 	| RelatedAction
@@ -29,7 +31,10 @@ export type RecordAction =
 	| 'todo.edit'
 	| 'plan.edit'
 	| 'plan.book'
-	| 'stock.assign';
+	| 'stock.assign'
+	| 'journal.edit'
+	| 'journal.remove'
+	| 'note.edit';
 /** Additions no single item command files. */
 export type AddedAction = 'interaction.log' | 'giftGroup.add' | 'stock.add';
 /** Changes to a link between two people, a circle or a tag. */

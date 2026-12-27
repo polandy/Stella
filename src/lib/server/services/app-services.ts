@@ -179,7 +179,13 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		ties: relationships.relationshipDeps.ties,
 		search: household.searchDeps,
 		standings: people.standings,
-		stock: gifts.stockDeps.stock
+		stock: gifts.stockDeps.stock,
+		moments: {
+			journal: story.journal,
+			photos: media.journalPhotos,
+			immichPhotos: media.entryImmichPhotos
+		},
+		members: household.memberDeps.members
 	};
 	const assistant = createAssistantServices({
 		...wiring,

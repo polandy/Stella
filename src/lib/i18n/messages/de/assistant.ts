@@ -225,7 +225,6 @@ export const assistant: AssistantMessages = {
 	'assistant.needsNew': 'Lege zuerst die neue Person an.',
 	'assistant.noLastName': 'Ergänze den Nachnamen.',
 	'assistant.effect.unknownName': 'Niemand in Stella heißt so oder ähnlich.',
-	'assistant.notMine': 'Nur wer eine Notiz geschrieben hat, kann sie entfernen.',
 	'assistant.noGiver': 'Wähle, wer es schenkt.',
 	'assistant.groupOfOne': 'Ein gemeinsames Geschenk ist für mindestens zwei Personen.',
 	'assistant.giver.us': 'Wir',

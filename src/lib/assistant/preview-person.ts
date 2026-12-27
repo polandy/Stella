@@ -1,6 +1,7 @@
 import { GIVER_US } from './records';
 import type { Locale } from '../i18n/locales';
 import { createTranslator } from '../i18n/translate';
+import { GENDERS } from '../people/gender';
 import { isContactAction } from './contact-change';
 import { countsText } from './counts-text';
 import { revealOf } from './person-record-change';
@@ -43,9 +44,11 @@ function personField(row: ReviewRow, field: PersonField): PreviewField {
 			? null
 			: edit === 'text'
 				? { type: 'text' }
-				: edit === 'optionalText'
-					? { type: 'text', optional: true }
-					: { type: 'choice', options: edit };
+				: edit === 'lines'
+					? { type: 'text', lines: true }
+					: edit === 'optionalText'
+						? { type: 'text', optional: true }
+						: { type: 'choice', options: edit };
 	return { name, before, after, edit: how, key: fieldKey(row.key, name), ...pages };
 }
 
@@ -202,7 +205,9 @@ export function personRowOf(
 	const fields = saidIn(locale, change.fields).map((one) =>
 		one.name === 'lost' || one.name === 'joined'
 			? { ...one, after: countsText(t, locale, one.name, one.after) }
-			: one
+			: one.name === 'gender'
+				? { ...one, edit: GENDERS.map((value) => ({ value, label: t(`contact.gender.${value}`) })) }
+				: one
 	);
 	const { merge } = change;
 	const adds = isAdding(action) && fields.every((one) => one.before === null);
@@ -232,6 +237,7 @@ export function personRowOf(
 				: change.blocked === 'noRecord' && INSTEAD.some((one) => one === action),
 		recordedOnly: isPersonRecord(row.kind),
 		alone: standsAlone(row),
+		...(change.page && { page: change.page }),
 		...(merge && {
 			merge: {
 				keepId: merge.keepId,
