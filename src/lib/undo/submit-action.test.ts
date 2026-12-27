@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { ActionFailedError, submitAction, type ActionFetch } from './submit-action';
+import {
+	ActionFailedError,
+	readActionAnswer,
+	submitAction,
+	type ActionFetch
+} from './submit-action';
 
 function fakeFetch(body: unknown, status = 200) {
 	const calls: { url: string; init: RequestInit }[] = [];
@@ -50,5 +55,42 @@ describe('submitAction', () => {
 	it('rejects when the server did not answer with an action result at all', async () => {
 		const { fetch } = fakeFetch({}, 500);
 		await expect(submitAction(fetch, '?/x', new FormData())).rejects.toThrow(ActionFailedError);
+	});
+
+	it('rejects with 401 when the session ended and the action sent the visitor to sign in', async () => {
+		const { fetch } = fakeFetch({ type: 'redirect', status: 302, location: '/login' });
+		const error = await submitAction(fetch, '?/x', new FormData()).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ActionFailedError);
+		expect((error as ActionFailedError).status).toBe(401);
+	});
+});
+
+describe('readActionAnswer', () => {
+	it('reads a redirect to sign in as a failure with 401 and no data', () => {
+		expect(readActionAnswer({ type: 'redirect', status: 302, location: '/login' })).toEqual({
+			type: 'failure',
+			status: 401,
+			data: undefined
+		});
+	});
+
+	it('reads a redirect to sign in with a query or a full address as a failure too', () => {
+		expect(readActionAnswer({ type: 'redirect', location: '/login?next=%2F' }).type).toBe(
+			'failure'
+		);
+		expect(readActionAnswer({ type: 'redirect', location: 'https://stella.test/login' }).type).toBe(
+			'failure'
+		);
+	});
+
+	it('leaves any other answer as it is, a redirect elsewhere included', () => {
+		const elsewhere = { type: 'redirect', status: 303, location: '/contacts/x' };
+		const lookalike = { type: 'redirect', status: 303, location: '/login-help' };
+		const success = { type: 'success', status: 200 };
+		const failure = { type: 'failure', status: 400, data: { journalError: 'no' } };
+		expect(readActionAnswer(elsewhere)).toBe(elsewhere);
+		expect(readActionAnswer(lookalike)).toBe(lookalike);
+		expect(readActionAnswer(success)).toBe(success);
+		expect(readActionAnswer(failure)).toBe(failure);
 	});
 });
