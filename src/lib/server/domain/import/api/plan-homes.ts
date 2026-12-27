@@ -7,7 +7,8 @@ import type { ApiImportContext, ApiImportProblem, ApiImportReport, PlannedReside
 // The holder must have exactly one address to share, refused rather than guessed; a home made of a ref's address is keyed by source and ref, so a second sending changes nothing.
 
 /** The home a holder's housemates move into, or why there is none. */
-type Settled = { homeId: string; value: string } | { problem: 'homeNoAddress' | 'homeAmbiguous' };
+type Settled =
+	{ homeId: string; value: string } | { problem: 'homeNoAddress' | 'homeAmbiguous' | 'idTaken' };
 
 /** What the people half of the plan hands over: the refs' ids, their new fields, the report. */
 interface PlannedPeople {
@@ -47,6 +48,7 @@ export function planHomes(
 	function settle(ref: string, holderId: string): Settled {
 		// The home an earlier sending made stays the one meant, wherever the holder lives now.
 		const homeId = homeIdFor(document.source, ref);
+		if (context.hiddenIds.has(homeId)) return { problem: 'idTaken' };
 		const made = context.derivedHomes.get(homeId);
 		if (made !== undefined) {
 			// The address the holder sent became this home, so it is never their own line.
