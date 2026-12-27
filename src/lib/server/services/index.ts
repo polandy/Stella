@@ -1,9 +1,11 @@
 import { createServices, type AppServices } from './app-services';
+import whatsNewText from '../../../../whatsnew.md?raw';
 import { APP_VERSION } from '../../version';
 import { systemClock } from '../clock';
 import { getConfig } from '../config';
 import { getDb, getSqlite } from '../db';
 import { ulidGenerator } from '../id';
+import { buildFrom } from '../release/build';
 
 // Composition root: the only place wiring concrete adapters into use-case `deps` (docs/dev/08 §8.3); lazy, so importing it never touches the Bun-only database during the build.
 
@@ -17,6 +19,10 @@ export function getServices(): AppServices {
 		sqlite: getSqlite(),
 		clock: systemClock,
 		ids: ulidGenerator,
-		version: APP_VERSION
+		version: APP_VERSION,
+		build: buildFrom(
+			{ version: APP_VERSION, whatsNew: whatsNewText },
+			process.env.STELLA_FIXED_BUILD
+		)
 	}));
 }

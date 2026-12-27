@@ -1972,6 +1972,19 @@ turned the release check off, it also tells you when a newer one has been publis
 link to what changed — a line, not an interruption, and nothing to dismiss. Stella never
 updates itself; that is the household admin's job.
 
+### What an update brought
+
+After an update, **Home** shows once a small card with what is new for you. On a phone it lists the
+headlines only. If you skipped a few versions, they stand in one card, the newest first.
+
+- **Got it** puts it away, and so does the Escape key. It does not come back, on any of your devices.
+- **All news** opens the full list. You find it again any time under **Settings → About → What's
+  new?**
+
+The card waits while you have something half written, or something on this device that has not been
+sent yet, such as a moment, a photo or a ticked to-do. Each member of the household sees it for
+themselves.
+
 ## Stella on your phone
 
 The bar along the bottom has five places: **Home**, **People** (with its circles and family map
