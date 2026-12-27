@@ -2032,6 +2032,10 @@ never twice. If you change it while it waits and Stella turns out to have got th
 first version after all, it says so under *Could not send*: save it again to send your change
 as well, or discard it to leave the first version as it is.
 
+If you are no longer signed in to Stella when you press *Save*, nothing is saved and your text
+stays in the form. A notice says so and offers **Sign in**, which opens in a new tab; sign in
+there, come back and save again.
+
 If your household reaches Stella through a login page of its own, that sign-in can run out while
 the app is open. The yellow line then says so instead of *offline* and offers **Sign in again**.
 What you save meanwhile waits on your phone and is sent after the sign-in, and something shared

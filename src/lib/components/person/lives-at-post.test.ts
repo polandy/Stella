@@ -1,17 +1,16 @@
-import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import { onSessionEnded } from '../../forms/session-ended';
 import { postLivesAt } from './lives-at-post';
 
-const fetched = spyOn(globalThis, 'fetch');
-
-afterEach(() => fetched.mockReset());
-
 async function post(answer: object) {
-	fetched.mockResolvedValue(new Response(JSON.stringify(answer)));
+	const fetched = spyOn(globalThis, 'fetch').mockResolvedValue(
+		new Response(JSON.stringify(answer))
+	);
 	let told = 0;
 	const stop = onSessionEnded(() => told++);
-	const moved = await postLivesAt('c-1', 'Seeweg 1', ['c-2']);
+	const moved = await postLivesAt('c-1', 'Seeweg 1', ['c-2'], JSON.parse);
 	stop();
+	fetched.mockRestore();
 	return { moved, told };
 }
 

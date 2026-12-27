@@ -46,6 +46,7 @@
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import { INPUT } from '../ui/inputs';
 	import LivesAtOffer from './LivesAtOffer.svelte';
+	import { deserialize } from '$app/forms';
 	import { postLivesAt } from './lives-at-post';
 	import RelationshipTypeSelect from './RelationshipTypeSelect.svelte';
 	import ParentKindField from './ParentKindField.svelte';
@@ -110,7 +111,7 @@
 		const move = movingIn;
 		movingIn = null;
 		if (!move) return false;
-		return !(await postLivesAt(c.id, move.address, move.ids));
+		return !(await postLivesAt(c.id, move.address, move.ids, deserialize));
 	}
 
 	const savedRelationship = trackPending(

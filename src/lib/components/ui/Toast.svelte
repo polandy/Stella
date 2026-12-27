@@ -75,7 +75,14 @@
 		{:else if notice.link}
 			<div class="toast" data-testid="toast-notice">
 				<span class="pl-2">{notice.text}</span>
-				<Button variant="secondary" size="sm" href={notice.link.href}>{notice.link.label}</Button>
+				<Button
+					variant="secondary"
+					size="sm"
+					href={notice.link.href}
+					target={notice.link.newTab ? '_blank' : undefined}
+				>
+					{notice.link.label}
+				</Button>
 			</div>
 		{:else}
 			<div class="toast" data-testid="toast-notice">

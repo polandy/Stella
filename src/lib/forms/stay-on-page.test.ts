@@ -89,7 +89,7 @@ describe('stayOnPage once the session has ended', () => {
 			await update({ navigate: true });
 		});
 		expect(seen).toEqual([
-			{ type: 'failure', status: 401, location: 'http://stella.test/settings?/x', data: {} }
+			{ type: 'failure', status: 401, location: 'http://stella.test/settings?/x' }
 		]);
 		expect(calls).toEqual([]);
 	});

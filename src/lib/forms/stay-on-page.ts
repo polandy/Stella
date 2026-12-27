@@ -1,4 +1,5 @@
 import type { SubmitFunction } from '$app/forms';
+import { announceSessionEnded, answersSignedOut } from './session-ended';
 
 type Shape = Record<string, unknown> | undefined;
 
@@ -9,6 +10,15 @@ export function stayOnPage<Success extends Shape, Failure extends Shape>(
 	return async (input) => {
 		const after = await submit?.(input);
 		return (opts) => {
+			// Following it would drop the typed text; the callback gets a failed save instead.
+			if (answersSignedOut(opts.result)) {
+				announceSessionEnded();
+				return after?.({
+					...opts,
+					result: { type: 'failure', status: 401, location: opts.action.href },
+					update: async () => {}
+				});
+			}
 			const update: typeof opts.update = (options) => opts.update({ navigate: false, ...options });
 			return after ? after({ ...opts, update }) : update();
 		};

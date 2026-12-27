@@ -46,6 +46,8 @@ export interface NoticeAction {
 export interface NoticeLink {
 	label: string;
 	href: string;
+	/** Opens beside the page, which keeps what is typed on it. */
+	newTab?: boolean;
 }
 
 /** What a toast region renders: removals carry *Undo*, notices are read-only. */
