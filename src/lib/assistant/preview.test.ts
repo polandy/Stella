@@ -595,6 +595,129 @@ describe('the moment beside a surprise', () => {
 		});
 	});
 
+	describe('on a record already hidden', () => {
+		const record = (over: Partial<RecordEntry> = {}, hidden = true): RecordEntry => ({
+			id: 'g1',
+			title: 'Fondue-Set',
+			kind: 'gift',
+			stage: 'open',
+			notedOn: '2026-12-01',
+			doneOn: null,
+			author: null,
+			mine: true,
+			also: null,
+			content: { hidden },
+			...over
+		});
+		/** What weighing hands over: the records found, and the titles of those hidden. */
+		const weighed = (found: Record<string, RecordEntry[]>) => ({
+			found,
+			hiddenTitles: Object.fromEntries(
+				Object.entries(found).map(([id, entries]) => [
+					id,
+					entries.filter((one) => one.content?.hidden).map(({ title }) => title)
+				])
+			)
+		});
+		const todo = proposal('1', { kind: 'todo' });
+		/** A change to a record beside an addition, so that nothing but a surprise unticks the moment. */
+		const about = (
+			found: Record<string, RecordEntry[]>,
+			over: Partial<Proposal> = {},
+			keepFrom = ['leo']
+		) =>
+			review([{ ...surprise, kind: 'giftBought', giver: null, ...weighed(found), ...over }, todo], {
+				keepFrom
+			});
+
+		it.each<[RecordChangeKind, RecordEntry]>([
+			['giftBought', record()],
+			['giftGiven', record()],
+			['giftRemove', record()],
+			['giftEdit', record()],
+			['giftAssign', record()],
+			['planDone', record({ kind: 'plan' })]
+		])('starts unticked for %s, photos or not', (kind, entry) => {
+			const it = about({ leo: [entry] }, { kind });
+			expect(momentOf(it)).toMatchObject({ ticked: false, effects: [read] });
+			expect(momentOf(it, { photos: 1 })).toMatchObject({ ticked: false, locked: false });
+		});
+
+		it('starts unticked when the change says nothing new and has no row', () => {
+			const change = { ...surprise, kind: 'giftEdit' as const, giver: null };
+			const it = review([{ ...change, ...weighed({ leo: [record()] }) }], { keepFrom: ['leo'] });
+			const all = previewOf(it, context());
+			expect(all.map(({ action }) => action)).toEqual(['moment']);
+			expect(moment(all)).toMatchObject({ ticked: false, effects: [read] });
+		});
+
+		it('starts unticked when one of several fitting records is hidden', () => {
+			const it = about({ leo: [record({ id: 'g0' }, false), record()] });
+			expect(momentOf(it).ticked).toBe(false);
+		});
+
+		it('starts unticked while the recipient is open and may be that member', () => {
+			const person = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about({ leo: [record()] }, { person });
+			expect(momentOf(it, { anchorId: 'clara' }).ticked).toBe(false);
+		});
+
+		const shared = (found: Record<string, RecordEntry[]>) =>
+			review([proposal('0', { kind: 'giftBought', ...weighed(found) }), todo], {
+				keepFrom: ['mia'],
+				names: { leo: 'Leo', mia: 'Mia' }
+			});
+
+		it('follows the person the member picks', () => {
+			const person = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about({ leo: [record()] }, { person });
+			expect(momentOf(it, { anchorId: 'clara' }).ticked).toBe(false);
+			const other = settledAs(it, 'Leo', 'leon');
+			expect(momentOf(other, { anchorId: 'clara' }).ticked).toBe(true);
+		});
+
+		it('follows the member picked beside a group', () => {
+			const beside = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about(
+				{ leo: [record()] },
+				{ kind: 'giftGroup', person: known('clara'), together: [beside] }
+			);
+			expect(momentOf(it).ticked).toBe(false);
+			expect(momentOf(settledAs(it, 'Leo', 'leon')).ticked).toBe(true);
+		});
+
+		it('names the member who shares a group gift with the recipient', () => {
+			const it = shared({ leo: [record()], mia: [record({ id: 'g2' })] });
+			expect(momentOf(it).effects).toEqual([{ type: 'surpriseRead', personIds: ['mia'] }]);
+		});
+
+		it('starts ticked when the member’s hidden record is another one', () => {
+			const it = shared({ leo: [record()], mia: [record({ id: 'g2', title: 'Buch' })] });
+			expect(momentOf(it).ticked).toBe(true);
+		});
+
+		it('starts unticked for a group idea that names the member beside the person', () => {
+			const it = about(
+				{ mia: [record()] },
+				{ kind: 'giftGroup', person: known('clara'), together: [known('leo')] }
+			);
+			const other = about(
+				{ leo: [record()] },
+				{ kind: 'giftGroup', person: known('clara'), together: [known('leo')] }
+			);
+			expect(momentOf(other).ticked).toBe(false);
+			expect(momentOf(it).ticked).toBe(true);
+		});
+
+		it.each<[string, RecordEntry, string[], Partial<PreviewContext>]>([
+			['the record is not hidden', record({}, false), ['leo'], {}],
+			['the composer is private', record(), ['leo'], { visibility: 'private' }],
+			['it is kept from nobody', record(), [], {}]
+		])('starts ticked when %s', (_, entry, keepFrom, at) => {
+			expect(momentOf(about({ leo: [entry] }, {}, keepFrom), at).ticked).toBe(true);
+		});
+	});
+
 	it('is not held ticked by photos, and Save waits for a choice', () => {
 		const photos = previewOf(of(), context({ photos: 1 }));
 		expect(moment(photos)).toMatchObject({ ticked: false, locked: false });
