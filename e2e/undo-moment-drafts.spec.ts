@@ -32,10 +32,47 @@ async function openStoryComposer(page: Page): Promise<void> {
 	await expect(storyField(page)).toBeFocused();
 }
 
-/** Keeps a moment on the device from Home's composer. */
-async function keepOnHome(page: Page, text: string): Promise<void> {
+/** Holds what the page sends to Stella until the returned function is called. */
+async function holdSends(page: Page): Promise<() => void> {
+	let letGo = () => {};
+	const held = new Promise<void>((resolve) => (letGo = resolve));
+	await page.route(COMMANDS, async (route) => {
+		await held;
+		await route.continue();
+	});
+	return () => letGo();
+}
+
+/** Writes about Lena in Home's composer and returns what the field says. */
+async function writeOnHome(page: Page, text: string): Promise<string> {
 	await homeField(page).pressSequentially(`${text} with @Lena`);
 	await page.getByRole('option', { name: /Lena Brunner/ }).click();
+	return homeField(page).inputValue();
+}
+
+const homeRow = (page: Page, text: string) => page.locator('article', { hasText: text });
+
+/** On Home: one moment saved and taken back while a second is still on its way. */
+async function undoDuringSend(page: Page, first: string, second: string) {
+	await holdClock(page);
+	const back = await writeOnHome(page, first);
+	await save(page).click();
+	await expect(homeRow(page, first)).toHaveCount(1);
+	await expect(homeField(page)).toHaveValue('');
+	const sending = await writeOnHome(page, second);
+	const letGo = await holdSends(page);
+	const sent = page.waitForRequest(COMMANDS);
+	await save(page).click();
+	await sent;
+	await undoOf(page, 'Moment saved').click();
+	await expect(undone(page)).toHaveText('Undone');
+	await expect(homeRow(page, first)).toHaveCount(0);
+	return { back, sending, letGo };
+}
+
+/** Keeps a moment on the device from Home's composer. */
+async function keepOnHome(page: Page, text: string): Promise<void> {
+	await writeOnHome(page, text);
 	await save(page).click();
 	await expect(page.getByTestId('outbox')).toContainText(text);
 }
@@ -66,12 +103,7 @@ test('a moment on its way is saved before the text of the one taken back opens',
 	await saveInStory(page, `Erstes ${letters}`);
 	await openStoryComposer(page);
 	await storyField(page).fill(`Zweites ${letters}`);
-	let letGo = () => {};
-	const held = new Promise<void>((resolve) => (letGo = resolve));
-	await page.route(COMMANDS, async (route) => {
-		await held;
-		await route.continue();
-	});
+	const letGo = await holdSends(page);
 	const sent = page.waitForRequest(COMMANDS);
 	await composer(page).getByRole('button', { name: /^Save/ }).click();
 	await sent;
@@ -96,6 +128,33 @@ test('away from the person’s page the text opens in Home’s composer, about t
 	await expect(homeField(page)).toHaveValue(`Fernrohr ${letters}`);
 	await expect(homeField(page)).toBeFocused();
 	await expect(page.getByText(`Goes to Undine Ruckholt${letters}’s journal`)).toBeVisible();
+});
+
+test('on Home a moment on its way is saved before the text of the one taken back opens', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const second = `Zweites ${letters}`;
+	const { back, sending, letGo } = await undoDuringSend(page, `Erstes ${letters}`, second);
+	await expect(homeField(page)).toHaveValue(sending);
+	letGo();
+	await expect(homeRow(page, second)).toHaveCount(1);
+	await expect(homeField(page)).toHaveValue(back);
+	await expect(homeField(page)).toBeFocused();
+});
+
+test('the text taken back is not lost when Home is left while a moment is on its way', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const second = `Zweites ${letters}`;
+	const { back, letGo } = await undoDuringSend(page, `Erstes ${letters}`, second);
+	await follow(page.getByRole('link', { name: 'People' }).first());
+	await expect(page).toHaveURL(/\/contacts$/);
+	letGo();
+	await expect(homeRow(page, second)).toHaveCount(1);
+	await expect(homeField(page)).toHaveValue(back);
+	await expect(homeField(page)).toBeFocused();
 });
 
 test('on Home a kept moment open for editing stays, and the text follows once that is done', async ({
@@ -222,9 +281,7 @@ test.describe('on a phone', () => {
 			page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
 		await holdClock(page);
 		await openSheet();
-		await homeField(page).pressSequentially(`${text} with @Lena`);
-		await page.getByRole('option', { name: /Lena Brunner/ }).click();
-		const typed = await homeField(page).inputValue();
+		const typed = await writeOnHome(page, text);
 		await save(page).click();
 		await expect(sheet).toHaveCount(0);
 		await openSheet();
