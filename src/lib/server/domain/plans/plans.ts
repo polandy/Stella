@@ -126,11 +126,21 @@ export interface AnswerPlanWhenInput {
 export interface PlanRef {
 	contactId: string;
 	planId: string;
+	/** Home's passed-outing question: the day it asked about; absent elsewhere. */
+	askedOn?: string | undefined;
 }
 
-export interface RemovePlanInput extends PlanRef {
-	/** Set by a passed idea's question: the day it asked about. */
-	askedOn?: string | undefined;
+/** True when the question was about a day this idea no longer has, so a stale answer must leave it alone. */
+export async function movedSinceAsked(
+	deps: Pick<PlanDeps, 'contacts'>,
+	actor: PlanActor,
+	plan: Plan,
+	askedOn: string | undefined
+): Promise<boolean> {
+	if (askedOn === undefined) return false;
+	if (plan.when === null) return true;
+	const birth = await birthOfVisible(deps.contacts, actor, plan.contactId);
+	return whenDay(plan.when, birth)?.on !== askedOn;
 }
 
 /** An idea that cannot be stored as asked: no line, a link that is not one, a when gone by. */
@@ -284,14 +294,15 @@ export async function answerPlanWhen(
 	return { planId: plan.id };
 }
 
-/** Removes an idea the member can see; asked by a passed one's question, a done one stays. */
+/** Removes an idea the member can see; asked by a passed one's question, a done or moved one stays. */
 export async function removePlan(
 	deps: PlanDeps,
 	actor: PlanActor,
-	input: RemovePlanInput
+	ref: PlanRef
 ): Promise<{ planId: string }> {
-	const plan = await requireVisiblePlan(deps, actor, input);
-	if (input.askedOn !== undefined && plan.doneAt !== null) return { planId: plan.id };
+	const plan = await requireVisiblePlan(deps, actor, ref);
+	if (ref.askedOn !== undefined && plan.doneAt !== null) return { planId: plan.id };
+	if (await movedSinceAsked(deps, actor, plan, ref.askedOn)) return { planId: plan.id };
 	await deps.plans.remove(plan.id);
 	return { planId: plan.id };
 }

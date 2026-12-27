@@ -78,6 +78,7 @@
 					contactId={plan.contactId}
 					step="done"
 					kept={false}
+					askedOn={row.on}
 					label={t('home.planAsk.done')}
 				/>
 				{#if next}

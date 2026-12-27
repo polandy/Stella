@@ -1,9 +1,5 @@
 import { fromFormData } from '#lib/commands/form-data.js';
-import {
-	PlanAnswerWhenSchema,
-	PlanRefSchema,
-	PlanRemoveSchema
-} from '#lib/commands/plan-payloads.js';
+import { PlanAnswerWhenSchema, PlanRefSchema } from '#lib/commands/plan-payloads.js';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { listOpenPlans, type OpenPlan } from '#lib/server/domain/plans/plans.js';
 import { homePlans, type PlacedPlan } from '#lib/plans/home.js';
@@ -105,6 +101,6 @@ export function householdPlanActions(back: string) {
 			(form) => ({ ...fromFormData(PlanAnswerWhenSchema, form), when: planWhenOf(form) }),
 			'planRowError'
 		),
-		removePlan: onRow('plan.remove', (form) => fromFormData(PlanRemoveSchema, form), 'planRowError')
+		removePlan: onRow('plan.remove', ref, 'planRowError')
 	};
 }

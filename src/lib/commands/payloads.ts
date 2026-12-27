@@ -30,8 +30,7 @@ import {
 	PlanAddSchema,
 	PlanAnswerWhenSchema,
 	PlanEditSchema,
-	PlanRefSchema,
-	PlanRemoveSchema
+	PlanRefSchema
 } from './plan-payloads';
 import {
 	CommandIdSchema,
@@ -203,7 +202,7 @@ export const COMMAND_PAYLOAD_SCHEMAS = {
 	'plan.reopen': PlanRefSchema,
 	'plan.answerWhen': PlanAnswerWhenSchema,
 	'plan.again': PlanRefSchema,
-	'plan.remove': PlanRemoveSchema,
+	'plan.remove': PlanRefSchema,
 	'tag.assign': TagAssignSchema,
 	'circle.join': CircleJoinSchema,
 	'relationship.add': RelationshipAddSchema,

@@ -20,12 +20,15 @@ const row = (page: Page, text: string) => comingUp(page).locator('li', { hasText
 const ask = (page: Page, title: string) =>
 	comingUp(page).getByRole('group', { name: `Did “${title}” happen?` });
 
-/** Seeds Mia, whose birthday is today, and her ideas; gives back the titles and her name. */
-async function seedMia(page: Page) {
+type IdeaKey =
+	'secret' | 'concert' | 'cinema' | 'fourth' | 'zoo' | 'lake' | 'walk' | 'swim' | 'run' | 'old';
+
+/** Seeds Mia, whose birthday is today, and her ideas (all, or those of `only`); gives back the titles and her name. */
+async function seedMia(page: Page, only?: readonly IdeaKey[]) {
 	const today = await serverToday(page);
 	const letters = runLetters();
 	const name = `Mia Ausflug${letters}`;
-	const titles = {
+	const titles: Record<IdeaKey, string> = {
 		secret: `Secret ${letters}`,
 		concert: `Concert ${letters}`,
 		cinema: `Cinema ${letters}`,
@@ -38,6 +41,23 @@ async function seedMia(page: Page) {
 		old: `Old ${letters}`
 	};
 	const on = (days: number) => ({ kind: 'on_date' as const, on: isoDaysAfter(today, days) });
+	const ideas = {
+		// This month sorts at its first day, ahead of every idea of the suite.
+		secret: {
+			title: titles.secret,
+			when: { kind: 'in_month' as const, on: today.slice(0, 7) },
+			visibility: 'private' as const
+		},
+		concert: { title: titles.concert, when: on(1) },
+		cinema: { title: titles.cinema, when: on(3) },
+		fourth: { title: titles.fourth, when: on(4) },
+		zoo: { title: titles.zoo, when: on(2), bookedAt: `${today}T08:00:00Z` },
+		lake: { title: titles.lake },
+		walk: { title: titles.walk, when: on(-2) },
+		swim: { title: titles.swim, when: on(-3) },
+		run: { title: titles.run, when: on(-4) },
+		old: { title: titles.old, when: on(-10) }
+	};
 	await seedHousehold(
 		page,
 		[name],
@@ -50,25 +70,7 @@ async function seedMia(page: Page) {
 		{},
 		{},
 		{},
-		{
-			[name]: [
-				// This month sorts at its first day, ahead of every idea of the suite.
-				{
-					title: titles.secret,
-					when: { kind: 'in_month', on: today.slice(0, 7) },
-					visibility: 'private'
-				},
-				{ title: titles.concert, when: on(1) },
-				{ title: titles.cinema, when: on(3) },
-				{ title: titles.fourth, when: on(4) },
-				{ title: titles.zoo, when: on(2), bookedAt: `${today}T08:00:00Z` },
-				{ title: titles.lake },
-				{ title: titles.walk, when: on(-2) },
-				{ title: titles.swim, when: on(-3) },
-				{ title: titles.run, when: on(-4) },
-				{ title: titles.old, when: on(-10) }
-			]
-		}
+		{ [name]: only ? only.map((key) => ideas[key]) : Object.values(ideas) }
 	);
 	return { today, name, titles };
 }
@@ -159,6 +161,67 @@ test('a passed idea deleted from Home is gone once the undo window closes', asyn
 	await expect(ask(page, titles.run)).toHaveCount(0);
 });
 
+test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', async ({
+	page,
+	context
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	// Only the passed ones: a dated idea ahead would take one of Coming up's three places from a later case.
+	const { name, titles } = await seedMia(page, ['walk', 'swim', 'run']);
+	await page.goto('/');
+	await openEverythingAhead(page);
+	await expect(ask(page, titles.walk)).toBeVisible();
+	await expect(ask(page, titles.swim)).toBeVisible();
+
+	// A second Home moves both a year ahead while the first still asks.
+	const other = await context.newPage();
+	await other.clock.install({ time: new Date(FIXED_NOW) });
+	await other.goto('/');
+	await openEverythingAhead(other);
+	for (const title of [titles.walk, titles.swim]) {
+		await ask(other, title).getByRole('button', { name: 'Next year' }).click();
+		await expect(ask(other, title)).toHaveCount(0);
+	}
+
+	// Delete is only held for the undo window, so it goes first; Done then reloads Home.
+	await ask(page, titles.swim).getByRole('button', { name: 'Delete' }).click();
+	await ask(page, titles.walk).getByTestId('plan-done').click();
+	// The toast follows the answer to Done.
+	await expect(
+		page.getByTestId('toast-undo').filter({ hasText: `Done: ${titles.walk}` })
+	).toBeVisible();
+	const removed = page.waitForResponse(
+		(response) => response.request().method() === 'POST' && response.url().includes('removePlan')
+	);
+	// A toast holds its window while pointed at or focused.
+	await page.mouse.move(0, 0);
+	await page.evaluate(() => {
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+	});
+	await page.clock.runFor(UNDO_WINDOW_MS + 1000);
+	await removed;
+	await page.clock.resume();
+
+	// Neither was ticked or removed: a year ahead, the card folds both away, nothing done.
+	await page.goto(`/contacts/${personIdOf(name)}`);
+	await appReady(page);
+	const card = page.locator('#section-plans');
+	const fold = card.getByTestId('plan-later');
+	await expect(fold).toBeVisible();
+	await fold.click();
+	const waiting = card.getByTestId('plan-waiting');
+	await expect(waiting).toContainText(titles.walk);
+	await expect(waiting).toContainText(titles.swim);
+	await expect(card.getByRole('tab', { name: /Done · [1-9]/ })).toHaveCount(0);
+
+	// The third one answered, so no later case finds it asking.
+	await page.goto('/');
+	await openEverythingAhead(page);
+	await ask(page, titles.run).getByRole('button', { name: 'Keep without a date' }).click();
+	await expect(ask(page, titles.run)).toHaveCount(0);
+});
+
 test('a stale Delete from the question leaves an idea ticked done meanwhile on its card', async ({
 	page,
 	context
@@ -166,38 +229,19 @@ test('a stale Delete from the question leaves an idea ticked done meanwhile on i
 	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	// One passed idea only, so no later case finds another row among its three.
-	const letters = runLetters();
-	const name = `Mia Stale${letters}`;
-	const title = `Climb ${letters}`;
-	const when = { kind: 'on_date' as const, on: isoDaysAfter(await serverToday(page), -2) };
-	await seedHousehold(
-		page,
-		[name],
-		[],
-		{},
-		[],
-		[],
-		[],
-		{},
-		{},
-		{},
-		{},
-		{
-			[name]: [{ title, when }]
-		}
-	);
+	const { name, titles } = await seedMia(page, ['walk']);
 	await page.goto('/');
 	await openEverythingAhead(page);
-	await expect(ask(page, title)).toBeVisible();
+	await expect(ask(page, titles.walk)).toBeVisible();
 
 	const other = await context.newPage();
 	await other.goto('/');
 	await openEverythingAhead(other);
-	await ask(other, title).getByTestId('plan-done').click();
-	await expect(ask(other, title)).toHaveCount(0);
+	await ask(other, titles.walk).getByTestId('plan-done').click();
+	await expect(ask(other, titles.walk)).toHaveCount(0);
 	await other.close();
 
-	await ask(page, title).getByRole('button', { name: 'Delete' }).click();
+	await ask(page, titles.walk).getByRole('button', { name: 'Delete' }).click();
 	const answered = page.waitForResponse((response) => response.url().includes('removePlan'));
 	await page.clock.runFor(UNDO_WINDOW_MS + 1000);
 	expect((await answered).ok()).toBe(true);
@@ -206,9 +250,8 @@ test('a stale Delete from the question leaves an idea ticked done meanwhile on i
 	await appReady(page);
 	const card = page.locator('#section-plans');
 	await card.getByRole('tab', { name: /Done/ }).click();
-	await expect(card).toContainText(title);
+	await expect(card).toContainText(titles.walk);
 });
-
 test('the other member sees the shared ideas on Home, never a private one', async ({
 	page,
 	browser

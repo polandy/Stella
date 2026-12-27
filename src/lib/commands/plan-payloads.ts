@@ -32,12 +32,8 @@ export const PlanEditSchema = v.object({
 /** Which idea a booking, a tick, their undoing or a removal is about. */
 export const PlanRefSchema = v.object({
 	contactId: nonEmpty,
-	planId: nonEmpty
-});
-
-/** A removal; one from a passed idea's question carries the asked day. */
-export const PlanRemoveSchema = v.object({
-	...PlanRefSchema.entries,
+	planId: nonEmpty,
+	/** Home's passed-outing question only: the day it asked about; an outing on another day by now is left alone. */
 	askedOn: v.optional(v.pipe(v.string(), v.regex(ISO_DAY)))
 });
 
