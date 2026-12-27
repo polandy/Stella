@@ -8,6 +8,8 @@ export const auth = {
 	'auth.email': 'Email',
 	'auth.password': 'Password',
 	'auth.signedOut': 'You have been signed out.',
+	'auth.sessionEnded.notSaved': 'Not saved: you are signed out. Sign in, then save again.',
+	'auth.sessionEnded.signIn': 'Sign in',
 	'auth.signInAsDemo': 'Sign in as demo user',
 	'auth.demoHint': (p: { email: string }) => `Demo data is on (SEED_DEMO). ${p.email}`,
 	'auth.invalidInput': 'Please enter a valid email and password.',

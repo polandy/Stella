@@ -9,6 +9,9 @@ export const auth: AuthMessages = {
 	'auth.email': 'E-Mail',
 	'auth.password': 'Passwort',
 	'auth.signedOut': 'Du bist abgemeldet.',
+	'auth.sessionEnded.notSaved':
+		'Nicht gespeichert: Du bist abgemeldet. Melde dich an und speichere erneut.',
+	'auth.sessionEnded.signIn': 'Anmelden',
 	'auth.signInAsDemo': 'Als Demo-Benutzer anmelden',
 	'auth.demoHint': (p) => `Demodaten sind aktiv (SEED_DEMO). ${p.email}`,
 	'auth.invalidInput': 'Bitte gib eine gültige E-Mail-Adresse und ein Passwort ein.',
