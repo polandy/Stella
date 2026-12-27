@@ -191,6 +191,27 @@ describe('deferredRemoval', () => {
 		expect(errors[0]).toMatchObject({ status: 400, answer: expect.stringContaining('"failure"') });
 	});
 
+	it('does not reload when the session ended, so the row comes back on the page it was on', async () => {
+		const reloads: string[] = [];
+		const signedOut = answering(200, { type: 'redirect', status: 302, location: '/login' });
+		const errors: unknown[] = [];
+		const removals = createPendingRemovals({
+			scheduler: stillClock,
+			onCommitFailed: (_removal, error) => errors.push(error)
+		});
+		removals.remove(
+			deferredRemoval(request(), {
+				fetch: signedOut.fetch,
+				reload: async () => void reloads.push('reload')
+			})
+		);
+		await removals.flush();
+
+		expect(reloads).toEqual([]);
+		expect(errors).toHaveLength(1);
+		expect(errors[0]).toMatchObject({ status: 401, answer: undefined });
+	});
+
 	it('sends nothing for a removal taken back before its window closed', async () => {
 		const { posts, fetch } = thrownNotFound();
 		const { removals, failures } = store();

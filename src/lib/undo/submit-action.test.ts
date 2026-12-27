@@ -81,6 +81,8 @@ describe('submitAction', () => {
 		const error = await submitAction(fetch, '?/x', new FormData()).catch((e: unknown) => e);
 		expect(error).toBeInstanceOf(ActionFailedError);
 		expect((error as ActionFailedError).status).toBe(401);
+		// No refusal of Stella's own: nothing to read a reason from.
+		expect((error as ActionFailedError).answer).toBeUndefined();
 	});
 });
 
