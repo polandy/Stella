@@ -43,3 +43,14 @@ export function tagNamed(
 	const row = named.find((candidate) => candidate.name === name) ?? named[0];
 	return row ? toTag(row) : null;
 }
+
+/** The id of the household's tag of this name, the given tag being made where there is none. */
+export function reuseOrAddTag(
+	db: BunSQLiteDatabase<typeof schema>,
+	wanted: typeof tag.$inferInsert
+): { id: string; added: number } {
+	const existing = tagNamed(db, wanted.householdId, wanted.name);
+	if (existing) return { id: existing.id, added: 0 };
+	const added = db.insert(tag).values(wanted).onConflictDoNothing().returning({ id: tag.id }).all();
+	return { id: wanted.id, added: added.length };
+}
