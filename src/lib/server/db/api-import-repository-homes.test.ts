@@ -204,6 +204,62 @@ describe('sending again when the holder’s address came with the document', () 
 	});
 });
 
+describe('sending again after a housemate moved out', () => {
+	const moveOut = (contactId: string) =>
+		db.delete(schema.homeMember).where(eq(schema.homeMember.contactId, contactId)).run();
+	const line = { kind: 'address' as const, value: 'Lindenweg 4, 3000 Bern', label: null };
+
+	it('does not move back a person the document created', async () => {
+		ownAddress('f-anna', 'c-anna', line.value);
+		const kids = document([child('tim'), child('mia')]);
+		await run(kids);
+		moveOut('api~kg~p~tim');
+
+		const again = await run(kids);
+		expect(again).toMatchObject({
+			ok: true,
+			added: { fields: 0, homes: 0, residents: 0 },
+			report: { alreadyThere: { residents: 2 } }
+		});
+		expect(residents().map((r) => r.contactId)).toEqual(['api~kg~p~mia', 'c-anna']);
+	});
+
+	it('does not move back a person named by id, nor give them the old line', async () => {
+		db.insert(schema.contact)
+			.values({ id: 'c-tim', householdId: H, createdBy: U1, displayName: 'Tim Brunner' })
+			.run();
+		ownAddress('f-anna', 'c-anna', line.value);
+		const kids: ApiImportDocument = {
+			...document([]),
+			people: [
+				{ ref: 'anna', existingId: 'c-anna', fields: [] },
+				{ ref: 'tim', existingId: 'c-tim', fields: [line], home: { with: 'anna' } }
+			]
+		};
+		await run(kids);
+		moveOut('c-tim');
+
+		const again = await run(kids);
+		expect(again).toMatchObject({ ok: true, added: { fields: 0, residents: 0 } });
+		expect(residents().map((r) => r.contactId)).toEqual(['c-anna']);
+		expect(addressesOf('c-tim')).toEqual([]);
+	});
+
+	it('does not make the home again once everyone left it', async () => {
+		const kids = document([child('tim')]);
+		kids.people[0] = { ref: 'anna', existingId: 'c-anna', fields: [line] };
+		await run(kids);
+		moveOut('c-anna');
+		moveOut('api~kg~p~tim');
+		expect(homes()).toEqual([]);
+
+		const again = await run(kids);
+		expect(again).toMatchObject({ ok: true, added: { fields: 0, homes: 0, residents: 0 } });
+		expect(homes()).toEqual([]);
+		expect(addressesOf('c-anna')).toEqual([]);
+	});
+});
+
 describe('the homes an earlier sending made', () => {
 	it('are read in the member’s household only', () => {
 		db.insert(schema.household).values({ id: 'household-2', name: 'H2' }).run();
