@@ -24,7 +24,8 @@ export function changeSetDb(create: typeof createServices) {
 	db.insert(schema.user).values(users).run();
 	const lea = { id: 'lea', householdId: 'h1', createdBy: 'u1', displayName: 'Lea' };
 	db.insert(schema.contact).values(lea).run();
-	return { db, clock, deps: services.changeSets.changeSetDeps };
+	const { commandDeps } = services.offline;
+	return { db, clock, services, deps: services.changeSets.changeSetDeps, commandDeps };
 }
 
 /** A command of `type`, as the preview would send it. */

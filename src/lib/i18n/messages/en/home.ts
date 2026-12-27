@@ -8,6 +8,8 @@ export const home = {
 	'home.you': 'You',
 	'home.momentSaved': 'Moment saved',
 	'home.momentSaved.show': 'Show',
+	'home.momentChanged': 'Changes saved',
+	'home.momentKept': 'Kept on this device. It is sent when you are back online.',
 	'home.atAGlance': 'At a glance',
 	'home.comingUp': 'Coming up',
 	'home.thisWeek': 'This week',

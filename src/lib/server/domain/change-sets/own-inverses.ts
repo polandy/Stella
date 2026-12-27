@@ -1,12 +1,10 @@
 import * as v from 'valibot';
 import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
-import { hashtagsIn } from '../../../hashtags/hashtags';
 import { GENDERS } from '../../../people/gender';
 import type { Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { CommandActor, CommandHandlers } from '../commands/dispatch';
-import type { ContactLookup, ContactRepository } from '../contacts/contacts';
-import type { JournalRepository } from '../journal/journal';
+import type { ContactRepository } from '../contacts/contacts';
 import type { NoteRepository } from '../notes/notes';
 import { viewerOf } from './change-inverses';
 import {
@@ -17,6 +15,15 @@ import {
 	type CircleRowStore,
 	type CircleStores
 } from './circle-inverses';
+import {
+	alike,
+	entryOf,
+	momentBack,
+	MomentChange,
+	seesAll,
+	type MomentRowStore,
+	type MomentStores
+} from './moment-inverses';
 
 // What takes back an own moment or note, a description, a gender and the circle commands (docs/dev/02 §2.28.5).
 
@@ -36,24 +43,9 @@ type OwnCommand = Extract<Command, { type: OwnType }>;
 export const isOwnCommand = (command: Command): command is OwnCommand =>
 	OWN_TYPES.some((type) => type === command.type);
 
-export interface OwnRowStore extends CircleRowStore {
-	/** The outings that keep the moment as theirs, which its removal forgets. */
-	momentPlanIds(entryId: string): Promise<string[]>;
-	relinkMoment(entryId: string, planIds: readonly string[]): Promise<void>;
-}
+export interface OwnRowStore extends CircleRowStore, MomentRowStore {}
 
-export interface OwnStores extends CircleStores {
-	contacts: ContactLookup;
-	journal: Pick<
-		JournalRepository,
-		| 'listForContactVisibleTo'
-		| 'listMentionedContactIds'
-		| 'findDay'
-		| 'insert'
-		| 'updateOwn'
-		| 'replaceMentions'
-		| 'replaceTags'
-	>;
+export interface OwnStores extends CircleStores, MomentStores {
 	notes: Pick<
 		NoteRepository,
 		'listForContactVisibleTo' | 'listMentionedContactIds' | 'updateOwn' | 'replaceMentions'
@@ -72,18 +64,6 @@ const text = v.nullable(v.string());
 const times = { createdAt: v.number(), updatedAt: v.number() };
 const visibility = v.picklist(['shared', 'private']);
 const mentions = v.array(v.string());
-const Entry = v.object({
-	id: v.string(),
-	contactId: v.string(),
-	subjectIds: v.array(v.string()),
-	createdBy: v.string(),
-	visibility,
-	entryDate: v.string(),
-	title: text,
-	body: v.string(),
-	...times,
-	mentions
-});
 const Note = v.object({
 	id: v.string(),
 	contactId: v.string(),
@@ -100,13 +80,7 @@ const Gendered = v.object({ gender: v.nullable(v.picklist(GENDERS)), updatedAt: 
 
 /** What a command replaced and what it left. */
 export const OwnChangeSchema = v.variant('of', [
-	v.object({
-		of: v.literal('moment'),
-		before: Entry,
-		/** Null when the moment was removed. */
-		after: v.nullable(Entry),
-		planIds: v.array(v.string())
-	}),
+	MomentChange,
 	v.object({ of: v.literal('note'), before: Note, after: Note }),
 	v.object({ of: v.literal('description'), before: Described, after: Described }),
 	v.object({ of: v.literal('gender'), before: Gendered, after: Gendered }),
@@ -132,14 +106,6 @@ const apply = <T extends OwnType>(
 	actor: CommandActor,
 	{ type, payload }: { type: T; payload: CommandPayloads[T] }
 ) => handlers[type](actor, payload);
-
-async function entryOf(stores: OwnStores, viewer: Viewer, contactId: string, id: string) {
-	const all = await stores.journal.listForContactVisibleTo(viewer, contactId);
-	const entry = all.find((one) => one.id === id);
-	if (!entry) return null;
-	const named = await stores.journal.listMentionedContactIds(id);
-	return v.parse(Entry, { ...entry, mentions: named.toSorted() });
-}
 
 async function noteOf(stores: OwnStores, viewer: Viewer, contactId: string, id: string) {
 	const all = await stores.notes.listForContactVisibleTo(viewer, contactId);
@@ -206,42 +172,6 @@ export async function writeOwn(
 			return { contactId, recordId: contactId, title: after.displayName, change };
 		}
 	}
-}
-
-const alike = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
-/** Whether the viewer sees every one of them. */
-async function seesAll(stores: OwnStores, viewer: Viewer, ids: readonly string[]) {
-	for (const id of ids) if (!(await personOf(stores, viewer, id))) return false;
-	return true;
-}
-
-async function momentBack(
-	stores: OwnStores,
-	viewer: Viewer,
-	contactId: string,
-	{ before, after, planIds }: Extract<OwnChange, { of: 'moment' }>
-): Promise<boolean> {
-	const now = await entryOf(stores, viewer, contactId, before.id);
-	if (!alike(now, after)) return false;
-	const { id, mentions: named, ...entry } = before;
-	if (!(await seesAll(stores, viewer, [...entry.subjectIds, ...named]))) return false;
-	const { householdId } = viewer;
-	if (now) {
-		const { title, body, updatedAt } = entry;
-		const own = { householdId, authorId: viewer.id, id, title, body, updatedAt };
-		if (!(await stores.journal.updateOwn(own))) return false;
-	} else {
-		// One moment a day for the same people: a newer one keeps the place.
-		const { subjectIds, createdBy: authorId, entryDate, visibility } = entry;
-		const day = { authorId, subjectIds, entryDate, visibility };
-		if (await stores.journal.findDay(day)) return false;
-		await stores.journal.insert({ id, ...entry });
-		await stores.own.relinkMoment(id, planIds);
-	}
-	await stores.journal.replaceTags(householdId, id, hashtagsIn(entry.body));
-	await stores.journal.replaceMentions(householdId, id, named);
-	return true;
 }
 
 /** Puts it back; false, with nothing written, when it says something else since or is out of sight. */

@@ -26,6 +26,8 @@
 	} from '#lib/story/item.js';
 	import { placeholderFor } from '#lib/privacy/veil.js';
 	import { useVeil } from '#lib/privacy/veil.svelte.js';
+	import { savedMomentAnchor } from '#lib/stream/saved-moment.js';
+	import { focusMoment } from '#lib/undo/moment-toast.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey as buildKey } from '#lib/undo/keys.js';
 	import { removeThroughAction } from '#lib/undo/deferred-removal.js';
@@ -177,6 +179,7 @@
 		removals.remove({
 			key,
 			label: removedLabel(item),
+			...(item.kind === 'journal' && { onUndone: () => void focusMoment(item.id) }),
 			commit: async () => {
 				await removeThroughAction(fetch, removeAction(item), body);
 				items = items.filter((other) => removalKey(other) !== key);
@@ -224,7 +227,12 @@
 										: item.kind === 'plan'
 											? PLAN_PRESENTATION
 											: null}
-						<li data-story-item class="group/item relative">
+						<li
+							data-story-item
+							id={item.kind === 'journal' ? savedMomentAnchor(item.id) : undefined}
+							tabindex="-1"
+							class="group/item relative scroll-mt-20"
+						>
 							<span
 								class="absolute top-1.5 -left-[1.3125rem] size-2.5 rounded-full ring-4 ring-card"
 								style="background:{kind ? kind.accent : 'var(--primary)'}"
@@ -296,10 +304,7 @@
 											{immichLibrary}
 											{candidates}
 											{tags}
-											onDone={(saved) => {
-												editingId = null;
-												if (saved) removals.notify(t('components.saved'));
-											}}
+											onDone={() => (editingId = null)}
 										/>
 									</div>
 									{#snippet otherwise()}
