@@ -4,6 +4,7 @@ import { createTranslator } from '../../../i18n/translate';
 import { readCommand } from '../../commands/parse';
 import type { IdGenerator } from '../../id';
 import type { CommandActor } from '../commands/dispatch';
+import type { OwnPersonReads } from '../shared/idea-on-person';
 import {
 	applyChangeSet,
 	undoChangeSet,
@@ -53,6 +54,8 @@ export interface ProposalDeps {
 	proposals: ProposalRepository;
 	/** What the confirmation applies and an undo takes back through; its reads weigh a proposal. */
 	changeSets: ChangeSetDeps;
+	/** Whom a gift somebody gives is kept from (§2.25.12). */
+	ownPeople: OwnPersonReads;
 	/** ULIDs, for the proposal and its commands. */
 	ids: IdGenerator;
 }
@@ -75,6 +78,8 @@ export type ShownEffect =
 	| { type: 'bothPages'; otherId: string }
 	/** Others the member sees live at the address that changes. */
 	| { type: 'livesWith'; names: string[]; scope: 'only' | 'everyone' }
+	/** Kept from the member it is for (§2.25.12). */
+	| { type: 'surprise' }
 	/** A death ends this partnership. */
 	| { type: 'widows'; kind: 'marriage' | 'partnership'; name: string }
 	/** The moment lands in the first one's story and names the others. */

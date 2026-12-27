@@ -98,6 +98,21 @@ export function createDrizzleGiftGroupRepository(
 			return readGroups(viewer, ids);
 		},
 
+		async listRecipientsOf(householdId, groupId) {
+			return db
+				.select({
+					id: gift.id,
+					contactId: gift.contactId,
+					hiddenFromRecipient: gift.hiddenFromRecipient
+				})
+				.from(gift)
+				.innerJoin(giftGroup, eq(gift.groupId, giftGroup.id))
+				.where(and(eq(giftGroup.id, groupId), eq(giftGroup.householdId, householdId)))
+				.orderBy(asc(gift.id))
+				.all()
+				.map((row) => ({ ...row, hiddenFromRecipient: row.hiddenFromRecipient !== 0 }));
+		},
+
 		async write(change) {
 			const leaving = [...(change.remove ?? []), ...(change.release ?? [])];
 			db.transaction((tx) => {

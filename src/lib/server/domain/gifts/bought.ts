@@ -18,7 +18,7 @@ export interface MarkGiftBoughtInput {
 	giftId: string;
 	/** True: bought. False: not bought yet after all, an idea again. */
 	bought: boolean;
-	/** Where it is kept (D20); absent or blank says nowhere in particular. */
+	/** Where it is kept (D20); absent or blank keeps the place a bought gift has. */
 	storedAt?: string | null;
 	/** What it cost (§2.25.16); absent keeps the value the gift has, null clears it. */
 	value?: number | null;
@@ -38,7 +38,7 @@ export async function markGiftBought(
 	if (!input.bought && gift.stockItemId !== null)
 		throw new InvalidGiftError(phrase('errors.stock.backInstead'));
 	const to = input.bought ? 'bought' : 'idea';
-	const storedAt = input.bought ? input.storedAt?.trim() || null : null;
+	const storedAt = input.bought ? input.storedAt?.trim() || gift.storedAt : null;
 	const value = input.value === undefined ? gift.value : input.value;
 	const asksHidden =
 		gift.createdBy === actor.userId

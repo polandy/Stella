@@ -92,6 +92,12 @@ async function sortOnHome(page: Page, text: string, at = '/'): Promise<void> {
 }
 
 const saved = (page: Page) => page.getByTestId('change-result');
+
+/** Scrolls to it the way a finger could; what no box scrolls to stays off screen. */
+async function expectReachable(target: Locator): Promise<void> {
+	await target.scrollIntoViewIfNeeded();
+	await expect(target).toBeInViewport({ ratio: 1 });
+}
 const MOMENT_STAYS = 'The moment stays: the journal entry holds more than this save wrote.';
 
 /** The list counts the moment only once Stella has it, so a later page load cannot cut the save short. */
@@ -1630,6 +1636,10 @@ for (const viewport of [
 			await sortButton(page).click();
 			await saveAll(page);
 			await expectFitsWidth(page);
+			// Short enough that the sheet is taller than the screen.
+			await page.setViewportSize({ width: viewport.width, height: 360 });
+			await expectReachable(saved(page).getByRole('button', { name: 'Undo everything' }));
+			await expectReachable(sortButton(page));
 
 			await saved(page).getByRole('button', { name: 'Undo everything' }).click();
 			await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
@@ -1974,6 +1984,15 @@ for (const viewport of [
 		await fieldOf(row(page, 'death'), 'died').locator('[data-value]').click();
 		await expect(row(page, 'phone').getByRole('button', { name: 'Job or employer' })).toBeVisible();
 		await expectFitsWidth(page);
+		// A phone's sheet is taller than the screen here: its bar stays, and the last row scrolls up.
+		if (viewport.width < 768) await expect(primary(page)).toBeInViewport({ ratio: 1 });
+		await expectReachable(row(page, 'death').getByRole('checkbox'));
+		if (viewport.width < 768) {
+			// A phone on its side: too short for a bar that stays, so the whole sheet scrolls.
+			await page.setViewportSize({ width: 667, height: 375 });
+			await expectReachable(row(page, 'death').getByRole('checkbox'));
+			await expectReachable(primary(page));
+		}
 	});
 }
 

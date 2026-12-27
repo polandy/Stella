@@ -17,6 +17,7 @@ import type { StockReadDeps } from '../domain/assistant/stock-reads';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
 import type { GiftDeps } from '../domain/gifts/gifts';
 import type { PersonContextReads } from '../domain/contacts/person-context';
+import type { OwnPersonReads } from '../domain/shared/idea-on-person';
 
 const MS_PER_SECOND = 1000;
 
@@ -39,6 +40,8 @@ export interface AssistantWiring {
 	directory: ContactDirectoryReads;
 	/** The links and circles that tell people apart in *Sort it out*. */
 	contextReads: PersonContextReads;
+	/** Which member's own person somebody is, for a gift kept from them. */
+	ownPeople: OwnPersonReads;
 	/** The other contexts' reads *Ask* looks things up through, as the member. */
 	reads: Omit<AskLookupDeps, 'directory' | 'dates'> & {
 		/** Whose own person is a member's, which the stock reads never suggest. */
@@ -119,6 +122,7 @@ export function createAssistantServices({
 	config,
 	directory,
 	contextReads,
+	ownPeople,
 	reads,
 	timeout = (ms) => AbortSignal.timeout(ms)
 }: AssistantWiring): AssistantServices | null {
@@ -141,7 +145,7 @@ export function createAssistantServices({
 	// One tool layer for both: *Ask* looks up through it, *Sort it out* weighs with it (docs/dev/02 §2.28.10).
 	const { lookups, tools } = createAssistantToolLayer({ directory, reads });
 	return {
-		sortItOutDeps: { directory, model, tools, contextReads, deadline },
+		sortItOutDeps: { directory, model, tools, contextReads, ownPeople, deadline },
 		askDeps: { model, lookups, deadline },
 		summary: assistantSummary(assistant)
 	};
