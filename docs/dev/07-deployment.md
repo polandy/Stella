@@ -535,7 +535,7 @@ the guard covers the wrong-database case, and a file a backup holds comes back w
 (`RECEIPT_RETENTION_MS`, docs/dev/03 §3.3).
 
 **Change sets.** At start and whenever a set is written, change sets created more than 24 hours ago are deleted
-(`CHANGE_SET_RETENTION_MS`, docs/dev/03 §3.3).
+(`CHANGE_SET_RETENTION_MS`, docs/dev/03 §3.3), with the files of photos a moment's edit took off.
 
 ## 7.10 Updates
 

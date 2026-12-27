@@ -1,12 +1,31 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { circleColumnsVisibleTo } from '../access/query-scoping';
 import type { OwnRowStore } from '../domain/change-sets/own-inverses';
 import type * as schema from './schema';
 import { resolveCircleColor, resolveCircleKind } from '../domain/circles/circle-details';
-import { activityIdea, circle, photo } from './schema';
+import { activityIdea, circle, contact, journalEntry, journalImmichPhoto, photo } from './schema';
 
 // The rows taking a change set back reads and writes beside the repositories (docs/dev/02 §2.28.5).
+
+const photoColumns = {
+	id: photo.id,
+	householdId: photo.householdId,
+	contactId: photo.contactId,
+	createdBy: photo.createdBy,
+	visibility: photo.visibility,
+	filePath: photo.filePath,
+	thumbPath: photo.thumbPath,
+	viewPath: photo.viewPath,
+	mime: photo.mime,
+	width: photo.width,
+	height: photo.height,
+	sizeBytes: photo.sizeBytes,
+	caption: photo.caption,
+	takenAt: photo.takenAt,
+	pinnedAt: photo.pinnedAt,
+	createdAt: photo.createdAt
+};
 
 export function createDrizzleOwnRowStore(db: BunSQLiteDatabase<typeof schema>): OwnRowStore {
 	return {
@@ -70,6 +89,61 @@ export function createDrizzleOwnRowStore(db: BunSQLiteDatabase<typeof schema>): 
 				.set({ momentId: entryId })
 				.where(and(inArray(activityIdea.id, [...planIds]), isNull(activityIdea.momentId)))
 				.run();
+		},
+
+		async unlinkMoment(entryId, exceptPlanIds) {
+			db.update(activityIdea)
+				.set({ momentId: null })
+				.where(
+					and(eq(activityIdea.momentId, entryId), notInArray(activityIdea.id, [...exceptPlanIds]))
+				)
+				.run();
+		},
+
+		async ownMomentsOn(viewer, entryDate, visibility) {
+			return db
+				.select({ id: journalEntry.id, contactId: journalEntry.contactId })
+				.from(journalEntry)
+				.innerJoin(contact, eq(journalEntry.contactId, contact.id))
+				.where(
+					and(
+						eq(journalEntry.createdBy, viewer.id),
+						eq(contact.householdId, viewer.householdId),
+						eq(journalEntry.entryDate, entryDate),
+						eq(journalEntry.visibility, visibility)
+					)
+				)
+				.all();
+		},
+
+		async picturesOf(entryId) {
+			return {
+				photos: db
+					.select(photoColumns)
+					.from(photo)
+					.where(eq(photo.journalEntryId, entryId))
+					.orderBy(asc(photo.createdAt), asc(photo.id))
+					.all(),
+				immich: db
+					.select({ assetId: journalImmichPhoto.assetId, addedAt: journalImmichPhoto.addedAt })
+					.from(journalImmichPhoto)
+					.where(eq(journalImmichPhoto.journalEntryId, entryId))
+					.all()
+			};
+		},
+
+		async setPictures(entryId, { photos, immich }) {
+			db.transaction((tx) => {
+				const ids = photos.map((one) => one.id);
+				tx.delete(photo)
+					.where(and(eq(photo.journalEntryId, entryId), notInArray(photo.id, ids)))
+					.run();
+				const rows = photos.map((one) => ({ ...one, journalEntryId: entryId }));
+				if (rows.length > 0) tx.insert(photo).values(rows).onConflictDoNothing().run();
+				tx.delete(journalImmichPhoto).where(eq(journalImmichPhoto.journalEntryId, entryId)).run();
+				const links = immich.map((one) => ({ ...one, journalEntryId: entryId }));
+				if (links.length > 0) tx.insert(journalImmichPhoto).values(links).run();
+			});
 		}
 	};
 }
