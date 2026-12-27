@@ -31,9 +31,11 @@ suite is the **source of truth**; this file only routes, and every coding agent 
 
 ## Commands
 
-`bun run test` (unit: `bun test src`) · `bun run test:e2e` (Playwright — the whole suite
+`bun run test` (unit: `bun test src`) · `bun run test:coverage && bun run coverage:changed` (CI
+fails a changed line no unit test runs, §8.4) · `bun run test:e2e` (Playwright — the whole suite
 only in CI; a new or changed spec runs alone locally first, `./e2e/run.sh e2e/<spec>.spec.ts`,
-and is pushed once green) · `scripts/ci-failures.sh <PR>` (only the failures of a red run). The rest is in `package.json` · a width check in a spec is `atPhoneLooks` from `e2e/width.ts`.
+and is pushed once green) · `scripts/ci-failures.sh <PR>` (only the failures of a red run). The
+rest is in `package.json` · a width check in a spec is `atPhoneLooks` from `e2e/width.ts`.
 
 ## Stack — `docs/dev/04-architecture.md`
 

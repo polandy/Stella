@@ -71,7 +71,7 @@ const UNIT_TEST = /^(?:src|eslint-rules)\/.*\.test\.ts$/;
 const SOURCE = /^(?:src\/.*\.ts|eslint-rules\/.*\.(?:js|ts))$/;
 const NOT_SOURCE = /\.(?:test|d)\.ts$|\/testing\/|^src\/lib\/i18n\/messages\//;
 
-const isSource = (path: string) => SOURCE.test(path) && !NOT_SOURCE.test(path);
+export const isSource = (path: string) => SOURCE.test(path) && !NOT_SOURCE.test(path);
 
 /** The breach when source first changes no later than the unit tests do (docs/dev/08 §8.4). */
 function testFirstProblem(commits: readonly CommitChange[]): string | null {
