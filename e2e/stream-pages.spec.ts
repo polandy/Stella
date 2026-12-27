@@ -161,7 +161,37 @@ test.describe('on a phone', () => {
 			await expectFitsWidth(page);
 		}
 		await expect(sheet).toHaveCount(0);
-		await expect(page).not.toHaveURL(/compose/);
+		await expect(foot).toHaveAttribute('data-pages', '2');
+		await expect(page).toHaveURL(/[?&]pages=2$/);
+	});
+
+	test('closing that sheet leaves an address that Back and a reload draw alike', async ({
+		page
+	}) => {
+		const foot = page.getByTestId('stream-foot');
+		const rows = page.getByTestId('stream').locator('article');
+		const release = await openSheetWhileLoading(page);
+		release();
+		await expect(page).toHaveURL(/[?&]pages=2&compose$/);
+		await page.unroute('**/__data.json*');
+
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('compose-sheet')).toHaveCount(0);
+		await expect(page).toHaveURL(/[?&]pages=2$/);
+		const shown = await rows.count();
+		expect(shown).toBeGreaterThan(PAGE_SIZE);
+
+		await page.locator('a[href^="/contacts/"]:not(.moment-open)').first().click();
+		await expect(page).toHaveURL(/\/contacts\//);
+		await page.goBack();
+		await expect(page).toHaveURL(/[?&]pages=2$/);
+		await expect(foot).toHaveAttribute('data-pages', '2');
+		await expect(rows).toHaveCount(shown);
+
+		await page.reload();
+		await appReady(page);
+		await expect(foot).toHaveAttribute('data-pages', '2');
+		await expect(rows).toHaveCount(shown);
 	});
 
 	test('the sheet a page landed under is still open after a reload', async ({ page }) => {
