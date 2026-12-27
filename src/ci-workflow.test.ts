@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'bun:test';
+import { join } from 'node:path';
+
+// The wiring of ci.yml that scripts/ci-full.ts relies on (docs/dev/08 §8.9).
+const repoRoot = join(import.meta.dir, '..');
+
+interface Job {
+	name?: string;
+	if?: string;
+	needs?: string | string[];
+	strategy?: { matrix?: { shard?: number[] } };
+	steps?: Array<{ env?: Record<string, string> }>;
+}
+interface Workflow {
+	on: { push: { branches: string[] } };
+	concurrency: { group: string; 'cancel-in-progress': string };
+	jobs: Record<string, Job>;
+}
+
+async function workflow(): Promise<Workflow> {
+	const text = await Bun.file(join(repoRoot, '.github/workflows/ci.yml')).text();
+	return Bun.YAML.parse(text) as Workflow;
+}
+
+const QUICK = ['plan', 'verify', 'pr-check'];
+const SUMMARY = 'full-set';
+const needsOf = (job: Job) => (typeof job.needs === 'string' ? [job.needs] : (job.needs ?? []));
+function jobOf(jobs: Record<string, Job>, id: string): Job {
+	const found = jobs[id];
+	if (found === undefined) throw new Error(`ci.yml has no job ${id}`);
+	return found;
+}
+const envOf = (job: Job) => Object.assign({}, ...(job.steps ?? []).map((step) => step.env ?? {}));
+
+describe('ci.yml', () => {
+	it('has exactly the quick jobs, the costly jobs and the summary', async () => {
+		const { jobs } = await workflow();
+		expect(Object.keys(jobs).toSorted()).toEqual([...QUICK, 'image', 'e2e', SUMMARY].toSorted());
+	});
+
+	it('runs the summary always and makes it need every costly job', async () => {
+		const { jobs } = await workflow();
+		const summary = jobOf(jobs, SUMMARY);
+		expect(summary.if).toBe('always()');
+		const costly = Object.keys(jobs).filter((id) => !QUICK.includes(id) && id !== SUMMARY);
+		expect(costly.length).toBeGreaterThan(0);
+		expect(needsOf(summary).toSorted()).toEqual(['plan', ...costly].toSorted());
+	});
+
+	it('names the summary full set unless the plan deferred the costly jobs', async () => {
+		const { jobs } = await workflow();
+		expect(jobOf(jobs, SUMMARY).name).toBe(
+			"${{ needs.plan.outputs.mode == 'deferred' && 'full set (deferred to the merge turn)' || 'full set' }}"
+		);
+	});
+
+	it('gates each costly job on the plan alone', async () => {
+		const { jobs } = await workflow();
+		for (const id of ['image', 'e2e']) {
+			expect(needsOf(jobOf(jobs, id))).toEqual(['plan']);
+			expect(jobOf(jobs, id).if).toBe("${{ !cancelled() && needs.plan.outputs.costly == 'true' }}");
+		}
+	});
+
+	it('keeps the eight e2e shards', async () => {
+		const { jobs } = await workflow();
+		expect(jobOf(jobs, 'e2e').strategy?.matrix?.shard).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+	});
+
+	it('runs the quick jobs everywhere but on fanin/full', async () => {
+		const { jobs } = await workflow();
+		expect(jobOf(jobs, 'verify').if).toBe("github.ref != 'refs/heads/fanin/full'");
+		expect(jobOf(jobs, 'plan').if).toBeUndefined();
+		expect(jobOf(jobs, 'pr-check').if).toBe("github.event_name == 'pull_request'");
+	});
+
+	it('runs on pushes to main and the two merge-turn refs, one run per ref on the latter', async () => {
+		const { on, concurrency } = await workflow();
+		expect(on.push.branches).toEqual(['main', 'fanin/full', 'fanin/train']);
+		expect(concurrency.group).toBe('ci-${{ github.ref }}');
+		expect(concurrency['cancel-in-progress']).toBe(
+			"${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/fanin/') }}"
+		);
+	});
+
+	it('hands the plan and the summary the same context, the switch and the needs', async () => {
+		const { jobs } = await workflow();
+		const context = {
+			EVENT: '${{ github.event_name }}',
+			REF: '${{ github.ref }}',
+			REPOSITORY: '${{ github.repository }}',
+			HEAD_REF: '${{ github.head_ref }}',
+			HEAD_REPOSITORY: '${{ github.event.pull_request.head.repo.full_name }}',
+			RUN_ATTEMPT: '${{ github.run_attempt }}',
+			FULL_AT_TURN: '${{ vars.FULL_AT_TURN }}'
+		};
+		expect(envOf(jobOf(jobs, 'plan'))).toMatchObject({
+			...context,
+			REUSE: '${{ steps.reuse.outputs.reuse }}'
+		});
+		expect(envOf(jobOf(jobs, SUMMARY))).toMatchObject({
+			...context,
+			NEEDS: '${{ toJSON(needs) }}',
+			RUN_ID: '${{ github.run_id }}'
+		});
+	});
+});
