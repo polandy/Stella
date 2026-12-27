@@ -511,17 +511,20 @@ A change is done when:
   `plan` job decides per run whether the costly jobs run (`scripts/ci-full.ts`; the quick jobs
   start at once and do not wait for it), and the `full set` job runs with `if: always()`, needs
   `plan`, `verify` and every costly job, and is green only when each costly job succeeded on
-  this commit or the run's mode did not need them, **and** every quick job is green on this
-  commit. It derives that mode again from the run's own context rather than trusting `plan`,
-  and a skipped, failed, cancelled or missing costly job, a `verify` that did not succeed, a
-  failed `plan` or a `plan` that names another mode makes it red: GitHub counts a skipped job as
-  passed, so `full set` never passes by a skip. On `fanin/full`, where the quick jobs do not
+  this commit or the run's mode did not need them, **and** the quick jobs are green on this
+  commit: in a pull request, `fanin/train` or `main` run that is `verify` of the same run, so
+  `pr-check` must stay a required check under its own name. It derives that mode again from the
+  run's own context rather than trusting `plan`, and a skipped, failed, cancelled or missing
+  costly job, a `verify` that did not succeed or a `plan` that names another mode makes it red:
+  GitHub counts a skipped job as passed, so `full set` never passes by a skip. The costly jobs
+  are skipped only when `plan` said no (`costly` is `false`); a failed or timed-out `plan` leaves
+  them running, and `full set` then judges the run as a full one. On `fanin/full`, where the quick jobs do not
   run, `full set` reads the newest `pull_request` run of the very same commit instead: it must
   be complete with `verify` and `pr-check` each a success; a missing, pending, skipped or
   unreadable one is red. On `fanin/train`, a commit no pull request run has seen, `verify` runs
   in the same run (`pr-check` judges a pull request's text and has none to judge there).
-  The ruleset requires the checks `verify`, `pr-check` and `full set`, and none of the three
-  ever carries that name while skipped: `verify` is named `verify (not run here)` on a push to
+  The ruleset today requires `verify`, `image` and `e2e (1)` to `e2e (8)`; after this change
+  merges, the orchestrator adds `full set` and `pr-check`. None of `verify`, `pr-check` and `full set` ever carries that name while skipped: `verify` is named `verify (not run here)` on a push to
   `fanin/full`, `pr-check` is named `pr-check (not run here)` outside a pull request run (a
   merge-turn push lands on a pull request head, where a skip under the required name would cover
   a red result), and a run cancelled before `plan` finished names its red summary
@@ -547,8 +550,8 @@ A change is done when:
   switch says; nothing pushes there while it is unset. Each of the two refs keeps one run: a
   newer push cancels the older one, as on a pull request branch. Main keeps every run.
 
-  **The order to switch it on**: (1) merge this workflow; (2) make `full set` a required check
-  of the ruleset, next to `verify` and `pr-check`; (3) only then set the variable. A skipped
+  **The order to switch it on**: (1) merge this workflow; (2) add `full set` and `pr-check` to
+  the ruleset's required checks, next to `verify`; (3) only then set the variable. A skipped
   required check counts as passed, so a light run before step 2 could merge without the costly
   jobs.
 - **A push to `main` does not test an already tested tree again.** Its `ci` run skips the `e2e`
@@ -559,8 +562,10 @@ A change is done when:
     held the merge commit's parent (a `pull_request` run tests the head merged with `main`, so a
     head that was behind proves nothing about its own tree); and the newest `ci.yml` run on that
     head that has a job named exactly `full set` — a `pull_request` run, or a push run on
-    `fanin/full` or `fanin/train` — completed green with that job green. A deferred run's summary
-    is not named `full set`, so it is passed over.
+    `fanin/full` or `fanin/train` — completed green with that job green. A newer run without
+    a `full set` job is passed over only when it completed green with the job
+    `full set (deferred to the merge turn)`; any other one (in progress, cancelled, red, or a
+    green run from before `full set` existed) means a full run.
   - *The commit `fanin/train` points at*: its tree equals the pushed commit's tree, and its
     newest push run on `fanin/train` with a `full set` job completed green with that job green.
     A push run tests exactly that commit, so no merge base needs checking.
