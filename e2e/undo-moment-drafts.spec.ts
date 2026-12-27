@@ -348,7 +348,7 @@ test.describe('on a phone', () => {
 		await undoWhileEditingOnPerson(page, letters);
 		await page.evaluate(() => history.go(-2));
 		await expect(page).toHaveURL(/\/$/);
-		await page.getByRole('link', { name: 'Write a moment' }).click();
+		await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
 		await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
 	});
 
