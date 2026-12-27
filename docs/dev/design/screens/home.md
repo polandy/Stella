@@ -219,6 +219,7 @@ household has written lately, to see whose date comes up next, and what is still
   does only for the window. A load is a navigation, and the newest one wins: the foot does not
   load by itself while the reader is going somewhere, or while the shell holds their navigation back
   to send pending removals — it would take them back to Home.
+  Its own load holds nothing back and sends nothing: a toast's *Undo* keeps its window (docs/dev/02 §2.23).
 - Each stream row ends with the **time of day** it was written, in the viewer's locale
   (*08:41*), under *Today* and *Yesterday*; under an older day it ends with nothing. The full
   date and time are the time's tooltip. The grouping and that choice are the pure

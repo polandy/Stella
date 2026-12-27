@@ -90,3 +90,30 @@ test('a muted Coming up entry leaves Home, comes back with Undo, and returns thr
 	await openHome();
 	await expect(entry(muted)).toHaveCount(1);
 });
+
+test('the stream loading its next page leaves a held mute its Undo', async ({ page }) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	// Under this chip the demo alone holds more than one page (`stream-pages.spec.ts`).
+	await page.goto('/?kind=relationship');
+	await openEverythingAhead(page);
+	const hides = page.getByTestId('coming-up').getByRole('button', { name: /^Never show/ });
+	const label = (await hides.first().getAttribute('aria-label')) ?? '';
+	const hide = page.getByRole('button', { name: label, exact: true });
+	const foot = page.getByTestId('stream-foot');
+	const toast = page.getByTestId('toast-undo');
+	const sent: string[] = [];
+	page.on('request', (request) => sent.push(request.url()));
+
+	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+	await expect(foot).toHaveAttribute('data-pages', '1');
+	await hide.click();
+	await expect(hide).toHaveCount(0);
+	await foot.scrollIntoViewIfNeeded();
+	await expect(foot).toHaveAttribute('data-pages', '2');
+
+	await expect(toast).toContainText('Hidden for good');
+	await toast.getByRole('button', { name: 'Undo' }).click();
+	await expect(hide).toHaveCount(1);
+	expect(sent.filter((url) => url.includes('muteDate'))).toEqual([]);
+});
