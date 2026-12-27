@@ -688,12 +688,14 @@ test('Back does not reopen an edit of a kept moment, which the device still hold
 	const kept = page.getByTestId('outbox').locator('article').filter({ hasText: text });
 	await kept.getByRole('button', { name: 'Edit' }).click();
 	await expect(field(page)).toHaveValue(new RegExp(text));
+	// Online for the pages, but the moment cannot be sent: the device keeps holding it.
+	await page.route('**/api/commands', (route) => route.abort());
 	await context.setOffline(false);
 
 	await page.getByRole('link', { name: 'People' }).first().click();
 	await expect(page).toHaveURL(/\/contacts$/);
 	await page.goBack();
-	await expect(page.locator('article').filter({ hasText: text })).toBeVisible();
+	await expect(kept).toBeVisible();
 	await expect(field(page)).toHaveValue('');
 });
 
