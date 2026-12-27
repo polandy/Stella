@@ -10,6 +10,7 @@ import {
 	InvalidGiftError,
 	requireVisibleGift,
 	whenOf,
+	type Gift,
 	type GiftActor,
 	type GiftDeps,
 	type GiverChoice
@@ -28,6 +29,14 @@ export interface AssignGiftInput {
 	when?: When | null;
 	/** Kept from the person it is for (D4); only its author decides, absent keeps it as it was. */
 	hiddenFromRecipient?: boolean;
+}
+
+/** The stored givers whose name the member may not read; their form cannot show them, so it never took them off. */
+function unseenGiversOf(gift: Gift): Gift['coGivers'] {
+	const { giverContactId: contactId, giverName: name } = gift;
+	return [{ contactId, name, leftName: null }, ...gift.coGivers].filter(
+		(giver) => giver.contactId !== null && giver.name === null
+	);
 }
 
 /** Set or clear who gives an idea or a bought gift, and for when. */
@@ -52,9 +61,12 @@ export async function assignGift(
 		asksHidden === gift.hiddenFromRecipient
 			? gift.hiddenFromRecipient
 			: await hiddenOf(deps, actor, gift.contactId, gift.visibility, asksHidden);
+	const chosen = await giverOf(deps, actor, gift, input.giver, input.coGivers);
+	const coGivers = input.giver ? [...chosen.coGivers, ...unseenGiversOf(gift)] : chosen.coGivers;
 	await deps.gifts.update(actor.householdId, {
 		...gift,
-		...(await giverOf(deps, actor, gift, input.giver, input.coGivers)),
+		...chosen,
+		coGivers,
 		when,
 		whenCheckedOn: kept ? gift.whenCheckedOn : today,
 		hiddenFromRecipient: hidden,

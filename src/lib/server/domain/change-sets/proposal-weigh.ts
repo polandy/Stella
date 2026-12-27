@@ -22,6 +22,7 @@ import {
 } from './proposal-records';
 import { recordNamed } from './proposal-named';
 import { buildPerson } from './proposal-people';
+import { peopleToKeepFrom } from '../shared/idea-on-person';
 
 // Propose, then confirm (docs/dev/02 §2.28.10): a client's changes are worked out against the record and kept for 10 minutes; only their confirmation writes, as one change set.
 
@@ -208,7 +209,8 @@ export async function weigh(
 		}
 	for (const [id, name] of added)
 		people.set(id, { name, private: privateNew.has(id), record: null });
-	const at: Context = { viewer, today, people, added };
+	const keepFrom = await peopleToKeepFrom(deps.ownPeople, viewer);
+	const at: Context = { viewer, today, people, added, keepFrom };
 	const shown: ShownChange[] = [];
 	const planned: Planned[] = [];
 	for (const change of changes) {

@@ -3,8 +3,11 @@ import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import type { GiftGroup } from '../domain/gifts/gift-groups';
-import { NO_GIVER, type Gift } from '../domain/gifts/gifts';
+import { detachFromGiftGroup, dissolveGiftGroup } from '../domain/gifts/gift-group-follow-up';
+import { InvalidGiftError, NO_GIVER, type Gift } from '../domain/gifts/gifts';
 import { createDrizzleGiftGroupRepository } from './gift-group-repository';
+import { createDrizzleGiftRepository } from './gift-repository';
+import { createDrizzleOwnPersonReads } from './own-person-reads';
 import * as schema from './schema';
 import { testDb } from '../testing/test-db';
 
@@ -108,6 +111,57 @@ describe('createDrizzleGiftGroupRepository', () => {
 		]);
 		expect(await repo.findVisibleTo(julia, 'gg')).toBeNull();
 		expect((await repo.findVisibleTo(andy, 'gg'))?.gifts).toHaveLength(2);
+	});
+
+	it('keeps every gift of a surprise from a member it is for, whoever tries to take the group apart', async () => {
+		const hidden = { hiddenFromRecipient: true };
+		await repo.insert(group({ hiddenFromRecipients: true }), [
+			giftFor('mia', hidden),
+			giftFor('julia', hidden)
+		]);
+		db.insert(schema.user)
+			.values({ id: 'u-tom', householdId: H, email: 't@x.test', name: 'Tom' })
+			.run();
+		const tom = { userId: 'u-tom', householdId: H };
+		const deps = { groups: repo, ownPeople: createDrizzleOwnPersonReads(db) };
+		await expect(dissolveGiftGroup(deps, tom, { groupId: 'gg' })).rejects.toBeInstanceOf(
+			InvalidGiftError
+		);
+		await expect(
+			detachFromGiftGroup(deps, tom, { groupId: 'gg', giftId: 'g-mia' })
+		).rejects.toBeInstanceOf(InvalidGiftError);
+		const gifts = createDrizzleGiftRepository(db);
+		expect(await gifts.listForContactVisibleTo(julia, 'mia')).toEqual([]);
+		expect(await gifts.listForContactVisibleTo(julia, 'julia')).toEqual([]);
+		expect(await gifts.listForContactVisibleTo(andy, 'mia')).toHaveLength(1);
+	});
+
+	it('keeps the other gifts from the member they are kept from, who takes their own out of the group', async () => {
+		await repo.insert(group({ hiddenFromRecipients: true }), [
+			giftFor('mia', { hiddenFromRecipient: true }),
+			giftFor('julia')
+		]);
+		const actor = { userId: JULIA, householdId: H };
+		const deps = { groups: repo, ownPeople: createDrizzleOwnPersonReads(db) };
+		expect((await repo.findVisibleTo(julia, 'gg'))?.gifts.map((g) => g.id)).toEqual(['g-julia']);
+		await expect(dissolveGiftGroup(deps, actor, { groupId: 'gg' })).rejects.toBeInstanceOf(
+			InvalidGiftError
+		);
+		await expect(
+			detachFromGiftGroup(deps, actor, { groupId: 'gg', giftId: 'g-julia' })
+		).rejects.toBeInstanceOf(InvalidGiftError);
+		const gifts = createDrizzleGiftRepository(db);
+		expect(await gifts.listForContactVisibleTo(julia, 'mia')).toEqual([]);
+	});
+
+	it('lists whom every gift of a group is for, within the household only', async () => {
+		await repo.insert(group(), [giftFor('mia', { hiddenFromRecipient: true }), giftFor('julia')]);
+		await repo.insert(group({ id: 'other' }), [giftFor('ben', { groupId: 'other' })]);
+		expect(await repo.listRecipientsOf(H, 'gg')).toEqual([
+			{ id: 'g-julia', contactId: 'julia', hiddenFromRecipient: false },
+			{ id: 'g-mia', contactId: 'mia', hiddenFromRecipient: true }
+		]);
+		expect(await repo.listRecipientsOf('h2', 'gg')).toEqual([]);
 	});
 
 	it('keeps a private group and another household out', async () => {

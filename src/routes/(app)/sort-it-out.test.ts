@@ -7,6 +7,7 @@ import {
 } from '#lib/server/domain/assistant/ports.js';
 import type { AssistantTools } from '#lib/server/domain/assistant/tools.js';
 import type { PersonContextReads } from '#lib/server/domain/contacts/person-context.js';
+import { fakeOwnPeople } from '#lib/server/domain/shared/idea-on-person.fixture.js';
 import { inMemoryContactDirectory, somebody } from '#lib/server/domain/testing/contacts.js';
 import { answerOf, formOf, MEMBER, routeEvent } from '#lib/server/testing/index.js';
 import { actions } from './+page.server';
@@ -22,12 +23,13 @@ const directory = inMemoryContactDirectory([
 async function sortItOut(form: FormData, model: LanguageModel | null) {
 	const services = {
 		assistant: model && {
-			sortItOutDeps: { directory, model, tools, contextReads, deadline }
+			sortItOutDeps: { directory, model, tools, contextReads, ownPeople, deadline }
 		}
 	};
 	return answerOf(actions.sortItOut!(routeEvent({ services, form })));
 }
 
+const ownPeople = fakeOwnPeople();
 const contextReads: PersonContextReads = {
 	listTiesOfVisibleTo: async () => [],
 	listMembershipsOfVisibleTo: async () => []
@@ -116,6 +118,7 @@ describe('sortItOut', () => {
 					model: quiet(),
 					tools,
 					deadline,
+					ownPeople,
 					contextReads: { ...contextReads, listTiesOfVisibleTo: async () => [sibling] }
 				}
 			}
@@ -202,7 +205,7 @@ describe('sortItOut', () => {
 		};
 		const event = routeEvent<Parameters<NonNullable<typeof actions.sortItOut>>[0]>({
 			services: {
-				assistant: { sortItOutDeps: { directory, model, tools, contextReads, deadline } }
+				assistant: { sortItOutDeps: { directory, model, tools, contextReads, ownPeople, deadline } }
 			},
 			form: formOf({ text: 'x' })
 		});
