@@ -29,6 +29,8 @@ export type InvertibleType = (typeof INVERTIBLE_TYPES)[number];
 const Birth = v.object({
 	birthDate: nullableText,
 	birthDatePrecision: v.picklist(['full', 'month_day', 'year', 'age']),
+	// Absent in a step stored before ADR-152, when no estimate stood beside a day.
+	birthYearEstimate: v.optional(nullableText, null),
 	updatedAt: v.number()
 });
 const InverseSchema = v.object({

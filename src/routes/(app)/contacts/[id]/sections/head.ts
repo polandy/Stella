@@ -20,7 +20,7 @@ export function headSection({ read, contact, viewer, user }: SectionInput, t: Tr
 			passOn: read.surnameHelp.passOn,
 			family: read.surnameHelp.family
 		},
-		...birthdayOf(contact, read.dates),
+		...birthdayOf(contact),
 		dates: read.dates,
 		fields: read.fields.map(fieldView),
 		// The addresses they share with others, and whom with (docs/dev/02 §2.2).

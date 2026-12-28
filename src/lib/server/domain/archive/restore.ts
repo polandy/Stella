@@ -14,6 +14,9 @@ import { planImmichIgnores, planPeople } from './restore-people';
 import { photoPlan } from './restore-photos';
 import { planPersonRecords } from './restore-records';
 import { planRelationships } from './restore-relationships';
+import { moveRestoredBirthdays, type KnownBirthdays } from './restore-birthdays';
+import { otherBirthdayName } from '../dates/birthday-move';
+import type { Locale } from '../../../i18n/locales';
 
 // Ids are kept so a second import is a no-op; nothing is overwritten; an unmet reference is dropped and reported, never fatal.
 
@@ -54,6 +57,10 @@ export interface RestoreTarget {
 	symmetricTypeIds: readonly string[];
 	/** Tags the household already has. A tag is unique by name, so it is matched by name. */
 	tags: readonly { id: string; name: string }[];
+	/** Every person here by id, with their birthday: an older archive's birthday rows are not taken for them. */
+	birthdays: KnownBirthdays;
+	/** The importing member's language, which a kept *Other birthday* is named in. */
+	locale: Locale;
 }
 
 /** One table's rows, ready to be inserted. */
@@ -131,6 +138,13 @@ export function planRestore(
 	const photos = photoPlan(ctx);
 	const { contacts, immichLinks, knownPeople } = planPeople(people, ctx);
 	const personRecords = planPersonRecords(people, knownPeople, photos, ctx);
+	const importantDates = moveRestoredBirthdays(
+		contacts,
+		personRecords.importantDates,
+		target.birthdays,
+		otherBirthdayName(target.locale),
+		ctx
+	);
 	const giftGroups = planGiftGroups(document, personRecords.gifts, ctx);
 	const giftStock = planGiftStock(document, giftGroups.gifts, ctx);
 	const occasionPeople = planOccasionList(document, knownPeople, ctx);
@@ -159,7 +173,7 @@ export function planRestore(
 			{ table: 'contact_field', rows: personRecords.contactFields },
 			{ table: 'home', rows: homes },
 			{ table: 'home_member', rows: homeMembers },
-			{ table: 'important_date', rows: personRecords.importantDates },
+			{ table: 'important_date', rows: importantDates },
 			{ table: 'tag', rows: tags },
 			{ table: 'contact_tag', rows: contactTags },
 			{ table: 'immich_link', rows: immichLinks },

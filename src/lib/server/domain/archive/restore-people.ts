@@ -9,18 +9,25 @@ export interface PeopleRows {
 	knownPeople: ReadonlySet<string>;
 }
 
-/** An estimate comes as a year with `age`, or beside a day without a year (docs/dev/03 §3.4). */
+/** An estimate comes as a year with `age`, or beside a day without a year (docs/dev/03 §3.4); the muted switch only beside a day. */
 function birthColumns(person: Row): Row {
 	const date = str(person, 'birth_date');
 	const precision = str(person, 'birth_date_precision') ?? 'full';
 	if (precision === 'age') {
-		return { birth_date: null, birth_date_precision: 'full', birth_year_estimate: date };
+		return {
+			birth_date: null,
+			birth_date_precision: 'full',
+			birth_year_estimate: date,
+			birthday_muted: 0
+		};
 	}
 	const mayHaveEstimate = date === null || precision === 'month_day';
+	const namesDay = date !== null && (precision === 'full' || precision === 'month_day');
 	return {
 		birth_date: date,
 		birth_date_precision: precision,
-		birth_year_estimate: mayHaveEstimate ? str(person, 'birth_year_estimate') : null
+		birth_year_estimate: mayHaveEstimate ? str(person, 'birth_year_estimate') : null,
+		birthday_muted: namesDay && bool(person, 'birthday_muted') ? 1 : 0
 	};
 }
 

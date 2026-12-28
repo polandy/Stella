@@ -6,6 +6,7 @@ import type { CommandActor, CommandHandlers } from '../commands/dispatch';
 import type { AddedPersonStore } from '../contacts/remove-contact';
 import type { ImportantDateRepository } from '../dates/important-dates';
 import type { NoteRepository } from '../notes/notes';
+import { asSetBirthday } from '../contacts/birthday';
 import { birthOf, goneFrom, replaceable, sameBirth, type BirthValueStore } from './birth-values';
 import { changeBack, isChange, viewerOf, writeChange, type ChangeStores } from './change-inverses';
 import { isAdd, RULES, type AddType, type RecordRef, type Rule } from './add-rules';
@@ -64,6 +65,17 @@ export async function writeWithInverse(
 	actor: CommandActor,
 	command: InvertibleCommand
 ): Promise<Inverse> {
+	// An older proposal may still name a birthday as `date.add` (ADR-152).
+	const birthday = command.type === 'date.add' ? asSetBirthday(command.payload) : null;
+	if (birthday) {
+		const { id, issuedAt } = command;
+		return writeWithInverse(deps, actor, {
+			id,
+			issuedAt,
+			type: 'contact.setBirthday',
+			payload: birthday
+		});
+	}
 	const { type } = command;
 	if (type === 'contact.add') return addPersonWithInverse(deps, actor, command.payload);
 	if (isMadeCommand(command))
@@ -227,8 +239,13 @@ export async function takeBack(
 	const current = birth && (await birthOf(stores, viewer, contactId));
 	if (birth && !sameBirth(current, birth.after)) return false;
 
+	// A birthday row kept from before ADR-152 cannot come back.
+	const dates = inverse.dates.flatMap(({ kind, ...date }) =>
+		kind === 'birthday' ? [] : [{ ...date, kind }]
+	);
+	if (dates.length < inverse.dates.length) return false;
 	if ((await rule.remove?.(deps, actor, ref)) === false) return false;
-	for (const date of inverse.dates) await stores.dates.insert(date);
+	for (const date of dates) await stores.dates.insert(date);
 	for (const field of inverse.fields) await stores.fields.insert(field);
 	if (birth) {
 		// The old time would hide the undo from a kept page once the person was changed otherwise.

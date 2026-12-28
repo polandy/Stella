@@ -1,25 +1,46 @@
 import { describe, expect, it } from 'bun:test';
 import type { Contact } from '#lib/server/domain/contacts/contacts.js';
-import type { ImportantDate, NewImportantDate } from '#lib/server/domain/dates/important-dates.js';
+import type { StoredBirthday } from '#lib/server/domain/contacts/birthday.js';
+import type { ImportantDate } from '#lib/server/domain/dates/important-dates.js';
 import { answerOf, formOf, routeEvent } from '#lib/server/testing/index.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import { dateRemindingActions } from './date-reminding';
 
-// Mute and unmute from Home and from the person's page (docs/dev/02 §2.13.2): the form names the person, the date row is absent for a derived birthday.
+// Mute and unmute from Home and from the person's page (docs/dev/02 §2.13.2): the form names the person, and no date row for the birthday, whose switch is on the person (ADR-152).
 
 const actions = dateRemindingActions((id) => `/back/${id}`);
 
 function world(contact: Partial<Contact> | null, rows: ImportantDate[] = []) {
-	const inserted: NewImportantDate[] = [];
+	const birthdays: StoredBirthday[] = [];
 	const reminded: { dateId: string; remind: boolean }[] = [];
+	const contacts = {
+		findByIdVisibleTo: async () =>
+			contact
+				? ({
+						id: 'c1',
+						birthDate: null,
+						birthDatePrecision: 'full',
+						birthYearEstimate: null,
+						birthdayMuted: false,
+						...contact
+					} as Contact)
+				: null
+	};
 	const services = {
 		records: {
-			importantDateDeps: {
-				contacts: {
-					findByIdVisibleTo: async () => (contact ? ({ id: 'c1', ...contact } as Contact) : null)
+			birthdayDeps: {
+				contacts,
+				birthdays: {
+					writeBirthday: async (_viewer: unknown, _id: string, birthday: StoredBirthday) => {
+						birthdays.push(birthday);
+						return true;
+					}
 				},
+				clock: { now: () => 5 }
+			},
+			importantDateDeps: {
+				contacts,
 				dates: {
-					insert: async (d: NewImportantDate) => void inserted.push(d),
 					listForContactVisibleTo: async () => rows,
 					setRemind: async (_c: string, dateId: string, remind: boolean) => {
 						reminded.push({ dateId, remind });
@@ -31,7 +52,7 @@ function world(contact: Partial<Contact> | null, rows: ImportantDate[] = []) {
 			}
 		}
 	} as never;
-	return { services, inserted, reminded };
+	return { services, birthdays, reminded };
 }
 
 const post = (services: never, run: 'muteDate' | 'unmuteDate', fields: Record<string, string>) =>
@@ -45,10 +66,25 @@ describe('muteDate and unmuteDate', () => {
 		expect(w.reminded).toEqual([{ dateId: 'row-1', remind: false }]);
 	});
 
-	it('mutes a derived birthday, which has no row, by writing one', async () => {
+	it('mutes the birthday by the switch on the person, writing no row', async () => {
 		const w = world({ birthDate: '1990-03-14', birthDatePrecision: 'full' });
-		await post(w.services, 'muteDate', { contactId: 'c1' });
-		expect(w.inserted).toMatchObject([{ kind: 'birthday', date: '1990-03-14', remind: false }]);
+		const answer = await post(w.services, 'muteDate', { contactId: 'c1' });
+		expect(answer).toEqual({ kind: 'redirect', status: 303, location: '/back/c1' });
+		expect(w.birthdays).toEqual([
+			{
+				birthDate: '1990-03-14',
+				birthDatePrecision: 'full',
+				birthYearEstimate: null,
+				birthdayMuted: true
+			}
+		]);
+		expect(w.reminded).toEqual([]);
+	});
+
+	it('shows the birthday again by the switch', async () => {
+		const w = world({ birthDate: '--03-14', birthDatePrecision: 'month_day', birthdayMuted: true });
+		await post(w.services, 'unmuteDate', { contactId: 'c1' });
+		expect(w.birthdays.map((b) => [b.birthDate, b.birthdayMuted])).toEqual([['--03-14', false]]);
 	});
 
 	it('unmutes through the row', async () => {
@@ -64,7 +100,7 @@ describe('muteDate and unmuteDate', () => {
 		expect(w.reminded).toEqual([]);
 	});
 
-	it('refuses a derived birthday of a person with no birth day, with the reason', async () => {
+	it('refuses to mute the birthday of a person with no birth day, with the reason', async () => {
 		const w = world({ birthDate: null, birthDatePrecision: 'full' });
 		const answer = await post(w.services, 'muteDate', { contactId: 'c1' });
 		expect(answer).toEqual({
@@ -72,7 +108,7 @@ describe('muteDate and unmuteDate', () => {
 			status: 400,
 			data: { dateError: 'This person has no birthday day to mute.' }
 		});
-		expect(w.inserted).toEqual([]);
+		expect(w.birthdays).toEqual([]);
 	});
 
 	it('refuses a form that names nobody', async () => {

@@ -60,9 +60,9 @@ export function createDrizzleGiftGroupRepository(
 				viewer,
 				rows
 					.filter((row) => row.groupId === group.id)
-					.map(({ recordedBirth, birthDatePrecision, ...row }) => ({
+					.map(({ recordedBirth, birthDatePrecision, birthYearEstimate, ...row }) => ({
 						...giftOf(row),
-						birth: birthOf({ recordedBirth, birthDatePrecision })
+						birth: birthOf({ recordedBirth, birthDatePrecision, birthYearEstimate })
 					}))
 			);
 			return gifts.length > 0 ? [{ group, gifts }] : [];

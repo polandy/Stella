@@ -35,29 +35,45 @@ function context(overrides: Partial<PersonViewContext> = {}): PersonViewContext 
 }
 
 describe('birthdayOf', () => {
-	it('derives the birthday from a birth date that names a day', () => {
-		expect(birthdayOf({ birthDate: '1980-04-12', birthDatePrecision: 'full' }, [])).toEqual({
-			derivedBirthday: '1980-04-12',
+	const born = (
+		birthDate: string | null,
+		birthDatePrecision: 'full' | 'month_day' | 'year' | 'age',
+		birthYearEstimate: string | null = null,
+		birthdayMuted = false
+	) => ({ birthDate, birthDatePrecision, birthYearEstimate, birthdayMuted });
+
+	it('reads the birthday and its switch off a birth date that names a day', () => {
+		expect(birthdayOf(born('1980-04-12', 'full', null, true))).toEqual({
+			birthday: '1980-04-12',
+			birthdayMuted: true,
 			estimatedBirthYear: null
 		});
-		expect(birthdayOf({ birthDate: '--04-12', birthDatePrecision: 'month_day' }, [])).toEqual({
-			derivedBirthday: '--04-12',
+		expect(birthdayOf(born('--04-12', 'month_day'))).toEqual({
+			birthday: '--04-12',
+			birthdayMuted: false,
 			estimatedBirthYear: null
 		});
 	});
 
-	it('names no birthday for an estimated year, and offers the year instead (docs/dev/03 §3.4)', () => {
-		expect(birthdayOf({ birthDate: '1980', birthDatePrecision: 'year' }, [])).toEqual({
-			derivedBirthday: null,
+	it('keeps an estimate beside a day without a year (docs/dev/03 §3.4)', () => {
+		expect(birthdayOf(born('--04-12', 'month_day', '1979'))).toEqual({
+			birthday: '--04-12',
+			birthdayMuted: false,
+			estimatedBirthYear: '1979'
+		});
+	});
+
+	it('names no birthday for a year alone or an estimate, and offers the year instead', () => {
+		expect(birthdayOf(born('1980', 'year'))).toEqual({
+			birthday: null,
+			birthdayMuted: false,
 			estimatedBirthYear: '1980'
 		});
-	});
-
-	it('gives way to a birthday entered as a date of its own (docs/dev/02 §2.13.2)', () => {
-		const dates = [{ kind: 'birthday' as const }];
-		expect(
-			birthdayOf({ birthDate: '1980-04-12', birthDatePrecision: 'full' }, dates).derivedBirthday
-		).toBeNull();
+		expect(birthdayOf(born('1979', 'age', '1979'))).toEqual({
+			birthday: null,
+			birthdayMuted: false,
+			estimatedBirthYear: '1979'
+		});
 	});
 });
 

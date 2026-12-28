@@ -9,6 +9,8 @@ export type DatePrecision = 'full' | 'month_day' | 'year' | 'age';
 export interface PartialDate {
 	readonly value: string;
 	readonly precision: DatePrecision;
+	/** Beside a day without a year only: the estimated year an age counts from (ADR-152). */
+	readonly estimatedYear?: string;
 }
 
 /** The precisions that name a day, so a birthday and its reminder can fall on them. */

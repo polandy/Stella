@@ -7,6 +7,7 @@ import { buildArchiveDocument } from '../domain/archive/document';
 import { planRestore } from '../domain/archive/restore';
 import { createContact } from '../domain/contacts/create-contact';
 import { mergeContacts } from '../domain/contacts/remove-contact';
+import { setBirthday } from '../domain/contacts/birthday';
 import type { StoredDatePrecision } from '../domain/contacts/stored-birth';
 import { importViaApi } from '../domain/import/api/api-import';
 import { applyContactReview } from '../domain/import/contact-review';
@@ -22,8 +23,8 @@ import { createDrizzleContactRepository } from './contact-repository';
 import { createDrizzleContactReviewWriter } from './contact-review-writer';
 import { createDrizzleContactSourceRepository } from './contact-source-repository';
 import {
-	createDrizzleBirthValueStore,
-	createDrizzleImportantDateRepository
+	createDrizzleBirthdayStore,
+	createDrizzleBirthValueStore
 } from './important-date-repository';
 import { createDrizzleRestoreRepository } from './restore-repository';
 import * as schema from './schema';
@@ -192,42 +193,47 @@ describe('a merge into a person with an estimate', () => {
 });
 
 describe('the date and undo writers', () => {
-	it('clear it for a birthday that names its year', async () => {
-		await createDrizzleImportantDateRepository(db).insert(
+	const setBirthdayTo = (contactId: string, date: string | null) =>
+		setBirthday(
 			{
-				...{ id: 'd1', contactId: 'ida', kind: 'birthday', label: null, date: '2015-05-20' },
-				...{ recursYearly: true, remind: true, createdAt: 9, updatedAt: 9 }
+				contacts: createDrizzleContactRepository(db),
+				birthdays: createDrizzleBirthdayStore(db),
+				clock
 			},
-			{ replacesBirthYear: true }
+			viewer,
+			{ contactId, date }
 		);
-		expect(birthOf('ida')).toEqual({ ...ESTIMATE, estimate: null });
+
+	it('clear it for a birthday that names its year, and keep it beside one without', async () => {
+		await setBirthdayTo('ida', '--05-20');
+		expect(birthOf('ida')).toEqual(DAY);
+		await setBirthdayTo('ida', '2015-05-20');
+		expect(birthOf('ida')).toEqual(FULL);
 	});
 
-	it('leave a person without any birth date untouched by such a birthday', async () => {
-		seed(db, 'eva', { updatedAt: 3 });
-		await createDrizzleImportantDateRepository(db).insert(
-			{
-				...{ id: 'd1', contactId: 'eva', kind: 'birthday', label: null, date: '2015-05-20' },
-				...{ recursYearly: true, remind: true, createdAt: 9, updatedAt: 9 }
-			},
-			{ replacesBirthYear: true }
-		);
-		const eva = db.select().from(schema.contact).where(eq(schema.contact.id, 'eva')).get();
-		expect(eva?.updatedAt).toBe(3);
+	it('clear it with the birthday when the birthday is removed', async () => {
+		await setBirthdayTo('ida', '--05-20');
+		await setBirthdayTo('ida', null);
+		expect(birthOf('ida')).toEqual({ date: null, precision: 'full', estimate: null });
 	});
 
 	it.each([
-		['a full date, which clears it', '2015-05-20', 'full', FULL],
-		['nothing, which clears it', null, 'full', { ...ESTIMATE, estimate: null }],
-		['an earlier estimate', '2014', 'age', { ...ESTIMATE, estimate: '2014' }]
-	] as const)('put back %s', async (_, birthDate, birthDatePrecision, expected) => {
-		await createDrizzleBirthValueStore(db).putBack(viewer, 'ida', {
-			birthDate,
-			birthDatePrecision,
-			updatedAt: 5
-		});
-		expect(birthOf('ida')).toEqual(expected);
-	});
+		['a full date, which clears it', '2015-05-20', 'full', null, FULL],
+		['nothing, which clears it', null, 'full', null, { ...ESTIMATE, estimate: null }],
+		['an earlier estimate', '2014', 'age', '2014', { ...ESTIMATE, estimate: '2014' }],
+		['a day with the estimate beside it', '--05-20', 'month_day', '2015', DAY]
+	] as const)(
+		'put back %s',
+		async (_, birthDate, birthDatePrecision, birthYearEstimate, expected) => {
+			await createDrizzleBirthValueStore(db).putBack(viewer, 'ida', {
+				birthDate,
+				birthDatePrecision,
+				birthYearEstimate,
+				updatedAt: 5
+			});
+			expect(birthOf('ida')).toEqual(expected);
+		}
+	);
 });
 
 describe('an archive', () => {
@@ -243,6 +249,7 @@ describe('an archive', () => {
 		const plan = planRestore({ ids: sequentialIds(), clock }, document, {
 			householdId: 'h1',
 			actorId: 'u1',
+			locale: 'en',
 			...(await repo.readTarget('h1'))
 		});
 		await repo.applyRestore(plan, restoreTrail('h1', 'u1'));

@@ -62,8 +62,12 @@ export interface NewContact {
 }
 
 export interface Contact extends NewContact {
-	/** The birth date on record, a birthday among the dates before the profile's (docs/dev/02 §2.13.2); `birthOf` reads it. */
+	/** The birth date on record, the one naming a year first (docs/dev/02 §2.13.2); `birthOf` reads it. */
 	recordedBirth: string | null;
+	/** A year worked out from an age; beside a day without a year it is not in `birthDate` (docs/dev/03 §3.4). */
+	birthYearEstimate: string | null;
+	/** The birthday shows nowhere it would remind (docs/dev/02 §2.13.2). */
+	birthdayMuted: boolean;
 	/** A maiden or earlier last name (docs/dev/02 §2.2); kept when a last name changes on request. */
 	formerName: string | null;
 	/** What they do and where, both free text (docs/dev/02 §2.2). */
@@ -112,8 +116,10 @@ export interface ContactSummary {
 	avatarPhotoId: string | null;
 	/** The stored birth date at its precision: for a child, when they were born says who they are. */
 	birthDate: string | null;
-	/** The birth date on record, a birthday among the dates before the profile's (docs/dev/02 §2.13.2). */
+	/** The birth date on record, the profile's day else its estimate (docs/dev/02 §2.13.2). */
 	recordedBirth: string | null;
+	/** The estimate beside a day without a year, which an age counts from (ADR-152). */
+	birthYearEstimate?: string | null;
 	/** What they do and where: shown on its own line, and found by (docs/dev/02 §2.2). */
 	jobTitle: string | null;
 	company: string | null;

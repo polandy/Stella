@@ -123,6 +123,13 @@ export const BirthEstimateSchema = v.object({
 	year: v.pipe(v.string(), v.regex(/^\d{4}$/))
 });
 
+/** The birthday in the profile (docs/dev/02 §2.13.2): `date` set changes it, null removes it with estimate and switch, left out keeps it; `muted` left out keeps the switch. */
+export const SetBirthdaySchema = v.object({
+	contactId: nonEmpty,
+	date: v.optional(v.nullable(requiredText)),
+	muted: v.optional(v.boolean())
+});
+
 /** `YYYY-MM-DD` or `--MM-DD` without a year; the use-case judges the day, with a reason to show (docs/dev/02 §2.13). */
 export const DateAddSchema = v.object({
 	contactId: nonEmpty,

@@ -88,13 +88,15 @@ async function candidates(deps: StockReadDeps, viewer: Viewer) {
 	const found = await Promise.all(
 		directory
 			.filter((one) => !own.some((o) => o.memberId === viewer.id && o.contactId === one.id))
-			.map(async ({ id, recordedBirth }) => {
+			.map(async ({ id, recordedBirth, birthYearEstimate }) => {
 				const [person, facts, gifts] = await Promise.all([
 					deps.facts.recordedPerson(viewer, id),
 					deps.facts.recordedFacts(viewer, id),
 					deps.gifts.listForContactVisibleTo(viewer, id)
 				]);
-				return person && !person.deceased ? [{ id, recordedBirth, facts, gifts }] : [];
+				return person && !person.deceased
+					? [{ id, recordedBirth, birthYearEstimate: birthYearEstimate ?? null, facts, gifts }]
+					: [];
 			})
 	);
 	return { people: found.flat(), names, own };
@@ -107,12 +109,15 @@ const givenLately = ({ gifts }: Candidate, today: string) => {
 	return gifts.filter((one) => one.state === 'given' && (one.givenOn ?? '') >= since);
 };
 
-function ageOf({ recordedBirth }: Candidate, today: string): number | string | null {
+function ageOf(
+	{ recordedBirth, birthYearEstimate }: Candidate,
+	today: string
+): number | string | null {
 	if (recordedBirth === null) return null;
 	const day = partialDateOfDay(recordedBirth);
-	return day
-		? ageOn(day, today)
-		: `about ${Number(today.slice(0, 4)) - Number(recordedBirth.slice(0, 4))}`;
+	const year = day?.precision === 'month_day' ? birthYearEstimate : day ? null : recordedBirth;
+	if (day && year === null) return ageOn(day, today);
+	return year ? `about ${Number(today.slice(0, 4)) - Number(year)}` : null;
 }
 
 /** The soonest birthday or Christmas, or the one asked for. */
@@ -195,6 +200,7 @@ async function forItem(
 		free.map((person) => ({
 			id: person.id,
 			recordedBirth: person.recordedBirth,
+			birthYearEstimate: person.birthYearEstimate,
 			own: false,
 			gone: false,
 			holds: false,

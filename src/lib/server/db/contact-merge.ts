@@ -1,11 +1,9 @@
 import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { activityEntry, type ActivityOf } from '../domain/activity/activity';
-import { storedBirth } from '../domain/contacts/stored-birth';
 import { foldedLinkDetails } from '../../relationships/fold';
 import { GIFT_STATES, isOpenGift } from '../../gifts/gifts';
 import { MENTION_TOKEN_PREFIX } from '../../mentions/mentions';
-import { DAY_PRECISIONS } from '../../dates/partial-date';
 import { linkAfterMerge } from '../domain/contacts/merge-links';
 import {
 	MERGE_PLAN,
@@ -14,16 +12,9 @@ import {
 	type MergeSettlement,
 	type MergeStep
 } from '../domain/contacts/merge-plan';
-import {
-	birthDateBesideRow,
-	birthDateUnderMovedRow,
-	type BirthDate,
-	type Born,
-	type MergeableProfile
-} from '../domain/contacts/merge-profile';
+import type { MergeableProfile } from '../domain/contacts/merge-profile';
 import type { Remover } from '../access/visibility';
 import { contactMergeableBy } from '../access/query-scoping';
-import { profileBirth } from './profile-birth';
 import { keepUnwornCuts } from './cut-turning';
 import { replaceSubjectEverywhere } from './journal-subjects';
 import type * as schema from './schema';
@@ -32,7 +23,6 @@ import {
 	circleMembership,
 	contact,
 	gift,
-	importantDate,
 	interaction,
 	interactionParticipant,
 	relationship,
@@ -183,32 +173,6 @@ function rewriteMentionTokens(tx: Db, { keepId, mergedId }: Merging): void {
 	);
 }
 
-/** Runs before the profile is written, so the survivor's record still holds only their own birth date. */
-function dropMergedBirthdaySurvivorHas(tx: Db, { keepId, mergedId }: Merging): void {
-	tx.run(sql`delete from important_date where contact_id = ${mergedId} and kind = 'birthday'
-		and (exists (select 1 from contact where id = ${keepId} and birth_date is not null
-				and ${inArray(contact.birthDatePrecision, [...DAY_PRECISIONS])})
-			or exists (select 1 from important_date where contact_id = ${keepId} and kind = 'birthday'))`);
-}
-
-/** The survivor's record where a birthday under Dates, or their own year-less record day, overrules the merged profile. */
-function birthDateUnderRows(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefined {
-	const born = (id: string): Born => ({
-		record: tx.select(profileBirth).from(contact).where(eq(contact.id, id)).get()!,
-		rowDates: tx
-			.select({ date: importantDate.date })
-			.from(importantDate)
-			.where(and(eq(importantDate.contactId, id), eq(importantDate.kind, 'birthday')))
-			.all()
-			.map((row) => row.date)
-	});
-	const keep = born(keepId);
-	// A year-less record day counts too: the merged record's rows go, and may hold the only year.
-	const besideOwn = keep.rowDates.length > 0 || keep.record.birthDatePrecision === 'month_day';
-	const rule = besideOwn ? birthDateBesideRow : birthDateUnderMovedRow;
-	return rule(keep, born(mergedId));
-}
-
 const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> = {
 	'move-journal-subjects': (tx, { keepId, mergedId, updatedAt }) =>
 		replaceSubjectEverywhere(tx, mergedId, keepId, updatedAt),
@@ -235,7 +199,6 @@ const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> =
 			)
 		)`),
 	'rewrite-mention-tokens': rewriteMentionTokens,
-	'drop-merged-birthday-survivor-has': dropMergedBirthdaySurvivorHas,
 	'turn-merged-cuts': (tx, { mergedId }) => keepUnwornCuts(tx, mergedId, { evenWorn: true })
 };
 
@@ -278,16 +241,13 @@ export function mergeContacts(
 			throw new MergeWouldHideRecordsError(keep.displayName, mergedAway.displayName);
 		}
 
-		// Read before the plan drops the merged record's birthday rows.
-		const keptBirthDate = birthDateUnderRows(tx, input);
-
 		for (const step of MERGE_PLAN) runStep(tx, step, input);
 
 		tx.update(contact)
 			.set({
 				...input.profile,
-				...storedBirth(keptBirthDate ?? input.profile),
 				isDeceased: input.profile.isDeceased ? 1 : 0,
+				birthdayMuted: input.profile.birthdayMuted ? 1 : 0,
 				updatedAt: input.updatedAt
 			})
 			.where(eq(contact.id, input.keepId))

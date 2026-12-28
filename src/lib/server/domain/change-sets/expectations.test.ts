@@ -207,9 +207,9 @@ describe('currentValue of a change to a record', () => {
 			})
 		);
 		expect(await read(commandWith('note.remove', { ...onLea, noteId }))).toBe('Plays the cello');
-		expect(await read(commandWith('date.remove', { ...onLea, dateId }))).toBe('Name day');
+		expect(await read(commandWith('date.remove', { ...onLea, dateId: dateId! }))).toBe('Name day');
 		// Without a label a date is known by its kind.
-		expect(await read(commandWith('date.remove', { ...onLea, dateId: plain.dateId }))).toBe(
+		expect(await read(commandWith('date.remove', { ...onLea, dateId: plain.dateId! }))).toBe(
 			'anniversary'
 		);
 		expect(await read(commandWith('note.remove', { ...onLea, noteId: 'gone' }))).toBeNull();

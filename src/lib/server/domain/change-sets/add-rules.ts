@@ -37,6 +37,10 @@ export type AddType = Exclude<
 	| (typeof OWN_TYPES)[number]
 >;
 
+function birthdayUnseen(): never {
+	throw new Error('A birthday sent as date.add reached a date rule');
+}
+
 export const RULES: { [T in AddType]: Rule<T> } = {
 	'note.add': {
 		idOf: (result) => result.noteId,
@@ -81,7 +85,8 @@ export const RULES: { [T in AddType]: Rule<T> } = {
 			handlers['plan.remove'](actor, { contactId, planId: id })
 	},
 	'date.add': {
-		idOf: (result) => result.dateId,
+		// A birthday never gets here: `writeWithInverse` sends it as `contact.setBirthday` (ADR-152).
+		idOf: (result) => result.dateId ?? birthdayUnseen(),
 		async find({ dates }, viewer, { contactId, id }) {
 			const all = await dates.listForContactVisibleTo(viewer, contactId);
 			const date = all.find((one) => one.id === id);

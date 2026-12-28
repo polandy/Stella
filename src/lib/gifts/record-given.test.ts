@@ -45,6 +45,16 @@ describe('the occasions offered', () => {
 		expect(days[1]).toEqual({ on: '2026-06-10', occasion: 'birthday', when: null });
 	});
 
+	it('names the age of a birthday without a year from the estimate beside it', () => {
+		const birth: PartialDate = { value: '--06-10', precision: 'month_day', estimatedYear: '2019' };
+		const days = pastOccasions({ today: '2026-12-27', birth, planned: [] });
+		expect(days[1]).toEqual({
+			on: '2026-06-10',
+			occasion: 'birthday',
+			when: { kind: 'at_age', age: 7 }
+		});
+	});
+
 	it('adds the passed days planned gifts are for, never one still ahead', () => {
 		const planned = [
 			{ on: '2026-11-01', when: { kind: 'on_date', on: '2026-11-01' } as When, birthday: null },

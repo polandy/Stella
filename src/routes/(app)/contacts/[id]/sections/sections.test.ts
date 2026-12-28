@@ -96,8 +96,7 @@ describe('giftsSection: the birthday a gift with no time is filed under (§2.25.
 		label: null,
 		date,
 		recursYearly: true,
-		remind: true,
-		derived: false
+		remind: true
 	});
 	const giftBirthday = (dateSources: UpcomingSource[]) =>
 		giftsSection({ ...input, read: { ...input.read, dateSources } }).giftBirthday;

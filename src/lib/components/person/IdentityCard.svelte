@@ -103,10 +103,9 @@
 	const birthday = $derived(
 		birthdayFact(
 			{
-				derivedBirthday: data.derivedBirthday,
+				birthday: data.birthday,
 				estimatedBirthYear: data.estimatedBirthYear,
-				isDeceased: c.isDeceased,
-				dates
+				isDeceased: c.isDeceased
 			},
 			today
 		)

@@ -8,7 +8,8 @@ describe('storedBirth', () => {
 		expect(storedBirth({ birthDate: '1987', birthDatePrecision: 'age' })).toEqual({
 			birthDate: null,
 			birthDatePrecision: 'full',
-			birthYearEstimate: '1987'
+			birthYearEstimate: '1987',
+			birthdayMuted: 0
 		});
 	});
 
@@ -17,11 +18,27 @@ describe('storedBirth', () => {
 		['a year', '1987', 'year'],
 		['no date', null, 'full']
 	] as const)('clears the estimate for %s', (_, birthDate, birthDatePrecision) => {
-		expect(storedBirth({ birthDate, birthDatePrecision })).toEqual({
+		expect(storedBirth({ birthDate, birthDatePrecision })).toMatchObject({
 			birthDate,
 			birthDatePrecision,
 			birthYearEstimate: null
 		});
+	});
+
+	it.each([
+		['a year', '1987', 'year'],
+		['no date', null, 'full']
+	] as const)(
+		'clears the muted switch for %s, which names no day',
+		(_, birthDate, birthDatePrecision) => {
+			expect(storedBirth({ birthDate, birthDatePrecision })).toHaveProperty('birthdayMuted', 0);
+		}
+	);
+
+	it('leaves the muted switch as it is beside a full date', () => {
+		expect(storedBirth({ birthDate: '1987-04-05', birthDatePrecision: 'full' })).not.toHaveProperty(
+			'birthdayMuted'
+		);
 	});
 
 	it('leaves the estimate out of the write for a day without a year', () => {

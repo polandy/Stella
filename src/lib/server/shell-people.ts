@@ -45,6 +45,7 @@ export async function readShellPeople(deps: ShellPeopleDeps, user: AuthUser) {
 		birthDate: p.birthDate,
 		// What a gift's or an outing's age is counted from (docs/dev/02 §2.13.2).
 		recordedBirth: p.recordedBirth,
+		birthYearEstimate: p.birthYearEstimate ?? null,
 		// What tells two people of the same name apart in ⌘K and the pickers (docs/dev/02 §2.2.3).
 		description: p.description,
 		metPlace: p.metPlace,

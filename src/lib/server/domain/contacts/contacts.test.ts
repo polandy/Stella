@@ -283,6 +283,8 @@ const existing: Contact = {
 	metPlace: null,
 	birthDate: null,
 	recordedBirth: null,
+	birthYearEstimate: null,
+	birthdayMuted: false,
 	birthDatePrecision: 'full',
 	gender: null,
 	jobTitle: null,

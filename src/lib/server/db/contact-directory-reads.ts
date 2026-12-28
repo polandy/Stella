@@ -25,6 +25,7 @@ const summaryColumns = {
 	avatarPhotoId: contactTable.avatarPhotoId,
 	birthDate: profileBirth.birthDate,
 	recordedBirth,
+	birthYearEstimate: contactTable.birthYearEstimate,
 	jobTitle: contactTable.jobTitle,
 	company: contactTable.company
 };

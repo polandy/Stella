@@ -1,4 +1,4 @@
-import { and, eq, sql, type SQLWrapper } from 'drizzle-orm';
+import { eq, sql, type SQLWrapper } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { alias } from 'drizzle-orm/sqlite-core';
 import {
@@ -10,14 +10,7 @@ import {
 import type { Viewer } from '../access/visibility';
 import type { PeopleStampReads } from '../domain/contacts/people-stamp';
 import type * as schema from './schema';
-import {
-	circle,
-	circleMembership,
-	contact,
-	importantDate,
-	relationship,
-	relationshipType
-} from './schema';
+import { circle, circleMembership, contact, relationship, relationshipType } from './schema';
 
 // One statement of aggregates (docs/dev/04 §4.9): `total()` beside `max()` catches a change to a row not the latest, `count()` an insert or delete.
 
@@ -37,13 +30,6 @@ export function createDrizzlePeopleStampReads(
 				})
 				.from(contact)
 				.where(contactBrowsableBy(viewer));
-
-			// The list carries the birthday on record, and a date row leaves its person's time alone.
-			const birthdays = db
-				.select({ marker: changesOf(importantDate.updatedAt) })
-				.from(importantDate)
-				.innerJoin(contact, eq(importantDate.contactId, contact.id))
-				.where(and(eq(importantDate.kind, 'birthday'), contactBrowsableBy(viewer)));
 
 			const fromC = alias(contact, 'from_c');
 			const toC = alias(contact, 'to_c');
@@ -87,7 +73,7 @@ export function createDrizzlePeopleStampReads(
 
 			// One statement: each read above is a scalar subquery of it.
 			const [row] = db.values<(string | null)[]>(
-				sql`select (${people}), (${birthdays}), (${links}), (${types}), (${circles}), (${memberships})`
+				sql`select (${people}), (${links}), (${types}), (${circles}), (${memberships})`
 			);
 			return JSON.stringify(row);
 		}

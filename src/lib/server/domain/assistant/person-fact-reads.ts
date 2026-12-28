@@ -4,7 +4,6 @@ import { namesADay } from '../../../dates/partial-date';
 import { holdingPartner } from '../../../people/identity-card';
 import type { ContactFieldRepository } from '../contact-fields/contact-fields';
 import { getContact, type ContactLookupDeps } from '../contacts/contacts';
-import type { ImportantDateRepository } from '../dates/important-dates';
 import type { HomeReads } from '../homes/homes';
 import type { RelationshipTieReads } from '../relationships/relationships';
 
@@ -17,26 +16,24 @@ export interface PersonFactReads {
 
 export interface PersonFactReadDeps {
 	contacts: ContactLookupDeps;
-	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
 	fields: Pick<ContactFieldRepository, 'listForContactVisibleTo'>;
 	homeReads: Pick<HomeReads, 'listForContactVisibleTo'>;
 	ties: Pick<RelationshipTieReads, 'listForContactVisibleTo'>;
 }
 
-/** The birthday the person page shows (an explicit row over the derived one), the estimate, and the school field. */
+/** The birthday in the profile, the estimate, and the school field. */
 export function createPersonFactReads(deps: PersonFactReadDeps): PersonFactReads {
 	return {
 		async recordedFacts(viewer, contactId) {
-			const [contact, dates, fields] = await Promise.all([
+			const [contact, fields] = await Promise.all([
 				getContact(deps.contacts, viewer, contactId),
-				deps.dates.listForContactVisibleTo(viewer, contactId),
 				deps.fields.listForContactVisibleTo(viewer, contactId)
 			]);
 			const born = contact?.birthDate ?? null;
 			const day = born !== null && namesADay(contact!.birthDatePrecision);
 			return {
-				birthday: dates.find((date) => date.kind === 'birthday')?.date ?? (day ? born : null),
-				birthYear: born !== null && !day ? born : null,
+				birthday: day ? born : null,
+				birthYear: day ? (contact?.birthYearEstimate ?? null) : born,
 				school: fields.find((field) => field.kind === 'school')?.value ?? null
 			};
 		},

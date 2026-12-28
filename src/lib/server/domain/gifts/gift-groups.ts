@@ -183,9 +183,9 @@ export async function planRecipients(
 	for (const { birthYear, ...recipient } of recipients) {
 		if (birthYear !== undefined) checkBirthEstimate(birthYear, now);
 		const contact = await deps.contacts.findByIdVisibleTo(viewerOf(author), recipient.contactId);
-		// An estimate stands in only where no year is on record and the profile holds no date, which `setBirthEstimate` would refuse to overwrite.
+		// An estimate stands in wherever no year is on record, beside a day without one too (ADR-152); `setBirthEstimate` refuses only a whole day.
 		const birth = contact && birthOf(contact);
-		const estimable = contact?.birthDate === null && !knowsBirthYear(birth);
+		const estimable = contact !== null && !knowsBirthYear(birth);
 		if (birthYear !== undefined && estimable) {
 			estimates.set(recipient.contactId, birthYear);
 			seen.push({ ...recipient, birth: { value: birthYear, precision: 'age' } });

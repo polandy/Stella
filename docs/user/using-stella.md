@@ -465,15 +465,12 @@ Hansueli M. turn out to be one man. Open the page of the one you want to keep, a
 **⋯** menu *Merge someone into this person* asks a single question — who else is them.
 Everything of the other record comes across: their phone number, the notes, the photos,
 the birthday, who they are related to, the circles they were in. Where both records said
-something, the one you kept wins — a birthday too, whether it was on the record or under
-Dates; where yours was blank, theirs fills it in. An estimated age or a birth year alone
-is no birthday, so their birthday replaces it (a year you recorded stays, joined with
-their day when they gave no year). Where their birthday under Dates names a year, your
-estimated age goes. If your record holds a day without a year, your day stays and a year they
-recorded is added to it, even if their day was another one; not when your birthday under Dates
-already names a year, and a 29 February stays without a year if theirs had none. If the
-birthday you kept under Dates has no year and your record holds no birth date beside it, or
-only an estimated age, their birth year is kept too (a year they recorded replaces your
+something, the one you kept wins — a birthday too; where yours was blank, theirs fills it in. An
+estimated age or a birth year alone is no birthday, so their birthday replaces it (a year you
+recorded stays, joined with their day when they gave no year). If your record holds a day without a
+year, your day stays and a year they recorded is added to it, even if their day was another one; a
+29 February stays without a year if the year has none, and that year is kept as an estimate. If
+either birthday was set to never show, the merged one is too (a year they recorded replaces your
 estimate). A link both had to the same person — both were Lena's
 friend — ends up as one link. Two moments about the same day end up as one moment with
 both texts and titles (a second title stands above its text), and a done outing stays
@@ -927,7 +924,7 @@ From Home, the **Gift idea** form under the write field notes one without openin
   *All gift ideas* (unless you show the ideas for later there) and off Home until 90 days before
   its day, then it shows up by itself. Until
   then it waits on the card under **Later · 1**; tap to see it. An age needs their birth year,
-  from their profile or from a birthday among their dates —
+  from their birthday or an estimated age —
   if Stella does not know it, **Estimate age** takes you to their dates, where an age alone will
   do.
 - **When the time comes.** Once it is back, the idea's label counts down — *For the 6th
@@ -1195,7 +1192,10 @@ same gesture.
 A birthday you do not care about can go: **Hide for good** (*Nicht mehr anzeigen*) on the entry
 mutes that date for every year to come. *Undo* is on offer for a few seconds. The date is not
 deleted: on the person's page it stays in the dates list marked *muted*, and **Show again**
-brings it back to Home. Your phone calendar link follows the same switch. Gifts do not: that
+brings it back to Home. A person's birthday is kept in one place, their profile: muting it, showing
+it again or removing it (**Remove** on the birthday line of their dates) is a switch on the person.
+After the update that brought this, a person who had a second birthday under Dates may show it as
+**Other birthday**: a date that never shows on Home, which you can keep or remove. Your phone calendar link follows the same switch. Gifts do not: that
 person's presents still count towards a muted birthday, on *All gift ideas* and on their page.
 
 Two small mercies: people who have died are left out, and a 29 February anniversary lands on

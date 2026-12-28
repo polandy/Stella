@@ -3,6 +3,7 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { contactBrowsableBy, contactVisibleTo } from '../access/query-scoping';
 import type { Viewer } from '../access/visibility';
 import type { BirthValueStore } from '../domain/change-sets/inverses';
+import type { BirthdayStore } from '../domain/contacts/birthday';
 import type { ImportantDateRepository, NewImportantDate } from '../domain/dates/important-dates';
 import type { UpcomingSource } from '../domain/dates/upcoming';
 import { storedBirth } from '../domain/contacts/stored-birth';
@@ -11,7 +12,7 @@ import type * as schema from './schema';
 import { contact, importantDate } from './schema';
 import { DAY_PRECISIONS } from '../../dates/partial-date';
 
-// Drizzle adapter for the ImportantDateRepository port, scoped by the contact's `contactVisibleTo`; sources add birthdays derived from a birth date that names a day, so none is stored twice (docs/dev/02 §2.13).
+// Drizzle adapter for the ImportantDateRepository port, scoped by the contact's `contactVisibleTo`; the birthday among the sources is the profile's, its switch the reminder (ADR-152).
 
 const NO_BIRTH_DATE = storedBirth({ birthDate: null, birthDatePrecision: 'full' });
 
@@ -37,56 +38,33 @@ export function createDrizzleImportantDateRepository(
 	const namesNoDay = notInArray(profileBirth.birthDatePrecision, [...DAY_PRECISIONS]);
 
 	return {
-		async insert(d: NewImportantDate, options = {}) {
-			db.transaction((tx) => {
-				let remind = d.remind;
-				if (options.replacesBirthday) {
-					const ofContact = and(
-						eq(importantDate.contactId, d.contactId),
-						eq(importantDate.kind, 'birthday')
-					);
-					const replaced = tx
-						.select({ remind: importantDate.remind })
-						.from(importantDate)
-						.where(ofContact)
-						.all();
-					if (replaced.some((row) => !row.remind)) remind = false;
-					tx.delete(importantDate).where(ofContact).run();
-				}
-				tx.insert(importantDate)
-					.values({
-						...d,
-						recursYearly: d.recursYearly ? 1 : 0,
-						remind: remind ? 1 : 0
-					})
-					.run();
-				if (options.replacesBirthYear) {
-					tx.update(contact)
-						.set({ ...NO_BIRTH_DATE, updatedAt: d.updatedAt })
-						.where(and(eq(contact.id, d.contactId), namesNoDay))
-						.run();
-				}
-			});
+		async insert(d: NewImportantDate) {
+			db.insert(importantDate)
+				.values({ ...d, recursYearly: d.recursYearly ? 1 : 0, remind: d.remind ? 1 : 0 })
+				.run();
 		},
 
 		async setBirthYear(viewer: Viewer, contactId: string, year: string | null, updatedAt: number) {
-			const written = db
+			const seen = and(eq(contact.id, contactId), contactVisibleTo(viewer));
+			// Beside a day without a year only the estimate changes (docs/dev/03 §3.4).
+			const besideDay = db
+				.update(contact)
+				.set({ birthYearEstimate: year, updatedAt })
+				.where(and(seen, eq(contact.birthDatePrecision, 'month_day'), isNotNull(contact.birthDate)))
+				.returning({ id: contact.id })
+				.all();
+			if (besideDay.length > 0) return true;
+			const alone = db
 				.update(contact)
 				.set(
 					year === null
 						? { ...NO_BIRTH_DATE, updatedAt }
 						: { ...storedBirth({ birthDate: year, birthDatePrecision: 'age' }), updatedAt }
 				)
-				.where(
-					and(
-						eq(contact.id, contactId),
-						contactVisibleTo(viewer),
-						or(isNull(contact.birthDate), namesNoDay)
-					)
-				)
+				.where(and(seen, or(isNull(contact.birthDate), namesNoDay)))
 				.returning({ id: contact.id })
 				.all();
-			return written.length > 0;
+			return alone.length > 0;
 		},
 
 		async listForContactVisibleTo(viewer: Viewer, contactId: string) {
@@ -139,7 +117,8 @@ export function createDrizzleImportantDateRepository(
 					contactName: contact.displayName,
 					avatarPhotoId: contact.avatarPhotoId,
 					isDeceased: contact.isDeceased,
-					birthDate: contact.birthDate
+					birthDate: contact.birthDate,
+					muted: contact.birthdayMuted
 				})
 				.from(contact)
 				.where(
@@ -162,8 +141,7 @@ export function createDrizzleImportantDateRepository(
 					label: null,
 					date: b.birthDate!,
 					recursYearly: true,
-					remind: true,
-					derived: true
+					remind: !asBool(b.muted)
 				})),
 				...explicit.map((e): UpcomingSource => ({
 					dateId: e.id,
@@ -175,8 +153,7 @@ export function createDrizzleImportantDateRepository(
 					label: e.label,
 					date: e.date,
 					recursYearly: asBool(e.recursYearly),
-					remind: asBool(e.remind),
-					derived: false
+					remind: asBool(e.remind)
 				}))
 			];
 		},
@@ -211,11 +188,28 @@ export function createDrizzleBirthValueStore(
 	db: BunSQLiteDatabase<typeof schema>
 ): BirthValueStore {
 	return {
-		async putBack(viewer, contactId, { updatedAt, ...birth }) {
+		async putBack(viewer, contactId, { updatedAt, birthYearEstimate, ...birth }) {
+			// Only beside a day without a year is the estimate a column of its own to put back (ADR-152).
+			const besideDay = birth.birthDatePrecision === 'month_day' && { birthYearEstimate };
 			db.update(contact)
-				.set({ ...storedBirth(birth), updatedAt })
+				.set({ ...storedBirth(birth), ...besideDay, updatedAt })
 				.where(and(eq(contact.id, contactId), contactVisibleTo(viewer)))
 				.run();
+		}
+	};
+}
+
+/** Drizzle adapter for the BirthdayStore port: day, precision, estimate and switch in one write. */
+export function createDrizzleBirthdayStore(db: BunSQLiteDatabase<typeof schema>): BirthdayStore {
+	return {
+		async writeBirthday(viewer, contactId, { birthdayMuted, ...birth }, updatedAt) {
+			const written = db
+				.update(contact)
+				.set({ ...birth, birthdayMuted: birthdayMuted ? 1 : 0, updatedAt })
+				.where(and(eq(contact.id, contactId), contactVisibleTo(viewer)))
+				.returning({ id: contact.id })
+				.all();
+			return written.length > 0;
 		}
 	};
 }

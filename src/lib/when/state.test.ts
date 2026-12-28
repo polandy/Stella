@@ -9,6 +9,7 @@ const mia: PartialDate = { value: '2022-03-14', precision: 'full' };
 const leap: PartialDate = { value: '2020-02-29', precision: 'full' };
 const ruth: PartialDate = { value: '1950', precision: 'age' };
 const heinz: PartialDate = { value: '--05-12', precision: 'month_day' };
+const ida: PartialDate = { value: '--12-10', precision: 'month_day', estimatedYear: '2020' };
 
 const fromSix: When = { kind: 'from_age', age: 6 };
 const atSix: When = { kind: 'at_age', age: 6 };
@@ -65,6 +66,34 @@ describe('whenState, for an age or a day', () => {
 			mia,
 			'2028-03-15',
 			{ kind: 'passed', on: '2028-03-14', approximate: false }
+		],
+		[
+			'beside an estimate, waiting until 90 days before the day',
+			atSix,
+			ida,
+			'2026-09-10',
+			{ kind: 'waiting' }
+		],
+		[
+			'beside an estimate, soon from 90 days before the day',
+			atSix,
+			ida,
+			'2026-09-11',
+			{ kind: 'soon', on: '2026-12-10', approximate: false, inDays: 90 }
+		],
+		[
+			'beside an estimate, due on the day',
+			atSix,
+			ida,
+			'2026-12-10',
+			{ kind: 'due', on: '2026-12-10', approximate: false }
+		],
+		[
+			'beside an estimate, passed the day after',
+			atSix,
+			ida,
+			'2026-12-11',
+			{ kind: 'passed', on: '2026-12-10', approximate: false }
 		],
 		['for a day, the day before the lead time', christmas, null, '2026-09-24', { kind: 'waiting' }],
 		[

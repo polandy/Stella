@@ -788,11 +788,11 @@ describe('the change set', () => {
 		['a to-do', { kind: 'todo' }, 'todo.add', null],
 		['an outing', { kind: 'plan' }, 'plan.add', null],
 		['a date', { kind: 'date', day: '2026-06-01' }, 'date.add', null],
-		['a new birthday', { kind: 'birthday', day: '--03-02' }, 'date.add', null],
+		['a new birthday', { kind: 'birthday', day: '--03-02' }, 'contact.setBirthday', null],
 		[
 			'a changed birthday',
 			{ kind: 'birthday', day: '2019-03-02', previous: '2018-03-02' },
-			'date.add',
+			'contact.setBirthday',
 			'2018-03-02'
 		],
 		[

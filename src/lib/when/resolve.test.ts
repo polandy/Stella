@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PartialDate } from '../dates/partial-date';
 import {
 	ageOn,
+	birthOf,
 	birthdayAtAge,
 	checkWhen,
 	christmasAtAge,
@@ -21,6 +22,20 @@ const leap: PartialDate = { value: '2020-02-29', precision: 'full' };
 const ruth: PartialDate = { value: '1950', precision: 'age' };
 const tom: PartialDate = { value: '2019', precision: 'year' };
 const heinz: PartialDate = { value: '--05-12', precision: 'month_day' };
+const ida: PartialDate = { value: '--05-12', precision: 'month_day', estimatedYear: '1960' };
+
+describe('birthOf', () => {
+	it.each([
+		['a whole day', '2022-03-14', 'full', null, mia],
+		['an estimate alone', '1950', 'age', null, ruth],
+		['a day without a year', '--05-12', 'month_day', null, heinz],
+		['a day without a year and an estimate beside it, both', '--05-12', 'month_day', '1960', ida],
+		['an estimate beside a whole day, the day alone', '2022-03-14', 'full', '1950', mia],
+		['nothing', null, 'full', '1950', null]
+	] as const)('%s', (_, recordedBirth, birthDatePrecision, birthYearEstimate, expected) => {
+		expect(birthOf({ recordedBirth, birthDatePrecision, birthYearEstimate })).toEqual(expected);
+	});
+});
 
 describe('birthdayAtAge', () => {
 	it.each([
@@ -35,6 +50,8 @@ describe('birthdayAtAge', () => {
 		['an estimated year, 1 January and about', ruth, 80, { on: '2030-01-01', approximate: true }],
 		['a bare year, the same', tom, 6, { on: '2025-01-01', approximate: true }],
 		['no year, no birthday', heinz, 6, null],
+		['an estimate beside a day, that very day', ida, 70, { on: '2030-05-12', approximate: false }],
+		['an estimate that is no year, none', { value: 'about', precision: 'age' }, 6, null],
 		['no birth date, none', null, 6, null]
 	] as const)('%s', (_, birth, age, expected) => {
 		expect(birthdayAtAge(birth, age)).toEqual(expected);
@@ -74,7 +91,9 @@ describe('ageOn', () => {
 		['a 29 February child on 28 February of a common year', leap, '2021-02-28', 0],
 		['… and on 1 March', leap, '2021-03-01', 1],
 		['an estimated year, by the year alone', ruth, '2026-01-01', 76],
-		['no year', heinz, '2026-11-17', null]
+		['no year', heinz, '2026-11-17', null],
+		['an estimate beside a day, by that day', ida, '2026-05-11', 65],
+		['… and on it', ida, '2026-05-12', 66]
 	] as const)('%s', (_, birth, today, expected) => {
 		expect(ageOn(birth, today)).toBe(expected);
 	});
@@ -82,11 +101,12 @@ describe('ageOn', () => {
 
 describe('knowsBirthYear', () => {
 	it('knows it from a full date, a year or an estimate, not from a day alone', () => {
-		expect([mia, ruth, tom, heinz, null].map(knowsBirthYear)).toEqual([
+		expect([mia, ruth, tom, heinz, ida, null].map(knowsBirthYear)).toEqual([
 			true,
 			true,
 			true,
 			false,
+			true,
 			false
 		]);
 	});
@@ -162,6 +182,30 @@ describe('whenOutlook', () => {
 				approximate: true,
 				waits: false
 			}
+		],
+		[
+			'from an age beside an estimate, before that birthday: kept as chosen',
+			{ kind: 'from_age', age: 67 },
+			ida,
+			{
+				kind: 'due',
+				when: { kind: 'from_age', age: 67 },
+				on: '2027-05-12',
+				approximate: false,
+				waits: true
+			}
+		],
+		[
+			'from an age beside an estimate, after that birthday: reached',
+			{ kind: 'from_age', age: 66 },
+			ida,
+			{ kind: 'ageReached', age: 66 }
+		],
+		[
+			'for a birthday beside an estimate, over once its day is',
+			{ kind: 'at_age', age: 66 },
+			ida,
+			{ kind: 'birthdayPassed', age: 66 }
 		],
 		['a day gone by', { kind: 'on_date', on: '2026-11-16' }, mia, { kind: 'dayPassed' }],
 		['no such day', { kind: 'on_date', on: '2027-02-30' }, mia, { kind: 'noSuchDay' }],

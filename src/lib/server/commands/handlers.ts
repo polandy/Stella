@@ -27,8 +27,6 @@ import {
 	requireVisibleContact
 } from '../domain/contacts/require-visible';
 import { changeHomeLine } from '../domain/homes/homes';
-import { addImportantDate, removeImportantDate } from '../domain/dates/important-dates';
-import { setBirthEstimate } from '../domain/dates/birth-estimate';
 import {
 	addGift,
 	answerIdeaWhen,
@@ -67,6 +65,7 @@ import { addPlan, answerPlanWhen, editPlan, removePlan } from '../domain/plans/p
 import { bookPlan, donePlan, reopenPlan, unbookPlan } from '../domain/plans/progress';
 import { againPlan, linkPlanMoment } from '../domain/plans/afterwards';
 import { ownRecordHandlers } from '../domain/commands/own-record-handlers';
+import { dateHandlers } from '../domain/commands/date-handlers';
 import type { AppServices } from '../services/app-services';
 
 // Which use-case applies each command (docs/dev/04 §4.11.2), wired once per process by `services/offline.ts`; the `CommandHandlers` type and `handlers.test.ts` catch one left out.
@@ -118,10 +117,11 @@ export function createCommandHandlers(
 ): CommandHandlers {
 	const { contacts, directory, contactNames, contactDeps, namesakeContextDeps, standings } = people;
 	const { captureMomentDeps, interactionDeps, journalDeps } = story;
-	const { contactFieldDeps, homeDeps, importantDateDeps, tagDeps } = records;
+	const { contactFieldDeps, homeDeps, tagDeps } = records;
 	const relationshipDeps = { ...relationships.relationshipDeps, contacts };
 	const immichPhotoDeps = immich?.entryImmichPhotoDeps ?? null;
 	return {
+		...dateHandlers(records),
 		...ownRecordHandlers({
 			contacts,
 			directory,
@@ -251,13 +251,6 @@ export function createCommandHandlers(
 		'field.add': onVisibleContact(contacts, async (_actor, payload) => ({
 			fieldId: await addContactField(contactFieldDeps, payload)
 		})),
-		'date.add': onVisibleContact(contacts, async (_actor, payload) => ({
-			dateId: await addImportantDate(importantDateDeps, payload)
-		})),
-		'contact.birthEstimate': async (actor, payload) => {
-			await setBirthEstimate(importantDateDeps, viewerOf(actor), payload);
-			return { contactId: payload.contactId };
-		},
 		'contact.editName': async (actor, { contactId, ...edit }) =>
 			writtenTo(
 				contactId,
@@ -269,11 +262,7 @@ export function createCommandHandlers(
 			writtenTo(
 				contactId,
 				await setDeath(
-					{
-						...contactDeps,
-						dates: importantDateDeps.dates,
-						guardTakeBack: relationships.guardTakeBack
-					},
+					{ ...contactDeps, guardTakeBack: relationships.guardTakeBack },
 					viewerOf(actor),
 					contactId,
 					death
@@ -305,10 +294,6 @@ export function createCommandHandlers(
 			await requireVisibleContact(contacts, actor, contactId);
 			if (!(await removeNote(notes.noteDeps, removerOf(actor), noteId))) throw new NoteGoneError();
 			return { noteId };
-		},
-		'date.remove': async (actor, { contactId, dateId }) => {
-			await removeImportantDate(importantDateDeps, viewerOf(actor), { contactId, dateId });
-			return { dateId };
 		},
 		'home.changeLine': async (actor, payload) => ({
 			homeId: payload.homeId,

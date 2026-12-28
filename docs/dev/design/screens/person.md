@@ -103,8 +103,9 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   different own address in the same box after the first *Add*, rather than on every chip while
   picking.
 - The dates editor holds each date's kind, day, *year unknown*, whether it repeats and whether
-  it shows on Home. A birthday derived from the profile is listed there too, marked *from the
-  profile* and not deletable; an explicit birthday row replaces it (docs/dev/02 §2.13.2). An
+  it shows on Home. The profile's birthday is listed there too, on a line of its own with *muted* and
+  *Show again* when it is muted and a *Remove* that clears day, estimate and switch together; there is
+  no birthday among the other dates (docs/dev/02 §2.13.2, ADR-152). An
   estimated birth year is listed as *about 34 years · estimated* with a remove of its own; the add
   form starts from that age, and an age alone sets it again (docs/dev/02 §2.13.1). There is
   no reminders screen: upcoming dates are Home's *Coming up* band (§5.5.1).

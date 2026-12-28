@@ -43,6 +43,7 @@ import {
 } from './payload-fields';
 import {
 	BirthEstimateSchema,
+	SetBirthdaySchema,
 	CircleJoinSchema,
 	CircleLeaveSchema,
 	ContactAddSchema,
@@ -212,6 +213,7 @@ export const COMMAND_PAYLOAD_SCHEMAS = {
 	'field.add': FieldAddSchema,
 	'date.add': DateAddSchema,
 	'contact.birthEstimate': BirthEstimateSchema,
+	'contact.setBirthday': SetBirthdaySchema,
 	'contact.editName': ContactEditNameSchema,
 	'contact.setJob': ContactSetJobSchema,
 	'contact.setDeath': ContactSetDeathSchema,

@@ -23,6 +23,13 @@ export function singleValuesOf(command: Command, fieldKind?: ContactFieldKind): 
 			// A full birthday also clears the estimated birth year.
 			return date.trim().startsWith('--') ? [birthday] : [birthday, whole('birthYear', contactId)];
 		}
+		case 'contact.setBirthday': {
+			const { contactId, date } = command.payload;
+			const birthday = whole('birthday', contactId);
+			if (date === undefined) return [birthday];
+			// A full birthday, and a removal, also clear the estimated birth year.
+			return date?.trim().startsWith('--') ? [birthday] : [birthday, whole('birthYear', contactId)];
+		}
 		case 'contact.birthEstimate':
 			return [whole('birthYear', command.payload.contactId)];
 		case 'field.add': {

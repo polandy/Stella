@@ -32,7 +32,9 @@ export type RestoreCounts = Record<string, TableOutcome>;
 /** `applyRestore` is one transaction: the whole plan lands or none of it does. */
 export interface RestoreRepository {
 	/** What the installation already has, so the plan can be fitted into it. */
-	readTarget(householdId: string): Promise<Omit<RestoreTarget, 'householdId' | 'actorId'>>;
+	readTarget(
+		householdId: string
+	): Promise<Omit<RestoreTarget, 'householdId' | 'actorId' | 'locale'>>;
 	/** Writes the plan and, in the same transaction, the log line `trail` builds from the counts (ADR-048). */
 	applyRestore(
 		plan: RestorePlan,
@@ -107,6 +109,7 @@ export async function importArchive(
 	const plan = planRestore(deps, Bun.YAML.parse(file.documentText), {
 		householdId: actor.householdId,
 		actorId: actor.userId,
+		locale,
 		...known
 	});
 

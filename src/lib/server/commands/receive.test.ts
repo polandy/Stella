@@ -139,6 +139,7 @@ function fakes() {
 			'contact.editName': async () => ({ contactId: 'c' }),
 			'contact.setJob': async () => ({ contactId: 'c' }),
 			'contact.setDeath': async () => ({ contactId: 'c' }),
+			'contact.setBirthday': async () => ({ contactId: 'c' }),
 			'contact.archive': async () => ({ contactId: 'c' }),
 			'contact.restore': async () => ({ contactId: 'c' }),
 			'contact.remove': async () => ({ contactId: 'c' }),

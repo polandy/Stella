@@ -4,6 +4,8 @@ import type { DatesMessages } from '../en/dates';
 export const dates: DatesMessages = {
 	'dates.inDays': (p) => `in ${p.days} Tagen`,
 	'dates.hasBirthday': 'hat Geburtstag',
+	'dates.otherBirthday': 'Anderer Geburtstag',
+	'dates.otherBirthdayYear': (p) => `Anderer Geburtstag: ${p.year}`,
 	'dates.turns': (p) => `wird ${p.age}`,
 	'dates.namedAnniversary': (p) => `${p.label} · ${p.years} Jahre`,
 	'dates.hasAnniversary': 'hat einen Jahrestag',

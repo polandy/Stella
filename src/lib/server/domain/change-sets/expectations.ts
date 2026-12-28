@@ -122,6 +122,13 @@ export async function currentValue(
 			const alike = dates.filter((one) => one.kind === kind && same(one.label, label));
 			return { current: (alike.find((one) => one.date === date) ?? alike[0])?.date ?? null };
 		}
+		case 'contact.setBirthday': {
+			const { contactId, date } = command.payload;
+			const { birthday, birthYear } = await reads.facts.recordedFacts(viewer, contactId);
+			// A yearless birthday leaves the estimated year in place, so it replaces nothing more.
+			const yearless = typeof date === 'string' && date.trim().startsWith('--');
+			return { current: birthday ?? (yearless || date === undefined ? null : birthYear) };
+		}
 		case 'contact.birthEstimate': {
 			const facts = await reads.facts.recordedFacts(viewer, command.payload.contactId);
 			return { current: facts.birthday ?? facts.birthYear };

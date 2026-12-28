@@ -188,19 +188,12 @@ describe('commandOf', () => {
 		expect(make({ kind: 'plan' }).payload).toMatchObject({ when: null });
 	});
 
-	it('files a birthday with its day as the birthday date, an age alone as the estimated birth year', () => {
+	it('files a birthday with its day as the profile birthday, an age alone as the estimated birth year', () => {
 		expect(make({ kind: 'birthday', day: '2021-10-17', age: 5, previous: '--10-18' })).toEqual({
 			id: 'C1',
 			issuedAt: 7,
-			type: 'date.add',
-			payload: {
-				contactId: 't1',
-				kind: 'birthday',
-				label: null,
-				date: '2021-10-17',
-				recursYearly: true,
-				remind: true
-			}
+			type: 'contact.setBirthday',
+			payload: { contactId: 't1', date: '2021-10-17' }
 		});
 		expect(make({ kind: 'birthday', age: 5, birthYear: '2021' })).toEqual({
 			id: 'C1',

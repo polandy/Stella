@@ -73,7 +73,9 @@ Detail stays in the feature doc the term points to.
   `activity_idea`, `done_at` and `done_on` are set together and `done_by` only on a done row (it
   may stay null: a restore drops a ticker who is not a member there); `relationship.parent_kind` is
 one of the four kinds on a `parent_child` row and null on every other (`0048`); `contact.birth_date_precision`
-  is never `age`, and `contact.birth_year_estimate` stands beside no birth date but a `month_day` (`0059`). Migration `0046_row_rules`
+  is never `age`, and `contact.birth_year_estimate` stands beside no birth date but a `month_day` (`0059`);
+  `contact.birthday_muted` is 0 or 1 and 1 only beside a day, and `important_date.kind` is `anniversary`
+  or `custom` (`0060`, its triggers created by the step after the migrator, ADR-152). Migration `0046_row_rules`
   adds them as `BEFORE INSERT` / `BEFORE UPDATE` triggers that abort with
   `CHECK constraint failed: <rule>` — a real CHECK needs a table rebuild, unsafe here (ADR-137) —
   and stops loudly on a database that already holds a row breaking one. A new enum column or
@@ -278,6 +280,7 @@ The central person entity.
 | birth_date | text null | `YYYY-MM-DD`, `--MM-DD` or `YYYY`; see 3.4 partial dates |
 | birth_date_precision | text | `'full' \| 'month_day' \| 'year'` |
 | birth_year_estimate | text null | `YYYY` worked out from an age (§3.4); only while `birth_date` is empty or `month_day` |
+| birthday_muted | int | 0/1, default 0; *Never show* for the birthday (ADR-152); 1 only beside a day (`full` or `month_day`), cleared with any write that leaves no day |
 | is_deceased | int | 0/1; set and taken back by `setDeath` (docs/dev/02 §2.13.6), an import or a merge |
 | death_date | text null | full ISO day; null while the person lives or the day is not known, cleared with `is_deceased` |
 | job_title | text null | free text, trimmed, ≤ 200 chars (checked by the use-case `setJob`); indexed for search |
@@ -616,18 +619,17 @@ for *On this day*.
 |---|---|---|
 | id | text pk | |
 | contact_id | text fk → contact.id | cascade |
-| kind | text | `'birthday' \| 'anniversary' \| 'custom'` |
+| kind | text | `'anniversary' \| 'custom'`; a trigger refuses `'birthday'` (ADR-152) |
 | label | text null | for custom |
 | date | text | ISO date; year optional |
 | recurs_yearly | int | 0/1 |
 | remind | int | 0/1 |
 | created_at / updated_at | int | |
 
-Birthdays are **derived** from `contact.birth_date`, never duplicated as a row. An explicit
-`important_date` of kind `birthday` **overrides** the derived one for that contact — which
-is how a birthday is corrected without touching the profile, and how it is muted (an
-explicit row with `remind = 0`). Which of the two the kinship rules, gifts and outings count from is
-the *birth date on record*, docs/dev/02 §2.13.2.
+A birthday lives in the profile alone (ADR-152): `contact.birth_date` with its precision, the
+estimate beside it, and `contact.birthday_muted` as its *Never show*. `important_date` holds only the
+other dates; an *Other birthday* that the move of `0060` kept is an ordinary muted `custom` date. The
+kinship rules, gifts and outings count from the *birth date on record*, docs/dev/02 §2.13.2.
 
 ### gift_group  [M3]
 One idea for several people (docs/dev/02 §2.25.11, ADR-134): what their gifts share, as noted —
@@ -1288,7 +1290,8 @@ The first three are stored in `birth_date` with `birth_date_precision`. An estim
 - **Reading** (`profileBirth`, `src/lib/server/db/profile-birth.ts`): an estimate with no birth
   date beside it reads as that `YYYY` with precision `age`. Every read of a profile's birth date
   takes it from there; a query on the raw columns would miss the estimate without an error. An
-  estimate beside a day without a year is stored but not shown: the person reads as that day.
+  estimate beside a day without a year reads as that day; the *birth date on record*
+  (`recordedBirth`), which ages count from, is the estimate there (ADR-152).
 - **Writing** (`storedBirth`, `src/lib/server/domain/contacts/stored-birth.ts`): an `age` value goes
   into `birth_year_estimate` and empties `birth_date`; a full date, a year or no date at all clears
   the estimate; a day without a year leaves it as it is.

@@ -31,7 +31,8 @@ describe('muteDate on Coming up', () => {
 			.query<{ userId: string; householdId: string; contactId: string }, []>(
 				`select u.id as userId, u.household_id as householdId, c.id as contactId
 				 from user u join contact c on c.household_id = u.household_id
-				 where c.birth_date is not null and c.visibility = 'shared' limit 1`
+				 where c.birth_date is not null and c.birth_date_precision <> 'year'
+				   and c.visibility = 'shared' limit 1`
 			)
 			.get()!;
 		const answer = await answerOf(
@@ -45,10 +46,16 @@ describe('muteDate on Coming up', () => {
 			)
 		);
 		expect(answer).toEqual({ kind: 'redirect', status: 303, location: '/coming' });
+		// The switch is on the person; no date row stands in for the birthday (ADR-152).
+		expect(
+			wiring.sqlite.query('select birthday_muted from contact where id = ?').get(contactId)
+		).toEqual({ birthday_muted: 1 });
 		expect(
 			wiring.sqlite
-				.query('select remind from important_date where contact_id = ? and kind = ?')
-				.get(contactId, 'birthday')
-		).toEqual({ remind: 0 });
+				.query(
+					'select count(*) as n from important_date where contact_id = ? and kind not in (?, ?)'
+				)
+				.get(contactId, 'anniversary', 'custom')
+		).toEqual({ n: 0 });
 	});
 });

@@ -6,6 +6,8 @@ export interface SelectablePerson extends DirectoryPerson {
 	birthDate?: string | null;
 	/** The birth date on record, for pickers that offer a birthday or an age (docs/dev/02 §2.13.2). */
 	recordedBirth?: string | null;
+	/** The estimate beside a day without a year, which an age counts from (ADR-152). */
+	birthYearEstimate?: string | null;
 	/** Where and when they were met: with the description, what tells namesakes apart (docs/dev/02 §2.2.3). */
 	metPlace?: string | null;
 	metDate?: string | null;

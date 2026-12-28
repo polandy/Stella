@@ -51,6 +51,10 @@ export type RestoreWarning =
 	| { code: 'rowsWithoutParent'; table: string; count: number }
 	/** Gift notes or gift touchpoints the archive held, made gift records (docs/dev/02 §2.25.4). */
 	| { code: 'giftsConverted'; count: number }
+	/** People whose older birthday rows left another value beside the birthday, kept as *Other birthday* (ADR-152). */
+	| { code: 'otherBirthdaysKept'; count: number }
+	/** A birthday row of a person already here, not taken: their own birthday stays. */
+	| { code: 'birthdayRowNotTaken'; name: string }
 	| AnswerWarning;
 
 export interface RestoreContext {

@@ -5,7 +5,10 @@ import type { Viewer } from '../access/visibility';
 import { peopleStampOf } from '../domain/contacts/people-stamp';
 import { createDrizzleCircleRepository } from './circle-repository';
 import { createDrizzleContactRepository } from './contact-repository';
-import { createDrizzleImportantDateRepository } from './important-date-repository';
+import {
+	createDrizzleBirthdayStore,
+	createDrizzleImportantDateRepository
+} from './important-date-repository';
 import { createDrizzlePeopleStampReads } from './people-stamp-reads';
 import { createDrizzlePhotoRepository } from './photo-repository';
 import { createDrizzleRelationshipRepository } from './relationship-repository';
@@ -177,19 +180,19 @@ describe('the people stamp', () => {
 				})
 		],
 		[
-			'a birthday entered as a date, which does not touch the person',
+			'a birthday set on the person',
 			() =>
-				createDrizzleImportantDateRepository(db).insert({
-					id: 'd-ben',
-					contactId: 'ben',
-					kind: 'birthday',
-					label: null,
-					date: '2015-05-20',
-					recursYearly: true,
-					remind: true,
-					createdAt: tick(),
-					updatedAt: clock
-				})
+				createDrizzleBirthdayStore(db).writeBirthday(
+					andy,
+					'ben',
+					{
+						birthDate: '--05-20',
+						birthDatePrecision: 'month_day',
+						birthYearEstimate: null,
+						birthdayMuted: false
+					},
+					tick()
+				)
 		],
 		[
 			'an avatar set, which does not touch updated_at',
@@ -294,6 +297,22 @@ describe('the people stamp', () => {
 		});
 	}
 
+	it('keeps still for an Other birthday kept as a date, which the people list does not carry', async () => {
+		const before = await stampFor(andy);
+		createDrizzleImportantDateRepository(db).insert({
+			id: 'd-ben',
+			contactId: 'ben',
+			kind: 'custom',
+			label: 'Other birthday',
+			date: '2015-05-20',
+			recursYearly: true,
+			remind: false,
+			createdAt: tick(),
+			updatedAt: clock
+		});
+		expect(await stampFor(andy)).toBe(before);
+	});
+
 	it('changes with who the reader is and with the day, which the context is read against', async () => {
 		const plain = await stampFor(andy);
 		expect(await stampFor(andy, 'anna')).not.toBe(plain);
@@ -304,7 +323,7 @@ describe('the people stamp', () => {
 		const [before, ownersBefore] = [await stampFor(andy), await stampFor(mia)];
 		person('secret', 'private', U2);
 		db.insert(schema.importantDate)
-			.values({ id: 'd-secret', contactId: 'secret', kind: 'birthday', date: '2015-05-20' })
+			.values({ id: 'd-secret', contactId: 'secret', kind: 'custom', date: '2015-05-20' })
 			.run();
 		expect(await stampFor(andy)).toBe(before);
 		// Positive control: the owner's own stamp did move.

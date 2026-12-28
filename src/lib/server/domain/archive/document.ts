@@ -223,6 +223,7 @@ export function buildArchiveDocument(
 			company: text(c, 'company'),
 			description: text(c, 'description'),
 			...birthOf(c),
+			birthday_muted: flag(c, 'birthday_muted') ? true : null,
 			deceased: flag(c, 'is_deceased') ? true : null,
 			death_date: text(c, 'death_date'),
 			how_we_met: text(c, 'how_we_met'),

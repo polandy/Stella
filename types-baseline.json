@@ -200,7 +200,7 @@
 	"src/lib/server/domain/contacts/remove-contact.test.ts": 6,
 	"src/lib/server/domain/dates/calendar-feed.test.ts": 18,
 	"src/lib/server/domain/dates/calendar-feed.ts": 3,
-	"src/lib/server/domain/dates/upcoming.test.ts": 13,
+	"src/lib/server/domain/dates/upcoming.test.ts": 12,
 	"src/lib/server/domain/gifts/bought.test.ts": 1,
 	"src/lib/server/domain/gifts/gift-groups.test.ts": 15,
 	"src/lib/server/domain/gifts/group-shortcuts.ts": 1,
