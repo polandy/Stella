@@ -84,6 +84,7 @@ async function restored(document: unknown) {
 	const plan = planRestore({ ids, clock: { now: () => AT } }, document, {
 		householdId: HERE,
 		actorId: ADMIN,
+		locale: 'en',
 		...(await repo.readTarget(HERE))
 	});
 	await repo.applyRestore(plan, restoreTrail(HERE, ADMIN));

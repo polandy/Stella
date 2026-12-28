@@ -59,7 +59,8 @@ const notes = [
 const dates = [
 	{ ...base, id: 'd1', kind: 'custom', label: 'Namenstag', date: '--06-12' },
 	{ ...base, id: 'd2', kind: 'anniversary', label: null, date: '--05-01' },
-	{ ...base, id: 'd3', kind: 'birthday', label: null, date: '--03-04' }
+	// An Other birthday the move kept is an ordinary custom date, found like any (ADR-152).
+	{ ...base, id: 'd3', kind: 'custom', label: 'Other birthday', date: '--03-04' }
 ] as never[];
 
 const reads = (seen: string[] = []): RecordReads => ({
@@ -137,7 +138,7 @@ describe('entriesOf', () => {
 		]);
 	});
 
-	it('says whose a note is and leaves a birthday out of the yearly dates', async () => {
+	it('says whose a note is, and finds every yearly date, an Other birthday among them', async () => {
 		const found = await entriesOf(reads(), viewer, 'oskar', 'note', false);
 		expect(found.map(({ id, mine, author }) => [id, mine, author])).toEqual([
 			['n1', true, null],
@@ -151,12 +152,14 @@ describe('entriesOf', () => {
 		const yearly = await entriesOf(reads(), viewer, 'oskar', 'date', false);
 		expect(yearly.map(({ id, title, also }) => [id, title, also])).toEqual([
 			['d1', 'Namenstag', null],
-			['d2', 'anniversary', 'Hochzeitstag Jahrestag']
+			['d2', 'anniversary', 'Hochzeitstag Jahrestag'],
+			['d3', 'Other birthday', null]
 		]);
 		// Only the unlabelled one is named by its raw kind, which the screen translates.
 		expect(yearly.map(({ id, kindOnly }) => [id, kindOnly ?? false])).toEqual([
 			['d1', false],
-			['d2', true]
+			['d2', true],
+			['d3', false]
 		]);
 	});
 });
@@ -166,7 +169,8 @@ describe('entries keep their record kind', () => {
 		const yearly = await entriesOf(reads(), viewer, 'oskar', 'date', false);
 		expect(yearly.map(({ id, kind }) => [id, kind])).toEqual([
 			['d1', 'date'],
-			['d2', 'date']
+			['d2', 'date'],
+			['d3', 'date']
 		]);
 	});
 

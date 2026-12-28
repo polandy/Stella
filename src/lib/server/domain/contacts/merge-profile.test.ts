@@ -14,6 +14,8 @@ const empty: MergeableProfile = {
 	avatarPhotoId: null,
 	birthDate: null,
 	birthDatePrecision: 'full',
+	birthYearEstimate: null,
+	birthdayMuted: false,
 	isDeceased: false,
 	deathDate: null,
 	jobTitle: null,
@@ -38,112 +40,117 @@ describe('mergeProfiles', () => {
 		expect(merged.jobTitle).toBe('Schreiner');
 	});
 
-	it('takes the birth date and its precision as one, never one from each', () => {
-		// Half of each would claim a day nobody entered (docs/dev/03 §3.4).
-		const merged = mergeProfiles(
-			profile({ birthDate: null, birthDatePrecision: 'year' }),
-			profile({ birthDate: '--04-23', birthDatePrecision: 'month_day' })
-		);
-
-		expect(merged).toMatchObject({ birthDate: '--04-23', birthDatePrecision: 'month_day' });
-	});
-
-	it('keeps the survivor birth date and precision untouched when it has one', () => {
-		const merged = mergeProfiles(
-			profile({ birthDate: '1955-11-02', birthDatePrecision: 'full' }),
-			profile({ birthDate: '1955', birthDatePrecision: 'year' })
-		);
-
-		expect(merged).toMatchObject({ birthDate: '1955-11-02', birthDatePrecision: 'full' });
-	});
-
-	it('replaces an age or year estimate with the whole birth date of the record merged away', () => {
-		for (const birthDatePrecision of ['age', 'year'] as const) {
-			const merged = mergeProfiles(
-				profile({ birthDate: '1986', birthDatePrecision }),
-				profile({ birthDate: '1984-04-23', birthDatePrecision: 'full' })
-			);
-
-			expect(merged).toMatchObject({ birthDate: '1984-04-23', birthDatePrecision: 'full' });
-		}
-	});
-
-	it('replaces an estimated age with a birthday without a year, guessing no year', () => {
-		const merged = mergeProfiles(
-			profile({ birthDate: '1986', birthDatePrecision: 'age' }),
-			profile({ birthDate: '--04-23', birthDatePrecision: 'month_day' })
-		);
-
-		expect(merged).toMatchObject({ birthDate: '--04-23', birthDatePrecision: 'month_day' });
-	});
-
-	it('joins a recorded birth year with the birthday without a year of the other', () => {
-		const merged = mergeProfiles(
-			profile({ birthDate: '1955', birthDatePrecision: 'year' }),
-			profile({ birthDate: '--04-23', birthDatePrecision: 'month_day' })
-		);
-
-		expect(merged).toMatchObject({ birthDate: '1955-04-23', birthDatePrecision: 'full' });
-	});
-
-	it('takes 29 February alone where the recorded year has none', () => {
-		const leapDay = profile({ birthDate: '--02-29', birthDatePrecision: 'month_day' });
-		const inYear = (birthDate: string) =>
-			mergeProfiles(profile({ birthDate, birthDatePrecision: 'year' }), leapDay);
-
-		expect(inYear('1955')).toMatchObject({ birthDate: '--02-29', birthDatePrecision: 'month_day' });
-		expect(inYear('1956')).toMatchObject({ birthDate: '1956-02-29', birthDatePrecision: 'full' });
-	});
-
-	it('keeps the survivor estimate when the other names no day either', () => {
-		for (const birthDatePrecision of ['age', 'year'] as const) {
-			const merged = mergeProfiles(
-				profile({ birthDate: '1986', birthDatePrecision: 'age' }),
-				profile({ birthDate: '1984', birthDatePrecision })
-			);
-
-			expect(merged).toMatchObject({ birthDate: '1986', birthDatePrecision: 'age' });
-		}
-	});
-
-	const yearless = profile({ birthDate: '--05-05', birthDatePrecision: 'month_day' });
+	// Every pair of the profile states a birthday can be in (ADR-152): survivor first, then the record merged away.
+	type State = 'E' | 'F' | 'D' | 'Y' | 'X' | 'Fm' | 'Dm';
+	const STATES: Record<State, Partial<MergeableProfile>> = {
+		E: {},
+		F: { birthDate: '1984-03-12', birthDatePrecision: 'full' },
+		D: { birthDate: '--03-12', birthDatePrecision: 'month_day' },
+		Y: { birthDate: '1984', birthDatePrecision: 'year' },
+		X: { birthYearEstimate: '1983' },
+		Fm: { birthDate: '1984-03-12', birthDatePrecision: 'full', birthdayMuted: true },
+		Dm: { birthDate: '--03-12', birthDatePrecision: 'month_day', birthdayMuted: true }
+	};
+	const birth = (
+		birthDate: string | null,
+		birthDatePrecision: MergeableProfile['birthDatePrecision'],
+		birthYearEstimate: string | null,
+		birthdayMuted: boolean
+	) => ({ birthDate, birthDatePrecision, birthYearEstimate, birthdayMuted });
+	const none = birth(null, 'full', null, false);
+	const full = (muted = false) => birth('1984-03-12', 'full', null, muted);
+	const day = (estimate: string | null = null, muted = false) =>
+		birth('--03-12', 'month_day', estimate, muted);
+	const year = birth('1984', 'year', null, false);
+	const estimate = birth(null, 'full', '1983', false);
 
 	it.each([
-		['1981-05-05', 'full'],
-		['1981', 'year'],
-		// Another day: the survivor's day stands, only the year joins it.
-		['1981-04-23', 'full']
-	] as const)(
-		'puts the recorded year of %s on the survivor day',
-		(birthDate, birthDatePrecision) => {
-			const merged = mergeProfiles(yearless, profile({ birthDate, birthDatePrecision }));
-
-			expect(merged).toMatchObject({ birthDate: '1981-05-05', birthDatePrecision: 'full' });
-		}
-	);
-
-	it.each([
-		['1981', 'age'],
-		['--04-23', 'month_day'],
-		[null, 'full']
-	] as const)('takes no year from %s (%s)', (birthDate, birthDatePrecision) => {
-		const merged = mergeProfiles(yearless, profile({ birthDate, birthDatePrecision }));
-
-		expect(merged).toMatchObject({ birthDate: '--05-05', birthDatePrecision: 'month_day' });
+		['E', 'E', none],
+		['E', 'F', full()],
+		['E', 'D', day()],
+		['E', 'Y', year],
+		['E', 'X', estimate],
+		['E', 'Fm', full(true)],
+		['E', 'Dm', day(null, true)],
+		['F', 'E', full()],
+		['F', 'F', full()],
+		['F', 'D', full()],
+		['F', 'Y', full()],
+		['F', 'X', full()],
+		['F', 'Fm', full(true)],
+		['F', 'Dm', full(true)],
+		['D', 'E', day()],
+		['D', 'F', full()],
+		['D', 'D', day()],
+		['D', 'Y', full()],
+		['D', 'X', day('1983')],
+		['D', 'Fm', full(true)],
+		['D', 'Dm', day(null, true)],
+		['Y', 'E', year],
+		['Y', 'F', full()],
+		['Y', 'D', full()],
+		['Y', 'Y', year],
+		['Y', 'X', year],
+		['Y', 'Fm', full(true)],
+		['Y', 'Dm', full(true)],
+		['X', 'E', estimate],
+		['X', 'F', full()],
+		['X', 'D', day('1983')],
+		['X', 'Y', year],
+		['X', 'X', estimate],
+		['X', 'Fm', full(true)],
+		['X', 'Dm', day('1983', true)],
+		['Fm', 'E', full(true)],
+		['Fm', 'F', full(true)],
+		['Fm', 'D', full(true)],
+		['Fm', 'Y', full(true)],
+		['Fm', 'X', full(true)],
+		['Fm', 'Fm', full(true)],
+		['Fm', 'Dm', full(true)],
+		['Dm', 'E', day(null, true)],
+		['Dm', 'F', full(true)],
+		['Dm', 'D', day(null, true)],
+		['Dm', 'Y', full(true)],
+		['Dm', 'X', day('1983', true)],
+		['Dm', 'Fm', full(true)],
+		['Dm', 'Dm', day(null, true)]
+	] as const)('survivor %s with %s merged away', (keep, away, expected) => {
+		const merged = mergeProfiles(profile(STATES[keep]), profile(STATES[away]));
+		const { birthDate, birthDatePrecision, birthYearEstimate, birthdayMuted } = merged;
+		expect({ birthDate, birthDatePrecision, birthYearEstimate, birthdayMuted }).toEqual(expected);
 	});
 
-	it('keeps 29 February without a year where the recorded one has none', () => {
-		const leapDay = profile({ birthDate: '--02-29', birthDatePrecision: 'month_day' });
-		const withYear = (birthDate: string) =>
-			mergeProfiles(leapDay, profile({ birthDate, birthDatePrecision: 'year' }));
+	it('keeps the survivor birthday when the two name different days, as before', () => {
+		expect(
+			mergeProfiles(
+				profile({ birthDate: '1984-03-12', birthDatePrecision: 'full' }),
+				profile({ birthDate: '1990-07-01', birthDatePrecision: 'full' })
+			)
+		).toMatchObject({ birthDate: '1984-03-12', birthDatePrecision: 'full' });
+		expect(
+			mergeProfiles(
+				profile({ birthDate: '--03-12', birthDatePrecision: 'month_day' }),
+				profile({ birthDate: '--07-01', birthDatePrecision: 'month_day' })
+			)
+		).toMatchObject({ birthDate: '--03-12', birthDatePrecision: 'month_day' });
+	});
 
-		expect(withYear('1981')).toMatchObject({
+	it('keeps a year 29 February cannot join as an estimate, either way round', () => {
+		const leap = profile({ birthDate: '--02-29', birthDatePrecision: 'month_day' });
+		const in1983 = profile({ birthDate: '1983', birthDatePrecision: 'year' });
+		const expected = {
 			birthDate: '--02-29',
-			birthDatePrecision: 'month_day'
-		});
-		expect(withYear('1980')).toMatchObject({
+			birthDatePrecision: 'month_day',
+			birthYearEstimate: '1983'
+		};
+		expect(mergeProfiles(in1983, leap)).toMatchObject(expected);
+		expect(mergeProfiles(leap, in1983)).toMatchObject(expected);
+		expect(
+			mergeProfiles(leap, profile({ birthDate: '1980', birthDatePrecision: 'year' }))
+		).toMatchObject({
 			birthDate: '1980-02-29',
-			birthDatePrecision: 'full'
+			birthDatePrecision: 'full',
+			birthYearEstimate: null
 		});
 	});
 

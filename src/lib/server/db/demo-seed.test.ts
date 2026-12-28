@@ -120,7 +120,7 @@ describe('seedDemoData', () => {
 		// Birthdays come from `contact.birth_date`, never an important_date row; only anniversaries and named dates are seeded (docs/dev/02 §2.13.2).
 		const dates = db.select().from(schema.importantDate).all();
 		expect(dates.length).toBeGreaterThan(0);
-		expect(dates.some((d) => d.kind === 'birthday')).toBe(false);
+		expect(dates.every((d) => d.kind === 'anniversary' || d.kind === 'custom')).toBe(true);
 		expect(
 			db
 				.select()
@@ -128,28 +128,6 @@ describe('seedDemoData', () => {
 				.all()
 				.every((c) => c.birthDate !== null)
 		).toBe(true);
-	});
-
-	it('clears the birthday rows an earlier seed version wrote', () => {
-		// Those rows shadowed the derived birthday and, with remind off, silenced every one.
-		seed(db); // the contact has to exist before a date can point at it
-		db.insert(schema.importantDate)
-			.values({
-				id: 'demo-date-bday-markus',
-				contactId: 'demo-c-markus',
-				kind: 'birthday',
-				label: 'Geburtstag',
-				date: '1983-03-14',
-				recursYearly: 1,
-				remind: 0
-			})
-			.run();
-		seed(db);
-
-		const dates = db.select().from(schema.importantDate).all();
-		expect(dates.some((d) => d.id === 'demo-date-bday-markus')).toBe(false);
-		// Positive control: the seeding it does do still happened.
-		expect(dates.some((d) => d.kind === 'anniversary')).toBe(true);
 	});
 
 	it('stores every symmetric link with its ends sorted, as relationshipPair does', () => {

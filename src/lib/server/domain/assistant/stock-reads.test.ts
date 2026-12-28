@@ -18,7 +18,7 @@ const [u1, u2] = [
 
 let read: (viewer: typeof u1, name: string, args?: object) => Promise<unknown>;
 let addBlocks: () => void;
-let leaIsBorn: (profile: string | null, row: string | null) => void;
+let leaIsBorn: (profile: Partial<typeof schema.contact.$inferInsert>, other?: string) => void;
 
 beforeEach(() => {
 	const { db, sqlite } = testDb();
@@ -78,19 +78,22 @@ beforeEach(() => {
 			.insert(schema.giftStockItem)
 			.values({ ...item('blocks', 'Blocks', 1), ageFrom: 5, ageTo: 9 })
 			.run();
-	leaIsBorn = (profile, row) => {
+	leaIsBorn = (profile, other) => {
 		db.update(schema.contact)
-			.set(
-				storedBirth({
-					birthDate: profile,
-					birthDatePrecision: profile?.length === 4 ? 'age' : 'full'
-				})
-			)
+			.set({ birthDate: null, birthDatePrecision: 'full', birthYearEstimate: null, ...profile })
 			.where(eq(schema.contact.id, 'lea'))
 			.run();
-		if (row !== null)
+		// An *Other birthday* the move kept: a muted custom date that must never count (ADR-152).
+		if (other !== undefined)
 			db.insert(schema.importantDate)
-				.values({ id: 'd-lea', contactId: 'lea', kind: 'birthday', date: row })
+				.values({
+					id: 'd-lea',
+					contactId: 'lea',
+					kind: 'custom',
+					label: 'Other birthday',
+					date: other,
+					remind: 0
+				})
 				.run();
 	};
 	const services = createServices({
@@ -141,22 +144,31 @@ describe('suggest_stock', () => {
 		expect(lea?.notes).toEqual(['Likes the wind']);
 	});
 
+	const whole = { birthDate: '2019-01-05', birthDatePrecision: 'full' } as const;
+	const day = { birthDate: '--01-05', birthDatePrecision: 'month_day' } as const;
+
 	it.each([
-		['a birthday row with a year over the profile', '2010-01-01', '2019-01-05', 7, '2027-01-05'],
-		['the profile’s year beside a row without one', '2019-01-05', '--02-01', 7, '2027-01-05'],
-		['an estimate beside a row without a year', '2019', '--01-05', 'about 7', null],
-		['a row without a year alone', null, '--01-05', null, '2027-01-05'],
-		['nobody’s birthday', null, null, null, null]
-	])('reads %s', async (_, profile, row, age, birthday) => {
-		leaIsBorn(profile, row);
+		['a whole day, never an Other birthday beside it', whole, '2010-01-01', 7, '2027-01-05'],
+		[
+			'an estimate beside a day without a year',
+			{ ...day, birthYearEstimate: '2019' },
+			undefined,
+			'about 7',
+			null
+		],
+		['a day without a year alone', day, undefined, null, '2027-01-05'],
+		['an estimate alone', { birthYearEstimate: '2019' }, undefined, 'about 7', null],
+		['nobody’s birthday, an Other birthday alone being none', {}, '2019-01-05', null, null]
+	] as const)('reads %s', async (_, profile, other, age, birthday) => {
+		leaIsBorn(profile, other);
 		const asked = { personId: 'lea', occasion: 'birthday' };
 		expect(await read(u1, 'suggest_stock', asked)).toMatchObject({
 			person: { age, next: birthday === null ? null : { on: birthday } }
 		});
 	});
 
-	it('offers an item by the age their birthday row gives', async () => {
-		leaIsBorn('1980-01-01', '2019-01-05');
+	it('offers an item by the age the profile gives', async () => {
+		leaIsBorn(whole, '1980-01-01');
 		const result = await read(u1, 'suggest_stock', { personId: 'lea' });
 		expect(titles(result)).toEqual(['Blocks', 'Kite']);
 		const { candidates: fits } = (await read(u1, 'suggest_stock', { stockId: 'blocks' })) as {

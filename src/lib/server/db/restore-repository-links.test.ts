@@ -55,6 +55,7 @@ async function restore(links: Link[]) {
 	const plan = planRestore({ ids: idGen(), clock }, archive(links), {
 		householdId: HERE,
 		actorId: ADMIN,
+		locale: 'en',
 		...known
 	});
 	return repo.applyRestore(plan, trail);

@@ -17,13 +17,12 @@ function birthday(over: Partial<UpcomingSource> = {}): UpcomingSource {
 		date: '2019-11-12',
 		recursYearly: true,
 		remind: true,
-		derived: true,
 		...over
 	};
 }
 
-const muted = (over: Partial<UpcomingSource> = {}) =>
-	birthday({ dateId: 'd1', remind: false, derived: false, ...over });
+/** The profile's birthday with its switch off (ADR-152): still a gift occasion. */
+const muted = (over: Partial<UpcomingSource> = {}) => birthday({ remind: false, ...over });
 
 const occasionOf = (sources: UpcomingSource[]) =>
 	nextOccasionFor('mia', birthdaysAhead(sources, TODAY), TODAY);
@@ -37,8 +36,16 @@ describe('birthdaysAhead', () => {
 		});
 	});
 
-	test("a muted explicit row still replaces the profile's birth day", () => {
-		expect(occasionOf([birthday(), muted({ date: '2019-12-01' })]).date).toBe('2026-12-01');
+	test('an Other birthday kept beside the profile is no occasion; the profile’s is', () => {
+		const other = birthday({
+			dateId: 'd1',
+			kind: 'custom',
+			label: 'Other birthday',
+			date: '2019-11-01',
+			remind: false
+		});
+		expect(occasionOf([birthday(), other]).date).toBe('2026-11-12');
+		expect(birthdaysAhead([other], TODAY)).toEqual([]);
 	});
 
 	test('a muted birthday after Christmas Eve leaves Christmas first', () => {

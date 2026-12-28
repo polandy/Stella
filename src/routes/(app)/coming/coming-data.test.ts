@@ -20,8 +20,7 @@ const birthday = (contactId: string, on: string): UpcomingSource => ({
 	label: null,
 	date: `1990-${on.slice(5)}`,
 	recursYearly: true,
-	remind: true,
-	derived: true
+	remind: true
 });
 
 interface Household {

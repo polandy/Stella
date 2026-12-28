@@ -67,7 +67,9 @@ function fakeRestore(
 			memberIds: ['u-admin'],
 			relationshipTypeIds: [],
 			symmetricTypeIds: [],
-			tags: []
+			tags: [],
+			birthdays: new Map(),
+			locale: 'en'
 		}),
 		// The trail is written with the rows, so the fake records it at the same moment.
 		applyRestore: async (plan, trail) => {

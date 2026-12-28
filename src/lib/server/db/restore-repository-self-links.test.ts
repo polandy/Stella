@@ -169,6 +169,7 @@ describe('restoring a table that points at itself', () => {
 		const plan = planRestore({ ids, clock }, document, {
 			householdId: HERE,
 			actorId: ADMIN,
+			locale: 'en',
 			...(await repo.readTarget(HERE))
 		});
 

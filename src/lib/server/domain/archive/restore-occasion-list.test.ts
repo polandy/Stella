@@ -22,7 +22,9 @@ const target: RestoreTarget = {
 	memberIds: ['u-admin'],
 	relationshipTypeIds: [],
 	symmetricTypeIds: [],
-	tags: []
+	tags: [],
+	birthdays: new Map(),
+	locale: 'en'
 };
 
 const entry = (contact_id: string, on_list = 1, occasion = 'christmas') => ({

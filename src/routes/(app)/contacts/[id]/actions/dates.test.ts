@@ -128,3 +128,26 @@ describe('removeDate', () => {
 		expect(await post('removeDate', gone, { dateId: 'd1' })).toEqual(NOT_FOUND);
 	});
 });
+
+describe('removeBirthday', () => {
+	it('removes the birthday of the person the URL names, as one command', async () => {
+		const sent: unknown[] = [];
+		const handlers: Partial<CommandHandlers> = {
+			'contact.setBirthday': async (_actor, payload) => {
+				sent.push(payload);
+				return { contactId: payload.contactId };
+			}
+		};
+		expect(await post('removeBirthday', handlers, { contactId: 'someone-else' })).toEqual(BACK);
+		expect(sent).toEqual([{ contactId: 'anna', date: null }]);
+	});
+
+	it('answers 404 for a person the viewer cannot see', async () => {
+		const gone: Partial<CommandHandlers> = {
+			'contact.setBirthday': async () => {
+				throw new ContactGoneError();
+			}
+		};
+		expect(await post('removeBirthday', gone, {})).toEqual(NOT_FOUND);
+	});
+});

@@ -6,7 +6,6 @@ import { ContactGoneError } from '../contacts/require-visible';
 import {
 	addImportantDate,
 	InvalidImportantDateError,
-	overridesDerivedBirthday,
 	removeImportantDate,
 	setDateReminding,
 	type ImportantDate,
@@ -20,16 +19,12 @@ const ids: IdGenerator = { next: () => 'date-1' };
 
 function fakeRepo() {
 	let inserted: NewImportantDate | null = null;
-	let replacesBirthYear: boolean | undefined;
-	let replacesBirthday: boolean | undefined;
 	const removed: { contactId: string; dateId: string }[] = [];
 	const reminding: { contactId: string; dateId: string; remind: boolean; at: number }[] = [];
 	let stored: ImportantDate[] = [];
 	const repo: ImportantDateRepository = {
-		insert: async (d, options) => {
+		insert: async (d) => {
 			inserted = d;
-			replacesBirthYear = options?.replacesBirthYear;
-			replacesBirthday = options?.replacesBirthday;
 		},
 		setBirthYear: async () => true,
 		listForContactVisibleTo: async () => stored,
@@ -51,18 +46,12 @@ function fakeRepo() {
 		hold: (dates: ImportantDate[]) => (stored = dates),
 		get inserted() {
 			return inserted;
-		},
-		get replacesBirthYear() {
-			return replacesBirthYear;
-		},
-		get replacesBirthday() {
-			return replacesBirthday;
 		}
 	};
 }
 
 /** Only `c1` is a person the viewer sees. */
-let profile: Partial<Contact> = {};
+const profile: Partial<Contact> = {};
 const contacts = {
 	findByIdVisibleTo: async (_viewer: unknown, id: string) =>
 		id === 'c1' ? ({ id, ...profile } as Contact) : null
@@ -95,60 +84,20 @@ describe('addImportantDate', () => {
 
 	it('accepts a date whose year is unknown', async () => {
 		const f = fakeRepo();
-		await addImportantDate(deps(f.repo), { contactId: 'c1', kind: 'birthday', date: '--05-20' });
+		await addImportantDate(deps(f.repo), { contactId: 'c1', kind: 'anniversary', date: '--05-20' });
 		expect(f.inserted?.date).toBe('--05-20');
 	});
 
-	it('lets a birthday with its year replace an estimated birth year, and nothing else', async () => {
-		const full = fakeRepo();
-		await addImportantDate(deps(full.repo), {
+	it('refuses a birthday, which lives only in the profile (ADR-152), storing nothing', async () => {
+		const f = fakeRepo();
+		const refused = addImportantDate(deps(f.repo), {
 			contactId: 'c1',
 			kind: 'birthday',
 			date: '1992-03-14'
 		});
-		expect(full.replacesBirthYear).toBe(true);
-
-		const yearless = fakeRepo();
-		await addImportantDate(deps(yearless.repo), {
-			contactId: 'c1',
-			kind: 'birthday',
-			date: '--03-14'
-		});
-		expect(yearless.replacesBirthYear).toBe(false);
-
-		const anniversary = fakeRepo();
-		await addImportantDate(deps(anniversary.repo), {
-			contactId: 'c1',
-			kind: 'anniversary',
-			date: '2009-06-13'
-		});
-		expect(anniversary.replacesBirthYear).toBe(false);
-	});
-
-	it('lets a birthday, with its year or without, replace the birthday there, and no other kind', async () => {
-		const full = fakeRepo();
-		await addImportantDate(deps(full.repo), {
-			contactId: 'c1',
-			kind: 'birthday',
-			date: '1992-03-14'
-		});
-		const yearless = fakeRepo();
-		await addImportantDate(deps(yearless.repo), {
-			contactId: 'c1',
-			kind: 'birthday',
-			date: '--03-14'
-		});
-		const anniversary = fakeRepo();
-		await addImportantDate(deps(anniversary.repo), {
-			contactId: 'c1',
-			kind: 'anniversary',
-			date: '2009-06-13'
-		});
-		expect([full, yearless, anniversary].map((f) => f.replacesBirthday)).toEqual([
-			true,
-			true,
-			false
-		]);
+		await expect(refused).rejects.toBeInstanceOf(InvalidImportantDateError);
+		await expect(refused).rejects.toThrow('Unknown important date kind: birthday');
+		expect(f.inserted).toBeNull();
 	});
 
 	it('trims the label of a custom date', async () => {
@@ -253,17 +202,6 @@ describe('calendar validity', () => {
 	});
 });
 
-describe('overridesDerivedBirthday', () => {
-	it('is true once an explicit birthday exists', () => {
-		expect(overridesDerivedBirthday([{ kind: 'birthday' }])).toBe(true);
-	});
-
-	it('is false for other kinds, so the derived birthday still shows', () => {
-		expect(overridesDerivedBirthday([{ kind: 'anniversary' }, { kind: 'custom' }])).toBe(false);
-		expect(overridesDerivedBirthday([])).toBe(false);
-	});
-});
-
 const explicit = (over: Partial<ImportantDate>): ImportantDate => ({
 	id: 'row-1',
 	contactId: 'c1',
@@ -295,57 +233,6 @@ describe('setDateReminding', () => {
 			{ contactId: 'c1', dateId: 'row-1', remind: false, at: NOW },
 			{ contactId: 'c1', dateId: 'row-1', remind: true, at: NOW }
 		]);
-		expect(f.inserted).toBeNull();
-	});
-
-	it('mutes a derived birthday by writing an explicit birthday row that does not remind', async () => {
-		const f = fakeRepo();
-		profile = { birthDate: '1990-03-14', birthDatePrecision: 'full' };
-		await setDateReminding(deps(f.repo), viewer, { contactId: 'c1', dateId: null, remind: false });
-		expect(f.inserted).toEqual({
-			id: 'date-1',
-			contactId: 'c1',
-			kind: 'birthday',
-			label: null,
-			date: '1990-03-14',
-			recursYearly: true,
-			remind: false,
-			createdAt: NOW,
-			updatedAt: NOW
-		});
-		expect(f.replacesBirthYear).toBeFalsy();
-	});
-
-	it('mutes a derived birthday whose year is unknown, keeping the day', async () => {
-		const f = fakeRepo();
-		profile = { birthDate: '--03-14', birthDatePrecision: 'month_day' };
-		await setDateReminding(deps(f.repo), viewer, { contactId: 'c1', dateId: null, remind: false });
-		expect(f.inserted?.date).toBe('--03-14');
-	});
-
-	it('mutes a derived birthday a second time on the row that already exists, never a twin', async () => {
-		const f = fakeRepo();
-		profile = { birthDate: '1990-03-14', birthDatePrecision: 'full' };
-		f.hold([explicit({ id: 'row-9', kind: 'birthday', date: '1990-03-14', remind: true })]);
-		await setDateReminding(deps(f.repo), viewer, { contactId: 'c1', dateId: null, remind: false });
-		expect(f.inserted).toBeNull();
-		expect(f.reminding).toEqual([{ contactId: 'c1', dateId: 'row-9', remind: false, at: NOW }]);
-	});
-
-	it('turns a muted derived birthday back on through its row', async () => {
-		const f = fakeRepo();
-		profile = { birthDate: '1990-03-14', birthDatePrecision: 'full' };
-		f.hold([explicit({ id: 'row-9', kind: 'birthday', date: '1990-03-14', remind: false })]);
-		await setDateReminding(deps(f.repo), viewer, { contactId: 'c1', dateId: null, remind: true });
-		expect(f.reminding).toEqual([{ contactId: 'c1', dateId: 'row-9', remind: true, at: NOW }]);
-	});
-
-	it('refuses a derived birthday when the person has no birth day, writing nothing', async () => {
-		const f = fakeRepo();
-		profile = { birthDate: '1992', birthDatePrecision: 'age' };
-		await expect(
-			setDateReminding(deps(f.repo), viewer, { contactId: 'c1', dateId: null, remind: false })
-		).rejects.toBeInstanceOf(InvalidImportantDateError);
 		expect(f.inserted).toBeNull();
 	});
 

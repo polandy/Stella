@@ -93,7 +93,8 @@ const onLea = (key: string, action: string, more: object = {}): Change => ({
 
 describe('proposeChanges', () => {
 	it('writes nothing and answers each change with its person, fields, effects and risk', async () => {
-		await handlers['date.add'](actor, add.birthday('2019-03-04').payload);
+		await handlers['contact.setBirthday'](actor, add.setBirthday('2019-03-04').payload);
+		const before = world.db.select().from(contact).all();
 		const answer = await propose([
 			onLea('n', 'note_add', { text: 'Plays the cello' }),
 			onLea('b', 'birthday_set', { day: '2019-03-05' })
@@ -119,8 +120,9 @@ describe('proposeChanges', () => {
 		]);
 		expect([
 			world.db.select().from(note).all(),
-			world.db.select().from(importantDate).all().length
-		]).toEqual([[], 1]);
+			world.db.select().from(importantDate).all(),
+			world.db.select().from(contact).all()
+		]).toEqual([[], [], before]);
 	});
 
 	it('refuses the whole proposal for a person the member does not see, naming the change', async () => {
@@ -539,13 +541,8 @@ describe('each action through both calls', () => {
 				.all()
 				.map((one) => one.value)
 		).toEqual(['2. Klasse (2026/27)']);
-		expect(
-			world.db
-				.select()
-				.from(importantDate)
-				.all()
-				.map((one) => [one.contactId, one.date])
-		).toEqual([['tom', '--03-04']]);
+		// The birthday lands in the profile, never as a date (ADR-152).
+		expect(world.db.select().from(importantDate).all()).toEqual([]);
 		const people = Object.fromEntries(
 			world.db
 				.select()
@@ -554,10 +551,12 @@ describe('each action through both calls', () => {
 				.map((one) => [one.id, one])
 		);
 		expect([
+			people.tom?.birthDate,
+			people.tom?.birthDatePrecision,
 			people.lea?.birthYearEstimate,
 			Boolean(people.mia?.isDeceased),
 			people.mia?.deathDate
-		]).toEqual(['2019', true, '2026-12-01']);
+		]).toEqual(['--03-04', 'month_day', '2019', true, '2026-12-01']);
 	});
 
 	it('person_archive and person_restore, each saying what it was before', async () => {

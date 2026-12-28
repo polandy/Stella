@@ -51,10 +51,16 @@ const everything = () => Object.values(all).map((read) => read());
 
 const YESTERDAY = Date.UTC(2026, 11, 22);
 const oldTimes = { createdAt: YESTERDAY, updatedAt: YESTERDAY + 1 };
-const insertBirthday = (row: Partial<typeof importantDate.$inferInsert> = {}) =>
+const setBirthdayColumns = (birth: Partial<typeof contact.$inferInsert>) =>
 	world.db
-		.insert(importantDate)
-		.values({ id: 'old', contactId: 'lea', kind: 'birthday', date: '--03-04', ...oldTimes, ...row })
+		.update(contact)
+		.set({
+			birthDate: null,
+			birthDatePrecision: 'full',
+			birthYearEstimate: null,
+			...birth,
+			...oldTimes
+		})
 		.run();
 const setBorn = (birthDate: string, birthDatePrecision: 'year' | 'age') =>
 	world.db
@@ -69,7 +75,6 @@ describe('what takes a set back', () => {
 		['gift', add.gift('Book', '2026-12-24')],
 		['todo', add.todo()],
 		['date', add.date()],
-		['date', add.birthday('--03-04')],
 		['plan', add.plan()],
 		['field', add.school()]
 	] as const)('undo of an added %s removes it', async (kind, command) => {
@@ -159,22 +164,73 @@ describe('what takes a set back', () => {
 		expect(all.contact()).toEqual(person);
 	});
 
-	it('date.add over a muted birthday and a birth year: undo puts both back as they were', async () => {
-		insertBirthday({ remind: 0 });
-		setBorn('2018', 'age');
+	// Set, change, mute and remove, each taken back to the very columns and time it found (ADR-152).
+	const day = { birthDate: '--03-04', birthDatePrecision: 'month_day' } as const;
+	it.each([
+		['set over nothing', {}, add.setBirthday('2019-03-04'), null],
+		['set beside an estimate', { birthYearEstimate: '2018' }, add.setBirthday('--03-04'), null],
+		[
+			'set over an estimate, which it clears',
+			{ birthYearEstimate: '2018' },
+			add.setBirthday('2019-03-04'),
+			'2018'
+		],
+		[
+			'changed',
+			{ birthDate: '2019-03-04', birthDatePrecision: 'full' },
+			add.setBirthday('2019-03-05'),
+			'2019-03-04'
+		],
+		['muted', { ...day, birthYearEstimate: '2018' }, add.setBirthday(undefined, true), '--03-04'],
+		['shown again', { ...day, birthdayMuted: 1 }, add.setBirthday(undefined, false), '--03-04'],
+		[
+			'removed with its estimate and switch',
+			{ ...day, birthYearEstimate: '2018', birthdayMuted: 1 },
+			add.setBirthday(null),
+			'--03-04'
+		]
+	] as const)(
+		'contact.setBirthday %s: undo puts the profile back as it was',
+		async (_, birth, command, expected) => {
+			setBirthdayColumns(birth);
+			const before = everything();
+			await apply({ command, expect: expected });
+			expect(all.contact()).not.toEqual(before[6]);
+			expect(await undo()).toEqual(undone);
+			expect(everything()).toEqual(before);
+		}
+	);
+
+	it('a birthday a device kept offline as date.add lands once in the profile, and comes undone', async () => {
+		setBirthdayColumns({ birthYearEstimate: '2018' });
 		const before = everything();
-		await apply({ command: add.birthday('2019-03-05'), expect: '--03-04' });
-		expect(all.date()).toMatchObject([{ date: '2019-03-05', remind: 0 }]);
-		expect(all.contact()).toMatchObject([{ birthDate: null, birthYearEstimate: null }]);
+		await apply({ command: add.birthday('2019-03-05'), expect: '2018' });
+		expect(all.date()).toEqual([]);
+		expect(all.contact()).toMatchObject([
+			{
+				birthDate: '2019-03-05',
+				birthDatePrecision: 'full',
+				birthYearEstimate: null,
+				birthdayMuted: 0
+			}
+		]);
 		expect(await undo()).toEqual(undone);
 		expect(everything()).toEqual(before);
 	});
 
+	it('a muted birthday sent as date.add lands muted in the profile', async () => {
+		const muted = commandWith('date.add', { ...add.birthday('--03-04').payload, remind: false });
+		await apply(fresh(muted));
+		expect(all.date()).toEqual([]);
+		expect(all.contact()).toMatchObject([
+			{ birthDate: '--03-04', birthDatePrecision: 'month_day', birthdayMuted: 1 }
+		]);
+	});
+
 	it('a yearless birthday and a birth year are both written, and both undone', async () => {
 		const before = everything();
-		await apply(fresh(add.birthday('--03-04')), fresh(add.birthYear('2019')));
-		expect(all.date()).toMatchObject([{ date: '--03-04' }]);
-		expect(all.contact()).toMatchObject([{ birthDate: null, birthYearEstimate: '2019' }]);
+		await apply(fresh(add.setBirthday('--03-04')), fresh(add.birthYear('2019')));
+		expect(all.contact()).toMatchObject([{ birthDate: '--03-04', birthYearEstimate: '2019' }]);
 		expect(await undo()).toEqual(undone);
 		expect(everything()).toEqual(before);
 	});

@@ -272,7 +272,7 @@ describe('a person fact on an open person', () => {
 		]);
 		expect(spinOffsOf(review, frame())).toEqual([
 			{
-				type: 'date.add',
+				type: 'contact.setBirthday',
 				id: 'c1',
 				issuedAt: 1000,
 				payload: expect.objectContaining({ contactId: 'lea-b', date: '2021-03-02' })

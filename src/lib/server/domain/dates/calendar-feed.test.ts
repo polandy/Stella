@@ -30,13 +30,12 @@ function source(over: Partial<UpcomingSource> = {}): UpcomingSource {
 		date: '2015-11-12',
 		recursYearly: true,
 		remind: true,
-		derived: true,
 		...over
 	};
 }
 
 describe('calendarEvents', () => {
-	test('a derived birthday repeats yearly from the birth day, with the year and a link', () => {
+	test('the profile birthday repeats yearly from the birth day, with the year and a link', () => {
 		expect(calendarEvents([source()], en, ORIGIN)).toEqual([
 			{
 				uid: 'c1-birthday@stella',
@@ -51,7 +50,7 @@ describe('calendarEvents', () => {
 
 	test('an explicit date is named by its row, so editing it replaces its event', () => {
 		const [event] = calendarEvents(
-			[source({ dateId: 'd9', kind: 'anniversary', date: '2010-06-05', derived: false })],
+			[source({ dateId: 'd9', kind: 'anniversary', date: '2010-06-05' })],
 			en,
 			ORIGIN
 		);
@@ -62,9 +61,7 @@ describe('calendarEvents', () => {
 
 	test('a custom date carries its name', () => {
 		const [event] = calendarEvents(
-			[
-				source({ dateId: 'd2', kind: 'custom', label: 'Name day', date: '--07-26', derived: false })
-			],
+			[source({ dateId: 'd2', kind: 'custom', label: 'Name day', date: '--07-26' })],
 			en,
 			ORIGIN
 		);
@@ -91,16 +88,14 @@ describe('calendarEvents', () => {
 					kind: 'custom',
 					label: 'Graduation',
 					date: '2020-06-30',
-					recursYearly: false,
-					derived: false
+					recursYearly: false
 				}),
 				source({
 					dateId: 'd4',
 					kind: 'custom',
 					label: 'Move',
 					date: '--03-01',
-					recursYearly: false,
-					derived: false
+					recursYearly: false
 				})
 			],
 			en,
@@ -115,33 +110,30 @@ describe('calendarEvents', () => {
 		});
 	});
 
-	test('follows the radar: muted, deceased and overridden birthdays stay out', () => {
+	test('follows the radar: a muted birthday, a deceased person and an Other birthday stay out', () => {
 		const events = calendarEvents(
 			[
-				source({ contactId: 'muted', dateId: 'm', derived: false, remind: false }),
+				source({ contactId: 'muted', remind: false }),
 				source({ contactId: 'gone', isDeceased: true }),
 				source({ contactId: 'c2' }),
-				source({ contactId: 'c2', dateId: 'fix', date: '2015-11-13', derived: false })
+				source({
+					contactId: 'c2',
+					dateId: 'other',
+					kind: 'custom',
+					label: 'Other birthday',
+					date: '2015-11-13',
+					remind: false
+				})
 			],
 			en,
 			ORIGIN
 		);
-		expect(events.map((e) => e.uid)).toEqual(['fix@stella']);
-	});
-
-	test('a derived birthday muted by an explicit row is out of the feed, and back once unmuted', () => {
-		const derived = source({ contactId: 'c2' });
-		const row = (remind: boolean) =>
-			source({ contactId: 'c2', dateId: 'row', derived: false, remind });
-		expect(calendarEvents([derived, row(false)], en, ORIGIN)).toEqual([]);
-		expect(calendarEvents([derived, row(true)], en, ORIGIN).map((e) => e.uid)).toEqual([
-			'row@stella'
-		]);
+		expect(events.map((e) => e.uid)).toEqual(['c2-birthday@stella']);
 	});
 
 	test('speaks the member’s language', () => {
 		const [birthday, anniversary] = calendarEvents(
-			[source(), source({ dateId: 'd9', kind: 'anniversary', date: '2010-06-05', derived: false })],
+			[source(), source({ dateId: 'd9', kind: 'anniversary', date: '2010-06-05' })],
 			de,
 			ORIGIN
 		);

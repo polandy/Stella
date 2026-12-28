@@ -59,17 +59,19 @@ function person(
 		.run();
 }
 
-const birthdayRow = (contactId: string, date: string, remind = 1, updatedAt = 1) =>
+/** An *Other birthday* the move kept beside the profile: a muted custom date, never a birthday (ADR-152). */
+const otherBirthday = (contactId: string, date: string) =>
 	db
 		.insert(schema.importantDate)
 		.values({
-			id: `d-${contactId}-${updatedAt}`,
+			id: `d-${contactId}-other`,
 			contactId,
-			kind: 'birthday',
+			kind: 'custom',
+			label: 'Other birthday',
 			date,
-			remind,
+			remind: 0,
 			createdAt: 1,
-			updatedAt
+			updatedAt: 1
 		})
 		.run();
 
@@ -105,11 +107,11 @@ beforeEach(() => {
 	db.insert(schema.user)
 		.values(['u1', 'u2'].map((id) => ({ id, householdId: H, email: `${id}@x.test`, name: id })))
 		.run();
-	person('mia');
-	birthdayRow('mia', '2019-03-14');
+	person('mia', '2019-03-14');
+	otherBirthday('mia', '2018-01-01');
 });
 
-describe('a birthday that is only a date row', () => {
+describe('the profile birthday, with an Other birthday beside it', () => {
 	it('lets a gift idea wait for an age until 90 days before that birthday', async () => {
 		await addGift(on(TODAY).gifts.giftDeps, actor, idea('mia', AT_9));
 
@@ -184,13 +186,16 @@ describe('a birthday that is only a date row', () => {
 		});
 		expect(noted.giftIds).toHaveLength(1);
 		const mia = await giftGroupDeps.contacts.findByIdVisibleTo(viewer, 'mia');
-		expect(mia).toMatchObject({ birthDate: null, recordedBirth: '2019-03-14' });
+		expect(mia).toMatchObject({
+			birthDate: '2019-03-14',
+			birthYearEstimate: null,
+			recordedBirth: '2019-03-14'
+		});
 	});
 
-	it('takes an age typed beside it when it names no year, but not beside a profile day', async () => {
-		person('ben');
-		birthdayRow('ben', '--05-02');
-		person('ida', '--05-02', 'month_day');
+	it('keeps an age typed beside a day without a year, and ignores one beside a whole day', async () => {
+		person('ben', '--05-02', 'month_day');
+		person('ida', '2018-05-02');
 		const { giftGroupDeps } = on(TODAY).gifts;
 		const noted = await addGiftGroup(giftGroupDeps, actor, {
 			title: 'Puzzle',
@@ -204,73 +209,40 @@ describe('a birthday that is only a date row', () => {
 				{ contactId: 'ida', birthYear: '2020' }
 			]
 		});
-		expect(noted.skipped).toEqual([{ contactId: 'ida', problem: 'needsBirthYear' }]);
-		expect(noted.giftIds).toHaveLength(1);
-		const recorded = async (id: string) =>
-			(await giftGroupDeps.contacts.findByIdVisibleTo(viewer, id))?.recordedBirth;
-		expect([await recorded('ben'), await recorded('ida')]).toEqual(['2020', '--05-02']);
+		expect(noted.skipped).toEqual([]);
+		expect(noted.giftIds).toHaveLength(2);
+		const born = async (id: string) => {
+			const one = await giftGroupDeps.contacts.findByIdVisibleTo(viewer, id);
+			return [one?.birthDate, one?.birthYearEstimate];
+		};
+		expect(await born('ben')).toEqual(['--05-02', '2020']);
+		expect(await born('ida')).toEqual(['2018-05-02', null]);
 	});
 });
 
 describe('the birth date read for a person (§2.13.2)', () => {
 	const cases: [string, () => void, ReturnType<typeof birthOf>][] = [
+		['a whole day', () => person('lea', '2015-05-20'), { value: '2015-05-20', precision: 'full' }],
 		[
-			'a row with a year wins over a different profile date',
-			() => (person('lea', '2010-01-01'), birthdayRow('lea', '2015-05-20')),
-			{ value: '2015-05-20', precision: 'full' }
-		],
-		[
-			'a row with a year wins over an estimate',
-			() => (person('lea', '2016', 'age'), birthdayRow('lea', '2015-05-20')),
-			{ value: '2015-05-20', precision: 'full' }
-		],
-		[
-			'an estimate’s year stands beside a row without one',
-			() => (person('lea', '2015', 'age'), birthdayRow('lea', '--05-20')),
-			{ value: '2015', precision: 'age' }
-		],
-		[
-			'a whole profile date stands beside a row without a year',
-			() => (person('lea', '2015-05-21'), birthdayRow('lea', '--05-20')),
-			{ value: '2015-05-21', precision: 'full' }
-		],
-		[
-			'a row’s day wins over the profile’s when neither has a year',
-			() => (person('lea', '--05-21', 'month_day'), birthdayRow('lea', '--05-20')),
+			'a day without a year',
+			() => person('lea', '--05-20', 'month_day'),
 			{ value: '--05-20', precision: 'month_day' }
 		],
+		['a year alone', () => person('lea', '2015', 'year'), { value: '2015', precision: 'year' }],
+		['an estimate', () => person('lea', '2015', 'age'), { value: '2015', precision: 'age' }],
 		[
-			'a row’s day alone',
-			() => (person('lea'), birthdayRow('lea', '--05-20')),
-			{ value: '--05-20', precision: 'month_day' }
-		],
-		[
-			'a muted row counts',
-			() => (person('lea'), birthdayRow('lea', '2015-05-20', 0)),
+			'a muted birthday counts',
+			() => person('lea', '2015-05-20', 'full', { birthdayMuted: 1 }),
 			{ value: '2015-05-20', precision: 'full' }
 		],
 		[
-			'the latest of two rows',
-			() => (
-				person('lea'),
-				birthdayRow('lea', '2015-05-20', 1, 2),
-				birthdayRow('lea', '2014-05-20', 1, 1)
-			),
-			{ value: '2015-05-20', precision: 'full' }
+			'never an Other birthday beside the profile',
+			() => (person('lea', '2010-01-01'), otherBirthday('lea', '2015-05-20')),
+			{ value: '2010-01-01', precision: 'full' }
 		],
 		[
-			'the profile without a row',
-			() => person('lea', '2015', 'year'),
-			{ value: '2015', precision: 'year' }
-		],
-		[
-			'no birthday from another kind of date',
-			() => {
-				person('lea');
-				db.insert(schema.importantDate)
-					.values({ id: 'd-a', contactId: 'lea', kind: 'anniversary', date: '2015-05-20' })
-					.run();
-			},
+			'nothing from an Other birthday alone',
+			() => (person('lea'), otherBirthday('lea', '2015-05-20')),
 			null
 		]
 	];
@@ -285,9 +257,9 @@ describe('the birth date read for a person (§2.13.2)', () => {
 		expect(listed.find((one) => one.id === 'lea')?.recordedBirth).toBe(expected?.value ?? null);
 	});
 
-	it('keeps the ages shut for a row without a year', async () => {
-		person('lea');
-		birthdayRow('lea', '--05-20');
+	it('keeps the ages shut for a day without a year', async () => {
+		person('lea', '--05-20', 'month_day');
+		otherBirthday('lea', '2015-05-20');
 		const { gifts, plans } = on(TODAY);
 		const gift = await refusal(addGift(gifts.giftDeps, actor, idea('lea', AT_9)));
 		expect(gift).toBeInstanceOf(InvalidGiftError);
@@ -297,9 +269,9 @@ describe('the birth date read for a person (§2.13.2)', () => {
 		expect(plan?.message).toBe(NEEDS_YEAR);
 	});
 
-	it('reaches the pickers beside the profile’s own date', async () => {
+	it('reaches the pickers as the profile’s own date', async () => {
 		person('lea', '2010-01-01');
-		birthdayRow('lea', '2015-05-20');
+		otherBirthday('lea', '2015-05-20');
 		const { people } = await readShellPeople(on(TODAY).people, {
 			...viewer,
 			email: 'u1@x.test',
@@ -311,13 +283,17 @@ describe('the birth date read for a person (§2.13.2)', () => {
 		});
 		expect(people.find((one) => one.id === 'lea')).toMatchObject({
 			birthDate: '2010-01-01',
-			recordedBirth: '2015-05-20'
+			recordedBirth: '2010-01-01'
 		});
 	});
 
 	it('never reaches a member who may not see the person', async () => {
-		person('secret', null, 'full', { visibility: 'private', createdBy: 'u2' });
-		birthdayRow('secret', '2015-05-20');
+		person('secret', '2015-05-20', 'full', {
+			visibility: 'private',
+			createdBy: 'u2',
+			birthYearEstimate: null
+		});
+		otherBirthday('secret', '2014-05-20');
 		const { gifts, plans, people } = on(TODAY);
 		expect(await refusal(addGift(gifts.giftDeps, actor, idea('secret', AT_9)))).toBeInstanceOf(
 			ContactGoneError

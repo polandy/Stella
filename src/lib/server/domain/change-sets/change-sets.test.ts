@@ -305,13 +305,13 @@ describe('undoChangeSet', () => {
 	});
 
 	it('a birthday whose person got a birth year since is kept', async () => {
-		await world.deps.handlers['contact.birthEstimate'](actor, add.birthYear('2018').payload);
-		await send([{ command: add.birthday('2018-03-04'), expect: '2018' }]);
+		await send(fresh(add.setBirthday('--03-04')));
 		await world.deps.handlers['contact.birthEstimate'](other, add.birthYear('2019').payload);
-		expect(await undo()).toMatchObject({ kept: [{ type: 'date.add', title: '2018-03-04' }] });
-		expect(rows()).toEqual([0, 0, 0, 1]);
+		expect(await undo()).toMatchObject({
+			kept: [{ type: 'contact.setBirthday', title: 'Lea' }]
+		});
 		expect(world.db.select().from(schema.contact).all()).toMatchObject([
-			{ birthYearEstimate: '2019' }
+			{ birthDate: '--03-04', birthDatePrecision: 'month_day', birthYearEstimate: '2019' }
 		]);
 	});
 

@@ -48,19 +48,21 @@ describe('setBirthEstimate', () => {
 		expect(writes.map((w) => w.year)).toEqual([null]);
 	});
 
-	it('never overwrites a profile birthday that names a day', async () => {
-		for (const day of [
-			{ birthDate: '1992-03-14', birthDatePrecision: 'full' },
-			{ birthDate: '--03-14', birthDatePrecision: 'month_day' }
-		] as const) {
-			const { deps, writes } = setup(day);
-			expect(
-				setBirthEstimate(deps, viewer, { contactId: 'c1', year: '1992' })
-			).rejects.toBeInstanceOf(BirthDayOnRecordError);
-			// A removal finds no estimate to remove and leaves the day alone.
-			await setBirthEstimate(deps, viewer, { contactId: 'c1', year: null });
-			expect(writes).toEqual([]);
-		}
+	it('never overwrites a whole profile birthday', async () => {
+		const { deps, writes } = setup({ birthDate: '1992-03-14', birthDatePrecision: 'full' });
+		await expect(
+			setBirthEstimate(deps, viewer, { contactId: 'c1', year: '1992' })
+		).rejects.toBeInstanceOf(BirthDayOnRecordError);
+		// A removal finds no estimate to remove and leaves the day alone.
+		await setBirthEstimate(deps, viewer, { contactId: 'c1', year: null });
+		expect(writes).toEqual([]);
+	});
+
+	it('keeps and removes an estimate beside a day without a year (ADR-152)', async () => {
+		const { deps, writes } = setup({ birthDate: '--03-14', birthDatePrecision: 'month_day' });
+		await setBirthEstimate(deps, viewer, { contactId: 'c1', year: '1992' });
+		await setBirthEstimate(deps, viewer, { contactId: 'c1', year: null });
+		expect(writes.map((w) => w.year)).toEqual(['1992', null]);
 	});
 
 	it('refuses a person the viewer does not see', async () => {

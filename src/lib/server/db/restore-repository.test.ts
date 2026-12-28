@@ -148,6 +148,7 @@ async function plan(): Promise<RestorePlan> {
 	return planRestore({ ids: idGen(), clock }, document, {
 		householdId: HERE,
 		actorId: ADMIN,
+		locale: 'en',
 		...known
 	});
 }

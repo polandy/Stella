@@ -31,6 +31,8 @@ const target = (over: Partial<RestoreTarget> = {}): RestoreTarget => ({
 	relationshipTypeIds: ['parent_child'],
 	symmetricTypeIds: [],
 	tags: [],
+	birthdays: new Map(),
+	locale: 'en',
 	...over
 });
 
