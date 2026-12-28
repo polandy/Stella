@@ -4,8 +4,18 @@ import { HandBack } from '#lib/undo/hand-back.js';
 
 // Module-wide as a toast outlives its page; both hold only the forms on screen, never a text (docs/dev/02 §2.20).
 
+/** What stood in a new moment's form when it was cancelled. */
+export interface PutAway {
+	draft: JournalDraft;
+	/** It had come back unsaved, photos it lost then included. */
+	isBack: boolean;
+	hadPhotos: boolean;
+	/** Still under the veil: it was never shown since it came back. */
+	isHidden: boolean;
+}
+
 /** New moments cancelled on a journal page, by the person's id. */
-export const discardedDrafts = new HandBack<JournalDraft>();
+export const discardedDrafts = new HandBack<PutAway>();
 
 /** Edits cancelled, by the id of the person on whose page or journal they were made. */
 export const discardedEdits = new HandBack<EntryEdit>();

@@ -5,7 +5,7 @@
 
 	// The sidebar's foot: who is signed in, and under it the theme and the way out.
 
-	let { name, email }: { name: string; email: string } = $props();
+	let { userId, name, email }: { userId: string; name: string; email: string } = $props();
 
 	const t = useTranslate();
 
@@ -48,7 +48,7 @@
 		class="absolute bottom-full left-0 mb-2 w-full rounded-app border border-border bg-card p-2 shadow-pop"
 	>
 		<ThemePicker />
-		<SignOutForm class="mt-1">
+		<SignOutForm memberId={userId} class="mt-1">
 			<button
 				type="submit"
 				class="w-full rounded-md px-3 py-2 text-left text-sm text-fg-muted transition-colors hover:bg-card-hover hover:text-fg"

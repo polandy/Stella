@@ -210,7 +210,7 @@
 
 		<div class="flex-1"></div>
 
-		<AccountMenu name={data.user.name} email={data.user.email} />
+		<AccountMenu userId={data.user.id} name={data.user.name} email={data.user.email} />
 	</aside>
 
 	<!-- Main column -->

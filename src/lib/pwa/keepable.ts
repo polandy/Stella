@@ -20,6 +20,8 @@ export interface Keepable {
 	errorKey: string;
 	/** The photos going with it, processed in the browser; none if omitted, null when they could not be processed and nothing is saved. */
 	photos?(data: FormData): Promise<KeptPhoto[] | null>;
+	/** The device holds the command and would send it after a reload; followed by one of the outcomes below. */
+	onQueued?(): void;
 	/** Stella refused `command`, with `reason`: the form already shows it; say more or read the page again. */
 	onRefused?(reason: string): void | Promise<void>;
 	/** Stella took `command` (the page is already read again): close the form, act on `result`. */
@@ -44,11 +46,12 @@ export function keepable(keep: Keepable, invalid: SubmitFunction): SubmitFunctio
 		const about = typeof keep.about === 'string' ? keep.about : keep.about(input.formData);
 		if (!reachability.reachable) {
 			await outbox.add(command, photos, about);
+			keep.onQueued?.();
 			keep.onKept(command);
 			return;
 		}
 		await whilePending(keep.pending ?? NOTHING_PENDING, async () => {
-			const delivery = await outbox.submit(command, photos, about);
+			const delivery = await outbox.submit(command, photos, about, keep.onQueued);
 			if (delivery.status === 'refused') {
 				// A refused batch also names each refused person, for the form to mark (docs/dev/02 §2.4).
 				const refusals = delivery.refusals ? { refusals: delivery.refusals } : {};

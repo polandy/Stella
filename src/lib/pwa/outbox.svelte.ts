@@ -177,11 +177,12 @@ export const outbox = {
 		void outbox.send();
 	},
 
-	/** Save `command` in reach and wait for the outcome; kept first so a cut-off save is never lost, and a refused one leaves the device. */
+	/** Save `command` in reach and wait for the outcome; kept first so a cut-off save is never lost (`onQueued`), and a refused one leaves the device. */
 	async submit(
 		command: JsonCommand,
 		photos: KeptPhoto[] = [],
-		about: string | null = null
+		about: string | null = null,
+		onQueued: () => void = () => {}
 	): Promise<Delivery> {
 		const member = memberId;
 		if (!member) throw new Error('The outbox was used before a member signed in.');
@@ -189,6 +190,7 @@ export const outbox = {
 		await apply((list) =>
 			queue(list, { command, memberId: member, savedAt: Date.now(), photos, about })
 		);
+		onQueued();
 		// Watched from here on only: a round ending while it was being queued must not report on it.
 		const delivery = new Promise<Delivery>((resolve) =>
 			watchers.set(command.id, { tell: resolve, applied: null })

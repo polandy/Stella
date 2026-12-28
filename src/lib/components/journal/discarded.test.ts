@@ -30,7 +30,13 @@ describe('openJournal', () => {
 
 	it('leaves a cancelled draft with nobody when the journal stays shut', async () => {
 		const { way } = wayThat('redirect');
-		const given = discardedDrafts.give('c1', { ...EMPTY_DRAFT }, () => openJournal(way, 'c1'));
+		const cancelled = {
+			draft: { ...EMPTY_DRAFT },
+			isBack: false,
+			hadPhotos: false,
+			isHidden: false
+		};
+		const given = discardedDrafts.give('c1', cancelled, () => openJournal(way, 'c1'));
 		await expect(given).rejects.toThrow('journal not readable: redirect');
 	});
 });

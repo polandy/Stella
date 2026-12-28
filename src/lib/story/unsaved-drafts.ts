@@ -1,0 +1,92 @@
+import * as v from 'valibot';
+import { EMPTY_DRAFT, type JournalDraft } from './journal-draft';
+
+// The moment typed on a journal page and not saved yet, per member and journal on this device (docs/dev/02 §2.20). Beside the outbox, not in it: what the outbox holds is sent.
+
+/** The part of `localStorage` the drafts need; written before the key press is over, so a reload cannot overtake it. */
+export interface DraftStorage extends Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+	keys(): string[];
+}
+
+/** What a journal page brings back. */
+export interface UnsavedDraft {
+	/** Without photos: those are not kept. */
+	draft: JournalDraft;
+	/** Photos were picked for it, which the form says. */
+	hadPhotos: boolean;
+}
+
+export interface UnsavedDrafts {
+	read(contactId: string, today: string): UnsavedDraft | null;
+	/** Keeps `draft`, or forgets the one kept when nothing is written in it; `hadPhotos`: one brought back had lost some. */
+	keep(contactId: string, draft: JournalDraft, now: { today: string; hadPhotos: boolean }): void;
+	forget(contactId: string): void;
+	/** Every draft of this member (sign-out). */
+	forgetAll(): void;
+}
+
+const StoredDraft = v.object({
+	title: v.string(),
+	/** With picked people as id tokens, so no name is kept. */
+	body: v.string(),
+	day: v.pipe(v.string(), v.isoDate()),
+	visibility: v.picklist(['shared', 'private']),
+	hadPhotos: v.boolean()
+});
+
+const isWritten = (draft: JournalDraft) => draft.title.trim() !== '' || draft.body.trim() !== '';
+
+export function unsavedDrafts(storage: DraftStorage, memberId: string): UnsavedDrafts {
+	const mine = `stella.draft.${memberId}.`;
+	const guarded = <T>(work: () => T, otherwise: T): T => {
+		try {
+			return work();
+		} catch {
+			// Blocked, full or unreadable storage: the form works, its text is only not kept.
+			return otherwise;
+		}
+	};
+	const forget = (contactId: string) =>
+		guarded(() => storage.removeItem(mine + contactId), undefined);
+
+	return {
+		read: (contactId, today) =>
+			guarded(() => {
+				const stored = v.safeParse(
+					StoredDraft,
+					JSON.parse(storage.getItem(mine + contactId) ?? 'null')
+				);
+				if (!stored.success) return null;
+				const { hadPhotos, day, ...written } = stored.output;
+				return {
+					draft: { ...EMPTY_DRAFT, ...written, day: day < today ? day : null },
+					hadPhotos
+				};
+			}, null),
+		keep(contactId, draft, { today, hadPhotos }) {
+			if (!isWritten(draft)) return forget(contactId);
+			const stored: v.InferOutput<typeof StoredDraft> = {
+				title: draft.title,
+				body: draft.body,
+				day: draft.day ?? today,
+				visibility: draft.visibility,
+				hadPhotos: hadPhotos || draft.files.length > 0 || draft.linking.length > 0
+			};
+			guarded(() => storage.setItem(mine + contactId, JSON.stringify(stored)), undefined);
+		},
+		forget,
+		forgetAll() {
+			guarded(() => {
+				for (const key of storage.keys()) if (key.startsWith(mine)) storage.removeItem(key);
+			}, undefined);
+		}
+	};
+}
+
+/** Reached only when asked: touching it can throw where site data is blocked, which must land inside the guards above. */
+export const deviceDrafts: DraftStorage = {
+	getItem: (key) => localStorage.getItem(key), // untested: the browser's own storage
+	setItem: (key, value) => localStorage.setItem(key, value), // untested: as above
+	removeItem: (key) => localStorage.removeItem(key), // untested: as above
+	keys: () => Object.keys(localStorage) // untested: as above
+};

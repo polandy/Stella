@@ -1,0 +1,300 @@
+import { readFileSync } from 'node:fs';
+import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
+import { expect, FIXED_NOW, test, type Locator, type Page } from './test';
+import { appReady, pickDay, signIn } from './app';
+import { follow, onNewPerson, toast } from './moment-toast';
+import { expectFitsWidth, SCHEMES } from './width';
+
+// The moment left unsaved on a journal page comes back on this device (docs/dev/02 §2.20), a private one veiled (§2.10.1).
+
+// Its own session: signing out must not end the stored one.
+test.use({ shiftedDate: false, storageState: { cookies: [], origins: [] } });
+
+const PICTURE = {
+	name: 'a.png',
+	mimeType: 'image/png',
+	buffer: readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png')
+};
+const TEXT = 'Across the garden';
+const SIZES = [
+	{ width: 400, height: 860 },
+	{ width: 744, height: 1133 },
+	{ width: 1280, height: 800 }
+] as const;
+
+const form = (page: Page) => page.locator('form[action="?/save"]');
+const text = (scope: Locator) => scope.getByRole('textbox', { name: 'Moment', exact: true });
+const title = (scope: Locator) => scope.getByRole('textbox', { name: 'Title (optional)' });
+const audience = (scope: Locator) => scope.getByRole('switch', { name: 'Share with household' });
+const write = (page: Page) => page.getByRole('button', { name: 'Write a moment' });
+const back = (page: Page) => page.getByTestId('draft-back');
+const veiled = (page: Page) => page.getByTestId('draft-veiled');
+const show = (page: Page) =>
+	veiled(page).getByRole('button', { name: 'Private moment, hidden. Show' });
+const undo = (page: Page) =>
+	toast(page).filter({ hasText: 'Moment discarded' }).getByRole('button', { name: 'Undo' });
+const card = (page: Page, says: string) => page.locator('main article', { hasText: says });
+
+async function composeOnNewPerson(page: Page): Promise<Locator> {
+	await onNewPerson(page);
+	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await expect(page).toHaveURL(/\/journal$/);
+	await write(page).click();
+	await expect(text(form(page))).toBeFocused();
+	return form(page);
+}
+
+async function reload(page: Page): Promise<void> {
+	await page.reload();
+	await appReady(page);
+}
+
+/** The page is up and brought nothing back; a draft opens the form as the page mounts, before `appReady`. */
+async function expectNoDraft(page: Page): Promise<void> {
+	await appReady(page);
+	await expect(write(page)).toBeVisible();
+	await expect(form(page)).toHaveCount(0);
+	await expect(veiled(page)).toHaveCount(0);
+}
+
+async function pickPicture(page: Page, scope: Locator): Promise<void> {
+	await scope.getByRole('button', { name: 'Add photos' }).click();
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('menuitem', { name: 'From this device' }).click();
+	await (await chooser).setFiles([PICTURE]);
+	await expect(scope.getByTestId('picked-photo')).toHaveCount(1);
+}
+
+async function signInAsMember(page: Page): Promise<void> {
+	await page.goto('/login');
+	await page.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
+	await page.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+}
+
+test.beforeEach(async ({ page }) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+});
+
+test('a reload brings back text, person, title and day, and leaves the cursor alone', async ({
+	page
+}) => {
+	const open = await composeOnNewPerson(page);
+	await expect(back(page)).toHaveCount(0);
+	await pickDay(open, '2019-03-09');
+	await title(open).fill('First steps');
+	await text(open).pressSequentially('In the garden with @Lena');
+	await page.getByRole('option', { name: /Lena Brunner/ }).click();
+	const typed = await text(open).inputValue();
+
+	await reload(page);
+	await expect(text(open)).toHaveValue(typed);
+	await expect(title(open)).toHaveValue('First steps');
+	await expect(open.getByRole('button', { name: /^Day: .*9 Mar.*2019$/ })).toBeVisible();
+	await expect(audience(open)).toBeChecked();
+	await expect(back(page)).toContainText('Brought back, not saved yet.');
+	await expect(text(open)).not.toBeFocused();
+
+	// The person is still the one picked, not a name typed: the saved moment links them.
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await expect(open).toHaveCount(0);
+	await expect(
+		card(page, 'In the garden').getByRole('link', { name: /Lena/ }).first()
+	).toHaveAttribute('href', /^\/contacts\/.+/);
+	await reload(page);
+	await expectNoDraft(page);
+});
+
+test('leaving the page keeps it, for that journal alone', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	const journal = page.url();
+	await text(open).fill(TEXT);
+	await composeOnNewPerson(page);
+	await expect(text(open)).toHaveValue('');
+	await expect(back(page)).toHaveCount(0);
+	await page.goto(journal);
+	await expect(text(open)).toHaveValue(TEXT);
+});
+
+test('Cancel removes it, and its Undo keeps it again', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	await text(open).fill(TEXT);
+	await open.getByRole('button', { name: 'Cancel' }).click();
+	await undo(page).click();
+	await expect(text(open)).toHaveValue(TEXT);
+	await reload(page);
+	await expect(text(open)).toHaveValue(TEXT);
+	await open.getByRole('button', { name: 'Cancel' }).click();
+	await expect(open).toHaveCount(0);
+	await reload(page);
+	await expectNoDraft(page);
+});
+
+test('Discard on the line puts it away, with Undo', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	await text(open).fill(TEXT);
+	await reload(page);
+	await back(page).getByRole('button', { name: 'Discard' }).click();
+	await expect(open).toHaveCount(0);
+	await expect(write(page)).toBeFocused();
+	await undo(page).click();
+	await expect(text(open)).toHaveValue(TEXT);
+	await back(page).getByRole('button', { name: 'Discard' }).click();
+	await reload(page);
+	await expectNoDraft(page);
+});
+
+test('a draft that had a photo says it came back without, a photo alone does not come back', async ({
+	page
+}) => {
+	const open = await composeOnNewPerson(page);
+	await pickPicture(page, open);
+	await reload(page);
+	await expectNoDraft(page);
+
+	await write(page).click();
+	await pickPicture(page, open);
+	await text(open).fill(TEXT);
+	// Twice: what was lost the first time is still said the second.
+	for (let visit = 0; visit < 2; visit++) {
+		await reload(page);
+		await expect(text(open)).toHaveValue(TEXT);
+		await expect(open.getByTestId('picked-photo')).toHaveCount(0);
+		await expect(back(page)).toContainText('Brought back without its photos. Pick them again.');
+	}
+});
+
+test('a private one comes back veiled, and shows for a tap', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	await title(open).fill('Not for everyone');
+	await text(open).fill(TEXT);
+	await audience(open).uncheck({ force: true });
+
+	await reload(page);
+	await expect(show(page)).toBeVisible();
+	await expect(veiled(page)).toContainText('Today');
+	await expect(open).toHaveCount(0);
+	const words = await page.locator('main').innerText();
+	expect(words).not.toContain('garden');
+	expect(words).not.toContain('everyone');
+
+	// Put away and taken back unseen, it is still veiled.
+	await back(page).getByRole('button', { name: 'Discard' }).click();
+	await expect(veiled(page)).toHaveCount(0);
+	await undo(page).click();
+	await expect(show(page)).toBeVisible();
+	await expect(open).toHaveCount(0);
+
+	await show(page).click();
+	await expect(text(open)).toHaveValue(TEXT);
+	await expect(title(open)).toHaveValue('Not for everyone');
+	await expect(audience(open)).not.toBeChecked();
+	await expect(text(open)).toBeFocused();
+});
+
+test('a reload while a save is on its way does not bring back what is then saved', async ({
+	page
+}) => {
+	const open = await composeOnNewPerson(page);
+	await text(open).fill(TEXT);
+	const commands = '**/api/commands';
+	await page.route(commands, () => {});
+	const sent = page.waitForRequest(commands);
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await sent;
+	await page.unroute(commands);
+	await reload(page);
+	await expect(card(page, TEXT)).toHaveCount(1);
+	await expect(form(page)).toHaveCount(0);
+});
+
+test('a refused save stays in the form and is still kept', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	await text(open).fill(TEXT);
+	await page.route('**/api/commands', async (route) => {
+		const { commands } = route.request().postDataJSON() as { commands: { id: string }[] };
+		const answers = commands.map(({ id }) => ({ id, status: 'refused', reason: 'Not today.' }));
+		await route.fulfill({ json: { answers } });
+	});
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await expect(open).toContainText('Not today.');
+	await reload(page);
+	await expect(text(open)).toHaveValue(TEXT);
+});
+
+test('another member on the same device does not see it, and it waits for its own', async ({
+	page,
+	context
+}) => {
+	const open = await composeOnNewPerson(page);
+	const journal = page.url();
+	await text(open).fill(TEXT);
+	// The session is gone without a sign-out.
+	await context.clearCookies();
+	await signInAsMember(page);
+	await page.goto(journal);
+	await expectNoDraft(page);
+	await expect(page.getByText(TEXT)).toHaveCount(0);
+
+	await context.clearCookies();
+	await signIn(page);
+	await page.goto(journal);
+	await expect(text(open)).toHaveValue(TEXT);
+});
+
+for (const from of ['the account menu', 'Settings'] as const) {
+	test(`signing out from ${from} removes it`, async ({ page }) => {
+		const open = await composeOnNewPerson(page);
+		const journal = page.url();
+		await text(open).fill(TEXT);
+		await reload(page);
+		await expect(text(open)).toHaveValue(TEXT);
+
+		if (from === 'Settings') {
+			await page.goto('/settings');
+			await appReady(page);
+			await page
+				.locator('main')
+				.getByRole('button', { name: /^Sign out/ })
+				.click();
+		} else {
+			const menu = page.locator('details', { hasText: 'Sign out' });
+			await menu.locator('summary').click();
+			await menu.getByRole('button', { name: 'Sign out' }).click();
+		}
+		await expect(page).toHaveURL(/\/login\?signedOut=1$/);
+		await signIn(page);
+		await page.goto(journal);
+		await expectNoDraft(page);
+	});
+}
+
+test('the form with its line, and the veiled one, fit every width with one filled button at most', async ({
+	page
+}) => {
+	const open = await composeOnNewPerson(page);
+	await pickPicture(page, open);
+	await text(open).fill(TEXT);
+	const primaries = page.locator('main .btn.primary').filter({ visible: true });
+	const everywhere = async (shown: Locator) => {
+		for (const size of SIZES) {
+			for (const colorScheme of SCHEMES) {
+				await page.setViewportSize(size);
+				await page.emulateMedia({ colorScheme });
+				await expect(shown).toBeVisible();
+				await expectFitsWidth(page);
+			}
+		}
+	};
+	await reload(page);
+	await everywhere(open);
+	await expect(primaries).toHaveCount(1);
+	await expect(primaries).toContainText('Save moment');
+
+	await audience(open).uncheck({ force: true });
+	await reload(page);
+	await everywhere(show(page));
+	await expect(primaries).toHaveCount(0);
+});

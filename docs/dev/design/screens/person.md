@@ -341,7 +341,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   (*you* on your own items), and *Show earlier* paging back through both sources. It is paged,
   so it carries no count.
 - Its header holds *Log contact* as a quiet ghost button, opening the card's own form, and
-  beside it *Open journal* (book icon), leading to the journal page.
+  beside it *Open journal* (book icon), leading to the journal page. A moment left unsaved there
+  opens that page's form again (docs/dev/02 §2.20, *Moment form* §5.7); nothing of it shows here.
 - The top of the card holds **one form at a time** (`StorySection`,
   `#lib/people/story-forms.ts`): the moment composer or the log form. Opening one folds the
   other away (§5.11) and keeps what was typed in it until it is saved or cancelled.
