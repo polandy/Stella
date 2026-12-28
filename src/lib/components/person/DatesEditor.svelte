@@ -62,11 +62,16 @@
 	const estimate = $derived(
 		removals.isPending(removalKey('date', ESTIMATE_KEY)) ? null : data.estimatedBirthYear
 	);
+	// The profile's birthday on its way out takes its estimate and switch with it (docs/dev/02 §2.13.2).
+	const BIRTHDAY_KEY = 'birthday';
+	const birthday = $derived(
+		removals.isPending(removalKey('date', BIRTHDAY_KEY)) ? null : data.birthday
+	);
 	const holdsAny = $derived(
 		visibleDates.length > 0 ||
 			keptDates.length > 0 ||
 			keptEstimates.length > 0 ||
-			data.derivedBirthday !== null ||
+			birthday !== null ||
 			estimate !== null
 	);
 
@@ -149,7 +154,7 @@
 			{/each}
 		</ul>
 	{/if}
-	{#if data.derivedBirthday || estimate || visibleDates.length > 0}
+	{#if birthday || estimate || visibleDates.length > 0}
 		<ul class="flex flex-col gap-1.5 text-sm" data-testid="dates-list">
 			{#if estimate}
 				{@const age = c.isDeceased ? null : estimatedAge(estimate, today)}
@@ -173,11 +178,37 @@
 					/>
 				</li>
 			{/if}
-			{#if data.derivedBirthday}
-				<li class="flex items-center gap-3">
+			{#if birthday}
+				<li class="flex items-center gap-3" data-testid="profile-birthday">
 					<span class="w-24 shrink-0 text-fg-subtle">{t('contact.facts.birthday')}</span>
-					<span class="flex-1 truncate text-fg">{dayLabel(i18n, data.derivedBirthday)}</span>
-					<span class="text-xs text-fg-subtle">{t('contact.fromProfile')}</span>
+					<span class="flex-1 truncate text-fg">{dayLabel(i18n, birthday)}</span>
+					{#if data.birthdayMuted}
+						<span class="text-xs text-fg-subtle" title={t('contact.mutedHint')}>
+							{t('contact.muted')}
+						</span>
+						<form
+							method="POST"
+							action="?/unmuteDate"
+							use:enhance={savedEnhance(removals, t('dates.unmuted'))}
+						>
+							<input type="hidden" name="contactId" value={c.id} />
+							<button
+								type="submit"
+								class="text-xs text-link hover:underline pointer-coarse:min-h-6"
+								aria-label={t('dates.unmuteFor', { what: t('contact.facts.birthday') })}
+							>
+								{t('dates.unmute')}
+							</button>
+						</form>
+					{/if}
+					<RemoveButton
+						kind="date"
+						id={BIRTHDAY_KEY}
+						action="?/removeBirthday"
+						fields={{}}
+						label={t('contact.removeDate', { what: t('contact.facts.birthday') })}
+						removed={t('contact.dateRemoved')}
+					/>
 				</li>
 			{/if}
 			{#each visibleDates as d (d.id)}
@@ -218,7 +249,7 @@
 		</ul>
 	{/if}
 
-	{#if visibleDates.some((d) => !d.remind)}
+	{#if visibleDates.some((d) => !d.remind) || (birthday && data.birthdayMuted)}
 		<!-- A title is no hint on a phone, so the explanation is text (docs/dev/02 §2.13.2). -->
 		<p class="text-xs text-fg-subtle" data-testid="muted-hint">{t('contact.mutedHint')}</p>
 	{/if}

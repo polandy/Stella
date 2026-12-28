@@ -421,6 +421,13 @@
       "when": 1798407352995,
       "tag": "0059_birth_year_estimate",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "6",
+      "when": 1798416164533,
+      "tag": "0060_birthday_in_profile",
+      "breakpoints": true
     }
   ]
 }

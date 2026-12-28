@@ -61,6 +61,8 @@ const KINDS = {
 	'date.add': 'add',
 	// Only where no day is on record and a replay changes nothing, so it may wait; removing an estimate is the dates editor's undoable removal.
 	'contact.birthEstimate': 'add',
+	// Replaces what another member may have seen; a birthday added offline comes as `date.add` (ADR-152).
+	'contact.setBirthday': 'change',
 	// Each replaces or removes what another member may have seen, so it waits for Stella (docs/dev/02 §2.28.5).
 	'contact.editName': 'change',
 	'contact.setJob': 'change',

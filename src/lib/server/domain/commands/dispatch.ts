@@ -244,6 +244,8 @@ function apply(
 			return handlers[command.type](actor, command.payload);
 		case 'contact.birthEstimate':
 			return handlers[command.type](actor, command.payload);
+		case 'contact.setBirthday':
+			return handlers[command.type](actor, command.payload);
 		case 'contact.editName':
 			return handlers[command.type](actor, command.payload);
 		case 'contact.setJob':

@@ -190,17 +190,15 @@ export async function entriesOf(
 			);
 		}
 		case 'date':
-			return (await reads.dates.listForContactVisibleTo(viewer, contactId))
-				.filter(({ kind: one }) => one !== 'birthday')
-				.map((one) =>
-					entry(
-						{ ...one, title: dateTitleOf(one), stage: 'open', doneOn: null },
-						{
-							also: one.label === null && one.kind === 'anniversary' ? ANNIVERSARY_WORDS : null,
-							...(one.label === null ? { kindOnly: true as const } : {})
-						}
-					)
-				);
+			return (await reads.dates.listForContactVisibleTo(viewer, contactId)).map((one) =>
+				entry(
+					{ ...one, title: dateTitleOf(one), stage: 'open', doneOn: null },
+					{
+						also: one.label === null && one.kind === 'anniversary' ? ANNIVERSARY_WORDS : null,
+						...(one.label === null ? { kindOnly: true as const } : {})
+					}
+				)
+			);
 		case 'stock':
 			return stockFor(reads, viewer, contactId, born);
 	}

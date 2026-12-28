@@ -286,15 +286,8 @@ export function commandOf(
 				: {
 						id,
 						issuedAt,
-						type: 'date.add',
-						payload: {
-							contactId,
-							kind: 'birthday',
-							label: null,
-							date: day,
-							recursYearly: true,
-							remind: true
-						}
+						type: 'contact.setBirthday',
+						payload: { contactId, date: day }
 					};
 		case 'school':
 			return {

@@ -20,7 +20,10 @@ export function birthOf(contact: {
 	birthDatePrecision: PartialDate['precision'];
 }): PartialDate | null {
 	const { recordedBirth: value, birthDatePrecision: precision } = contact;
-	return value === null ? null : (partialDateOfDay(value) ?? { value, precision });
+	if (value === null) return null;
+	// A bare year on record beside a day without one is the estimate there (ADR-152).
+	const estimate = precision !== 'year' && /^\d{4}$/.test(value);
+	return partialDateOfDay(value) ?? { value, precision: estimate ? 'age' : precision };
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

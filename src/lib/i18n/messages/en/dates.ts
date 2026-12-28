@@ -3,6 +3,9 @@
 export const dates = {
 	'dates.inDays': (p: { days: number }) => `in ${p.days} days`,
 	'dates.hasBirthday': 'has a birthday',
+	// A birthday value kept beside the profile's when the rows were moved (docs/dev/02 §2.13.2).
+	'dates.otherBirthday': 'Other birthday',
+	'dates.otherBirthdayYear': (p: { year: string }) => `Other birthday: ${p.year}`,
 	'dates.turns': (p: { age: number }) => `turns ${p.age}`,
 	'dates.namedAnniversary': (p: { label: string; years: number }) =>
 		`${p.label} · ${p.years} years`,

@@ -91,10 +91,7 @@ export const load = (async ({ locals, params }) => {
 			avatarPhotoId: contact.avatarPhotoId,
 			isDeceased: contact.isDeceased
 		},
-		birthday: birthdayFact(
-			{ ...birthdayOf(contact, read.dates), isDeceased: contact.isDeceased, dates: read.dates },
-			today
-		),
+		birthday: birthdayFact({ ...birthdayOf(contact), isDeceased: contact.isDeceased }, today),
 		blocks: blocks.map((block) => briefBlockView(block, { contactId: contact.id, nameOf })),
 		today
 	};

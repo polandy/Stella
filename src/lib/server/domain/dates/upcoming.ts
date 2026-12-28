@@ -1,7 +1,7 @@
 import { dayParts, type DayParts } from '../../../dates/calendar';
 import type { ImportantDateKind } from '../../../dates/kinds';
 
-// Pure date arithmetic: no reminder object, a date is on the household's radar (`remind`) or not; an explicit `birthday` row overrides the derived one, which is also how a birthday is muted (docs/dev/02 §2.13).
+// Pure date arithmetic: no reminder object, a date is on the household's radar (`remind`) or not; a birthday's is the profile's switch (docs/dev/02 §2.13).
 
 /** How far ahead Home looks. */
 export const UPCOMING_HORIZON_DAYS = 30;
@@ -10,7 +10,7 @@ export const UPCOMING_HORIZON_DAYS = 30;
 export const UPCOMING_LIMIT = 5;
 
 export interface UpcomingSource {
-	/** The `important_date` row's id; null for a derived birthday, which has no row. */
+	/** The `important_date` row's id; null for the profile's birthday, which has no row. */
 	dateId: string | null;
 	contactId: string;
 	contactName: string;
@@ -22,14 +22,12 @@ export interface UpcomingSource {
 	/** ISO `YYYY-MM-DD`, or `--MM-DD` when the year is unknown. */
 	date: string;
 	recursYearly: boolean;
-	/** Whether the household wants to be reminded of it. */
+	/** Whether the household wants to be reminded of it; for the birthday, not muted. */
 	remind: boolean;
-	/** True for a birthday read off `contact.birth_date` rather than an `important_date` row. */
-	derived: boolean;
 }
 
 export interface UpcomingDate {
-	/** The `important_date` row behind it; null for a derived birthday, which muting turns into a row. */
+	/** The `important_date` row behind it; null for the profile's birthday, muted by the person's switch. */
 	dateId: string | null;
 	contactId: string;
 	contactName: string;
@@ -63,17 +61,9 @@ function nextRecurrence(source: DayParts, from: DayParts): { ms: number; year: n
 	}
 }
 
-/** The dates on the radar, whenever they fall: deceased people and muted dates left out, a derived birthday dropped for an explicit one; *Coming up* and the calendar feed both start here (docs/dev/02 §2.13.4). */
+/** The dates on the radar, whenever they fall: deceased people and muted dates left out; *Coming up* and the calendar feed both start here (docs/dev/02 §2.13.4). */
 export function datesOnTheRadar(sources: readonly UpcomingSource[]): UpcomingSource[] {
-	const explicitBirthdays = new Set(
-		sources.filter((s) => s.kind === 'birthday' && !s.derived).map((s) => s.contactId)
-	);
-	return sources.filter(
-		(source) =>
-			!source.isDeceased &&
-			source.remind &&
-			!(source.derived && source.kind === 'birthday' && explicitBirthdays.has(source.contactId))
-	);
+	return sources.filter((source) => !source.isDeceased && source.remind);
 }
 
 /** The upcoming dates for a viewer, nearest first: the dates on the radar, less one-off dates that have passed and anything beyond the horizon. */

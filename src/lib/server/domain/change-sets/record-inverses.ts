@@ -278,8 +278,12 @@ export async function recordBack(
 			await stores.notes.insert(change.before);
 			await stores.notes.replaceMentions(change.before.id, change.mentions);
 			return true;
-		case 'date':
-			await stores.dates.insert(change.before);
+		case 'date': {
+			// A birthday row kept from before ADR-152 cannot come back.
+			const { kind } = change.before;
+			if (kind === 'birthday') return false;
+			await stores.dates.insert({ ...change.before, kind });
 			return true;
+		}
 	}
 }

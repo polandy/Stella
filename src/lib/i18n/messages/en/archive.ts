@@ -150,6 +150,12 @@ export const archive = {
 		p.count === 1
 			? 'The archive held a gift as a Monica note or a gift touchpoint; it is now a gift on the Gifts card.'
 			: `The archive held gifts as Monica notes or gift touchpoints; they are now ${p.count} gifts on the Gifts cards.`,
+	'archive.warning.otherBirthdaysKept': (p: { count: number }) =>
+		p.count === 1
+			? 'One person had another birthday beside theirs in the archive; it is kept under their dates as “Other birthday”, muted.'
+			: `${p.count} people had another birthday beside theirs in the archive; each is kept under their dates as “Other birthday”, muted.`,
+	'archive.warning.birthdayRowNotTaken': (p: { name: string }) =>
+		`${p.name} is already here, so the archive’s birthday for them was not taken; their own stays.`,
 	'archive.error.unusableFileName': (p: { name: string }) =>
 		`This archive contains an unusable file name: “${p.name}”.`,
 	'archive.error.notAnImage': (p: { name: string }) =>

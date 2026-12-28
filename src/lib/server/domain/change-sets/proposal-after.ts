@@ -17,6 +17,8 @@ export function afterOf(command: Omit<JsonCommand, 'id' | 'issuedAt'>): string |
 			return one.payload.kind === 'school' ? one.payload.value : null;
 		case 'date.add':
 			return one.payload.kind === 'birthday' ? one.payload.date : null;
+		case 'contact.setBirthday':
+			return one.payload.date ?? null;
 		case 'contact.birthEstimate':
 			return one.payload.year;
 		case 'contact.archive':

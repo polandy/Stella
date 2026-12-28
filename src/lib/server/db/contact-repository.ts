@@ -11,7 +11,6 @@ import type {
 	ProfilePatch
 } from '../domain/contacts/contacts';
 import { activityEntry, type ActivityOf } from '../domain/activity/activity';
-import type { PersonValueStore } from '../domain/change-sets/change-inverses';
 import type { MergeableProfile } from '../domain/contacts/merge-profile';
 import { storedBirth } from '../domain/contacts/stored-birth';
 import { mergeContacts } from './contact-merge';
@@ -35,6 +34,7 @@ import {
 // Drizzle adapter for the ContactRepository port; reads and writes are scoped by `contactVisibleTo`; the lists are `contact-directory-reads.ts`, `contact-name-reads.ts` and `name-candidate-reads.ts`.
 
 export { createDrizzleAddedPersonStore } from './added-person-store';
+export { createDrizzlePersonValueStore } from './person-value-store';
 
 /** The profile columns a merge combines (docs/dev/02 §2.2) — every one that can be empty. */
 const mergeableColumns = {
@@ -48,7 +48,10 @@ const mergeableColumns = {
 	pronouns: contactTable.pronouns,
 	description: contactTable.description,
 	avatarPhotoId: contactTable.avatarPhotoId,
-	...profileBirth,
+	birthDate: contactTable.birthDate,
+	birthDatePrecision: contactTable.birthDatePrecision,
+	birthYearEstimate: contactTable.birthYearEstimate,
+	birthdayMuted: contactTable.birthdayMuted,
 	isDeceased: contactTable.isDeceased,
 	deathDate: contactTable.deathDate,
 	jobTitle: contactTable.jobTitle,
@@ -76,6 +79,8 @@ const contactColumns = {
 	metPlace: contactTable.metPlace,
 	...profileBirth,
 	recordedBirth,
+	birthYearEstimate: contactTable.birthYearEstimate,
+	birthdayMuted: contactTable.birthdayMuted,
 	gender: contactTable.gender,
 	jobTitle: contactTable.jobTitle,
 	company: contactTable.company,
@@ -85,48 +90,6 @@ const contactColumns = {
 	createdAt: contactTable.createdAt,
 	updatedAt: contactTable.updatedAt
 };
-
-const personValues = {
-	displayName: contactTable.displayName,
-	firstName: contactTable.firstName,
-	lastName: contactTable.lastName,
-	nickname: contactTable.nickname,
-	formerName: contactTable.formerName,
-	withoutLastNameAt: contactTable.withoutLastNameAt,
-	jobTitle: contactTable.jobTitle,
-	company: contactTable.company,
-	isDeceased: contactTable.isDeceased,
-	deathDate: contactTable.deathDate,
-	archivedAt: contactTable.archivedAt,
-	updatedAt: contactTable.updatedAt
-};
-
-/** A person's own columns as they stood, for taking a change set back (docs/dev/02 §2.28.5). */
-export function createDrizzlePersonValueStore(
-	db: BunSQLiteDatabase<typeof schema>
-): PersonValueStore {
-	const seenAs = (viewer: Viewer, id: string) =>
-		and(eq(contactTable.id, id), contactVisibleTo(viewer));
-	return {
-		async valuesOf(viewer, contactId) {
-			const row = db.select(personValues).from(contactTable).where(seenAs(viewer, contactId)).get();
-			return row ? { ...row, isDeceased: row.isDeceased === 1 } : null;
-		},
-		async putBack(viewer, contactId, { isDeceased, ...values }, audit) {
-			db.transaction((tx) => {
-				const written = tx
-					.update(contactTable)
-					.set({ ...values, ...(isDeceased !== undefined && { isDeceased: isDeceased ? 1 : 0 }) })
-					.where(seenAs(viewer, contactId))
-					.returning({ id: contactTable.id })
-					.all();
-				if (audit && written.length > 0) {
-					tx.insert(activityLog).values(activityEntry(audit)).run();
-				}
-			});
-		}
-	};
-}
 
 export function createDrizzleContactRepository(
 	db: BunSQLiteDatabase<typeof schema>
@@ -162,7 +125,12 @@ export function createDrizzleContactRepository(
 				.get();
 			// SQLite has no boolean and the column predates the three genders; the domain works with a boolean and one of the three or nothing.
 			return row
-				? { ...row, isDeceased: row.isDeceased === 1, gender: readGender(row.gender) }
+				? {
+						...row,
+						isDeceased: row.isDeceased === 1,
+						birthdayMuted: row.birthdayMuted === 1,
+						gender: readGender(row.gender)
+					}
 				: null;
 		},
 
@@ -250,7 +218,9 @@ export function createDrizzleContactRepository(
 				avatarPhotoId: row.avatarPhotoId,
 				birthDate: row.birthDate,
 				birthDatePrecision: row.birthDatePrecision,
+				birthYearEstimate: row.birthYearEstimate,
 				// SQLite has no boolean; the domain works with one.
+				birthdayMuted: row.birthdayMuted === 1,
 				isDeceased: row.isDeceased === 1,
 				deathDate: row.deathDate,
 				jobTitle: row.jobTitle,

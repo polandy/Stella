@@ -12,8 +12,10 @@ export interface CommandResults {
 	/** Shaped like a moment's, so a photo following it lands the same way. */
 	'journal.write': { entryId: string; anchorContactId: string; visibility: Visibility };
 	'field.add': { fieldId: string };
-	'date.add': { dateId: string };
+	/** Null for a birthday, which lands in the profile (ADR-152). */
+	'date.add': { dateId: string | null };
 	'contact.birthEstimate': { contactId: string };
+	'contact.setBirthday': { contactId: string };
 	'contact.editName': { contactId: string };
 	'contact.setJob': { contactId: string };
 	'contact.setDeath': { contactId: string };

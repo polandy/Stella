@@ -105,6 +105,23 @@ export const dateActions = {
 		);
 	},
 
+	/** The profile's birthday goes with its estimate and its switch (docs/dev/02 §2.13.2). */
+	removeBirthday: async ({ request, params, locals }) => {
+		const form = await request.formData();
+		return applyCommandFromForm(
+			locals,
+			form,
+			'contact.setBirthday',
+			{ date: null },
+			DEATH_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, {});
+			}
+		);
+	},
+
 	removeBirthEstimate: async ({ params, locals }) => {
 		const viewer = requireViewer(locals);
 		try {

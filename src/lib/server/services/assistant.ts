@@ -17,6 +17,7 @@ import type { RecordReads } from '../domain/assistant/weigh-records';
 import type { StockReadDeps } from '../domain/assistant/stock-reads';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
 import type { GiftDeps } from '../domain/gifts/gifts';
+import type { ImportantDateRepository } from '../domain/dates/important-dates';
 import type { PersonContextReads } from '../domain/contacts/person-context';
 import type { OwnPersonReads } from '../domain/shared/idea-on-person';
 
@@ -47,7 +48,7 @@ export interface AssistantWiring {
 	reads: Omit<AskLookupDeps, 'directory' | 'dates'> & {
 		/** Whose own person is a member's, which the stock reads never suggest. */
 		gifts: Pick<GiftDeps, 'ownPeople'>;
-		dates: AskLookupDeps['dates'] & PersonFactReadDeps['dates'];
+		dates: AskLookupDeps['dates'] & Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
 		/** The person's contact fields, where the school stage is on record. */
 		fields: PersonFactReadDeps['fields'];
 		homeReads: PersonFactReadDeps['homeReads'];
@@ -74,7 +75,6 @@ export function createAssistantToolLayer({
 		lookups,
 		facts: createPersonFactReads({
 			contacts: reads.contacts,
-			dates: reads.dates,
 			fields: reads.fields,
 			homeReads: reads.homeReads,
 			ties: reads.ties
