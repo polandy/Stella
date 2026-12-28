@@ -8,8 +8,11 @@ import { str, type Row } from './restore-fields';
 
 // An older archive's birthday rows go into the profile by the migration's own rule (docs/dev/02 §2.15, ADR-152).
 
-/** A person already here, as their profile's birthday stands. */
-export type KnownBirthdays = ReadonlyMap<string, Omit<ProfileBirthday, 'birthdayMuted'>>;
+/** A person already here, as their profile's birthday stands, with the ids of their dates. */
+export type KnownBirthdays = ReadonlyMap<
+	string,
+	Omit<ProfileBirthday, 'birthdayMuted'> & { dateIds: readonly string[] }
+>;
 
 const PRECISIONS = ['full', 'month_day', 'year'] as const;
 const precisionOf = (contact: Row): ProfileBirthday['birthDatePrecision'] =>
@@ -27,7 +30,7 @@ const sameBirthday = (
 	b: Omit<ProfileBirthday, 'birthdayMuted'>
 ) => a.birthDate === b.birthDate && a.birthDatePrecision === b.birthDatePrecision;
 
-/** Moves the birthday rows planned for each new person into their planned profile, in place; a person already here keeps their own, and a row that would have said otherwise is named. */
+/** Moves the birthday rows planned for each new person into their planned profile, in place; a person already here keeps their own, and a row that would have said otherwise or kept a date they lack is named. */
 export function moveRestoredBirthdays(
 	contacts: Row[],
 	importantDates: Row[],
@@ -60,7 +63,8 @@ export function moveRestoredBirthdays(
 		);
 		const here = known.get(id);
 		if (here) {
-			if (!sameBirthday(here, moved.profile)) {
+			const dropped = moved.others.some((other) => !here.dateIds.includes(other.id));
+			if (dropped || !sameBirthday(here, moved.profile)) {
 				ctx.warn({ code: 'birthdayRowNotTaken', name: str(contact, 'display_name') ?? '' });
 			}
 			continue;

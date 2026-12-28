@@ -144,6 +144,14 @@ export function createDrizzleRestoreRepository(
 					[]
 				>('SELECT id, birth_date, birth_date_precision, birth_year_estimate FROM "contact"')
 				.all();
+			const dated = Map.groupBy(
+				sqlite
+					.query<{ id: string; contact_id: string }, []>(
+						'SELECT id, contact_id FROM "important_date"'
+					)
+					.all(),
+				(row) => row.contact_id
+			);
 
 			return {
 				memberIds: members.map((m) => m.id),
@@ -153,7 +161,8 @@ export function createDrizzleRestoreRepository(
 						{
 							birthDate: p.birth_date,
 							birthDatePrecision: p.birth_date_precision,
-							birthYearEstimate: p.birth_year_estimate
+							birthYearEstimate: p.birth_year_estimate,
+							dateIds: (dated.get(p.id) ?? []).map((row) => row.id)
 						}
 					])
 				),
