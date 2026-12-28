@@ -4,6 +4,7 @@ import { DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
 import type { CommandPayloads } from '../../../commands/commands';
 import type { Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
+import { checkBirthEstimate } from './birth-year';
 import type { Contact, ContactLookup } from './contacts';
 import { ContactGoneError } from './require-visible';
 
@@ -66,7 +67,7 @@ export function birthdayAfter(now: StoredBirthday, input: SetBirthdayInput): Sto
 		return {
 			birthDate: null,
 			birthDatePrecision: 'full',
-			birthYearEstimate: null,
+			birthYearEstimate: input.estimate ?? null,
 			birthdayMuted: false
 		};
 	}
@@ -85,7 +86,11 @@ export function birthdayAfter(now: StoredBirthday, input: SetBirthdayInput): Sto
 		birthDate: date,
 		birthDatePrecision: yearless ? 'month_day' : 'full',
 		// An estimate may stand beside a day without a year only (docs/dev/03 §3.4).
-		birthYearEstimate: yearless ? now.birthYearEstimate : null,
+		birthYearEstimate: yearless
+			? input.estimate === undefined
+				? now.birthYearEstimate
+				: input.estimate
+			: null,
 		birthdayMuted: input.muted ?? (namesADay(now) && now.birthdayMuted)
 	};
 }
@@ -98,6 +103,7 @@ export async function setBirthday(
 ): Promise<{ contactId: string }> {
 	const contact = await deps.contacts.findByIdVisibleTo(viewer, input.contactId);
 	if (!contact) throw new ContactGoneError();
+	if (input.estimate) checkBirthEstimate(input.estimate, deps.clock.now());
 	const next = birthdayAfter(storedBirthdayOf(contact), input);
 	const written = await deps.birthdays.writeBirthday(
 		viewer,

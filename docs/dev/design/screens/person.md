@@ -103,12 +103,15 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   different own address in the same box after the first *Add*, rather than on every chip while
   picking.
 - The dates editor holds each date's kind, day, *year unknown*, whether it repeats and whether
-  it shows on Home. The profile's birthday is listed there too, on a line of its own with *muted* and
-  *Show again* when it is muted and a *Remove* that clears day, estimate and switch together; there is
-  no birthday among the other dates (docs/dev/02 §2.13.2, ADR-152). An
-  estimated birth year is listed as *about 34 years · estimated* with a remove of its own; the add
-  form starts from that age, and an age alone sets it again (docs/dev/02 §2.13.1). There is
-  no reminders screen: upcoming dates are Home's *Coming up* band (§5.5.1).
+  it shows on Home. The profile's birthday has a **fixed line** at the top, also when there is none (*Birthday ·
+  not entered · Enter*): the value reads *14 March 1990 · 36 years*, *14 March · about 34 years*
+  or *about 34 years (around 1992)* — the date never breaks over lines on a phone, where the
+  label sits above the value — with a pencil and a × (undo window, docs/dev/02 §2.23) and, under it, the
+  tick *Show birthday on Home* (only beside a day). The pencil swaps the line for a form in place — day,
+  month, year if known, *or age*, the tick *The age is only estimated*, a live reading of what saving
+  keeps, *Cancel* and *Save* — and the section's header does not move. Below the line stand the other
+  dates, whose names wrap rather than being cut off; a kept *Other birthday* is one of them
+  (docs/dev/02 §2.13.2, ADR-152). There is no reminders screen: upcoming dates are Home's *Coming up* band (§5.5.1).
 - Under the dates stands the quiet button *Died …*. It opens the day, which may be left out, over one line that says what
   follows; once recorded, a line with the day carries *Change the day* and *Not deceased*, both
   ghost buttons (docs/dev/02 §2.13.6). A refused *Not deceased* says why directly under that line.

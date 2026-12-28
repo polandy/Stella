@@ -500,7 +500,7 @@ A **birthday** takes the day and the month, then either the year or, after *or*,
 person is today — Stella works the year out from the age. Leave both blank if you do not know
 the year. If you know neither the day nor the year, type **only the age**: Stella keeps it as an
 estimate (*Age · about 34*) that grows by one each New Year, and saving the real birthday with
-its year later replaces it. Every date field shows the day it names with its weekday underneath, *Sun, 15/11/2026*,
+its year later replaces it (in the person's dates the birthday has its own line, see *A person's page*). Every date field shows the day it names with its weekday underneath, *Sun, 15/11/2026*,
 so a mistyped day stands out before you save.
 
 **Gender** is set with the name: tap the name (the pencil beside it), pick *Female*, *Male*,
@@ -575,8 +575,12 @@ to change it), name and description, and a few facts — birthday and age, every
 touch (once there has been a contact), the circles they are in. On a phone a long description
 wraps onto a second line instead of being cut off. **Tap a fact to change it, right where it
 is** — everything you can change this way ends in a faint pencil, always visible on a phone or
-tablet and appearing when you point at it with a mouse: any date opens all their dates — remove one, or *Add a date*, then
-*Done*; the address opens its label and text to *Save*, *Remove address* or *Add another
+tablet and appearing when you point at it with a mouse: any date opens all their dates. **Birthday** always has
+its own line there, also before there is one: *Enter* it, or change it with the pencil, remove it with the ×
+(*Undo* brings it back) and untick *Show birthday on Home* to keep it off Home. Type the day and month, then the
+year or, under *or age*, how old they are; if you only know the age roughly, tick *The age is only estimated* and
+Stella keeps the day with an estimated age (*14 March · about 34 years*) that grows by one each New Year. Another
+date is removed on its line, or added with *Add a date*, then *Done*; the address opens its label and text to *Save*, *Remove address* or *Add another
 address*, and **Also lives here …** to enter one address for a whole family — see *A shared home*
 below; the **+** after the circles lists their circles to change a role or *Leave*, and
 joins another. Under the facts are only the things that have no fact — phone and email, tags,
