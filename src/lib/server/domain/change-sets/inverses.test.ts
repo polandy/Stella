@@ -227,6 +227,29 @@ describe('what takes a set back', () => {
 		]);
 	});
 
+	it('an undo step kept from before ADR-152 that would bring back a birthday row is kept as it is', async () => {
+		await apply(fresh(add.note()));
+		const [stored] = world.db.select().from(schema.changeSet).all();
+		const birthday = {
+			id: 'old-birthday',
+			contactId: 'lea',
+			label: null,
+			...oldTimes,
+			kind: 'birthday',
+			date: '2019-03-04',
+			recursYearly: true,
+			remind: true
+		};
+		const inverse = stored?.inverse.replace('"dates":[]', `"dates":[${JSON.stringify(birthday)}]`);
+		expect(inverse).toContain('"kind":"birthday"');
+		world.db
+			.update(schema.changeSet)
+			.set({ inverse: inverse ?? '' })
+			.run();
+		expect(await undo()).toMatchObject({ status: 'undone', kept: [{ type: 'note.add' }] });
+		expect([all.note().length, all.date()]).toEqual([1, []]);
+	});
+
 	it('a yearless birthday and a birth year are both written, and both undone', async () => {
 		const before = everything();
 		await apply(fresh(add.setBirthday('--03-04')), fresh(add.birthYear('2019')));

@@ -150,4 +150,17 @@ describe('removeBirthday', () => {
 		};
 		expect(await post('removeBirthday', gone, {})).toEqual(NOT_FOUND);
 	});
+
+	it('fails the form on any other refusal, leaving the page as it is', async () => {
+		const refused: Partial<CommandHandlers> = {
+			'contact.setBirthday': async () => {
+				throw new InvalidDeathDayError();
+			}
+		};
+		expect(await post('removeBirthday', refused, {})).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: {}
+		});
+	});
 });
