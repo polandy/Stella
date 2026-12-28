@@ -416,6 +416,47 @@ describe('a birthday written against what was read', () => {
 		expect(stored('c-shared')).toEqual(before!);
 	});
 
+	const kept = {
+		id: 'kept',
+		contactId: 'c-shared',
+		kind: 'custom' as const,
+		label: 'Other birthday',
+		date: '1985-07-02',
+		recursYearly: true,
+		remind: false,
+		createdAt: 7,
+		updatedAt: 7
+	};
+	const keptRow = () =>
+		db.select().from(schema.importantDate).where(eq(schema.importantDate.id, 'kept')).get();
+
+	it('writes what it keeps beside the birthday with it', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		expect(await store.writeBirthday(viewerU2, 'c-shared', estimate, 7, read, [kept])).toBe(
+			'written'
+		);
+		expect(keptRow()).toEqual({ ...kept, recursYearly: 1, remind: 0 });
+	});
+
+	it('keeps nothing beside a birthday it refuses', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		const stale = { birthDate: null, birthYearEstimate: null };
+		expect(await store.writeBirthday(viewerU2, 'c-shared', estimate, 7, stale, [kept])).toBe(
+			'changed'
+		);
+		expect(keptRow()).toBeUndefined();
+	});
+
+	it('leaves the birthday as it was when the kept date cannot be written', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		const before = stored('c-shared');
+		const orphan = { ...kept, contactId: 'nobody' };
+		await expect(
+			store.writeBirthday(viewerU2, 'c-shared', estimate, 7, read, [orphan])
+		).rejects.toThrow('FOREIGN KEY constraint failed');
+		expect(stored('c-shared')).toEqual(before!);
+	});
+
 	it('is not written on a person the viewer does not see', async () => {
 		const store = createDrizzleBirthdayStore(db);
 		const before = stored('c-priv');
