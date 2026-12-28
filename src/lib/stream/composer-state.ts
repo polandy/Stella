@@ -257,7 +257,7 @@ export function composerAfter(state: ComposerState, event: ComposerEvent): Compo
 		case 'immichPhotosAdded':
 			return only({ ...state, immichTokens: pickedTokens(state.immichTokens, event.photos) });
 		case 'photosRemoved':
-			return only({ ...state, photos: [], immichTokens: [] });
+			return only({ ...state, photos: [], immichTokens: [] }, [{ kind: 'focusText', caret: null }]);
 		case 'resultDismissed':
 			// An undo still running reports on the list.
 			return only(state.result?.status === 'undoing' ? state : { ...state, result: null });

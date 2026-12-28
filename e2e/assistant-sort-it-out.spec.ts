@@ -1120,6 +1120,7 @@ test('beside a surprise a photo holds Save until the moment is ticked or the pho
 
 		await composer(page).getByRole('button', { name: 'Remove photos' }).click();
 		await expect(page.getByTestId('photo-count')).toHaveCount(0);
+		await expect(field(page)).toBeFocused();
 		await expect(hint).toHaveCount(0);
 		await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
 		await primary(page).click();
