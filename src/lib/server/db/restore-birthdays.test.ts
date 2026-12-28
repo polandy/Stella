@@ -208,6 +208,49 @@ describe('an older archive with birthday rows', () => {
 		expect(dates()).toEqual([]);
 	});
 
+	it.each([
+		['its own text', [{ id: 'd-ida', date: '1984-03-12', label: 'Party at the lake' }]],
+		[
+			'a second row with another day',
+			[
+				{ id: 'd-ida-2', date: '1984-04-12', label: null },
+				{ id: 'd-ida', date: '1984-03-12', label: null }
+			]
+		]
+	] as const)(
+		'names a birthday row with %s it did not take, the day here being the same',
+		async (_, rows) => {
+			const ida: MoveCase = {
+				id: 'ida',
+				profile: { birthDate: '1984-03-12', birthDatePrecision: 'full', birthYearEstimate: null },
+				rows: []
+			};
+			await restore(archive([ida]));
+			const withRows: MoveCase = {
+				...ida,
+				rows: rows.map((row, index) => ({
+					...row,
+					recursYearly: true,
+					remind: true,
+					updatedAt: index
+				}))
+			};
+			const warnings = await restore(archive([withRows]));
+			expect(warnings).toContainEqual({ code: 'birthdayRowNotTaken', name: 'ida' });
+			// What is written stays: the profile as it was, no row added.
+			expect(profiles()).toEqual([
+				{
+					id: 'ida',
+					birthDate: '1984-03-12',
+					birthDatePrecision: 'full',
+					birthYearEstimate: null,
+					birthdayMuted: 0
+				}
+			]);
+			expect(dates()).toEqual([]);
+		}
+	);
+
 	it('keeps the muted switch an archive writes beside a day, and drops one without a day', async () => {
 		await restore({
 			format: 'stella-archive',

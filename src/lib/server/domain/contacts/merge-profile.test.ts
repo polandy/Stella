@@ -135,6 +135,14 @@ describe('mergeProfiles', () => {
 		).toMatchObject({ birthDate: '--03-12', birthDatePrecision: 'month_day' });
 	});
 
+	it('keeps the survivor’s day without a year and joins only the other’s year to it', () => {
+		const merged = mergeProfiles(
+			profile({ birthDate: '--05-05', birthDatePrecision: 'month_day' }),
+			profile({ birthDate: '1981-04-23', birthDatePrecision: 'full' })
+		);
+		expect(merged).toMatchObject({ birthDate: '1981-05-05', birthDatePrecision: 'full' });
+	});
+
 	it('keeps a year 29 February cannot join as an estimate, either way round', () => {
 		const leap = profile({ birthDate: '--02-29', birthDatePrecision: 'month_day' });
 		const in1983 = profile({ birthDate: '1983', birthDatePrecision: 'year' });

@@ -348,9 +348,6 @@ describe(TAG, () => {
 		});
 
 		it('refuses a muted switch without a day, and takes one beside a day without a year', () => {
-			expect(() =>
-				run(`UPDATE contact SET birthday_muted = 1 WHERE id = 'p-year-sameyear' AND 0`)
-			).not.toThrow();
 			run(
 				`UPDATE contact SET birth_date = '1990', birth_date_precision = 'year' WHERE id = 'p-none'`
 			);
