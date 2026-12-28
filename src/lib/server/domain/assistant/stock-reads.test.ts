@@ -129,6 +129,12 @@ describe('suggest_stock', () => {
 		return (result as { candidates: { personId: string; notes: string[] }[] }).candidates;
 	};
 
+	it('names nobody who has died, and still the living', async () => {
+		expect((await candidates(u1)).map((one) => one.personId)).toContain('lea');
+		leaIsBorn({ isDeceased: 1 });
+		expect((await candidates(u1)).map((one) => one.personId)).not.toContain('lea');
+	});
+
 	it('never names the asking member’s own person', async () => {
 		const ids = (await candidates(u1)).map((one) => one.personId);
 		expect(ids).toContain('lea');
@@ -149,11 +155,11 @@ describe('suggest_stock', () => {
 	it.each([
 		['a whole day, never an Other birthday beside it', whole, '2010-01-01', 7, '2027-01-05'],
 		[
-			'an estimate beside a day without a year',
+			'an estimate beside a day without a year, the day still the occasion',
 			{ ...day, birthYearEstimate: '2019' },
 			undefined,
 			'about 7',
-			null
+			'2027-01-05'
 		],
 		['a day without a year alone', day, undefined, null, '2027-01-05'],
 		['an estimate alone', { birthYearEstimate: '2019' }, undefined, 'about 7', null],

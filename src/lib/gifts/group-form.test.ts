@@ -28,28 +28,30 @@ const row = (contactId: string, more: Partial<GroupFormRow> = {}): GroupFormRow 
 });
 
 describe('formBirths', () => {
-	const born = (birthDate: string | null, recordedBirth: string | null) =>
-		formBirths([{ id: 'other' }, { id: 'mia', birthDate, recordedBirth }])('mia');
+	const born = (recordedBirth: string | null, birthYearEstimate: string | null = null) =>
+		formBirths([{ id: 'other' }, { id: 'mia', recordedBirth, birthYearEstimate }])('mia');
 
 	it('reads the precision off the shape a list carries', () => {
-		expect(born(null, null)).toBeNull();
-		expect(born('2022', '2022')).toEqual({ value: '2022', precision: 'year' });
-		expect(born('--05-04', '--05-04')).toEqual({ value: '--05-04', precision: 'month_day' });
-		expect(born(null, '2022-01-20')).toEqual({ value: '2022-01-20', precision: 'full' });
+		expect(born(null)).toBeNull();
+		expect(born('2022')).toEqual({ value: '2022', precision: 'year' });
+		expect(born('2022-01-20')).toEqual({ value: '2022-01-20', precision: 'full' });
 	});
 
-	it('leaves room for an age where only a birthday row without a year is known', () => {
-		expect(born(null, '--05-04')).toBeNull();
-		// A profile day takes no estimate, so that one is entered as a date.
-		expect(born('--05-03', '--05-04')).toEqual({ value: '--05-04', precision: 'month_day' });
+	it('leaves room for an age beside a day without a year, and takes the estimate standing there', () => {
+		expect(born('--05-04')).toBeNull();
+		expect(born('--05-04', '2019')).toEqual({
+			value: '--05-04',
+			precision: 'month_day',
+			estimatedYear: '2019'
+		});
 	});
 
 	it('knows nothing of somebody not listed', () => {
 		expect(formBirths([])('mia')).toBeNull();
 	});
 
-	it('counts the group’s age for a person whose birthday is only a date row', () => {
-		const births = formBirths([{ id: 'mia', birthDate: null, recordedBirth: '2022-01-20' }]);
+	it('counts the group’s age from the estimate beside a day without a year, on that day', () => {
+		const births = formBirths([{ id: 'mia', recordedBirth: '--01-20', birthYearEstimate: '2022' }]);
 		const [preview] = previewRows({ kind: 'at_age', age: 5 }, [row('mia')], births, TODAY);
 		expect(preview).toMatchObject({
 			chosen: true,

@@ -228,6 +228,11 @@ describe('the birth date read for a person (§2.13.2)', () => {
 			() => person('lea', '--05-20', 'month_day'),
 			{ value: '--05-20', precision: 'month_day' }
 		],
+		[
+			'a day without a year keeps its day, the estimate beside it counting the age',
+			() => person('lea', '--05-20', 'month_day', { birthYearEstimate: '2015' }),
+			{ value: '--05-20', precision: 'month_day', estimatedYear: '2015' }
+		],
 		['a year alone', () => person('lea', '2015', 'year'), { value: '2015', precision: 'year' }],
 		['an estimate', () => person('lea', '2015', 'age'), { value: '2015', precision: 'age' }],
 		[
