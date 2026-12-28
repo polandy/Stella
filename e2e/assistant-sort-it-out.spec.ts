@@ -1143,8 +1143,14 @@ test('a text about a gift hidden from a member keeps no moment, also once the gi
 		await page.goto(recipient.url);
 		await appReady(page);
 		const card = page.locator('#section-gifts');
-		await card.getByRole('button', { name: 'Idea', exact: true }).click();
 		const form = card.getByTestId('gift-form');
+		// What Nina does see: a shared idea beside the hidden one.
+		const control = `Handschuhe ${runLetters()}`;
+		await card.getByRole('button', { name: 'Idea', exact: true }).click();
+		await form.getByLabel('What?').fill(control);
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(giftIdea(page, control)).toBeVisible();
+		await card.getByRole('button', { name: 'Idea', exact: true }).click();
 		await form.getByLabel('What?').fill(title);
 		await form.getByText(`Everyone but ${name}`, { exact: true }).click();
 		await form.getByRole('button', { name: 'Save' }).click();
@@ -1177,7 +1183,7 @@ test('a text about a gift hidden from a member keeps no moment, also once the gi
 
 		await nina.goto(recipient.url);
 		await appReady(nina);
-		await expect(nina.getByRole('heading', { name })).toBeVisible();
+		await expect(giftIdea(nina, control)).toHaveCount(1);
 		await expect(nina.getByRole('main')).not.toContainText(title);
 	});
 });
