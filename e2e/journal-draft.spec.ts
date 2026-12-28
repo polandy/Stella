@@ -93,6 +93,23 @@ const keptDrafts = (page: Page) =>
 		() => Object.keys(localStorage).filter((key) => key.startsWith('stella.draft.')).length
 	);
 
+/** How many saves the device's outbox holds. */
+const queuedSaves = (page: Page) =>
+	page.evaluate(
+		() =>
+			new Promise<number>((resolve, reject) => {
+				const opening = indexedDB.open('stella-outbox');
+				opening.onerror = () => reject(opening.error);
+				opening.onsuccess = () => {
+					const read = opening.result.transaction('outbox').objectStore('outbox').get('items');
+					read.onsuccess = () => {
+						opening.result.close();
+						resolve((read.result as unknown[] | undefined)?.length ?? 0);
+					};
+				};
+			})
+	);
+
 async function signInAsMember(page: Page): Promise<void> {
 	await page.goto('/login');
 	await page.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
@@ -344,6 +361,45 @@ for (const since of ['', ' and more']) {
 		}
 	});
 }
+
+test('a save written after a reopened form is not brought back again by the earlier one', async ({
+	page
+}) => {
+	const open = await composeOnNewPerson(page);
+	await pickPicture(page, open);
+	await text(open).fill(TEXT);
+	await page.evaluate(() => {
+		const decode = window.createImageBitmap.bind(window);
+		const held = Promise.withResolvers<void>();
+		Object.assign(window, {
+			releasePhotos: held.resolve,
+			createImageBitmap: async (...args: Parameters<typeof decode>) => {
+				await held.promise;
+				return decode(...args);
+			}
+		});
+	});
+	const answer = Promise.withResolvers<void>();
+	await page.route('**/api/commands', async (route) => {
+		await answer.promise;
+		await route.continue();
+	});
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await follow(
+		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: /Undine/ })
+	);
+	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await text(open).fill('Written since');
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await expect.poll(() => keptDrafts(page)).toBe(0);
+	await page.evaluate(() => (window as typeof window & { releasePhotos(): void }).releasePhotos());
+	// The earlier one is in the outbox too now, and has told this form so.
+	await expect.poll(() => queuedSaves(page)).toBe(2);
+	expect(await keptDrafts(page)).toBe(0);
+	answer.resolve();
+	await expect(card(page, 'Written since')).toHaveCount(1);
+	await expect(card(page, TEXT)).toHaveCount(1);
+});
 
 test('another member on the same device does not see it, and it waits for its own', async ({
 	page,

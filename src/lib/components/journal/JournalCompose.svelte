@@ -190,7 +190,8 @@
 		// Brought back here while the form left behind was still getting its save into the outbox.
 		const leaveSent = sentBehind.place(journalId, (sent) => {
 			if (holdsNoMoreThan(draft, sent)) finish();
-			else drafts.keep(journalId, draft, { today, hadPhotos });
+			// What this form has queued itself the outbox holds: not to be kept beside it.
+			else if (!isQueued) drafts.keep(journalId, draft, { today, hadPhotos });
 			return true;
 		});
 		return () => {
