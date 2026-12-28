@@ -53,8 +53,16 @@ test('a birthday is entered, changed, hidden from Home, removed and put back in 
 	await expect(line.getByRole('checkbox')).toHaveCount(0);
 
 	await line.getByRole('button', { name: 'Enter' }).click();
+	// A day that is none is named, and nothing can be saved.
+	const save = page.getByTestId('birthday-form').getByRole('button', { name: 'Save' });
+	await fillDay(page, '31', '2', '');
+	await expect(page.getByTestId('birthday-form').getByRole('alert')).toHaveText(
+		'There is no such day in the calendar.'
+	);
+	await expect(save).toBeDisabled();
 	await fillDay(page, '14', '3', '1990');
-	await page.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByTestId('birthday-form').getByRole('alert')).toHaveCount(0);
+	await save.click();
 	await expect(value).toContainText('14 March 1990');
 	await expect(value).toContainText('60 years');
 
@@ -138,6 +146,32 @@ test('a day with an estimated age stays an estimate when it is opened and saved 
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(value).toContainText('14 March 2016');
 	await expect(value).not.toContainText('about');
+});
+
+test('an age typed alone is ticked as an estimate and stays one when the day follows', async ({
+	page
+}) => {
+	await signIn(page);
+	const name = `Nora Vogt${runLetters()}`;
+	await seedHousehold(page, [name]);
+
+	const editor = await openDates(page, name);
+	const line = editor.getByTestId('profile-birthday');
+	const form = page.getByTestId('birthday-form');
+	const guessed = form.getByLabel('The age is only estimated');
+
+	await line.getByRole('button', { name: 'Enter' }).click();
+	await form.getByLabel('or age').fill('34');
+	await expect(guessed).toBeChecked();
+	await expect(guessed).toBeDisabled();
+	await form.getByLabel('Day', { exact: true }).fill('14');
+	await form.getByLabel('Month', { exact: true }).fill('3');
+	await expect(guessed).toBeChecked();
+	await expect(guessed).toBeEnabled();
+	await form.getByRole('button', { name: 'Save' }).click();
+	const value = line.getByTestId('birthday-value');
+	await expect(value).toContainText('14 March');
+	await expect(value).toContainText('about 34 years');
 });
 
 test('a deceased person has no age on the birthday line and no switch for Home', async ({

@@ -109,7 +109,9 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   label sits above the value — with a pencil and a × (undo window, docs/dev/02 §2.23) and, under it, the
   tick *Show birthday on Home* (only beside a day). The pencil swaps the line for a form in place — day,
   month, year if known, *or age*, the tick *The age is only estimated*, a live reading of what saving
-  keeps, *Cancel* and *Save* — and the section's header does not move. Below the line stand the other
+  keeps (or, in `--danger`, what is wrong: no such day, a short year, an age that is no whole number),
+  *Cancel* and *Save* — and the section's header does not move. During the × undo window the line reads
+  *not entered* with no button and no tick; a deceased person's line shows no age and no tick. Below the line stand the other
   dates, whose names wrap rather than being cut off; a kept *Other birthday* is one of them
   (docs/dev/02 §2.13.2, ADR-152). There is no reminders screen: upcoming dates are Home's *Coming up* band (§5.5.1).
 - Under the dates stands the quiet button *Died …*. It opens the day, which may be left out, over one line that says what

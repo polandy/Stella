@@ -35,17 +35,10 @@ export const dateActions = {
 
 		// The date field posts `--MM-DD` itself for a blank year (docs/dev/02 §2.13); unticked checkboxes are left out.
 		const form = await request.formData();
-		// A birthday given as an age alone is an estimated birth year (docs/dev/02 §2.13.1).
-		const estimate = String(form.get('birthYearEstimate') ?? '');
-		const asEstimate = form.get('kind') === 'birthday' && !form.get('date') && estimate !== '';
 		const reading = readCommand({
 			id: form.get('commandId') || ulidGenerator.next(),
-			...(asEstimate
-				? { type: 'contact.birthEstimate', payload: { contactId: params.id, year: estimate } }
-				: {
-						type: 'date.add',
-						payload: { ...fromFormData(DateAddSchema, form), contactId: params.id }
-					}),
+			type: 'date.add',
+			payload: { ...fromFormData(DateAddSchema, form), contactId: params.id },
 			issuedAt: systemClock.now()
 		});
 		if (!reading.ok && reading.part === 'payload') {

@@ -1,4 +1,12 @@
-import { birthYearFromAge, dateProblem, estimateFromAge, isoToParts, partsToIso } from './field';
+import {
+	birthYearFromAge,
+	dateProblem,
+	estimateFromAge,
+	isoToParts,
+	partsToIso,
+	wholeAge,
+	type DateProblem
+} from './field';
 import { estimatedAge } from './partial-date';
 
 // What the birthday form means by what is typed: a date, a day with an estimated year, an estimate alone, or nothing yet (docs/dev/02 §2.13.2).
@@ -49,6 +57,21 @@ export function birthdayChoice(entry: BirthdayEntry, today: string): BirthdayCho
 	const year = birthYearFromAge(parts, age, today);
 	const date = year === '' ? '' : partsToIso({ ...parts, year });
 	return date === '' ? NONE : { kind: 'date', date, estimate: null, canGuess: true };
+}
+
+/** The box as it should stand: an age alone is an estimate, so it is ticked, and stays so when a day follows. */
+export function guessedNow(entry: BirthdayEntry, today: string): boolean {
+	return birthdayChoice(entry, today).kind === 'estimate' || entry.guessed;
+}
+
+/** Why the form as typed is not yet a birthday; null while nothing is wrong. */
+export function birthdayProblem(entry: BirthdayEntry): DateProblem | null {
+	const age = entry.age.trim();
+	const parts = { day: entry.day, month: entry.month, year: entry.year };
+	const hasYear = parts.year.trim() !== '';
+	const problem = dateProblem(parts, { allowYearUnknown: true });
+	if (problem !== null) return problem;
+	return !hasYear && age !== '' && wholeAge(age) === null ? 'ageUnreadable' : null;
 }
 
 /** What the form shows when it opens on the birthday the profile holds. */

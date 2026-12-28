@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { birthdayChoice, birthdayFormStart, type BirthdayEntry } from './birthday-choice';
+import {
+	birthdayChoice,
+	birthdayFormStart,
+	birthdayProblem,
+	guessedNow,
+	type BirthdayEntry
+} from './birthday-choice';
 
 const TODAY = '2026-12-28';
 const entry = (over: Partial<BirthdayEntry>): BirthdayEntry => ({
@@ -113,5 +119,63 @@ describe('birthdayFormStart', () => {
 		expect(birthdayFormStart({ birthday: '--03-14', estimate: null }, TODAY)).toEqual(
 			entry({ day: '14', month: '3' })
 		);
+	});
+});
+
+describe('birthdayProblem', () => {
+	it('names nothing for an empty form, a whole date, a day alone or an age alone', () => {
+		expect(birthdayProblem(entry({}))).toBeNull();
+		expect(birthdayProblem(entry({ day: '14', month: '3', year: '1990' }))).toBeNull();
+		expect(birthdayProblem(entry({ day: '14', month: '3' }))).toBeNull();
+		expect(birthdayProblem(entry({ age: '34' }))).toBeNull();
+		expect(birthdayProblem(entry({ day: '14', month: '3', age: '34' }))).toBeNull();
+	});
+
+	it('says a day that is not in the calendar is none', () => {
+		expect(birthdayProblem(entry({ day: '31', month: '2' }))).toBe('noSuchDay');
+		expect(birthdayProblem(entry({ day: '14', month: '3', year: '90' }))).toBe('noSuchDay');
+	});
+
+	it('asks for the whole day while day or month is missing', () => {
+		expect(birthdayProblem(entry({ day: '14' }))).toBe('incomplete');
+		expect(birthdayProblem(entry({ year: '1990' }))).toBe('incomplete');
+	});
+
+	it('asks for a whole age, alone or beside a day', () => {
+		expect(birthdayProblem(entry({ age: 'x' }))).toBe('ageUnreadable');
+		expect(birthdayProblem(entry({ day: '14', month: '3', age: '3.5' }))).toBe('ageUnreadable');
+	});
+
+	it('ignores an age once a year is given, as the choice does', () => {
+		expect(birthdayProblem(entry({ day: '14', month: '3', year: '1990', age: 'x' }))).toBeNull();
+	});
+});
+
+describe('guessedNow', () => {
+	it('ticks the box for an age alone, whatever it said', () => {
+		expect(guessedNow(entry({ age: '34' }), TODAY)).toBe(true);
+	});
+
+	it('keeps the box as it was once a day stands beside the age', () => {
+		expect(guessedNow(entry({ day: '14', month: '3', age: '34', guessed: true }), TODAY)).toBe(
+			true
+		);
+		expect(guessedNow(entry({ day: '14', month: '3', age: '34' }), TODAY)).toBe(false);
+	});
+
+	it('leaves an empty form and an unreadable age as they were', () => {
+		expect(guessedNow(entry({}), TODAY)).toBe(false);
+		expect(guessedNow(entry({ age: 'x' }), TODAY)).toBe(false);
+	});
+
+	it('so an age typed first and a day after it saves as a day with the estimate', () => {
+		const alone = entry({ age: '34' });
+		const dayAfter = { ...alone, guessed: guessedNow(alone, TODAY), day: '14', month: '3' };
+		expect(birthdayChoice({ ...dayAfter, guessed: guessedNow(dayAfter, TODAY) }, TODAY)).toEqual({
+			kind: 'date',
+			date: '--03-14',
+			estimate: '1992',
+			canGuess: true
+		});
 	});
 });

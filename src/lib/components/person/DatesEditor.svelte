@@ -25,7 +25,7 @@
 	import { INPUT } from '../ui/inputs';
 	import type { PersonForm, PersonPageData } from './types';
 
-	// Every date of a person in one editor (docs/dev/02 §2.13); opened on a person with no dates, it starts on the form.
+	// Every date of a person in one editor, the birthday on its fixed line first (docs/dev/02 §2.13.2).
 	let { data, form, onclose }: { data: PersonPageData; form: PersonForm; onclose: () => void } =
 		$props();
 
@@ -58,7 +58,7 @@
 		)
 	);
 
-	/** The add form: open from the start when there is nothing to list, or after a refusal. */
+	/** The add form: open after *Add a date* or after a refusal. */
 	let adding = $state(false);
 	const today = $derived(writersDay(data.today, browser ? deviceDay() : null));
 	const addOpen = $derived(adding || (form?.dateError ?? null) !== null);

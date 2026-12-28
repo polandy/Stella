@@ -129,7 +129,7 @@ test('takes an age alone as the estimate, sets it again and removes it with undo
 	await expect(page.getByText('about 50 years')).toHaveCount(0);
 });
 
-test('the add form without JavaScript sets the estimate too, and a birthday saved with its year clears it (F3)', async ({
+test('the birthday form posts an estimate alone to its action, and a birthday saved with its year clears it (F3)', async ({
 	page
 }) => {
 	const year = Number((await serverToday(page)).slice(0, 4));
@@ -139,9 +139,9 @@ test('the add form without JavaScript sets the estimate too, and a birthday save
 	await appReady(page);
 	await expect(birthdayFact(page)).toContainText('about 34 years');
 
-	// Without JavaScript the add form posts the age's year to its action, which sets it the same way.
-	const posted = await page.request.post(`${page.url()}?/addDate`, {
-		form: { kind: 'birthday', date: '', birthYearEstimate: String(year - 36) },
+	// The birthday form posts an age alone as its year, with no day.
+	const posted = await page.request.post(`${page.url()}?/setBirthday`, {
+		form: { date: '', estimate: String(year - 36) },
 		headers: { origin: new URL(page.url()).origin, accept: 'text/html' }
 	});
 	expect(posted.ok()).toBe(true);

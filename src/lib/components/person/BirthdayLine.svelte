@@ -5,6 +5,8 @@
 	import {
 		birthdayChoice,
 		birthdayFormStart,
+		birthdayProblem,
+		guessedNow,
 		type BirthdayEntry
 	} from '#lib/dates/birthday-choice.js';
 	import { dayLabel } from '#lib/dates/labels.js';
@@ -44,19 +46,16 @@
 	);
 	const fact = $derived(line.fact);
 
-	let editing = $state(false);
 	let entry = $state<BirthdayEntry>({ day: '', month: '', year: '', age: '', guessed: false });
 	let dayInput = $state<HTMLInputElement>();
 	const error = $derived(form && 'birthdayError' in form ? form.birthdayError : null);
-	const open = $derived(editing || Boolean(error));
+	// A refusal opens the form; Cancel still closes it.
+	let editing = $derived(Boolean(error));
 
 	const choice = $derived(birthdayChoice(entry, today));
-	// An age with no day is an estimate whatever the box says; it stands ticked and fixed.
-	const aloneEstimate = $derived(choice.kind === 'estimate');
-	const guessApplies = $derived(choice.canGuess || aloneEstimate);
-	// Typing a day beside an age that stood alone keeps the age an estimate, as shown.
 	$effect(() => {
-		if (aloneEstimate && !entry.guessed) entry.guessed = true;
+		const next = guessedNow(entry, today);
+		if (next !== entry.guessed) entry.guessed = next;
 	});
 
 	async function edit() {
@@ -75,6 +74,7 @@
 	);
 
 	/** The line under the fields, saying what saving would keep. */
+	const problem = $derived(birthdayProblem(entry));
 	const say = $derived.by(() => {
 		if (choice.kind === 'none') return t('dates.birthday.yearBlank');
 		return summary(choice.date, choice.estimate, today);
@@ -109,7 +109,7 @@
 </script>
 
 <div data-testid="profile-birthday" class="flex flex-col">
-	{#if open}
+	{#if editing}
 		<form
 			method="POST"
 			action="?/setBirthday"
@@ -164,16 +164,22 @@
 						class="mt-0.5 w-full min-w-0 text-base {INPUT}"
 					/>
 				</label>
-				<p class="flex min-h-11 items-center text-sm text-fg-muted" aria-live="polite">{say}</p>
+				{#if problem === null}
+					<p class="flex min-h-11 items-center text-sm text-fg-muted" aria-live="polite">{say}</p>
+				{:else}
+					<p class="flex min-h-11 items-center text-sm text-danger" role="alert">
+						{t(`components.dateField.${problem}`)}
+					</p>
+				{/if}
 			</div>
 			<label
 				class="flex min-h-11 items-center gap-3 text-sm text-fg-muted"
-				class:opacity-60={!guessApplies}
+				class:opacity-60={!choice.canGuess}
 			>
 				<input
 					type="checkbox"
 					class="size-5 shrink-0"
-					disabled={!guessApplies}
+					disabled={!choice.canGuess}
 					checked={entry.guessed}
 					onchange={(event) => (entry.guessed = event.currentTarget.checked)}
 				/>
