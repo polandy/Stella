@@ -10,6 +10,7 @@
 	import { dayLabel } from '#lib/dates/labels.js';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import { birthdayLineOf } from '#lib/people/birthday-line.js';
 	import { birthdayFact } from '#lib/people/identity-card.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
@@ -29,13 +30,19 @@
 	/** The profile's birthday on its way out; day, estimate and switch go with it (docs/dev/02 §2.13.2). */
 	const BIRTHDAY_KEY = 'birthday';
 	const leaving = $derived(removals.isPending(removalKey('date', BIRTHDAY_KEY)));
-	const held = $derived({
-		birthday: leaving ? null : data.birthday,
-		estimatedBirthYear: leaving ? null : data.estimatedBirthYear,
-		isDeceased: c.isDeceased
-	});
-	const fact = $derived(birthdayFact(held, today));
-	const has = $derived(fact !== null);
+	const line = $derived(
+		birthdayLineOf(
+			{
+				birthday: data.birthday,
+				estimatedBirthYear: data.estimatedBirthYear,
+				muted: data.birthdayMuted,
+				isDeceased: c.isDeceased,
+				leaving
+			},
+			today
+		)
+	);
+	const fact = $derived(line.fact);
 
 	let editing = $state(false);
 	let entry = $state<BirthdayEntry>({ day: '', month: '', year: '', age: '', guessed: false });
@@ -47,6 +54,10 @@
 	// An age with no day is an estimate whatever the box says; it stands ticked and fixed.
 	const aloneEstimate = $derived(choice.kind === 'estimate');
 	const guessApplies = $derived(choice.canGuess || aloneEstimate);
+	// Typing a day beside an age that stood alone keeps the age an estimate, as shown.
+	$effect(() => {
+		if (aloneEstimate && !entry.guessed) entry.guessed = true;
+	});
 
 	async function edit() {
 		entry = birthdayFormStart(
@@ -69,18 +80,23 @@
 		return summary(choice.date, choice.estimate, today);
 	});
 
+	/** A deceased person's estimate is a year only, never an age. */
+	function estimateText(read: { year: string; age: number | null }): string {
+		return read.age === null
+			? t('contact.around', { year: read.year })
+			: t('dates.birthday.aboutAround', {
+					age: t('contact.facts.estimatedAge', { age: read.age }),
+					year: read.year
+				});
+	}
+
 	function summary(date: string | null, estimate: string | null, now: string): string {
 		const read = birthdayFact(
-			{ birthday: date, estimatedBirthYear: estimate, isDeceased: false },
+			{ birthday: date, estimatedBirthYear: estimate, isDeceased: c.isDeceased },
 			now
 		);
 		if (read === null) return '';
-		if (read.kind === 'estimate') {
-			return t('dates.birthday.aboutAround', {
-				age: t('contact.facts.estimatedAge', { age: read.age ?? 0 }),
-				year: read.year
-			});
-		}
+		if (read.kind === 'estimate') return estimateText(read);
 		const day = dayLabel(i18n, read.date);
 		const years =
 			read.age !== null
@@ -158,7 +174,7 @@
 					type="checkbox"
 					class="size-5 shrink-0"
 					disabled={!guessApplies}
-					checked={aloneEstimate || entry.guessed}
+					checked={entry.guessed}
 					onchange={(event) => (entry.guessed = event.currentTarget.checked)}
 				/>
 				{t('dates.birthday.guessed')}
@@ -184,10 +200,7 @@
 				{#if fact === null}
 					<span class="text-fg-subtle">{t('dates.birthday.none')}</span>
 				{:else if fact.kind === 'estimate'}
-					{t('dates.birthday.aboutAround', {
-						age: t('contact.facts.estimatedAge', { age: fact.age ?? 0 }),
-						year: fact.year
-					})}
+					{estimateText(fact)}
 				{:else}
 					<span class="whitespace-nowrap">{dayLabel(i18n, fact.date)}</span>
 					{#if fact.age !== null}
@@ -204,7 +217,7 @@
 			<span
 				class="col-start-2 row-span-2 row-start-1 flex items-center sm:col-start-3 sm:row-span-1"
 			>
-				{#if has}
+				{#if line.canChange}
 					<Button
 						variant="ghost"
 						size="sm"
@@ -222,17 +235,17 @@
 						label={t('contact.removeDate', { what: t('contact.facts.birthday') })}
 						removed={t('dates.birthday.removed')}
 					/>
-				{:else}
+				{:else if line.canEnter}
 					<Button variant="ghost" size="sm" type="button" onclick={edit}>
 						{t('dates.birthday.enter')}
 					</Button>
 				{/if}
 			</span>
 		</div>
-		{#if data.birthday}
+		{#if line.showSwitch}
 			<form
 				method="POST"
-				action={data.birthdayMuted ? '?/unmuteDate' : '?/muteDate'}
+				action={line.switchOn ? '?/muteDate' : '?/unmuteDate'}
 				use:enhance={switched}
 				class="contents"
 			>
@@ -244,7 +257,7 @@
 					<input
 						type="checkbox"
 						class="size-5 shrink-0"
-						checked={!data.birthdayMuted}
+						checked={line.switchOn}
 						onchange={(event) => event.currentTarget.form?.requestSubmit()}
 					/>
 				</label>

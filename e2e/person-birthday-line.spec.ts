@@ -77,6 +77,10 @@ test('a birthday is entered, changed, hidden from Home, removed and put back in 
 	// Removed, taken back with Undo, then removed for good once the window has passed.
 	await line.getByRole('button', { name: 'Remove Birthday' }).click();
 	await expect(value).toContainText('not entered');
+	// Nothing can be entered, changed or switched under a removal that is still to come.
+	await expect(line.getByRole('button', { name: 'Enter' })).toHaveCount(0);
+	await expect(line.getByRole('button', { name: 'Change birthday' })).toHaveCount(0);
+	await expect(line.getByRole('checkbox')).toHaveCount(0);
 	await page.getByTestId('toast-undo').getByRole('button', { name: 'Undo' }).click();
 	await expect(value).toContainText('15 March 1990');
 
@@ -134,6 +138,29 @@ test('a day with an estimated age stays an estimate when it is opened and saved 
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(value).toContainText('14 March 2016');
 	await expect(value).not.toContainText('about');
+});
+
+test('a deceased person has no age on the birthday line and no switch for Home', async ({
+	page
+}) => {
+	await signIn(page);
+	const letters = runLetters();
+	const year = `Otto Alt${letters}`;
+	const day = `Greta Alt${letters}`;
+	await seedHousehold(page, [year, day], [], {}, [], [], [year, day], {
+		[year]: '1940',
+		[day]: '1950-03-04'
+	});
+
+	const yearOnly = (await openDates(page, year)).getByTestId('profile-birthday');
+	await expect(yearOnly.getByTestId('birthday-value')).toHaveText('around 1940');
+	await expect(yearOnly.getByRole('checkbox')).toHaveCount(0);
+
+	const dated = (await openDates(page, day)).getByTestId('profile-birthday');
+	await expect(dated.getByTestId('birthday-value')).toHaveText('4 March 1950');
+	await expect(dated.getByRole('checkbox')).toHaveCount(0);
+	await dated.getByRole('button', { name: 'Change birthday' }).click();
+	await expect(page.getByTestId('birthday-form')).not.toContainText('years');
 });
 
 for (const size of SIZES) {
