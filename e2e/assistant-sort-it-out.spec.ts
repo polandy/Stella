@@ -1609,8 +1609,11 @@ async function addDevicePhoto(page: Page): Promise<void> {
 	await addPhotos(page).click();
 	const chooser = page.waitForEvent('filechooser');
 	await page.getByRole('menuitem', { name: 'From this device' }).click();
-	await (await chooser).setFiles({ name: 'kite.png', mimeType: 'image/png', buffer: PIXEL });
+	const picker = await chooser;
+	await picker.setFiles({ name: 'kite.png', mimeType: 'image/png', buffer: PIXEL });
 	await expect(page.getByTestId('photo-count')).toHaveText('1');
+	// Emptied, so the same file picked again after *Remove photos* still fires.
+	await expect.poll(() => picker.element().inputValue()).toBe('');
 }
 
 /** One photo from this device and one Immich keeps, onto the moment being written. */
