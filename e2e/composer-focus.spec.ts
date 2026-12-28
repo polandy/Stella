@@ -1,3 +1,4 @@
+import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
 import { expect, test, type Locator, type Page } from './test';
 import { addPerson, appReady, mention, signIn } from './app';
 import { runLetters, story, storyField, toast } from './moment-toast';
@@ -271,6 +272,78 @@ test('the assistant works in Focus: its waiting, its suggestions and the saved l
 	await expect(page.locator('#section-todos')).not.toContainText(todo);
 });
 
+test('waiting, a failed reading and a refused save are in view under a long text, on the page and in Focus', async ({
+	page
+}) => {
+	const { first } = await ownPerson(page);
+	await page.goto('/');
+	await appReady(page);
+	await mention(page, first, new RegExp(`^${first} Focus`));
+	await field(page).pressSequentially(' ');
+	await field(page).fill(`${await field(page).inputValue()}\n${LONG} ${DEMO_TOO_SLOW_CUE}`);
+	const failed = page.getByTestId('sort-failed');
+	const refusal = bar(page).getByRole('alert').filter({ hasText: 'Not like this.' });
+	await page.route('**/api/commands', async (route) => {
+		const { commands }: { commands: { id: string }[] } = route.request().postDataJSON();
+		await route.fulfill({
+			json: {
+				answers: commands.map(({ id }) => ({ id, status: 'refused', reason: 'Not like this.' }))
+			}
+		});
+	});
+	for (const isFull of [false, true]) {
+		if (isFull) await enter(page).click();
+		await expect(full(page)).toHaveCount(isFull ? 1 : 0);
+		await field(page).press('Control+End');
+		let letGo = () => {};
+		const held = new Promise<void>((resolve) => (letGo = resolve));
+		await page.route(
+			(address) => address.search === '?/sortItOut',
+			async (route) => {
+				await held;
+				await route.continue();
+			},
+			{ times: 1 }
+		);
+		await page.getByTestId('sort-it-out').click();
+		await expect(page.getByTestId('sort-status')).toBeInViewport({ ratio: 1 });
+		await expect(
+			page.getByRole('button', { name: 'Stop waiting' }).or(bar(page).getByText('Cancel')).first()
+		).toBeInViewport({ ratio: 1 });
+		letGo();
+		await expect(failed).toBeInViewport({ ratio: 1 });
+		await failed.getByRole('button', { name: 'Save as a moment' }).click();
+		await expect(refusal).toBeInViewport({ ratio: 1 });
+		await expect(full(page)).toHaveCount(isFull ? 1 : 0);
+		await expect(field(page)).toHaveValue(new RegExp(DEMO_TOO_SLOW_CUE));
+	}
+});
+
+test('a moment kept offline in Focus, and one edited there, lead back to the page', async ({
+	page,
+	context
+}) => {
+	const { first } = await ownPerson(page);
+	await page.goto('/');
+	await appReady(page);
+	await context.setOffline(true);
+	await mention(page, first, new RegExp(`^${first} Focus`));
+	await enter(page).click();
+	await field(page).pressSequentially(' fed the ducks');
+	await save(page).click();
+	const kept = page.getByTestId('outbox').locator('article').filter({ hasText: first });
+	await expect(kept).toContainText('fed the ducks');
+	await expect(full(page)).toHaveCount(0);
+
+	await kept.getByRole('button', { name: 'Edit' }).click();
+	await expect(field(page)).toHaveValue(/fed the ducks/);
+	await enter(page).click();
+	await field(page).fill((await field(page).inputValue()).replace('ducks', 'swans'));
+	await save(page).click();
+	await expect(kept).toContainText('fed the swans');
+	await expect(full(page)).toHaveCount(0);
+});
+
 test('suggestions under a long text come into view on the page too', async ({ page }) => {
 	await page.goto('/');
 	await appReady(page);
@@ -375,6 +448,26 @@ for (const { width, height, touch } of LOOKS) {
 					await expect(button).toBeInViewport({ ratio: 1 });
 				expect(await primaries(page)).toEqual(['Continue']);
 			}
+		});
+
+		test('no label of the assistant moves a button', async ({ page }) => {
+			await openHome(page);
+			await enter(page).click();
+			const places = async () => [
+				await box(leave(page)),
+				await box(form(page).getByRole('button', { name: 'Mention a person' })),
+				await box(form(page).getByRole('button', { name: /^Day:/ })),
+				(await box(form(page).getByRole('switch', { name: 'Share with household' }))).x,
+				(await box(bar(page))).y,
+				(await box(top(page).locator('.btn').last())).right
+			];
+			const empty = await places();
+			await field(page).fill('Sandra wünscht sich ein Klavier.');
+			await expect(top(page).getByTestId('sort-it-out')).toBeEnabled();
+			expect(await places()).toEqual(empty);
+			await page.getByTestId('sort-it-out').click();
+			await expect(top(page).getByTestId('composer-save')).toHaveText(/^\s*Save 2 items/);
+			expect(await places()).toEqual(empty);
 		});
 
 		test('no label moves a button', async ({ page }) => {

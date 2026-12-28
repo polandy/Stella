@@ -4,9 +4,9 @@ since: 0.1.36
 
 ## 0.1.37
 ### en
-- **Write any moment in Focus.** On Home and on a person’s page the field grows with your text, and Focus gives it the whole window, suggestions too. `Home > Focus`
+- **Write any moment in Focus.** On Home and on a person’s page the field grows with your text, and Focus gives it the whole window. `Home > Focus`
 ### de
-- **Schreib jeden Moment im Fokus.** Auf Start und bei einer Person wächst das Feld mit dem Text; Fokus füllt das Fenster, mit den Vorschlägen. `Start > Fokus`
+- **Schreib jeden Moment im Fokus.** Auf Start und bei einer Person wächst das Feld mit deinem Text, und Fokus gibt ihm das ganze Fenster. `Start > Fokus`
 
 ## 0.1.36
 ### en

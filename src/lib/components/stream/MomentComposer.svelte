@@ -846,23 +846,6 @@
 		</span>
 	{/if}
 {/snippet}
-{#snippet namesakeQuestion()}
-	{#if unclear.length}
-		<div class="mx-3 mb-2"><WhichNamesake {unclear} /></div>
-	{/if}
-{/snippet}
-{#snippet sortStatus()}
-	<ComposerSortStatus
-		reading={busy}
-		asking={asker.reading}
-		{waiting}
-		error={statusError}
-		canSaveWithout={review === null && canPress}
-		canRetry={sortable && reachability.reachable}
-		oncancel={cancelWaiting}
-		onretry={asker.error !== null ? () => askIt() : continueWith}
-	/>
-{/snippet}
 {#snippet saveAsMoment()}
 	{#if continuing && !asker.answer}
 		<Button variant="ghost" type="submit" disabled={!canPress} data-testid="composer-save">
@@ -939,8 +922,6 @@
 	>
 		{#if isFull}
 			<FocusTop onleave={() => (isFull = false)}>{@render primary()}</FocusTop>
-		{:else}
-			<FormError message={error ?? localError} id={errorId} class="mx-3 mt-3" />
 		{/if}
 		<!-- Boxes around the field only where it is laid out for the window: it is never drawn anew. -->
 		<div class={isFull ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-1' : 'contents'}>
@@ -1119,10 +1100,6 @@
 					</CreatePersonPanel>
 				{/if}
 
-				{#if !isFull}
-					{@render namesakeQuestion()}
-					{@render sortStatus()}
-				{/if}
 				<div bind:this={below}>
 					{#if asker.answer}
 						<AskAnswer answer={asker.answer} onclose={() => asker.close()} canSave={canPress} />
@@ -1157,13 +1134,24 @@
 				: 'rounded-b-app border-t border-border-subtle bg-card focus-within:z-30 [@media(min-height:36rem)]:sticky [@media(min-height:36rem)]:bottom-0'}
 		>
 			<div class={isFull ? 'mx-auto max-w-[37.5rem] border-t border-border-subtle' : 'contents'}>
+				<!-- In the bar, so nothing said about the text is out of view under a long one. -->
+				<div class="max-h-[40dvh] overflow-y-auto [&>*:not(:empty)]:mt-2">
+					<FormError message={error ?? localError} id={errorId} class="mx-3 mb-2" />
+					{#if unclear.length}
+						<div class="mx-3 mb-2"><WhichNamesake {unclear} /></div>
+					{/if}
+					<ComposerSortStatus
+						reading={busy}
+						asking={asker.reading}
+						{waiting}
+						error={statusError}
+						canSaveWithout={review === null && canPress}
+						canRetry={sortable && reachability.reachable}
+						oncancel={cancelWaiting}
+						onretry={asker.error !== null ? () => askIt() : continueWith}
+					/>
+				</div>
 				{#if isFull}
-					<!-- In the bar, so nothing said about the text is out of view under a long one. -->
-					<div class="max-h-[40dvh] overflow-y-auto">
-						<FormError message={error ?? localError} id={errorId} class="mx-3 my-2" />
-						{@render namesakeQuestion()}
-						{@render sortStatus()}
-					</div>
 					<div
 						class="flex items-center justify-between gap-2 px-3 pt-2 {assistant
 							? 'min-h-11 pointer-coarse:min-h-13'
