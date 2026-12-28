@@ -9,7 +9,7 @@ import {
 	previewRows,
 	recipientsField,
 	shortcutPressed,
-	storedBirth,
+	formBirths,
 	type GroupFormRow
 } from './group-form';
 
@@ -28,12 +28,38 @@ const row = (contactId: string, more: Partial<GroupFormRow> = {}): GroupFormRow 
 	...more
 });
 
-describe('storedBirth', () => {
+describe('formBirths', () => {
+	const born = (recordedBirth: string | null, birthYearEstimate: string | null = null) =>
+		formBirths([{ id: 'other' }, { id: 'mia', recordedBirth, birthYearEstimate }])('mia');
+
 	it('reads the precision off the shape a list carries', () => {
-		expect(storedBirth(null)).toBeNull();
-		expect(storedBirth('2022')).toEqual({ value: '2022', precision: 'year' });
-		expect(storedBirth('--05-04')).toEqual({ value: '--05-04', precision: 'month_day' });
-		expect(storedBirth('2022-01-20')).toEqual({ value: '2022-01-20', precision: 'full' });
+		expect(born(null)).toBeNull();
+		expect(born('2022')).toEqual({ value: '2022', precision: 'year' });
+		expect(born('2022-01-20')).toEqual({ value: '2022-01-20', precision: 'full' });
+	});
+
+	it('leaves room for an age beside a day without a year, and takes the estimate standing there', () => {
+		expect(born('--05-04')).toBeNull();
+		expect(born('--05-04', '2019')).toEqual({
+			value: '--05-04',
+			precision: 'month_day',
+			estimatedYear: '2019'
+		});
+	});
+
+	it('knows nothing of somebody not listed', () => {
+		expect(formBirths([])('mia')).toBeNull();
+	});
+
+	it('counts the group’s age from the estimate beside a day without a year, on that day', () => {
+		const births = formBirths([{ id: 'mia', recordedBirth: '--01-20', birthYearEstimate: '2022' }]);
+		const [preview] = previewRows({ kind: 'at_age', age: 5 }, [row('mia')], births, TODAY);
+		expect(preview).toMatchObject({
+			chosen: true,
+			problem: null,
+			fix: null,
+			outlook: { kind: 'due', on: '2027-01-20' }
+		});
 	});
 });
 

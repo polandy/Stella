@@ -10,3 +10,9 @@ export type ImportantDateKind = (typeof IMPORTANT_DATE_KINDS)[number];
 export function isImportantDateKind(value: string): value is ImportantDateKind {
 	return (IMPORTANT_DATE_KINDS as readonly string[]).includes(value);
 }
+
+/** The kinds an `important_date` row holds; a birthday lives in the profile alone (ADR-152). */
+export const STORED_DATE_KINDS = ['anniversary', 'custom'] as const;
+
+/** One of `STORED_DATE_KINDS`. */
+export type StoredDateKind = (typeof STORED_DATE_KINDS)[number];

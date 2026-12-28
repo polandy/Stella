@@ -2,7 +2,7 @@
 
 ### Intent
 
-Three things every screen shares: what a reader sees where there is nothing yet, where an
+Four things every screen shares: how a save is taken back, what a reader sees where there is nothing yet, where an
 address that leads nowhere lands, and what they see when they go from one screen to the next. An empty place should say what belongs there and
 offer the step that fills it; moving between screens should feel like staying in one place.
 
@@ -27,6 +27,19 @@ offer the step that fills it; moving between screens should feel like staying in
   bare *Not linked yet.* Photos and Notes are the one-line exception (`docs/dev/05` §5.5, *Empty
   cards*): their sentence stays generic so it fits beside the title on a phone.
 - A no-match state that replaces a filtered list sits in a `role="status"` wrapper.
+
+#### A moment saved, changed or removed
+
+- Wherever it happens, one toast says so and offers *Undo* (docs/dev/02 §2.23); after a save *Show*
+  stands behind it. The text wraps before a button does, so all three fit at 320 px in both
+  languages, each button 44 px high on touch.
+- After *Undo* the focus is where the reader goes on: the composer's field after a save, the
+  moment's row after an edit or a removal.
+
+#### A gift idea, to-do or outing added
+
+- One toast names what was saved and for whom, and offers *Undo* (docs/dev/02 §2.23); from the write
+  field *Open* stands behind it. It replaces *Saved*: one save, one toast.
 
 #### An address that leads nowhere
 

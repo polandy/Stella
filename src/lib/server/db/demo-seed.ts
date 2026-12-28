@@ -1,6 +1,7 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { eq, like } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type * as schema from './schema';
+import { storedBirth } from '../domain/contacts/stored-birth';
 import { relationshipPair } from '../../relationships/endpoints';
 import { defaultParentKindFor } from '../../relationships/parent-kinds';
 import { hashPasswordSync } from '../auth/password';
@@ -92,7 +93,7 @@ export function seedDemoData(
 				nickname: p.nickname ?? null,
 				gender: p.gender,
 				description: p.description ?? null,
-				birthDate: p.birth ?? null,
+				...storedBirth({ birthDate: p.birth ?? null, birthDatePrecision: 'full' }),
 				jobTitle: p.job ?? null,
 				company: p.company ?? null,
 				createdAt: seededAt,
@@ -165,10 +166,7 @@ export function seedDemoData(
 		.onConflictDoNothing()
 		.run();
 
-	// An earlier seed wrote a birthday row per person, which shadows the derived birthday (docs/dev/02 §2.13.2); drop those demo rows.
-	db.delete(importantDate).where(like(importantDate.id, 'demo-date-bday-%')).run();
-
-	// No birthday rows, which would shadow the one derived from `contact.birth_date` (docs/dev/02 §2.13.2).
+	// The birthdays are the profiles' own (docs/dev/02 §2.13.2); these are the other dates.
 	db.insert(importantDate)
 		.values(
 			IMPORTANT_DATES.map((d, i) => ({

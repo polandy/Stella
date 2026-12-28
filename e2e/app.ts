@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page } from '@playwright/test';
+import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { isoToParts } from '../src/lib/dates/field';
 
 // Several controls do nothing until the shell mounts, and the palette trigger is disabled until then, so waiting for it is the page saying it is ready.
@@ -15,6 +16,28 @@ export async function signIn(page: Page): Promise<void> {
 	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
 	// A spec could start typing before the @-picker is wired up.
 	await appReady(page);
+}
+
+/** A second browser signed in as the household's other member, Nina. */
+export async function signInAsNina(browser: Browser): Promise<Page> {
+	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+	const page = await context.newPage();
+	await page.goto('/login');
+	await page.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
+	await page.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+	await appReady(page);
+	return page;
+}
+
+/** Says, in Settings, that this is the person the signed-in member is; `releaseSelfClaim` takes it back. */
+export async function sayIAm(page: Page, name: string): Promise<void> {
+	await page.goto('/settings');
+	await appReady(page);
+	await pickPerson(page.getByLabel('Which of these people is you'), name);
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Saved.')).toBeVisible();
 }
 
 /** The search button is read shown or hidden (a phone's Home hides it); also waits out the welcome (docs/dev/05 §5.11.4), which would catch a wheel or raw mouse press. */
@@ -226,6 +249,42 @@ export async function fillDate(scope: Locator, groupName: string, iso: string): 
 		if ((await posted.count()) > 0) await expect(posted).toHaveValue(iso, { timeout: 1000 });
 		await expect(month).toHaveValue(parts.month, { timeout: 1000 });
 	}).toPass();
+}
+
+/** Enters or changes the birthday on its line in an open dates editor, then waits for the line to read it. */
+export async function enterBirthday(editor: Locator, iso: string): Promise<void> {
+	const parts = isoToParts(iso);
+	const line = editor.getByTestId('profile-birthday');
+	const open = line.getByRole('button', { name: /^(Enter|Change birthday)$/ });
+	await open.click();
+	const form = editor.getByTestId('birthday-form');
+	await form.getByLabel('Day', { exact: true }).fill(parts.day);
+	await form.getByLabel('Month', { exact: true }).fill(parts.month);
+	await form.getByLabel('Year, if known').fill(parts.year);
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form).toHaveCount(0);
+}
+
+/** Picks an older day from the day pill's calendar, the year chosen beside the month. */
+export async function pickDay(scope: Locator, iso: string): Promise<void> {
+	const [year = '', month = '', day = ''] = iso.split('-');
+	await scope.getByRole('button', { name: /^Day:/ }).click();
+	await scope.getByRole('menuitem', { name: 'Another day…' }).click();
+	const calendar = scope.getByRole('group', { name: 'Choose a day' });
+	await calendar.getByLabel('Year').selectOption(year);
+	const named = calendar.locator(`[data-day="${year}-${month}-${day}"]`);
+	const shown = () =>
+		calendar
+			.locator('[data-day]')
+			.first()
+			.getAttribute('data-day')
+			.then((first) => first?.slice(0, 7) ?? '');
+	for (let from = await shown(); from !== `${year}-${month}`; from = await shown()) {
+		const later = from < `${year}-${month}`;
+		await calendar.getByRole('button', { name: later ? 'Next month' : 'Previous month' }).click();
+	}
+	await named.click();
+	await expect(calendar).toHaveCount(0);
 }
 
 /** Home's full *To-dos* and *Coming up* sections stand under *Everything ahead*, closed at first. */

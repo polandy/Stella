@@ -26,6 +26,9 @@
 		KIND_PRESENTATION,
 		type InteractionKind
 	} from '#lib/story/interaction-kinds.js';
+	import { composerAtOpen, type ComposerState } from '#lib/stream/composer-state.js';
+	import { giveBack } from '#lib/stream/given-back.js';
+	import { startingFrom, withStartedSince, type LeftComposer } from '#lib/stream/left-composer.js';
 	import { asTyped, newPeopleAsCandidates } from '#lib/mentions/picks.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import { settleOpenedForm, showOpenedForm } from '#lib/motion/scroll.svelte.js';
@@ -143,9 +146,47 @@
 	async function momentSaved() {
 		momentDraft = null;
 		closeMoment();
-		removals.notify(t('components.saved'));
 		// The timeline is the page's: a fresh first page shows the moment at the top.
 		await invalidateAll();
+	}
+
+	let composer:
+		{ settled(): Promise<void>; leaving(remount?: boolean): LeftComposer | null } | undefined =
+		$state.raw();
+	let takenBack: LeftComposer | null = $state.raw(null);
+	let isGone = false;
+	const userId = untrack(() => data.user.id);
+	/** Home's composer takes a draft this page can no longer show, about this person all the same. */
+	const toHome = (draft: ComposerState, openHome: () => Promise<void>) =>
+		giveBack(userId, { ...draft, pageAnchorId: null }, openHome);
+	onDestroy(() => {
+		isGone = true;
+		// One still waiting for a kept moment's edit; the member is on their way elsewhere.
+		if (takenBack) void toHome(takenBack.state, async () => {});
+	});
+	/** What was typed before the composer folded away. */
+	const foldedAway = (): ComposerState | null =>
+		momentDraft &&
+		composerAtOpen({
+			candidates: otherContacts,
+			kept: null,
+			held: $state.snapshot(momentDraft),
+			draft: null,
+			anchorId: c.id,
+			commandId: ulid()
+		});
+	/** *Undo* on a saved moment: its draft is in the field again, above what was started since. */
+	async function momentTakenBack(draft: ComposerState) {
+		// One on its way would close the composer once it is saved.
+		await composer?.settled();
+		if (isGone) return toHome(draft, () => goto('/?compose'));
+		const open = editingMoment ? null : composer?.leaving(true);
+		const since = open?.state ?? takenBack?.state ?? foldedAway();
+		takenBack = startingFrom(withStartedSince(draft, since));
+		// A kept moment open for editing stays; the draft follows once that is done.
+		if (editingMoment) return;
+		composerRun++;
+		await writeMoment();
 	}
 
 	function momentKept() {
@@ -178,6 +219,7 @@
 		editingMoment = null;
 		composerRun++;
 		void outbox.release(item.command.id);
+		if (untrack(() => takenBack) && openForm === null) void tick().then(writeMoment);
 	});
 
 	// Logs kept on the device until sent (docs/dev/02 §2.18), shown first; editing one saves into the kept copy.
@@ -324,6 +366,10 @@
 		>
 			{#key composerRun}
 				<MomentComposer
+					bind:this={composer}
+					left={editingMoment ? null : takenBack}
+					onStarted={() => editingMoment || (takenBack = null)}
+					onTakenBack={momentTakenBack}
 					candidates={otherContacts}
 					tags={data.entryTags}
 					immichLibrary={data.immichLibrary}

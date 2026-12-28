@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import type { ImportantDate } from '../dates/important-dates';
 import { contactRepositoryWith, fixedClock } from '../testing';
 import type { Contact, Death } from './contacts';
 import { InvalidDeathDayError, setDeath, setJob } from './profile';
@@ -8,7 +7,7 @@ const NOW = Date.UTC(2026, 11, 23, 9);
 const viewer = { id: 'u1', householdId: 'h1' };
 
 /** Rosa with what a test is about, or nobody; the writes are what the port was handed. */
-function rosa(fields: Partial<Contact> | null = {}, birthdays: string[] = []) {
+function rosa(fields: Partial<Contact> | null = {}) {
 	const written: { death: Death; at: number }[] = [];
 	const jobs: unknown[] = [];
 	const person = {
@@ -31,10 +30,6 @@ function rosa(fields: Partial<Contact> | null = {}, birthdays: string[] = []) {
 				return true;
 			}
 		}),
-		dates: {
-			listForContactVisibleTo: async () =>
-				birthdays.map((date) => ({ kind: 'birthday', date }) as ImportantDate)
-		},
 		guardTakeBack: async () => {},
 		clock: fixedClock(NOW)
 	};
@@ -73,9 +68,11 @@ describe('setDeath', () => {
 		}
 	});
 
-	it('compares with the birthday entered as a date before the one of the profile', async () => {
-		const { die } = rosa({ birthDate: '1950-03-04' }, ['1960-03-04']);
-		await expect(die('1955-01-01')).rejects.toBeInstanceOf(InvalidDeathDayError);
+	it('compares with the profile birthday only', async () => {
+		const { die, written } = rosa({ birthDate: '1950-03-04' });
+		await die('1955-01-01');
+		expect(written.map(({ death }) => death.deathDate)).toEqual(['1955-01-01']);
+		await expect(die('1949-01-01')).rejects.toBeInstanceOf(InvalidDeathDayError);
 	});
 
 	it('compares with no birthday whose year is not known', async () => {

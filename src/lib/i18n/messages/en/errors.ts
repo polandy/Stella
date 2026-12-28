@@ -76,6 +76,7 @@ export const errors = {
 	'errors.date.couldNotAdd': 'Could not add the date.',
 	'errors.date.estimateOutOfRange': (p: { max: number }) =>
 		`Enter an age from 0 to ${p.max} years.`,
+	'errors.date.birthdayChanged': 'The birthday was changed meanwhile. Check it and save again.',
 	'errors.date.birthDayOnRecord':
 		'The profile already has this birthday with its day. Add the birthday with its year instead.',
 
@@ -192,6 +193,7 @@ export const errors = {
 	'errors.plan.needTitle': 'Write what you want to do.',
 	'errors.plan.badLink': 'The link must be a web address.',
 	'errors.plan.gone': 'This idea is no longer there.',
+	'errors.plan.moved': 'This idea is on another day now, so nothing was changed.',
 	'errors.plan.ownSurprise': 'You cannot keep an idea from yourself — it is with you.',
 	'errors.plan.couldNotSave': 'Could not save the idea.',
 	'errors.plan.badWhen': 'Please choose when it is for.',
@@ -224,6 +226,7 @@ export const errors = {
 	'errors.circle.needName': 'Please enter a circle name.',
 	'errors.circle.couldNotAdd': 'Could not add the circle.',
 	'errors.circle.notFound': 'Circle not found',
+	'errors.circle.notMember': 'This person isn’t in that circle (any more).',
 	'errors.circle.periodBackwards': 'The period can’t end before it starts.',
 	'errors.circle.loop': (p: { name: string }) =>
 		`That won’t work: ${p.name} would end up inside itself. Please choose another circle.`,

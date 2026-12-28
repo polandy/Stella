@@ -14,8 +14,7 @@ const birthday = (contactId: string, date: string, remind = true): UpcomingSourc
 	label: null,
 	date,
 	recursYearly: true,
-	remind,
-	derived: false
+	remind
 });
 
 describe('giftBirthdayOf', () => {

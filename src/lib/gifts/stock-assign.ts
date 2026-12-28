@@ -1,5 +1,6 @@
 import { dayParts } from '../dates/calendar';
 import { partialDateOfDay, type PartialDate } from '../dates/partial-date';
+import type { SelectablePerson } from '../people/select';
 import { quickDays } from '../when/quick-picks';
 import type { When } from '../when/when';
 import { isOpenGift, type GiftState } from './gifts';
@@ -33,16 +34,23 @@ export function stockWhen(
 		: { when: { kind: 'on_date', on: next.on }, on: next.on };
 }
 
+/** The same for a listed person, by the birth date on record; nobody has no birthday. */
+export function stockWhenOf(
+	occasion: StockOccasion,
+	person: Pick<SelectablePerson, 'recordedBirth'> | undefined,
+	today: string
+): StockWhen | null {
+	const birth = person?.recordedBirth ? partialDateOfDay(person.recordedBirth) : null;
+	return stockWhen(occasion, birth, today);
+}
+
 /** Of the people picked, those an occasion names no day for: a birthday nobody recorded. */
-export function withoutOccasion<P extends { birthDate?: string | null }>(
+export function withoutOccasion<P extends Pick<SelectablePerson, 'recordedBirth'>>(
 	occasion: StockOccasion,
 	people: readonly P[],
 	today: string
 ): P[] {
-	return people.filter((person) => {
-		const birth = person.birthDate ? partialDateOfDay(person.birthDate) : null;
-		return stockWhen(occasion, birth, today) === null;
-	});
+	return people.filter((person) => stockWhenOf(occasion, person, today) === null);
 }
 
 /** The people holding a piece of an item that is not given yet: a second would be a slip. */

@@ -82,7 +82,7 @@ describe('birthOfVisible', () => {
 		const contacts = {
 			async findByIdVisibleTo(_viewer: unknown, id: string) {
 				return id === 'hilde'
-					? ({ id, birthDate: '1950-03-14', birthDatePrecision: 'full' } as never)
+					? ({ id, recordedBirth: '1950-03-14', birthDatePrecision: 'full' } as never)
 					: null;
 			}
 		};

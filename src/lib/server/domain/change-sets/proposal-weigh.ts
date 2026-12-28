@@ -11,15 +11,9 @@ import { type SetMoment } from './change-sets';
 import { currentValue } from './expectations';
 import { INVERTIBLE_TYPES } from './inverse-schema';
 import type { ProposalDeps, ShownChange, ShownEffect, ShownField, Risk } from './proposals';
-import {
-	afterOf,
-	buildRecord,
-	CHECK_ID,
-	isNew,
-	Refused,
-	type Built,
-	type Context
-} from './proposal-records';
+import { buildRecord, isNew, Refused, type Built, type Context } from './proposal-records';
+import { buildOwn } from './proposal-own';
+import { afterOf, CHECK_ID } from './proposal-after';
 import { recordNamed } from './proposal-named';
 import { buildPerson } from './proposal-people';
 import { peopleToKeepFrom } from '../shared/idea-on-person';
@@ -51,6 +45,7 @@ export const REMOVING: readonly ChangeAction[] = [
 	'todo_remove',
 	'outing_remove',
 	'note_remove',
+	'moment_remove',
 	'yearly_date_remove',
 	'contact_remove',
 	'relation_remove',
@@ -63,6 +58,7 @@ const ADDING: readonly string[] = [
 	'todo.add',
 	'plan.add',
 	'circle.join',
+	'circle.create',
 	'tag.assign',
 	'contact.add',
 	'interaction.log',
@@ -77,8 +73,15 @@ const EDITING: readonly ChangeAction[] = [
 	'todo_change',
 	'outing_change',
 	'outing_book',
-	'stock_give'
+	'stock_give',
+	'moment_change',
+	'note_change',
+	'circle_rename'
 ];
+/** A correction, even where nothing is on record yet. */
+const CORRECTING: readonly ChangeAction[] = ['describe', 'gender_set'];
+/** Out of the way and back again, which also name somebody no list shows. */
+const ARCHIVING: readonly ChangeAction[] = ['person_archive', 'person_restore'];
 /** What one change does to a person on record or added in this proposal. */
 const build = async (
 	deps: ProposalDeps,
@@ -86,7 +89,9 @@ const build = async (
 	change: ProposedChange,
 	personId: string
 ): Promise<Built> =>
-	(await buildRecord(deps, at, change, personId)) ?? buildPerson(deps, at, change, personId);
+	(await buildOwn(deps, at, change, personId)) ??
+	(await buildRecord(deps, at, change, personId)) ??
+	buildPerson(deps, at, change, personId);
 
 /** The person a change is about: `personIds[0]` of a moment, the new one of a `person_add`. */
 const subjectOf = (change: ProposedChange): string => {
@@ -96,8 +101,10 @@ const subjectOf = (change: ProposedChange): string => {
 			return change.personIds[0] ?? '';
 		case 'person_add':
 			return `${NEW_PERSON_PREFIX}${change.newKey}`;
-		// A present for the stock is about nobody.
+		// A present for the stock and a circle made or renamed are about nobody.
 		case 'stock_add':
+		case 'circle_create':
+		case 'circle_rename':
 			return '';
 		default:
 			return change.personId;
@@ -109,6 +116,8 @@ function namedIn(change: ProposedChange): string[] {
 	switch (change.action) {
 		case 'person_add':
 		case 'stock_add':
+		case 'circle_create':
+		case 'circle_rename':
 			return [];
 		case 'moment_add':
 		case 'gift_group':
@@ -148,7 +157,7 @@ export async function weigh(
 	today: string
 ): Promise<{ shown: ShownChange[]; planned: Planned[] }> {
 	const viewer = { id: actor.userId, householdId: actor.householdId };
-	const { reads } = deps.changeSets;
+	const { reads, stores } = deps.changeSets;
 	const added = new Map<string, string>(
 		changes.flatMap((change) =>
 			change.action === 'person_add'
@@ -197,7 +206,11 @@ export async function weigh(
 				people.set(id, { name, private: privateNew.has(id), record: null });
 				continue;
 			}
-			const summary = directory.find((one) => one.id === id);
+			const summary =
+				directory.find((one) => one.id === id) ??
+				(ARCHIVING.includes(change.action)
+					? await stores.contacts.findByIdVisibleTo(viewer, id)
+					: null);
 			const record = summary ? await reads.facts.recordedPerson(viewer, id) : null;
 			if (!summary || !record)
 				throw new Refused(change.key, `no person the member sees has the id ${id}`);
@@ -255,13 +268,15 @@ export async function weigh(
 		const onRecord =
 			change.action === 'relation_set' && built.before === change.relation
 				? true
-				: // A free piece's title says it can be taken, not that it was.
-					type === 'contact.add' || type === 'stock.assign'
-					? false
-					: built.command !== undefined &&
-						!takesOff &&
-						expect !== null &&
-						(beside?.date ? expect === beside.date : adds || expect === afterOf(built.command));
+				: type === 'contact.restore'
+					? expect === null
+					: // A free piece's title says it can be taken, not that it was.
+						type === 'contact.add' || type === 'stock.assign'
+						? false
+						: built.command !== undefined &&
+							!takesOff &&
+							expect !== null &&
+							(beside?.date ? expect === beside.date : adds || expect === afterOf(built.command));
 		const before = built.before !== undefined ? built.before : record ? record.title : expect;
 		const replaced = type === 'contact.add' || type === 'moment.capture' ? null : before;
 		const title = record?.title ?? before;
@@ -283,7 +298,10 @@ export async function weigh(
 		];
 		const risk: Risk = removes
 			? 'removes'
-			: takesOff || (replaced !== null && !adds && !onRecord)
+			: takesOff ||
+				  ARCHIVING.includes(change.action) ||
+				  CORRECTING.includes(change.action) ||
+				  (replaced !== null && !adds && !onRecord)
 				? 'changes'
 				: 'adds';
 		const isPrivate =

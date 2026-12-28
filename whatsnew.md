@@ -1,3 +1,17 @@
 # What's new
 languages: en, de
 since: 0.1.36
+
+## 0.1.36
+### en
+- **See what an update brought.** After an update, a card on Home shows once what is new; the full list stays in Settings. `Settings > About > What’s new?`
+- **Signed out, nothing is lost.** New additions that also work offline are sent after you sign in; other changes stay in the form to save again. `everywhere`
+- **Write calmly, add a new person.** The field grows, Focus fills the window; Undo restores a cancelled moment, takes back a saved one, idea, to-do, outing. `Home`
+- **Do more by a sentence.** Log contacts, note group gifts and stock, correct moments, notes, circles; archive, merge or delete people. Tick it. `Home > Continue`
+- **A birthday lives in one place.** Enter, change, hide from Home or remove it on the Birthday line; an older second one stays as Other birthday. `Person > Dates`
+### de
+- **Sieh, was ein Update bringt.** Nach einem Update zeigt dir Start einmal, was neu ist; die ganze Liste bleibt in den Einstellungen. `Einstellungen > Über Stella > Was ist neu?`
+- **Abgemeldet geht nichts verloren.** Neues, das auch offline geht, wird nach der Anmeldung gesendet; anderes bleibt im Formular zum erneuten Speichern. `überall`
+- **Ruhig schreiben, neue Person anlegen.** Das Feld wächst, Fokus füllt das Fenster; Rückgängig holt Momente zurück, nimmt Moment, Idee, Todo, Unternehmung zurück. `Start`
+- **Mehr per Satz.** Kontakt festhalten, Gruppengeschenk, Vorrat notieren; Moment, Notiz, Kreis ändern; Personen archivieren, zusammenführen, löschen. Anhaken. `Start > Weiter`
+- **Ein Geburtstag an einem Ort.** Auf der Zeile Geburtstag eintragen, ändern, ausblenden oder entfernen; ein zweiter von früher bleibt als Anderer Geburtstag. `Person > Daten`

@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from './test';
 import { COMMAND_PATIENCE_MS } from '../src/lib/pwa/outbox';
 import { addPerson, signIn } from './app';
+import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // Sharing in from another app (docs/dev/02 §2.18.3): a same-shaped form posts to `/share` for the worker, only in the `pwa` project; its people are invented.
 
@@ -189,4 +190,87 @@ test('keeps a share for later when Stella never answers', async ({ page, context
 	await expect(kept.filter({ hasText: 'the bakery opens at six' })).toContainText('Not sent yet', {
 		timeout: COMMAND_PATIENCE_MS + 10_000
 	});
+});
+
+/** The state on screen fits each fitted size: nothing scrolls sideways or reaches past the viewport. */
+async function fitsEverySize(page: Page): Promise<void> {
+	for (const size of FITTED_SIZES) {
+		await page.setViewportSize(size);
+		await expectFitsWidth(page);
+	}
+}
+
+/** Six letters no other attempt shares, so a name made from them is this attempt's alone. */
+function runLetters(): string {
+	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
+		String.fromCharCode(97 + (byte % 26))
+	).join('');
+}
+
+/** How many shares the device still holds for the sheet. */
+async function sharesHeld(page: Page): Promise<number> {
+	return page.evaluate(
+		() =>
+			new Promise<number>((resolve, reject) => {
+				const request = indexedDB.open('stella-share', 1);
+				request.onupgradeneeded = () =>
+					request.result.createObjectStore('shares', { keyPath: 'id' });
+				request.onerror = () => reject(request.error);
+				request.onsuccess = () => {
+					const count = request.result.transaction('shares').objectStore('shares').count();
+					count.onsuccess = () => resolve(count.result);
+					count.onerror = () => reject(count.error);
+				};
+			})
+	);
+}
+
+/** Shares one photo, picks the person and opens the cropper for the profile photo. */
+async function cropShareAsAvatar(page: Page, first: string): Promise<void> {
+	await addPerson(page, first, 'Abgewiesen');
+	await share(page, { photos: 1 });
+	await target(page, /As profile photo/).check();
+	await pick(page, first);
+	await saveButton(page).click();
+	await expect(page.getByTestId('photo-cropper')).toBeVisible();
+}
+
+const useCrop = (page: Page) =>
+	page.getByTestId('photo-cropper').getByRole('button', { name: 'Use photo' });
+
+test('keeps the shared photo when the profile photo is refused with a plain 200', async ({
+	page,
+	context
+}) => {
+	await cropShareAsAvatar(page, `Refusa${runLetters()}`);
+	// SvelteKit answers an action's fail() with HTTP 200, so only the answer says it failed.
+	await context.route(
+		(url) => url.search === '?/setAvatar',
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ type: 'failure', status: 400 })
+			})
+	);
+	await useCrop(page).click();
+
+	await expect(page.getByTestId('share-sheet')).toContainText('That did not work. Try again.');
+	await expect(page).toHaveURL(/\/share\?pending=/);
+	expect(await sharesHeld(page)).toBe(1);
+	await fitsEverySize(page);
+});
+
+test('keeps the shared photo when the session ended before the profile photo was sent', async ({
+	page,
+	context
+}) => {
+	await cropShareAsAvatar(page, `Signata${runLetters()}`);
+	await context.clearCookies();
+	await useCrop(page).click();
+
+	await expect(page.getByTestId('share-sheet')).toContainText('That did not work. Try again.');
+	await expect(page).toHaveURL(/\/share\?pending=/);
+	expect(await sharesHeld(page)).toBe(1);
+	await fitsEverySize(page);
 });

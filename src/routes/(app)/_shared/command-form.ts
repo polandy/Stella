@@ -1,3 +1,4 @@
+import { ANSWER_IN_PLACE, setIdOf } from '#lib/undo/saved-notice.js';
 import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
 import { readCommand, type CommandReading } from '#lib/server/commands/parse.js';
 import type { JsonCommand } from '#lib/commands/commands.js';
@@ -50,7 +51,7 @@ export interface CommandFormTarget<Reply = never> {
 	reply?: (result: unknown) => Reply;
 }
 
-/** Back to `target.back` on success, `failure(message, status)` when refused. */
+/** Back to `target.back` on success, or the set's id to a form that stays; `failure(message, status)` when refused. */
 export async function applyCommandFromForm<R, Reply = never>(
 	locals: RequestEvent['locals'],
 	form: FormData,
@@ -80,5 +81,6 @@ export async function applyCommandFromForm<R, Reply = never>(
 	}
 	if (outcome.status !== 'applied') return failure(say(locals, edge.couldNotSave), 400);
 	if (target.reply) return target.reply(outcome.result);
+	if (form.has(ANSWER_IN_PLACE)) return { changeSetId: setIdOf(outcome.result) };
 	throw redirect(303, target.back);
 }

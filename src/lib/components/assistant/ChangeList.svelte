@@ -4,14 +4,18 @@
 	import {
 		addedInstead,
 		chosenAs,
+		circleCreated,
+		unknownLines,
 		datedAs,
 		edited,
+		fieldKey,
 		fieldRestored,
 		momentToggled,
 		newPeopleOf,
 		notYetShown,
 		occasionAs,
 		settledAs,
+		swapped,
 		toggled,
 		withoutGiver,
 		type Review
@@ -71,7 +75,7 @@
 			])
 		)
 	});
-	const unknown = $derived(review?.sorted.unknown ?? []);
+	const unknown = $derived(review ? unknownLines(review) : []);
 	const changes = $derived(rows.filter((row) => row.action !== 'moment'));
 	const keeping = $derived(rows.filter((row) => row.risk !== 'removes'));
 	const removing = $derived(rows.filter((row) => row.risk === 'removes'));
@@ -97,13 +101,23 @@
 					const earlier = review;
 					return () => onchange(fieldRestored(review, earlier, field.key ?? row.key, what));
 				}}
-				ontext={(text, field) => onchange(edited(review, field.key ?? row.key, text))}
+				ontext={(text, field) =>
+					onchange(
+						edited(
+							review,
+							field.key ?? row.key,
+							text,
+							field.edit?.type === 'text' && field.edit.lines
+						)
+					)}
 				onchoice={(value, field) => onchange(chosenAs(review, field.key ?? row.key, value))}
 				onday={(day) => onchange(datedAs(review, row.key, day))}
 				onoccasion={(occasion) => onchange(occasionAs(review, row.key, occasion))}
 				onperson={(key, id) => onchange(settledAs(review, key, id))}
 				onnone={(key) => onchange(withoutGiver(review, key))}
 				oninstead={(key) => onchange(addedInstead(review, key))}
+				onswap={(id) => onchange(swapped(review, fieldKey(row.key, 'stays'), id))}
+				onreveal={(value) => onchange(chosenAs(review, fieldKey(row.key, 'reveal'), value))}
 			/>
 			{#if row.changed || row.refused}
 				<li class="rounded-app bg-warning-soft px-2 py-1.5 text-sm text-fg" role="alert">
@@ -179,11 +193,23 @@
 
 		{#each unknown as line, index (index)}
 			{@const what = t(`assistant.unknown.${line.kind}`, line)}
+			{@const joinKey = line.key}
 			<p class="mt-2 text-sm break-words text-fg-muted" data-testid="proposal-unknown">
 				{#if line.personId}
 					<a href="/contacts/{line.personId}" class="text-link hover:underline">{what}</a>
 				{:else}
 					{what}
+				{/if}
+				{#if joinKey !== undefined && !stale}
+					·
+					<button
+						type="button"
+						onclick={() => review && onchange(circleCreated(review, joinKey))}
+						class="font-semibold text-link hover:underline"
+						data-testid="create-circle"
+					>
+						{t('assistant.createCircle')}
+					</button>
 				{/if}
 			</p>
 		{/each}

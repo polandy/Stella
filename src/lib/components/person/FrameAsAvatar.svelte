@@ -5,6 +5,7 @@
 	import type { CropRect } from '#lib/media/crop.js';
 	import { processAvatar } from '#lib/media/process-avatar.js';
 	import { mediaUrl } from '#lib/media/urls.js';
+	import { submitAction } from '#lib/undo/submit-action.js';
 	import Button from '../ui/Button.svelte';
 	import PhotoCropper from '../ui/PhotoCropper.svelte';
 
@@ -57,11 +58,9 @@
 			body.append('thumb', thumb, 'thumb.jpg');
 			body.append('width', String(width));
 			body.append('height', String(height));
-			const res = await fetch(`/contacts/${contactId}?/framePhotoAsAvatar`, {
-				method: 'POST',
-				body
+			await submitAction(fetch, `/contacts/${contactId}?/framePhotoAsAvatar`, body, {
+				keepalive: false
 			});
-			if (!res.ok) throw new Error(`The framing was not saved (${res.status}).`);
 			await invalidateAll();
 		} catch {
 			error = t('components.photo.failed');

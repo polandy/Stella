@@ -197,3 +197,56 @@ test('frames a gallery photo, keeps it one photo, and starts from the remembered
 	await page.keyboard.press('Escape');
 	await expect(lightbox).toBeHidden();
 });
+
+/** The action answers `fail()` with HTTP 200, as SvelteKit does: only the answer says it failed. */
+async function refuseAction(page: Page, action: string): Promise<void> {
+	await page.route(
+		(url) => url.search === `?/${action}`,
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ type: 'failure', status: 401 })
+			})
+	);
+}
+
+test('says a new photo failed when the action refuses it with a plain 200', async ({ page }) => {
+	await addPerson(page, 'Nadia', 'Rahmen');
+	const uploader = page.getByTestId('avatar-uploader');
+	const cropper = page.getByTestId('photo-cropper');
+	await refuseAction(page, 'setAvatar');
+
+	await uploader.locator('input[type=file]').setInputFiles({
+		name: 'card.png',
+		mimeType: 'image/png',
+		buffer: await testCard(page)
+	});
+	await cropper.getByRole('button', { name: 'Use photo' }).click();
+
+	await expect(uploader).toContainText('Could not upload the photo. Try a JPEG or PNG image.');
+	await expect(uploader.locator('img')).toHaveCount(0);
+});
+
+test('says a framing failed when the action refuses it with a plain 200', async ({ page }) => {
+	await addPerson(page, 'Noemi', 'Rahmen');
+	await page.getByRole('button', { name: 'Add photos' }).click();
+	const form = page.locator('#section-photos form');
+	await form.locator('input[name=files]').setInputFiles({
+		name: 'card.png',
+		mimeType: 'image/png',
+		buffer: await testCard(page)
+	});
+	await form.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(page.locator('#section-photos > header')).toContainText('1');
+	await refuseAction(page, 'framePhotoAsAvatar');
+
+	await page.getByTestId('photo-grid').getByRole('button').first().click();
+	const lightbox = page.getByTestId('photo-lightbox');
+	await lightbox.getByRole('button', { name: 'Use as photo' }).click();
+	const cropper = lightbox.getByTestId('photo-cropper');
+	await cropper.getByRole('button', { name: 'Use photo' }).click();
+
+	await expect(lightbox).toContainText('Could not upload the photo. Try a JPEG or PNG image.');
+	await expect(page.getByTestId('avatar-uploader').locator('img')).toHaveCount(0);
+});

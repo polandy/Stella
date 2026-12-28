@@ -7,10 +7,6 @@ import { mentionSnippet } from '#lib/mentions/snippet.js';
 import { fieldHref, type ContactField } from '#lib/server/domain/contact-fields/contact-fields.js';
 import type { Contact } from '#lib/server/domain/contacts/contacts.js';
 import { namesADay } from '#lib/dates/partial-date.js';
-import {
-	overridesDerivedBirthday,
-	type ImportantDate
-} from '#lib/server/domain/dates/important-dates.js';
 import type { GraphModel } from '#lib/graph/model/types.js';
 import type { Gift, GivenGift } from '#lib/server/domain/gifts/gifts.js';
 import { giverViewOf, type SingleGiverView } from '#lib/gifts/giver.js';
@@ -42,15 +38,15 @@ export interface PersonViewContext {
 	nameOfAuthor: (userId: string) => string | null;
 }
 
-/** An entered birthday takes over (§2.13.2); an estimated birth year names no day, so the year is offered instead. */
+/** The profile's birthday and its switch (§2.13.2); a year alone or an estimate names no day, so the year is offered, and an estimate may stand beside a day without a year. */
 export function birthdayOf(
-	contact: Pick<Contact, 'birthDate' | 'birthDatePrecision'>,
-	dates: readonly Pick<ImportantDate, 'kind'>[]
-): { derivedBirthday: string | null; estimatedBirthYear: string | null } {
+	contact: Pick<Contact, 'birthDate' | 'birthDatePrecision' | 'birthYearEstimate' | 'birthdayMuted'>
+): { birthday: string | null; birthdayMuted: boolean; estimatedBirthYear: string | null } {
 	const namesDay = namesADay(contact.birthDatePrecision);
 	return {
-		derivedBirthday: overridesDerivedBirthday(dates) || !namesDay ? null : contact.birthDate,
-		estimatedBirthYear: namesDay ? null : contact.birthDate
+		birthday: namesDay ? contact.birthDate : null,
+		birthdayMuted: namesDay && contact.birthdayMuted,
+		estimatedBirthYear: namesDay ? contact.birthYearEstimate : contact.birthDate
 	};
 }
 

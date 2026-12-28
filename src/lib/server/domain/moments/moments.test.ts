@@ -33,7 +33,8 @@ function summary(c: NewContact): ContactSummary {
 		metDate: c.metDate ?? null,
 		visibility: c.visibility,
 		avatarPhotoId: null,
-		birthDate: c.birthDate ?? null
+		birthDate: c.birthDate ?? null,
+		recordedBirth: null
 	};
 }
 

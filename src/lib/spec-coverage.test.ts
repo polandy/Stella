@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'bun:test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
 	coverageGaps,
 	featureSubsections,
 	headerCitations,
 	markedUnit,
+	specsWithoutReference,
 	type FeatureFile,
 	type SpecFile
 } from './spec-coverage';
@@ -225,5 +228,72 @@ This is not unit-tested.
 			'docs/dev/features/2.2-contacts.md',
 			'docs/dev/features/2.10-privacy-model.md'
 		]);
+	});
+});
+
+describe('specs without a spec reference', () => {
+	const body = "test('finds a name', async () => {});\n";
+	const breaches = (header: string): string[] => specsWithoutReference([spec(header + body)]);
+
+	it.each([
+		['no header', ''],
+		['a comment that cites nothing', '// The search box.\n'],
+		['a section number outside a comment', "const HEADING = '§2.9.1';\n"],
+		['a docs path outside a comment', "const FILE = 'docs/dev/02-features.md';\n"],
+		['a bare section sign', '// See § search.\n']
+	])('names a spec with %s', (_, header) => {
+		expect(breaches(header)).toEqual(['e2e/search.spec.ts']);
+	});
+
+	it.each([
+		['test.use', 'test.use({ shiftedDate: false });\n'],
+		['a hook', 'test.beforeEach(async () => {});\n'],
+		['a describe', "test.describe('search', () => {\n"],
+		['a conditional skip', "test.skip(process.env.CI !== undefined, 'local only');\n"]
+	])('accepts a reference between %s and the first case', (_, setup) => {
+		expect(breaches(`${setup}// Search (docs/dev/02 §2.9).\n`)).toEqual([]);
+	});
+
+	it.each(['test', 'test.only', 'test.skip', 'test.fixme', 'test.fail'])(
+		'ends the header at a case written as %s',
+		(call) => {
+			const source = `${call}('finds', async () => {});\n// §2.9.\n`;
+			expect(specsWithoutReference([spec(source)])).toEqual(['e2e/search.spec.ts']);
+		}
+	);
+
+	it('counts a block comment line without a leading star', () => {
+		expect(breaches('/*\nSearch, §2.9.1.\n*/\n')).toEqual([]);
+	});
+
+	it('does not read a glob in a string as the start of a comment', () => {
+		expect(breaches("const GLOB = '**/api/*';\nconst HEADING = '§2.9.1';\n/* done */\n")).toEqual([
+			'e2e/search.spec.ts'
+		]);
+	});
+
+	it('does not count a reference below the first case', () => {
+		expect(specsWithoutReference([spec(`${body}// Search (docs/dev/02 §2.9).\n`)])).toEqual([
+			'e2e/search.spec.ts'
+		]);
+	});
+
+	it.each([
+		['a section number', '// Search (docs/dev/02 §2.9).\n'],
+		['a docs file', '// Search (docs/dev/design/screens/home.md).\n'],
+		['a user guide', '// Search (docs/user/using-stella.md).\n'],
+		['a block comment', '/**\n * Search, §2.9.1.\n */\n'],
+		['a comment below the imports', "import { test } from './test';\n\n// §2.9.\n"]
+	])('accepts %s', (_, header) => {
+		expect(breaches(header)).toEqual([]);
+	});
+
+	it('is clean for every spec under e2e/', () => {
+		const dir = join(import.meta.dir, '../../e2e');
+		const specs: SpecFile[] = readdirSync(dir, { recursive: true, encoding: 'utf8' })
+			.filter((name) => name.endsWith('.spec.ts'))
+			.map((name) => ({ file: `e2e/${name}`, source: readFileSync(join(dir, name), 'utf8') }));
+		expect(specs.length).toBeGreaterThan(0);
+		expect(specsWithoutReference(specs)).toEqual([]);
 	});
 });

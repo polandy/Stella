@@ -1,7 +1,11 @@
 import { valueFromForm } from '../gifts/value';
+import { journalEntryPath } from '../people/sections';
 import type { PersonChange, PersonCommand, PersonField, Picks } from './person-change';
 import type { Proposal, RecordChangeKind } from './proposals';
+import { ownTextChange } from './own-text-change';
+import { isMomentChange } from './record-proposals';
 import { rewrite } from './record-rewrite';
+import { titleShown } from './records';
 import { NOBODY_BESIDE, result, titled, type Alongside } from './record-shapes';
 
 export { addedChange } from './added-change';
@@ -12,7 +16,14 @@ export type { Alongside } from './record-shapes';
 /** The kinds `commandOf` sends with nothing but the record and the day. */
 type SimpleKind = Exclude<
 	RecordChangeKind,
-	'giftAssign' | 'giftEdit' | 'todoEdit' | 'planEdit' | 'planBook' | 'stockGive'
+	| 'giftAssign'
+	| 'giftEdit'
+	| 'todoEdit'
+	| 'planEdit'
+	| 'planBook'
+	| 'stockGive'
+	| 'momentChange'
+	| 'noteChange'
 >;
 
 function commandOf(
@@ -54,6 +65,8 @@ function commandOf(
 			return { type: 'plan.remove', payload: { ...ref, planId: id } };
 		case 'noteRemove':
 			return { type: 'note.remove', payload: { ...ref, noteId: id } };
+		case 'momentRemove':
+			return { type: 'journal.remove', payload: { ...ref, entryId: id } };
 		case 'dateRemove':
 			return { type: 'date.remove', payload: { ...ref, dateId: id } };
 	}
@@ -65,6 +78,7 @@ export function recordIdOf({ payload }: PersonCommand): string | null {
 	if ('todoId' in payload) return payload.todoId;
 	if ('planId' in payload) return payload.planId;
 	if ('noteId' in payload) return payload.noteId;
+	if ('entryId' in payload) return payload.entryId;
 	if ('stockItemId' in payload) return payload.stockItemId;
 	return 'dateId' in payload ? payload.dateId : null;
 }
@@ -87,6 +101,20 @@ function boughtFields(picks: Picks): {
 	};
 }
 
+/** Only the author changes or removes these. */
+const AUTHORED: readonly RecordChangeKind[] = [
+	'noteRemove',
+	'noteChange',
+	'momentChange',
+	'momentRemove'
+];
+
+/** What nothing was found by: a moment's day where one was said, else the words. */
+const soughtBy = ({ kind, text, day }: Proposal): PersonField =>
+	isMomentChange(kind) && day
+		? { name: 'date', before: null, after: day, edit: null }
+		: { name: 'title', before: null, after: text, edit: null };
+
 /** The records `proposal` may mean for `personId` as one change: the one found or picked, or what is wrong with there being none or several. */
 export function recordChange(
 	kind: RecordChangeKind,
@@ -96,10 +124,7 @@ export function recordChange(
 	beside: Alongside = NOBODY_BESIDE
 ): PersonChange {
 	const entries = (personId && proposal.found?.[personId]) || [];
-	if (entries.length === 0)
-		return result(kind, [{ name: 'title', before: null, after: proposal.text, edit: null }], {
-			blocked: 'noRecord'
-		});
+	if (entries.length === 0) return result(kind, [soughtBy(proposal)], { blocked: 'noRecord' });
 	const picked = entries.find(({ id }) => id === picks.choice('record'));
 	const entry = entries.length === 1 ? entries[0] : picked;
 	if (!entry)
@@ -110,14 +135,14 @@ export function recordChange(
 					name: 'record',
 					before: null,
 					after: '',
-					edit: entries.map(({ id, title }) => ({ value: id, label: title })),
+					edit: entries.map((one) => ({ value: one.id, label: titleShown(one) })),
 					records: entries
 				}
 			],
 			{ blocked: 'choose' }
 		);
 	const named = titled(kind, entry);
-	if (kind === 'noteRemove' && !entry.mine)
+	if (AUTHORED.includes(kind) && !entry.mine)
 		return result(
 			kind,
 			[named, { name: 'author', before: null, after: entry.author ?? '', edit: null }],
@@ -125,6 +150,11 @@ export function recordChange(
 				blocked: 'notMine'
 			}
 		);
+	if (kind === 'momentRemove' && entry.content?.photos)
+		return result(kind, [named], {
+			blocked: 'hasPhotos',
+			page: journalEntryPath(personId, entry.id)
+		});
 	const base = { expect: entry.title };
 	switch (kind) {
 		case 'giftAssign':
@@ -134,6 +164,9 @@ export function recordChange(
 		case 'planBook':
 		case 'stockGive':
 			return rewrite(kind, proposal, personId, entry, picks, beside);
+		case 'momentChange':
+		case 'noteChange':
+			return ownTextChange(kind, proposal, personId, entry, picks);
 	}
 	if (kind === 'giftBought') {
 		const { fields, place, value } = boughtFields(picks);

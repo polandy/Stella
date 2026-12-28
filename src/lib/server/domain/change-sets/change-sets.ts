@@ -1,8 +1,11 @@
+import { isNewCircleRef } from '../../../assistant/memberships';
 import { isNewPersonId } from '../../../assistant/people';
 import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 import { CommandFailedError, type CommandActor } from '../commands/dispatch';
+import type { PhotoShape } from '../journal/written';
+import type { MediaStore } from '../media/avatars';
 import type { UnitOfWork } from '../unit-of-work';
 import { currentValue, type ExpectationReads } from './expectations';
 import {
@@ -27,7 +30,7 @@ export interface ChangeSetItem {
 	command: Command;
 	/** The *before* the preview showed; null when nothing was there. */
 	expect: string | null;
-	/** On a `contact.add`: what later items call the person it adds, `new:<key>`. */
+	/** On a `contact.add`: what later items call the person it adds, `new:<key>`; on a `circle.create`, `new-circle:<name>`. */
 	as?: string | undefined;
 }
 
@@ -39,6 +42,9 @@ export interface KeptMoment {
 	entryId: string;
 	digest: string;
 	contactId: string;
+	/** What the save itself attached; absent for a set's own moment, which has none. */
+	photos?: PhotoShape[] | undefined;
+	immichAssetIds?: string[] | undefined;
 }
 
 type StaleItem = { index: number; current: string | null };
@@ -90,6 +96,21 @@ export interface ChangeSetDeps extends InverseDeps {
 	moments: MomentTakeBack;
 	reads: ExpectationReads;
 	uow: UnitOfWork;
+	/** Where the files of a photo no set can bring back any more are deleted. */
+	media: Pick<MediaStore, 'delete'>;
+}
+
+/** Deletes the sets past their day, then the photo files only they still kept; returns how many sets went. */
+export async function pruneChangeSets({
+	changeSets,
+	media,
+	clock
+}: Pick<ChangeSetDeps, 'changeSets' | 'media' | 'clock'>): Promise<number> {
+	const before = clock.now() - CHANGE_SET_RETENTION_MS;
+	const files = await changeSets.filesOnlyKeptBefore(before);
+	const gone = await changeSets.pruneBefore(before);
+	for (const file of files) await media.delete(file);
+	return gone;
 }
 
 /** Leaves the unit of work, so that the claim and every write go with it. */
@@ -115,8 +136,8 @@ async function namedFieldKind(
 	return all.find(({ id }) => id === fieldId)?.kind;
 }
 
-/** The fields a command names a person by; `contactIds` lists several. */
-const PERSON_FIELDS = ['contactId', 'targetId'];
+/** The fields a command names a person by, or a circle the set makes; `contactIds` lists several. */
+const PERSON_FIELDS = ['contactId', 'targetId', 'circleId'];
 
 /** `command` with every person it names passed through `swap`. */
 function withPeople(command: Command, swap: (id: string) => string): Command {
@@ -130,7 +151,7 @@ function withPeople(command: Command, swap: (id: string) => string): Command {
 function newNamedIn(command: Command): string[] {
 	const named: string[] = [];
 	withPeople(command, (id) => {
-		if (isNewPersonId(id)) named.push(id);
+		if (isNewPersonId(id) || isNewCircleRef(id)) named.push(id);
 		return id;
 	});
 	return named;
@@ -143,8 +164,12 @@ function aboutIn({ payload }: Command): string[] {
 	return 'contactId' in payload && payload.contactId ? [payload.contactId] : [];
 }
 
+/** Whether `as` fits what a command adds: a person as `new:<key>`, a circle as `new-circle:<name>`. */
+const addedBy = (type: CommandType): ((as: string) => boolean) | null =>
+	type === 'contact.add' ? isNewPersonId : type === 'circle.create' ? isNewCircleRef : null;
+
 /** The ids the set's new people got, under `added`; nothing when it added nobody. */
-function addedBy(inverses: readonly { as?: string | undefined; recordId: string }[]) {
+function addedIds(inverses: readonly { as?: string | undefined; recordId: string }[]) {
 	const added = inverses.flatMap(({ as, recordId }) => (as ? [[as, recordId] as const] : []));
 	return added.length > 0 ? { added: Object.fromEntries(added) } : {};
 }
@@ -163,9 +188,9 @@ async function requireAsExpected(
 	for (const [index, { command, expect, as }] of items.entries()) {
 		if (!isInvertible(command)) throw refuse(index, phrase('errors.command.malformed'));
 		const unadded = newNamedIn(command).some((id) => !keys.has(id));
-		const misnamed = as !== undefined && (command.type !== 'contact.add' || keys.has(as));
-		if (unadded || misnamed || (as !== undefined && !isNewPersonId(as)))
-			throw refuse(index, phrase('errors.command.malformed'));
+		const adds = as === undefined ? null : addedBy(command.type);
+		const misnamed = as !== undefined && (adds === null || keys.has(as) || !adds(as));
+		if (unadded || misnamed) throw refuse(index, phrase('errors.command.malformed'));
 		if (as !== undefined) keys.add(as);
 		planned.push({ command, as });
 		// Somebody this set adds has no record yet, so there is nothing to compare with.
@@ -235,20 +260,19 @@ export async function applyChangeSet(
 		return refuse(index, phrase('errors.command.malformed')).outcome;
 	}
 	try {
-		return await uow.run(async () => {
-			const now = clock.now();
+		const outcome = await uow.run(async (): Promise<ChangeSetOutcome> => {
 			const claimed = await changeSets.insert({
 				id,
 				householdId: actor.householdId,
 				memberId: actor.userId,
-				createdAt: now,
+				createdAt: clock.now(),
 				inverse: [],
 				undoneAt: null
 			});
 			if (!claimed) {
 				const first = await changeSets.find(actor.householdId, id);
 				if (first?.memberId === actor.userId)
-					return { ...applied, ...addedBy(readInverses(first.inverse)) };
+					return { ...applied, ...addedIds(readInverses(first.inverse)) };
 				throw refuse(0, phrase('errors.command.idTaken'));
 			}
 			const inverses = [];
@@ -268,9 +292,10 @@ export async function applyChangeSet(
 			}
 			const kept = moment ? await writeMoment(deps, actor, moment, ids, items.length) : null;
 			await deps.inverses.keepInverse(actor.householdId, id, inverses, kept);
-			await changeSets.pruneBefore(now - CHANGE_SET_RETENTION_MS);
-			return { ...applied, ...addedBy(inverses) };
+			return { ...applied, ...addedIds(inverses) };
 		});
+		await pruneChangeSets(deps);
+		return outcome;
 	} catch (err) {
 		if (err instanceof NothingWritten) return err.outcome;
 		throw err;

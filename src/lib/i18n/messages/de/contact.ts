@@ -118,7 +118,6 @@ export const contact: ContactMessages = {
 	'contact.around': (p) => `um ${p.year}`,
 	'contact.estimated': 'geschätzt',
 	'contact.birthday': 'Geburtstag',
-	'contact.fromProfile': 'aus dem Profil',
 	'contact.once': 'einmalig',
 	'contact.muted': 'stumm',
 	'contact.mutedHint': 'Bleibt gespeichert, taucht aber nie auf der Startseite auf',

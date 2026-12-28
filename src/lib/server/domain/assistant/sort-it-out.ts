@@ -1,3 +1,4 @@
+import { foldName } from '../../../immich/match';
 import type { Viewer } from '../../access/visibility';
 import {
 	contextLineOf,
@@ -44,6 +45,8 @@ export interface SortItOutInput {
 	named: readonly string[];
 	/** The viewer's own person, whose links read *Your sibling*. */
 	selfContactId: string | null;
+	/** Whether the member may delete and merge people; left out, they may not. */
+	isAdmin?: boolean;
 	/** Today in the household zone, `YYYY-MM-DD`. */
 	today: string;
 	/** Fires when the browser gives the request up. */
@@ -112,6 +115,7 @@ async function weighAll(
 					{
 						...(own ?? proposal),
 						...(proposal.found && { found: proposal.found }),
+						...(proposal.hiddenTitles && { hiddenTitles: proposal.hiddenTitles }),
 						person,
 						byCandidate: proposal.byCandidate
 					}
@@ -149,21 +153,31 @@ async function contextLines(
 	);
 }
 
-/** A circle or a tag nobody has is said, not a row: nothing here makes one. */
+/** A circle or a tag nobody has is said; an unknown circle to join stays a proposal, which *Create it* turns into rows. */
 function unknownGroups(proposals: readonly Proposal[]) {
-	const isUnknown = ({ kind, groups }: Proposal) => isMembership(kind) && !groups?.length;
-	const unknown = proposals.filter(isUnknown).map(({ kind, text, person }): UnknownGroup => ({
-		kind: kind === 'circleJoin' || kind === 'circleLeave' ? 'circle' : 'tag',
-		name: text.replace(/^#/, ''),
-		personId: person.status === 'known' ? person.id : null
-	}));
-	return { known: proposals.filter((one) => !isUnknown(one)), unknown };
+	const isUnknown = ({ kind, groups }: Proposal) =>
+		isMembership(kind) && kind !== 'circleCreate' && !groups?.length;
+	const isJoin = ({ kind }: Proposal) => kind === 'circleJoin';
+	const said = new Set(
+		proposals.filter(({ kind }) => kind === 'circleCreate').map(({ text }) => foldName(text))
+	);
+	const unknown = proposals
+		.filter(isUnknown)
+		// A circle the text asks to make is no surprise.
+		.filter((one) => !(isJoin(one) && said.has(foldName(one.text))))
+		.map(({ kind, text, person, key }): UnknownGroup => ({
+			kind: kind === 'tagAdd' || kind === 'tagRemove' ? 'tag' : 'circle',
+			name: text.replace(/^#/, ''),
+			personId: person.status === 'known' ? person.id : null,
+			...(kind === 'circleJoin' && { key })
+		}));
+	return { known: proposals.filter((one) => !isUnknown(one) || isJoin(one)), unknown };
 }
 
 export async function sortItOut(
 	deps: SortItOutDeps,
 	viewer: Viewer,
-	{ text, named, selfContactId, today, signal: browser }: SortItOutInput
+	{ text, named, selfContactId, isAdmin = false, today, signal: browser }: SortItOutInput
 ): Promise<SortedOut> {
 	// One deadline for the whole answer.
 	const signal = AbortSignal.any([browser, deps.deadline()]);
@@ -182,8 +196,11 @@ export async function sortItOut(
 	const { known, unknown } = unknownGroups(weighed);
 	// The same for every change to a person, so it goes out once.
 	const records = known.find((proposal) => proposal.records)?.records;
+	const standings = known.find((proposal) => proposal.standings)?.standings;
 	const linked = known.find((proposal) => proposal.links)?.links;
-	const proposals = known.map(({ records: _once, links: _too, ...proposal }) => proposal);
+	const proposals = known.map(
+		({ records: _once, links: _too, standings: _also, ...proposal }) => proposal
+	);
 	const ids = pointedAt([...settled.people, ...choicesOf(proposals)]);
 	const names = Object.fromEntries(
 		people.filter((p) => ids.includes(p.id)).map((p) => [p.id, p.displayName])
@@ -200,6 +217,7 @@ export async function sortItOut(
 		names,
 		context,
 		...(records && { records }),
+		...(standings && { standings, member: { isAdmin, selfId: selfContactId } }),
 		...(linked && { links: linked }),
 		...(unknown.length > 0 && { unknown }),
 		...(keepFrom.length > 0 && { keepFrom })

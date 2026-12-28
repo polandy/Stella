@@ -5,7 +5,9 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { SURPRISE } from '#lib/surprise/surprise.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
-	import { savedEnhance } from '#lib/undo/saved.js';
+	import { sayAddedTo } from '#lib/undo/added-toast.svelte.js';
+	import { ANSWER_IN_PLACE } from '#lib/undo/saved-notice.js';
+	import type { SubmitFunction } from '$app/forms';
 	import GiftGiverField from './GiftGiverField.svelte';
 	import type { GiverChoices } from './types';
 	import { INPUT } from '../ui/inputs';
@@ -35,12 +37,24 @@
 		if (keepFrom.includes(next) && visibility === 'shared') visibility = SURPRISE;
 		if (!keepFrom.includes(next) && visibility === SURPRISE) visibility = 'shared';
 	}
+
+	const save: SubmitFunction = ({ formData }) => {
+		formData.set(ANSWER_IN_PLACE, '1');
+		const person = givers.people.find((p) => p.id === formData.get('for'));
+		return async ({ result, update }) => {
+			// A reset would leave the *when* picker with nothing chosen, which its preview cannot read.
+			await update({ reset: false });
+			if (result.type !== 'success') return;
+			if (person) sayAddedTo({ removals, t }, 'idea', person, result.data);
+			onSaved();
+		};
+	};
 </script>
 
 <form
 	method="POST"
 	action="?/addGiftBy"
-	use:enhance={savedEnhance(removals, t('components.saved'), onSaved)}
+	use:enhance={save}
 	class="flex flex-col gap-3"
 	data-testid="gift-gives-form"
 >

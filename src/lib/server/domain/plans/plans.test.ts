@@ -11,6 +11,7 @@ import {
 	listOpenPlans,
 	listPlansForContact,
 	PlanGoneError,
+	PlanMovedError,
 	removePlan,
 	type PlanDeps
 } from './plans';
@@ -36,8 +37,10 @@ beforeEach(() => {
 		ownPeople: fakeOwnPeople(new Map([[JULIA_SELF, 'julia']])),
 		contacts: {
 			async findByIdVisibleTo(_viewer, id) {
-				if (id === MIA) return { id, birthDate: '2022-03-14', birthDatePrecision: 'full' } as never;
-				if (id === JULIA_SELF) return { id, birthDate: null, birthDatePrecision: 'full' } as never;
+				if (id === MIA)
+					return { id, recordedBirth: '2022-03-14', birthDatePrecision: 'full' } as never;
+				if (id === JULIA_SELF)
+					return { id, recordedBirth: null, birthDatePrecision: 'full' } as never;
 				return null;
 			}
 		},
@@ -255,6 +258,7 @@ describe('booking and ticking off', () => {
 
 	it('removes an idea, done or not', async () => {
 		const { planId } = await addPlan(deps, ANDY, zoo());
+		await donePlan(deps, ANDY, { contactId: MIA, planId });
 		await removePlan(deps, JULIA, { contactId: MIA, planId });
 		expect(plans.rows.size).toBe(0);
 		expect(await refusal(removePlan(deps, JULIA, { contactId: MIA, planId }))).toBe(
@@ -272,7 +276,7 @@ describe('answering a passed idea', () => {
 		await bookPlan(deps, ANDY, { contactId: MIA, planId });
 		// Two days after its day.
 		now = Date.UTC(2026, 10, 22, 9);
-		return { contactId: MIA, planId };
+		return { contactId: MIA, planId, askedOn: '2026-11-20' };
 	}
 
 	it('moves it a year on, the booking gone with the day', async () => {
@@ -300,12 +304,93 @@ describe('answering a passed idea', () => {
 		).toBe('That day is over. Choose one still ahead.');
 	});
 
+	for (const [answer, when] of [
+		['next year', { kind: 'on_date', on: '2027-11-20' } as const],
+		['some time', null]
+	] as const)
+		it(`leaves one moved to another day and booked meanwhile as it is, answered ${answer}`, async () => {
+			const ref = await passed();
+			await editPlan(deps, ANDY, {
+				...zoo(),
+				planId: ref.planId,
+				when: { kind: 'on_date', on: '2026-12-05' }
+			});
+			await bookPlan(deps, ANDY, ref);
+			const before = { ...plans.rows.get(ref.planId) };
+			expect(before).toMatchObject({
+				when: { kind: 'on_date', on: '2026-12-05' },
+				bookedBy: 'andy'
+			});
+			await answerPlanWhen(deps, JULIA, { ...ref, when });
+			expect(plans.rows.get(ref.planId)).toEqual(before as never);
+		});
+
+	it('leaves one kept for some time meanwhile as it is', async () => {
+		const ref = await passed();
+		await answerPlanWhen(deps, ANDY, { ...ref, when: null });
+		const before = { ...plans.rows.get(ref.planId) };
+		await answerPlanWhen(deps, JULIA, { ...ref, when: { kind: 'on_date', on: '2027-11-20' } });
+		expect(plans.rows.get(ref.planId)).toEqual(before as never);
+	});
+
 	it('leaves one already done as it is', async () => {
 		const ref = await passed();
 		await donePlan(deps, ANDY, ref);
 		const before = { ...plans.rows.get(ref.planId) };
 		await answerPlanWhen(deps, JULIA, { ...ref, when: null });
 		expect(plans.rows.get(ref.planId)).toEqual(before as never);
+	});
+
+	it('leaves one ticked done meanwhile in place when the question asks to delete it', async () => {
+		const ref = await passed();
+		await donePlan(deps, ANDY, ref);
+		const before = { ...plans.rows.get(ref.planId) };
+		expect(await removePlan(deps, JULIA, ref)).toEqual({ planId: ref.planId });
+		expect(plans.rows.get(ref.planId)).toEqual(before as never);
+	});
+
+	it('deletes one still open from the question', async () => {
+		const ref = await passed();
+		await removePlan(deps, JULIA, ref);
+		expect(plans.rows.has(ref.planId)).toBe(false);
+	});
+
+	it('leaves a moved outing open when a stale Done from Home arrives', async () => {
+		const ref = await passed();
+		await editPlan(deps, ANDY, {
+			...zoo(),
+			planId: ref.planId,
+			when: { kind: 'on_date', on: '2026-12-05' }
+		});
+		const before = { ...plans.rows.get(ref.planId) };
+		await expect(donePlan(deps, JULIA, ref)).rejects.toThrow(PlanMovedError);
+		expect(plans.rows.get(ref.planId)).toEqual(before as never);
+		expect(before.doneAt).toBeNull();
+	});
+
+	it('leaves a moved outing there when a stale Delete from Home arrives', async () => {
+		const ref = await passed();
+		await editPlan(deps, ANDY, {
+			...zoo(),
+			planId: ref.planId,
+			when: { kind: 'on_date', on: '2026-12-05' }
+		});
+		await expect(removePlan(deps, JULIA, ref)).rejects.toThrow(PlanMovedError);
+		expect(plans.rows.has(ref.planId)).toBe(true);
+	});
+
+	it('leaves an outing kept for some time when a stale Done or Delete arrives', async () => {
+		const ref = await passed();
+		await answerPlanWhen(deps, ANDY, { ...ref, when: null });
+		await expect(donePlan(deps, JULIA, ref)).rejects.toThrow(PlanMovedError);
+		await expect(removePlan(deps, JULIA, ref)).rejects.toThrow(PlanMovedError);
+		expect(plans.rows.get(ref.planId)).toMatchObject({ when: null, doneAt: null });
+	});
+
+	it('still ticks the outing on the day Home asked about', async () => {
+		const ref = await passed();
+		await donePlan(deps, JULIA, ref);
+		expect(plans.rows.get(ref.planId)?.doneAt).not.toBeNull();
 	});
 
 	it('lists the open ones for Home, not the done', async () => {

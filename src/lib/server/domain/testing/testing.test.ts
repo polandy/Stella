@@ -54,6 +54,7 @@ describe('somebody', () => {
 			visibility: 'shared',
 			avatarPhotoId: null,
 			birthDate: null,
+			recordedBirth: null,
 			jobTitle: null,
 			company: null,
 			archived: false

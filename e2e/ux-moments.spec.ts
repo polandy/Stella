@@ -94,7 +94,7 @@ test.describe('on a phone', () => {
 		await mention(page, 'Lena', /Lena Brunner/);
 		await composerSave(page).click();
 
-		const toast = page.getByTestId('toast-notice');
+		const toast = page.getByTestId('toast-undo');
 		await expect(toast).toContainText('Moment saved');
 		await toast.getByRole('link', { name: 'Show' }).click();
 

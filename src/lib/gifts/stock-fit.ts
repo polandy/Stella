@@ -1,5 +1,5 @@
 import { partialDateOfDay, type PartialDate } from '../dates/partial-date';
-import { ageOn } from '../when/resolve';
+import { ageOn, withEstimate } from '../when/resolve';
 import { addDays } from '../dates/month';
 import { alreadyGiven } from './already-given';
 import { STOCK_MAX_COUNT } from './stock';
@@ -43,7 +43,9 @@ export function countIn(text: string): { count: number; title: string } {
 
 export interface FitPerson {
 	id: string;
-	birthDate: string | null;
+	recordedBirth: string | null;
+	/** The estimate beside a day without a year, which an age counts from (ADR-152). */
+	birthYearEstimate?: string | null;
 	/** The reader's own person. */
 	own: boolean;
 	/** Departed or archived. */
@@ -62,7 +64,12 @@ export interface FitItem {
 	free: number;
 }
 
-const birthOfDay = (day: string | null): PartialDate | null => (day ? partialDateOfDay(day) : null);
+type Born = Pick<FitPerson, 'recordedBirth' | 'birthYearEstimate'>;
+
+const birthOfDay = ({ recordedBirth, birthYearEstimate }: Born): PartialDate | null => {
+	const day = recordedBirth ? partialDateOfDay(recordedBirth) : null;
+	return day && withEstimate(day, birthYearEstimate);
+};
 
 /** An age nobody knows rules nothing out. */
 function fitsAges(
@@ -91,7 +98,7 @@ export function peopleFor<P extends FitPerson>(
 	return people
 		.flatMap((person): PersonFit<P>[] => {
 			if (person.own || person.gone || person.holds) return [];
-			const birth = birthOfDay(person.birthDate);
+			const birth = birthOfDay(person);
 			const next = occasions
 				.flatMap((occasion) => {
 					const on = stockWhen(occasion, birth, today)?.on;
@@ -113,12 +120,12 @@ export interface ItemFit<I> {
 
 /** The free items that fit somebody, those waiting longest first, those they had already last. */
 export function itemsFor<I extends FitItem>(
-	person: { birthDate: string | null },
+	person: Born,
 	items: readonly I[],
 	given: readonly { title: string; givenOn: string | null }[],
 	today: string
 ): ItemFit<I>[] {
-	const birth = birthOfDay(person.birthDate);
+	const birth = birthOfDay(person);
 	const records = given.map(({ title, givenOn }, index) => ({
 		id: String(index),
 		state: 'given' as const,

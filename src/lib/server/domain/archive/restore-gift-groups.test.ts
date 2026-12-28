@@ -21,7 +21,9 @@ const target: RestoreTarget = {
 	memberIds: ['u-admin', 'u-1'],
 	relationshipTypeIds: [],
 	symmetricTypeIds: [],
-	tags: []
+	tags: [],
+	birthdays: new Map(),
+	locale: 'en'
 };
 
 const giftFor = (contact_id: string) => ({

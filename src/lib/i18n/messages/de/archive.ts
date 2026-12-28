@@ -142,6 +142,12 @@ export const archive: ArchiveMessages = {
 		p.count === 1
 			? 'Das Archiv enthielt ein Geschenk als Monica-Notiz oder als Kontakt der Art Geschenk; es steht jetzt als Geschenk auf der Geschenke-Karte.'
 			: `Das Archiv enthielt Geschenke als Monica-Notizen oder als Kontakte der Art Geschenk; sie stehen jetzt als ${p.count} Geschenke auf den Geschenke-Karten.`,
+	'archive.warning.otherBirthdaysKept': (p) =>
+		p.count === 1
+			? 'Eine Person hatte im Archiv einen anderen Geburtstag neben ihrem; er steht stumm bei ihren Daten als „Anderer Geburtstag“.'
+			: `${p.count} Personen hatten im Archiv einen anderen Geburtstag neben ihrem; er steht jeweils stumm bei ihren Daten als „Anderer Geburtstag“.`,
+	'archive.warning.birthdayRowNotTaken': (p) =>
+		`${p.name} ist schon hier, darum wurde der Geburtstag aus dem Archiv nicht übernommen; der eigene bleibt.`,
 	'archive.error.unusableFileName': (p) =>
 		`Dieses Archiv enthält einen unbrauchbaren Dateinamen: „${p.name}“.`,
 	'archive.error.notAnImage': (p) =>

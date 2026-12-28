@@ -1,6 +1,6 @@
 import { dayParts, isRealCalendarDay, FULL_DATE_SHAPE } from '../dates/calendar';
 import { addDays } from '../dates/month';
-import type { PartialDate } from '../dates/partial-date';
+import { partialDateOfDay, type PartialDate } from '../dates/partial-date';
 import { MONTH_SHAPE, WHEN_AGE_MAX, WHEN_AGE_MIN, type When } from './when';
 
 // When a when comes due, against the birth date and the household's day (docs/dev/02 §2.25.8).
@@ -8,20 +8,29 @@ import { MONTH_SHAPE, WHEN_AGE_MAX, WHEN_AGE_MIN, type When } from './when';
 /** How long before its day a waiting record joins the open ones (owner decision 2026-11-17). */
 export const WHEN_LEAD_DAYS = 90;
 
-/** The day a when falls on; `approximate` when only the birth year is known, or estimated. */
+/** The day a when falls on; `approximate` when no birth day is known, only the year or its estimate. */
 export interface WhenDay {
 	on: string;
 	approximate: boolean;
 }
 
-/** A person's birth date as the record keeps it (docs/dev/03 §3.4), as one partial date. */
+/** The birth date on record (docs/dev/02 §2.13.2) as one partial date: a day says its own precision, a year alone has the profile's; an estimate beside a day without a year rides along. */
 export function birthOf(contact: {
-	birthDate: string | null;
+	recordedBirth: string | null;
 	birthDatePrecision: PartialDate['precision'];
+	birthYearEstimate?: string | null;
 }): PartialDate | null {
-	return contact.birthDate === null
-		? null
-		: { value: contact.birthDate, precision: contact.birthDatePrecision };
+	const { recordedBirth: value, birthDatePrecision: precision } = contact;
+	if (value === null) return null;
+	const day = partialDateOfDay(value);
+	return day === null ? { value, precision } : withEstimate(day, contact.birthYearEstimate);
+}
+
+/** A day without a year with the estimate beside it, which an age counts from (ADR-152); any other day as it is. */
+export function withEstimate(day: PartialDate, estimate: string | null | undefined): PartialDate {
+	return day.precision === 'month_day' && estimate && /^\d{4}$/.test(estimate)
+		? { ...day, estimatedYear: estimate }
+		: day;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -35,8 +44,9 @@ function bornIn(birth: PartialDate | null): { year: number; month: number; day: 
 		return /^\d{4}$/.test(birth.value) ? { year: Number(birth.value), month: 0, day: 0 } : null;
 	}
 	const parts = dayParts(birth.value);
-	if (parts === null || parts.year === null) return null;
-	return { year: parts.year, month: parts.month, day: parts.day };
+	const year = parts?.year ?? (birth.estimatedYear ? Number(birth.estimatedYear) : null);
+	if (parts === null || year === null) return null;
+	return { year, month: parts.month, day: parts.day };
 }
 
 /** Whether an age can be named for someone born so: their birth year is known, or estimated. */

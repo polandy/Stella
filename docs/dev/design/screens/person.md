@@ -103,11 +103,19 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   different own address in the same box after the first *Add*, rather than on every chip while
   picking.
 - The dates editor holds each date's kind, day, *year unknown*, whether it repeats and whether
-  it shows on Home. A birthday derived from the profile is listed there too, marked *from the
-  profile* and not deletable; an explicit birthday row replaces it (docs/dev/02 §2.13.2). An
-  estimated birth year is listed as *about 34 years · estimated* with a remove of its own; the add
-  form starts from that age, and an age alone sets it again (docs/dev/02 §2.13.1). There is
-  no reminders screen: upcoming dates are Home's *Coming up* band (§5.5.1).
+  it shows on Home. The profile's birthday has a **fixed line** at the top, also when there is none (*Birthday ·
+  not entered · Enter*): the value reads *14 March 1990 · 36 years*, *14 March · about 34 years*
+  or *about 34 years (around 1992)* — the date never breaks over lines on a phone, where the
+  label sits above the value — with a pencil and a × (undo window, docs/dev/02 §2.23) and, under it, the
+  tick *Show birthday on Home* (only beside a day). The pencil swaps the line for a form in place — day,
+  month, year if known, *or age*, the tick *The age is only estimated*, a live reading of what saving
+  keeps (or, in `--danger`, what is wrong: no such day, a short year, an age that is no whole number),
+  *Cancel* and *Save* — and the section's header does not move. A refusal (*The birthday was changed
+  meanwhile*, docs/dev/02 §2.13.2) stands under the form, which starts again on the stored birthday; a
+  birthday saved out of reach waits under the line as a dashed chip (*Not sent yet*). During the × undo window the line reads
+  *not entered* with no button and no tick; a deceased person's line shows no age and no tick. Below the line stand the other
+  dates, whose names wrap rather than being cut off; a kept *Other birthday* is one of them
+  (docs/dev/02 §2.13.2, ADR-152). There is no reminders screen: upcoming dates are Home's *Coming up* band (§5.5.1).
 - Under the dates stands the quiet button *Died …*. It opens the day, which may be left out, over one line that says what
   follows; once recorded, a line with the day carries *Change the day* and *Not deceased*, both
   ghost buttons (docs/dev/02 §2.13.6). A refused *Not deceased* says why directly under that line.
@@ -379,10 +387,12 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   out — and *Save* closes it with *Saved*. A moment's author gets the same pencil: the moment
   glides into the journal page's own editor (`JournalEntryEditor`, one component for both) —
   title and text with the @-picker, and the *About* row of people chips (the last one has no ×,
-  docs/dev/02 §2.20.3), and its photos as square thumbnails, each with a × to take it off, then
-  *Add photos*; day and visibility stay. A × only marks a photo (*1 photo goes when you save*,
-  with *Undo*); *Cancel* keeps it. New picks show dashed until saved. One item is open at a time.
-  Online only.
+  docs/dev/02 §2.20.3), its photos as square thumbnails, each with a × to take it off, and the bar
+  (*Moment form*, §5.7); day and visibility are words. A × only marks a photo (*1 photo goes when
+  you save*, with *Undo*). New picks show dashed until saved. *Cancel*, or the pencil again, closes
+  it, with *Changes discarded · Undo* when something was changed. One item is open at a time.
+  *Focus* above the text lets the editor fill the window (*Moment form*, §5.7); saving or leaving
+  leads back to the item. Online only.
 
 #### Gifts card
 

@@ -22,7 +22,6 @@ const birthday = (contactId: string, date: string, over: Partial<BirthdaySource>
 	contactId,
 	kind: 'birthday',
 	date,
-	derived: true,
 	isDeceased: false,
 	...over
 });
@@ -166,7 +165,7 @@ describe('closeFamily', () => {
 		expect(family.map(({ id, role }) => [id, role])).toEqual([['ben', 'spouse']]);
 	});
 
-	it('reads the age off an entered birthday before the profile’s, and gives none without a year', () => {
+	it('reads the age off the profile’s birthday, never off an Other birthday, and gives none without a year', () => {
 		const family = closeFamily(
 			{
 				ties: [
@@ -177,8 +176,8 @@ describe('closeFamily', () => {
 				derivedKin: [],
 				birthEstimates: [],
 				birthdays: [
-					birthday('mia', '2010-11-14'),
-					birthday('mia', '2013-11-14', { derived: false }),
+					birthday('mia', '2010-11-14', { kind: 'custom' }),
+					birthday('mia', '2013-11-14'),
 					birthday('leo', '--03-01')
 				]
 			},

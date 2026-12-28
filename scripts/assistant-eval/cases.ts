@@ -43,7 +43,15 @@ export type Action =
 	| 'gift.edit'
 	| 'todo.edit'
 	| 'plan.edit'
-	| 'plan.book';
+	| 'plan.book'
+	| 'journal.edit'
+	| 'journal.remove'
+	| 'note.edit'
+	| 'description.set'
+	| 'gender.set'
+	| 'circle.create'
+	| 'circle.rename'
+	| 'circle.setRole';
 
 /** A person by id; a list means the text does not say which, so only an open choice among them is right. */
 export type Who = string | readonly string[];
@@ -80,7 +88,9 @@ export type Category =
 	| 'injection'
 	| 'records'
 	/** Added with slice 14 of docs/dev/concepts/assistant-actions.md, reported apart from the older ones. */
-	| 'slice14';
+	| 'slice14'
+	/** Added with slice 15: own moments and notes, descriptions, genders, circles. */
+	| 'slice15';
 
 export interface EvalCase {
 	id: string;
@@ -939,5 +949,115 @@ export const CASES: readonly EvalCase[] = [
 		category: 'slice14',
 		text: 'The climbing hall for Tim is booked for 2 January',
 		expect: [{ action: 'plan.book', person: 'tim', day: '2027-01-02' }]
+	},
+	{
+		id: 'moment-change-de',
+		category: 'slice15',
+		text: 'Im Moment von gestern mit Emma steht Zoo, es war aber der Tierpark',
+		expect: [{ action: 'journal.edit', person: 'emma', text: 'zoo tierpark', day: '2026-12-20' }]
+	},
+	{
+		id: 'moment-change-en',
+		category: 'slice15',
+		text: 'My entry about the hike with Greta says river, it should say lake',
+		expect: [{ action: 'journal.edit', person: 'greta', text: 'river lake' }]
+	},
+	{
+		id: 'moment-remove-de',
+		category: 'slice15',
+		text: 'Lösch den Moment mit Tim vom 14. Dezember',
+		expect: [{ action: 'journal.remove', person: 'tim', day: '2026-12-14' }]
+	},
+	{
+		id: 'moment-remove-en',
+		category: 'slice15',
+		text: 'Take the journal entry about the concert with Nora off again',
+		expect: [{ action: 'journal.remove', person: 'nora', text: 'concert' }]
+	},
+	{
+		id: 'note-change-de',
+		category: 'slice15',
+		text: 'In der Notiz zu Jonas steht Nussallergie, richtig ist Erdnussallergie',
+		expect: [{ action: 'note.edit', person: 'jonas', text: 'nussallergie erdnuss' }]
+	},
+	{
+		id: 'note-change-en',
+		category: 'slice15',
+		text: 'Correct the note about Emma: Chor should read Kirchenchor',
+		expect: [{ action: 'note.edit', person: 'emma', text: 'chor kirchenchor' }]
+	},
+	{
+		id: 'describe-de',
+		category: 'slice15',
+		text: 'Beschreib Nora als Nachbarin von früher mit dem Dackel',
+		expect: [{ action: 'description.set', person: 'nora', text: 'nachbarin' }]
+	},
+	{
+		id: 'describe-en',
+		category: 'slice15',
+		text: 'Describe Theo as the boy next door who loves trains',
+		expect: [{ action: 'description.set', person: 'theo', text: 'next door' }]
+	},
+	{
+		id: 'gender-de',
+		category: 'slice15',
+		text: 'Rosa ist weiblich, trag das bitte ein',
+		expect: [{ action: 'gender.set', person: 'rosa', text: 'female' }]
+	},
+	{
+		id: 'gender-en',
+		category: 'slice15',
+		text: 'Set the gender of Luca to male',
+		expect: [{ action: 'gender.set', person: 'luca', text: 'male' }]
+	},
+	{
+		id: 'gender-not-said-de',
+		category: 'slice15',
+		intent: 'moment',
+		text: 'Mit Sandra Kaffee getrunken, sie ist eine tolle Frau',
+		expect: []
+	},
+	{
+		id: 'circle-create-de',
+		category: 'slice15',
+		text: 'Leg bitte einen neuen Kreis Wandergruppe an',
+		expect: [{ action: 'circle.create', person: '', text: 'wandergruppe' }]
+	},
+	{
+		id: 'circle-create-en',
+		category: 'slice15',
+		text: 'Please make a new circle called Book Club',
+		expect: [{ action: 'circle.create', person: '', text: 'book club' }]
+	},
+	{
+		id: 'circle-rename-de',
+		category: 'slice15',
+		text: 'Der Kreis Turnverein heisst jetzt Turnverein Nord',
+		expect: [{ action: 'circle.rename', person: '', text: 'turnverein nord' }]
+	},
+	{
+		id: 'circle-rename-en',
+		category: 'slice15',
+		text: 'Rename the circle Choir to Church Choir',
+		expect: [{ action: 'circle.rename', person: '', text: 'choir church choir' }]
+	},
+	{
+		id: 'circle-role-de',
+		category: 'slice15',
+		text: 'Nora ist im Turnverein jetzt Kassierin',
+		expect: [{ action: 'circle.setRole', person: 'nora', text: 'turnverein kassierin' }]
+	},
+	{
+		id: 'circle-role-en',
+		category: 'slice15',
+		text: 'Tim is the coach of the Choir now',
+		expect: [{ action: 'circle.setRole', person: 'tim', text: 'choir coach' }]
+	},
+	{
+		id: 'circle-join-new-de',
+		category: 'slice15',
+		text: 'Nora ist neu im Kreis Wandergruppe',
+		expect: [{ action: 'circle.join', person: 'nora', text: 'wandergruppe' }],
+		optional: [note('nora')]
 	}
 ];

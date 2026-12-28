@@ -12,14 +12,29 @@ export interface CommandResults {
 	/** Shaped like a moment's, so a photo following it lands the same way. */
 	'journal.write': { entryId: string; anchorContactId: string; visibility: Visibility };
 	'field.add': { fieldId: string };
-	'date.add': { dateId: string };
+	/** Null for a birthday, which lands in the profile (ADR-152). */
+	'date.add': { dateId: string | null };
 	'contact.birthEstimate': { contactId: string };
+	'contact.setBirthday': { contactId: string };
 	'contact.editName': { contactId: string };
 	'contact.setJob': { contactId: string };
 	'contact.setDeath': { contactId: string };
+	'contact.archive': { contactId: string };
+	'contact.restore': { contactId: string };
+	'contact.remove': { contactId: string };
+	/** The person who stays. */
+	'contact.merge': { contactId: string };
 	'field.edit': { fieldId: string };
 	'field.remove': { fieldId: string };
 	'note.remove': { noteId: string };
+	'journal.edit': { entryId: string };
+	'journal.remove': { entryId: string };
+	'note.edit': { noteId: string };
+	'contact.describe': { contactId: string };
+	'contact.setGender': { contactId: string };
+	'circle.create': { circleId: string };
+	'circle.rename': { circleId: string };
+	'circle.setRole': { circleId: string };
 	'date.remove': { dateId: string };
 	/** `changedFor`: how many people the member sees whose address this changed. */
 	'home.changeLine': { homeId: string; changedFor: number };
@@ -33,7 +48,7 @@ export interface CommandResults {
 	'circleGallery.photo': string;
 	'note.add': { noteId: string };
 	'interaction.log': { interactionId: string };
-	'gift.add': { giftId: string };
+	'gift.add': { giftId: string; changeSetId?: string };
 	'gift.edit': { giftId: string };
 	'gift.markGiven': { giftId: string };
 	'gift.markBought': { giftId: string };
@@ -54,12 +69,12 @@ export interface CommandResults {
 	'stock.edit': { stockItemId: string };
 	'stock.remove': { stockItemId: string };
 	'stock.assign': { giftIds: string[] };
-	'todo.add': { todoId: string };
+	'todo.add': { todoId: string; changeSetId?: string };
 	'todo.tick': { todoId: string };
 	'todo.edit': { todoId: string };
 	'todo.untick': { todoId: string };
 	'todo.remove': { todoId: string };
-	'plan.add': { planId: string };
+	'plan.add': { planId: string; changeSetId?: string };
 	'plan.book': { planId: string };
 	'plan.done': { planId: string };
 	'plan.edit': { planId: string };

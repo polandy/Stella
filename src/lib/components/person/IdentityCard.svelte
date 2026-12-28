@@ -103,10 +103,9 @@
 	const birthday = $derived(
 		birthdayFact(
 			{
-				derivedBirthday: data.derivedBirthday,
+				birthday: data.birthday,
 				estimatedBirthYear: data.estimatedBirthYear,
-				isDeceased: c.isDeceased,
-				dates
+				isDeceased: c.isDeceased
 			},
 			today
 		)
@@ -118,21 +117,12 @@
 	/** "Teacher at Primarschule Muri" (docs/dev/02 §2.2). */
 	const jobLine = $derived(jobShortForm(c, (parts) => t('contact.job.at', parts)));
 
-	// This visit's listed slots and open editor belong to one person: a link to someone else keeps the component and must not carry them along.
-	let visit = $state<{
-		id: string;
-		revealed: boolean;
-		kept: Fillable[];
-		editing: EditedFact | null;
-	}>({
-		id: untrack(() => data.contact.id),
+	// This visit's listed slots and open editor.
+	let visit = $state<{ revealed: boolean; kept: Fillable[]; editing: EditedFact | null }>({
 		revealed: false,
 		kept: [],
 		editing: null
 	});
-	const current = $derived(
-		visit.id === c.id ? visit : { id: c.id, revealed: false, kept: [], editing: null }
-	);
 	const layout = $derived(
 		identityLayout(
 			{
@@ -147,17 +137,16 @@
 				tags: data.tags.length > 0
 			},
 			{
-				revealed: current.revealed,
-				kept: current.kept,
-				editingDates: current.editing === 'dates'
+				revealed: visit.revealed,
+				kept: visit.kept,
+				editingDates: visit.editing === 'dates'
 			}
 		)
 	);
 	// Listed stays listed for the visit; it writes the `visit` it reads and stops, since the next run finds nothing to add.
 	$effect(() => {
-		const added = layout.listed.filter((name) => !current.kept.includes(name));
-		if (added.length > 0 || visit.id !== c.id)
-			visit = { ...current, kept: [...current.kept, ...added] };
+		const added = layout.listed.filter((name) => !visit.kept.includes(name));
+		if (added.length > 0) visit = { ...visit, kept: [...visit.kept, ...added] };
 	});
 
 	let facts = $state<HTMLElement>();
@@ -173,14 +162,14 @@
 	};
 	async function revealRows() {
 		const first = layout.behindAddMore[0];
-		visit = { ...current, revealed: true };
+		visit = { ...visit, revealed: true };
 		await tick();
 		// The cursor follows the button it pressed, to the first thing that just appeared.
 		if (first) facts?.parentElement?.querySelector<HTMLElement>(REVEALED_TARGET[first])?.focus();
 	}
 
 	function openEditor(name: EditedFact) {
-		visit = { ...current, editing: name };
+		visit = { ...visit, editing: name };
 	}
 	// An age without a birth year links here to estimate it (docs/dev/02 §2.25.8).
 	afterNavigate(({ to }) => {
@@ -190,8 +179,8 @@
 	});
 	/** Closes the open editor and hands the cursor back to the fact it was opened from. */
 	async function closeEditor() {
-		const was = current.editing;
-		visit = { ...current, editing: null };
+		const was = visit.editing;
+		visit = { ...visit, editing: null };
 		await tick();
 		const active = document.activeElement;
 		if (was && (active === null || active === document.body))
@@ -211,17 +200,6 @@
 			)
 		)
 	);
-	// The component outlives a person: without this, an open Archive, Merge or Delete step would follow the reader to the next page.
-	let panelContactId = untrack(() => c.id);
-	$effect(() => {
-		if (c.id === panelContactId) return;
-		panelContactId = c.id;
-		panel = initialPanel(
-			refusedMergeOf(form) ?? page.url.searchParams.get('merge'),
-			data.isAdmin,
-			refusedDeleteOf(form) !== null
-		);
-	});
 </script>
 
 <!-- Laid out by its own width, not the viewport's: beside the tablet sidebar the column is phone-narrow. -->
@@ -310,7 +288,7 @@
 				{data}
 				{form}
 				facts={layout.facts}
-				editing={current.editing}
+				editing={visit.editing}
 				{birthday}
 				{otherDates}
 				{addresses}

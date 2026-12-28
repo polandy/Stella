@@ -1,11 +1,5 @@
 // The assistant: the reading behind *Continue* and *Ask* in the composer (docs/dev/02 §2.28).
 
-/** Whom a change is about, and the other person of a link or a merge. */
-interface NotYetParams {
-	name: string;
-	other: string | null;
-}
-
 /** The words a record was looked for by, and whose it was. */
 interface NoRecordParams {
 	text: string;
@@ -19,12 +13,17 @@ interface WorkedOutParams {
 	via: string | null;
 }
 
+type Counted = { count: number };
+
 export const assistant = {
 	// The model could not be asked: off, unloaded or too slow; the text stays.
 	'assistant.error.tagGone': 'That tag has changed in the meantime. Sort it again.',
 	'assistant.error.unreachable': 'The assistant isn’t reachable right now.',
 	// It was asked but did not answer within the server's timeout.
 	'assistant.error.timedOut': 'The assistant took too long to answer.',
+	// A moment with photos stays; a sentence never takes a picture away.
+	'assistant.error.momentHasPhotos':
+		'This moment holds photos, so it stays. Open its page to remove it.',
 	// It answered, but nothing that reads as suggestions.
 	'assistant.error.unreadable': 'The assistant’s answer couldn’t be read. Try again.',
 	'assistant.error.tooLong': 'Stella can read at most 4,000 characters. Shorten the text.',
@@ -45,17 +44,15 @@ export const assistant = {
 	// The preview under the field; on a phone, the sheet's second step and the way back.
 	'assistant.head': 'What Stella would change',
 	'assistant.headSub': 'Nothing is saved yet. Tap a value to correct it.',
-	'assistant.suggestionsCount': (p: { count: number }) => `Suggestions (${p.count})`,
+	'assistant.suggestionsCount': (p: Counted) => `Suggestions (${p.count})`,
 	'assistant.backToText': 'Text',
 	'assistant.removing': 'Removing: please tick one by one',
 	'assistant.removingSub': 'These rows are never ticked for you.',
-	'assistant.saveItems': (p: { count: number }) =>
-		p.count === 1 ? 'Save 1 item' : `Save ${p.count} items`,
+	'assistant.saveItems': (p: Counted) => (p.count === 1 ? 'Save 1 item' : `Save ${p.count} items`),
 	'assistant.nothingTicked': 'Nothing ticked',
-	'assistant.questionsOpen': (p: { count: number }) =>
+	'assistant.questionsOpen': (p: Counted) =>
 		p.count === 1 ? '1 question open' : `${p.count} questions open`,
-	'assistant.filed': (p: { count: number }) =>
-		p.count === 1 ? '1 item saved' : `${p.count} items saved`,
+	'assistant.filed': (p: Counted) => (p.count === 1 ? '1 item saved' : `${p.count} items saved`),
 	// Saving the ticked rows together, and taking them back.
 	'assistant.changedMeanwhile': 'Changed meanwhile, so nothing was saved.',
 	'assistant.tooMany': (p: { count: number; max: number }) =>
@@ -75,18 +72,14 @@ export const assistant = {
 	'assistant.stale': 'The text changed',
 	'assistant.sortAgain': 'Read again',
 	'assistant.nothing': 'There is nothing to change here.',
-	'assistant.unread': (p: { count: number }) =>
+	'assistant.unread': (p: Counted) =>
 		p.count === 1
 			? 'One part couldn’t be read and is missing here. Please compare with your text.'
 			: `${p.count} parts couldn’t be read and are missing here. Please compare with your text.`,
 	// A change the text asks for that the assistant cannot make yet; what it is links to the person.
 	'assistant.notYet': 'Not possible here yet:',
-	'assistant.notYet.gift.received': (p: NotYetParams) => `gift from ${p.name}`,
-	'assistant.notYet.person.add': (p: NotYetParams) => `add ${p.name} as a new person`,
-	'assistant.notYet.person.archive': (p: NotYetParams) => `archive ${p.name}`,
-	'assistant.notYet.person.delete': (p: NotYetParams) => `delete ${p.name}`,
-	'assistant.notYet.person.merge': (p: NotYetParams) =>
-		p.other ? `merge ${p.name} with ${p.other}` : `merge ${p.name} with someone`,
+	'assistant.notYet.gift.received': (p: { name: string }) => `gift from ${p.name}`,
+	'assistant.notYet.person.add': (p: { name: string }) => `add ${p.name} as a new person`,
 	// A circle or a tag the text names that nobody has; Stella makes none here.
 	'assistant.unknown.circle': (p: { name: string }) => `Stella knows no circle “${p.name}”`,
 	'assistant.unknown.tag': (p: { name: string }) => `Stella knows no tag “${p.name}”`,
@@ -140,6 +133,42 @@ export const assistant = {
 	'assistant.kind.planRemove': 'Remove an outing',
 	'assistant.kind.noteRemove': 'Remove a note',
 	'assistant.kind.dateRemove': 'Remove a yearly date',
+	// A person's whole record: archived, deleted or merged (§2.28.15).
+	'assistant.kind.personArchive': 'Archive a person',
+	'assistant.kind.personDelete': 'Delete a person',
+	'assistant.kind.personMerge': 'Merge two people',
+	'assistant.field.lost': 'Will be lost',
+	'assistant.field.joined': 'Comes across',
+	'assistant.field.stays': 'Stays',
+	'assistant.field.goes': 'Goes',
+	'assistant.count.none': 'nothing on record',
+	'assistant.count.moment': (p: Counted) => (p.count === 1 ? '1 moment' : `${p.count} moments`),
+	'assistant.count.note': (p: Counted) => (p.count === 1 ? '1 note' : `${p.count} notes`),
+	'assistant.count.interaction': (p: Counted) =>
+		p.count === 1 ? '1 logged contact' : `${p.count} logged contacts`,
+	'assistant.count.photo': (p: Counted) => (p.count === 1 ? '1 photo' : `${p.count} photos`),
+	'assistant.count.date': (p: Counted) => (p.count === 1 ? '1 date' : `${p.count} dates`),
+	'assistant.count.field': (p: Counted) =>
+		p.count === 1 ? '1 contact detail' : `${p.count} contact details`,
+	'assistant.count.relationship': (p: Counted) =>
+		p.count === 1 ? '1 relationship' : `${p.count} relationships`,
+	'assistant.count.circle': (p: Counted) => (p.count === 1 ? '1 circle' : `${p.count} circles`),
+	'assistant.count.tag': (p: Counted) => (p.count === 1 ? '1 tag' : `${p.count} tags`),
+	'assistant.count.gift': (p: Counted) => (p.count === 1 ? '1 gift' : `${p.count} gifts`),
+	'assistant.count.giftIdea': (p: Counted) =>
+		p.count === 1 ? '1 gift idea' : `${p.count} gift ideas`,
+	'assistant.count.todo': (p: Counted) => (p.count === 1 ? '1 to-do' : `${p.count} to-dos`),
+	'assistant.count.plan': (p: Counted) => (p.count === 1 ? '1 outing' : `${p.count} outings`),
+	'assistant.noWayBack.delete': (p: { name: string }) =>
+		`This can’t be undone. Archiving only hides ${p.name}. What others keep private about ${p.name} goes too.`,
+	'assistant.noWayBack.merge': 'This can’t be undone.',
+	'assistant.archiveInstead': 'Archive instead',
+	'assistant.swap': 'Swap',
+	'assistant.adminOnly': 'Only an admin can do this.',
+	'assistant.photosFirst': 'The photos belong to a moment. Save that one first.',
+	'assistant.deleteForGood': (p: { name: string }) => `Delete ${p.name} for good`,
+	'assistant.mergeInto': (p: { name: string; into: string }) => `Merge ${p.name} into ${p.into}`,
+	'assistant.done': 'Done',
 	'assistant.kind.contactLog': 'Log a contact',
 	'assistant.kind.giftGroup': 'Note a group gift',
 	'assistant.kind.giftAssign': 'Set who gives it',
@@ -221,7 +250,6 @@ export const assistant = {
 	'assistant.needsNew': 'Add the new person first.',
 	'assistant.noLastName': 'Add a last name.',
 	'assistant.effect.unknownName': 'Nobody in Stella has this or a similar name.',
-	'assistant.notMine': 'Only the person who wrote a note can remove it.',
 	'assistant.noGiver': 'Pick who gives it.',
 	'assistant.groupOfOne': 'A group gift is for two people or more.',
 	'assistant.giver.us': 'Us',
@@ -268,6 +296,7 @@ export const assistant = {
 	'assistant.moment.surpriseRead': (p: { names: string; count: number }) =>
 		`${p.names} could read it and learn of the surprise.`,
 	'assistant.moment.photosUnkept': 'Tick Keep the moment, or remove the photos.',
+	'assistant.moment.removePhotos': 'Remove photos',
 	'assistant.moment.noPerson': 'Mention someone to keep the moment.',
 	'assistant.keepMoment': 'Keep the moment',
 	// A birthday from an age alone.

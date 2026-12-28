@@ -2,12 +2,13 @@ import { expect, test, type Locator, type Page } from './test';
 import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 import { LOCALE_COOKIE } from '../src/lib/i18n/locales';
 import { addPerson, appReady, pickPerson, signIn } from './app';
-import { atPhoneLooks, expectFitsWidth } from './width';
+import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
 
 // The short forms under the write field (docs/dev/02 §2.22.1); each case notes things about a person of its own.
 
 const PHONE = { width: 412, height: 915 };
 const SENTENCE = 'Baked bread with the neighbours';
+const SIGNED_OUT = /Not saved: you are signed out\. Sign in, then save again\./;
 
 /** Six letters no other attempt shares. */
 const letters = () =>
@@ -337,8 +338,10 @@ test.describe('desktop', () => {
 		await expect(form(page)).toHaveCount(0);
 		await expect(field(page)).toHaveValue(SENTENCE);
 
-		await page.setViewportSize({ width: 1194, height: 834 });
-		await expectFitsWidth(page);
+		for (const size of FITTED_SIZES) {
+			await page.setViewportSize(size);
+			await expectFitsWidth(page);
+		}
 		await chip(page, 'To-do').click();
 		await expectFitsWidth(page);
 	});
@@ -444,16 +447,16 @@ test.describe('desktop', () => {
 		await save.click();
 		await expect(form(page).getByRole('alert')).toHaveText('Could not save the gift.');
 
-		// A session that ran out is sent to sign in, not told it saved.
+		// A session that ran out keeps the form and says it was not saved.
 		await page.unroute('**/*?/addGift');
 		await page.route('**/*?/addGift', (route) =>
 			route.fulfill({ json: { type: 'redirect', status: 303, location: '/login' } })
 		);
-		const left = page.waitForRequest((request) =>
-			new URL(request.url()).pathname.startsWith('/login')
-		);
 		await save.click();
-		await left;
+		await expect(page.getByTestId('toast-notice')).toHaveText(SIGNED_OUT);
+		await expect(form(page).getByRole('alert')).toHaveText('Could not save the gift.');
+		await expect(form(page).getByLabel('What?')).toHaveValue(title);
+		expect(new URL(page.url()).pathname).toBe('/');
 		await expect(toast(page, `Idea noted for ${who.first}`)).toHaveCount(0);
 	});
 
@@ -478,16 +481,16 @@ test.describe('desktop', () => {
 		await addIt(page).click();
 		await expect(form(page).getByRole('alert')).toHaveText('Could not add the person.');
 
-		// A session that ran out is sent to sign in, not told it saved.
+		// A session that ran out keeps the form and says it was not saved.
 		await page.unroute('**/contacts/new');
 		await page.route('**/contacts/new', (route) =>
 			route.fulfill({ json: { type: 'redirect', status: 303, location: '/login' } })
 		);
-		const left = page.waitForRequest((request) =>
-			new URL(request.url()).pathname.startsWith('/login')
-		);
 		await addIt(page).click();
-		await left;
+		await expect(page.getByTestId('toast-notice')).toHaveText(SIGNED_OUT);
+		await expect(form(page).getByRole('alert')).toHaveText('Could not add the person.');
+		await expect(firstName(page)).toHaveValue('Ada');
+		expect(new URL(page.url()).pathname).toBe('/');
 		await expect(toast(page, 'Added: Ada')).toHaveCount(0);
 	});
 

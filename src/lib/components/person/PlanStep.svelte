@@ -20,12 +20,14 @@
 		kept: boolean;
 		/** The box's id, which the row's line names, so the whole line ticks. */
 		id?: string;
+		/** Home's passed-outing question: the day it asked about, so a moved outing stays untouched. */
+		askedOn?: string;
 		/** A button saying this instead of the done box, as Home's question asks it. */
 		label?: string;
 		/** Offered beside *Undo* once it is done: write the moment about it (§2.27.8). */
 		writeMoment?: () => void;
 	}
-	let { plan, contactId, step, kept, id, label, writeMoment }: Props = $props();
+	let { plan, contactId, step, kept, id, label, askedOn, writeMoment }: Props = $props();
 
 	const t = useI18n().t;
 	const removals = useRemovals();
@@ -56,11 +58,16 @@
 					issueCommand({
 						id: commandId,
 						type: step === 'book' ? 'plan.book' : 'plan.done',
-						payload: { contactId, planId: plan.id }
+						payload: { contactId, planId: plan.id, ...(askedOn ? { askedOn } : {}) }
 					}),
 				// Shown on Home while it waits: the step names nothing but its idea.
 				about: plan.title,
 				errorKey: 'planTickError',
+				// The rail showing the reason may go with the stale question, so the toast says it too.
+				onRefused: async (reason) => {
+					removals.notify(reason);
+					await invalidateAll();
+				},
 				onApplied: () => {
 					const action =
 						step === 'done' && writeMoment
@@ -92,6 +99,7 @@
 >
 	<input type="hidden" name="planId" value={plan.id} />
 	<input type="hidden" name="contactId" value={contactId} />
+	{#if askedOn}<input type="hidden" name="askedOn" value={askedOn} />{/if}
 	{#if step === 'done' && label}
 		<Button
 			variant="secondary"

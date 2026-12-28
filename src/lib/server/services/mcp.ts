@@ -39,6 +39,7 @@ export function createMcpServices(wiring: McpWiring): McpServices {
 		proposals: changeSets.proposals,
 		changeSets: changeSets.changeSetDeps,
 		ownPeople,
+		moments: wiring.reads.moments,
 		// A proposal's and a command's id is a ULID (`CommandIdSchema`), whatever ids the records are given.
 		ids: ulidGenerator
 	};

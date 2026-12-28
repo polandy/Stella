@@ -4,6 +4,7 @@ import {
 	ArrowDown,
 	ArrowRight,
 	ArrowRightLeft,
+	AtSign,
 	Ban,
 	Copy,
 	Archive,
@@ -35,6 +36,7 @@ import {
 	Fingerprint,
 	Gift,
 	Handshake,
+	Hash,
 	House,
 	Image,
 	KeyRound,
@@ -45,6 +47,7 @@ import {
 	Lock,
 	LockOpen,
 	LogOut,
+	Megaphone,
 	Maximize,
 	Mail,
 	MessageCircle,
@@ -115,10 +118,13 @@ export const ICONS = {
 	// Its own glyph, as it sits next to "Open in the map" (docs/dev/02 §2.7).
 	connectionPath: Route,
 	photo: Image,
+	// Type an @ or # for its list, in a moment's full-window view (docs/dev/02 §2.20).
+	mention: AtSign,
+	hashtag: Hash,
 	remove: X,
 	// Deleting a whole entry for good, where × reads as *close* (docs/dev/05 §5.10).
 	trash: Trash2,
-	// Graph canvas to the whole screen and back.
+	// Graph canvas to the whole screen and back; a moment's form to the full window and back.
 	enterFullscreen: Maximize,
 	exitFullscreen: Minimize,
 	// A phone's map preview grown inside its card and back (docs/dev/05 §5.5) — not full screen.
@@ -198,6 +204,8 @@ export const ICONS = {
 	print: Printer,
 	turnLeft: RotateCcwSquare,
 	turnRight: RotateCwSquare,
+	// What an update brought (docs/dev/09).
+	whatsNew: Megaphone,
 	// *Sort it out* (docs/dev/02 §2.28), and the fact it files as a note on a person.
 	sparkle: Sparkles,
 	note: StickyNote,

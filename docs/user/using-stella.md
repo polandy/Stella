@@ -133,12 +133,19 @@ closes the question and keeps your text.
 
 A few things worth knowing:
 
+- **While a moment saves**, its field and *Add photos* wait until Stella answers, so nothing you
+  type meanwhile is lost. If Stella refuses it, your text stays in the field.
+- **Signed out meanwhile?** What you can also save with Stella out of reach, such as a moment or
+  a note (see *Stella on your phone*), is kept on your device as *Not sent yet* and sent after you
+  sign in again, so don't type it a second time. Any other save, such as a change to something
+  already there, is not stored and your text stays: sign in again in another tab and save once more. A note, touchpoint or journal edit says *Could not save the changes*, a profile photo
+  that it could not be uploaded, and other forms show a notice with **Sign in**.
 - **`⌘K` / `Ctrl-K`** from anywhere opens a small palette; **Write a moment** in it puts the
   cursor in the field (`Enter` alone opens the person you opened last, see *Finding things*).
   **`⌘⏎` / `Ctrl-⏎`** saves.
 - **On a phone**, tap the pencil in the middle of the bottom bar; the composer slides up
   over the stream. After *Save*, *Moment saved* shows for a few seconds; tap *Show* to
-  jump to it. To find somebody, tap **Search** in the bottom bar (see *Finding things*). The
+  jump to it, or *Undo* to take it back. To find somebody, tap **Search** in the bottom bar (see *Finding things*). The
   top bar of every page but Home shows only the way back — *‹ People* on a person's page —
   since the page's own name is right below it.
 - **Turned the tablet or resized the window while writing?** Your text moves along between
@@ -158,10 +165,17 @@ A few things worth knowing:
   the last week is right there, *Another day…* opens a calendar for any earlier one.
 - **Two moments about the same person on the same day** end up in one journal entry, one
   paragraph each. The second one is added; nothing you wrote earlier is replaced.
+- **Saved too soon?** *Moment saved* offers **Undo** for a few seconds: the moment is gone again, and
+  its text, people and photos are back in the field. If you are just changing a moment that waits
+  on your device, the text comes once you are done; leave the page before that and it waits in
+  Home's field. After a change to a moment, *Changes saved*
+  offers it too and brings the old version back. Without a connection, a moment that waits on your
+  device can be taken back the same way; one Stella already has needs the connection.
 - **A slip in a moment you wrote?** Tap its pencil — in the person's *Activity* card or on
   their journal page — and the moment turns into its title and text right there; *Save* keeps
   the change. Its photos are there too: the × on one takes it off when you save (*Undo* or
   *Cancel* keeps it), and *Add photos* adds more. Its day and who sees it stay as they were.
+  Cancelled by mistake? *Changes discarded* offers **Undo** for a few seconds.
 - **Tags.** Write `#hike` or `#Geburtstag` anywhere in a moment to give it a topic. Typing `#`
   suggests the tags your household already uses; a line under the field shows which tags the
   moment gets. `#Hike` and `#hike` are the same tag. A tag reads as a coloured chip. In a
@@ -200,7 +214,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   through before the new one. Tap a value, a name or a date to correct it; Enter or *Keep* takes
   it, Escape puts back what was there.
 - The rows are ticked. Untick what you don't want; the button counts the rest (*Save 3 items*).
-  Anything that would be removed stands apart at the end and is never ticked for you.
+  Anything that would be removed stands apart at the end and is never ticked for you, and neither is
+  archiving a person.
 - A gift you tell of as given — *We're giving @Lea these books today for her birthday*, with the
   shop's order pasted under it — is suggested as a **gift given** (*Record a gift*), one per
   product, without the shop's delivery and return lines. The row shows the day it will be saved on
@@ -245,8 +260,14 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   - If what you wrote doesn't fit the relatives Stella works out itself, the row says so and starts
     unticked. If it isn't possible at all, say a third parent, the row tells you why.
 - **Circles and tags**: *Julia is in the choir now*, *Julia gets the tag bike*. Stella finds the circle or tag you have,
-  also with a small typing slip. It makes no new one: *Stella knows no circle “Choir”* links to the
-  person's page, where you can.
+  also with a small typing slip. It makes no new tag: *Stella knows no tag “bike”* links to the person's page, where you can.
+  For a circle you join, the same line has **Create it**: it adds a row *Create a circle*, ticked, before the joining one, and
+  both are saved together and taken back together by *Undo everything*. Several people joining the same new circle share that one row. Untick the circle's row and the joining one waits
+  (*Create the circle first.*).
+- **Make, rename and give a role in a circle**: *Leg einen neuen Kreis Wandergruppe an*, *Der Kreis Chor heisst jetzt
+  Kirchenchor*, *Julia ist im Chor jetzt Leiterin*. Each is a row to tick; the name can be corrected on it. A circle that
+  already has the name is no row, a role is only for somebody who is in the circle (*Not in this circle, so there is no role to
+  set.*), and a circle you can't see is not found. Deleting, moving and arranging circles stay on their pages.
 - Tell Stella what happened to something already noted: *Das Teleskop für Oskar ist gekauft*, *Das Rezept an
   Nina ist verschickt*, *Lösch die Geschenkidee Teleskop bei Oskar*. It finds the gift idea, to-do, outing,
   note or yearly date by its words, a small typing slip allowed, and shows the change like any other row. A
@@ -255,6 +276,25 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   for you. When several fit, the row asks which; when none does it says *Stella finds no gift idea “Teleskop”
   for Oskar*, and for a gift bought or a to-do ticked off (never a removal) offers *Add it instead*. Only the author removes a note. *Undo
   everything* brings back what was removed, as it was.
+- **Put your own words right**: *Im Moment von gestern mit Lea steht Kino, richtig ist Theater*, *In the note on Lea it
+  says cello, it should be violin*. Stella changes only those words and shows the text before and after; when it can't
+  find them, correct the text on the row yourself (Shift+Enter starts a new line). It finds a moment by its day, or by its words among
+  your last 60 days. *Lösch den Moment von gestern mit Lea* suggests removing it, never ticked for you; a
+  moment with photos is removed on its own page, which the row links to. Somebody else's moment or note only they can
+  change.
+- **Describe somebody, or note their gender**: *Describe Lea as the neighbour with the dog* replaces the description on their
+  page, *Lea is female* sets the gender. Stella never guesses a gender from a name or from *he* or *she*.
+- **Put somebody away**: *Archive Greta Kern* suggests archiving them, which only hides them and can be undone. Tick the row
+  yourself: it is never ticked for you.
+- **Delete somebody, or merge two entries for the same person**: *Please delete Felix Berger altogether*, *Lea is the
+  same person as Ben*. Only an admin can do it, and it can't be undone, so the row is never ticked for you
+  and is saved alone: ticking it unticks the rest, and the button says what happens, *Delete Felix Berger for good*.
+  - The row lists what will be lost or comes across, say *2 notes, 1 relationship, 1 gift idea*. If that changed in the
+    meantime, nothing is done and the row shows the new numbers.
+  - *Archive instead* turns a delete into an archive, already ticked.
+  - In a merge the person with more on record stays; *Swap* turns it round. If a private person would become
+    visible to everyone, the row asks you first.
+  - You cannot delete yourself here, and photos you attached have to be saved with their moment first.
 - **Calls, group gifts and the stock**: *Gestern mit Anna telefoniert* logs a call on Anna (when no word says
   what kind of contact it was, the row asks). *Lea and Ben would like a tent* files one group gift.
   *Rosa is giving Oskar the telescope* sets who gives an idea already noted; the row shows
@@ -262,10 +302,9 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   gekauft* puts three in the gift stock, where you can fill in place and value on the row first; *Gib Leo ein
   Lego-Set aus dem Vorrat zum Geburtstag* hands one out. You can also reword or move a gift idea, a to-do or an
   outing, and say that an outing is booked.
-- Some things Stella understands but cannot change from here yet: a person to archive or merge. Each is one line under the rows — *Not
-  possible here yet: archive Lea Muster* — with a link to that person's page, where you
-  can do it yourself; *Back* returns to your text and the rows. It is not saved as a fact or
-  a to-do.
+- Some things Stella understands but cannot change from here yet: a gift you got yourself. Each is one line under the
+  rows — *Not possible here yet: gift from Lea Muster* — with a link to that person's page; *Back* returns to your
+  text and the rows. It is not saved as a fact or a to-do.
 - A small typing slip in a whole name (*Calra Mustr*) still finds the person; the row says *You
   wrote "Calra Mustr"*. A first name with a slip is offered as a choice instead.
 - **Somebody new**: for a whole name nobody is near to — *Yara Stein would like a head torch* —
@@ -296,7 +335,9 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   When it is for someone in the household and still to come, on its day or as an idea, it is a surprise for them:
   the row says *A surprise: hidden from Ben*. *Keep the moment* then starts unticked, because Ben
   could read the text and learn of it. Tick it if you want the moment anyway. With photos attached,
-  tick it or remove the photos before you save.
+  tick it, or tap *Remove photos*, before you save.
+  The same goes for a text about a gift idea, gift or outing that is already hidden from Ben, such as
+  *I bought the telescope for Ben*.
   When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of
   these* to save the gift without a giver (*From* then reads *Nobody*, and you can still pick
   someone). Until then that row cannot be saved.
@@ -424,14 +465,13 @@ Hansueli M. turn out to be one man. Open the page of the one you want to keep, a
 **⋯** menu *Merge someone into this person* asks a single question — who else is them.
 Everything of the other record comes across: their phone number, the notes, the photos,
 the birthday, who they are related to, the circles they were in. Where both records said
-something, the one you kept wins — a birthday too, whether it was on the record or under
-Dates; where yours was blank, theirs fills it in. An estimated age or a birth year alone
-is no birthday, so their birthday replaces it (a year you recorded stays, joined with
-their day when they gave no year). Where their birthday under Dates names a year, your
-estimated age goes. If the birthday you kept under Dates has no year and
-your record holds no birth date beside it, or only an estimated age, their birth year is kept
-too (a year they recorded replaces your estimate). If your record holds a day without a year,
-it stays as it is and their year is not taken over. A link both had to the same person — both were Lena's
+something, the one you kept wins — a birthday too; where yours was blank, theirs fills it in. An
+estimated age or a birth year alone is no birthday, so their birthday replaces it (a year you
+recorded stays, joined with their day when they gave no year). If your record holds a day without a
+year, your day stays and a year they recorded is added to it, even if their day was another one; a
+29 February stays without a year if the year has none, and that year is kept as an estimate. If
+either birthday was set to never show, the merged one is too (a year they recorded replaces your
+estimate). A link both had to the same person — both were Lena's
 friend — ends up as one link. Two moments about the same day end up as one moment with
 both texts and titles (a second title stands above its text), and a done outing stays
 linked to it, so nothing anybody wrote is lost. Only an admin can do it, and it cannot be
@@ -461,7 +501,7 @@ A **birthday** takes the day and the month, then either the year or, after *or*,
 person is today — Stella works the year out from the age. Leave both blank if you do not know
 the year. If you know neither the day nor the year, type **only the age**: Stella keeps it as an
 estimate (*Age · about 34*) that grows by one each New Year, and saving the real birthday with
-its year later replaces it. Every date field shows the day it names with its weekday underneath, *Sun, 15/11/2026*,
+its year later replaces it (in the person's dates the birthday has its own line, see *A person's page*). Every date field shows the day it names with its weekday underneath, *Sun, 15/11/2026*,
 so a mistyped day stands out before you save.
 
 **Gender** is set with the name: tap the name (the pencil beside it), pick *Female*, *Male*,
@@ -536,8 +576,15 @@ to change it), name and description, and a few facts — birthday and age, every
 touch (once there has been a contact), the circles they are in. On a phone a long description
 wraps onto a second line instead of being cut off. **Tap a fact to change it, right where it
 is** — everything you can change this way ends in a faint pencil, always visible on a phone or
-tablet and appearing when you point at it with a mouse: any date opens all their dates — remove one, or *Add a date*, then
-*Done*; the address opens its label and text to *Save*, *Remove address* or *Add another
+tablet and appearing when you point at it with a mouse: any date opens all their dates. **Birthday** always has
+its own line there, also before there is one: *Enter* it, or change it with the pencil, remove it with the ×
+(*Undo* brings it back) and untick *Show birthday on Home* to keep it off Home. Type the day and month, then the
+year or, under *or age*, how old they are; if you only know the age roughly, tick *The age is only estimated* and
+Stella keeps the day with an estimated age (*14 March · about 34 years*) that grows by one each New Year. Saved
+while Stella is out of reach, the birthday waits on its line as *Not sent yet* and is sent once you are back. If
+someone else changed the birthday after you opened the form, Stella says *The birthday was changed meanwhile*,
+saves nothing and shows the birthday as it is now, so you can check it and save again. Another
+date is removed on its line, or added with *Add a date*, then *Done*; the address opens its label and text to *Save*, *Remove address* or *Add another
 address*, and **Also lives here …** to enter one address for a whole family — see *A shared home*
 below; the **+** after the circles lists their circles to change a role or *Leave*, and
 joins another. Under the facts are only the things that have no fact — phone and email, tags,
@@ -670,8 +717,18 @@ the moment is kept on your device and shown above Activity until it can be sent.
 
 **The journal** holds the moments behind Activity, one per day and person. A moment written on Home
 or on the person's page lands here; *Open journal* in the Activity card's header opens the full
-journal, where moments are read at length and edited. Writing on a day that already has your moment adds to it rather than replacing it; to
+journal, where moments are read at length and edited. *Write a moment* there opens a form that
+grows as you write: the day and a title first (tap *Today* for another day, *Another day…* for one
+years back), then the text, then photos, who sees it, *Cancel* and *Save moment*, which stay in reach at
+the bottom of the screen. If you cancel, *Moment discarded* offers **Undo** for a few seconds and
+brings everything back, photos included. Writing on a day that already has your moment adds to it rather than replacing it, and a line under the text tells you so; to
 change what is there, use *Edit moment*.
+
+**Focus** gives a moment the whole window. Tap *Focus* above the text, or press ⌘/Ctrl+Shift+Enter,
+while you write or edit in the journal, or edit a moment in Activity. The form is the same: your
+text and your place in it stay as they are. *Leave* and *Save* are at the top; the bar below has
+photos, `@` for people, `#` for tags and, for a new moment, who sees it. *Leave* or Esc brings you
+back to the page and discards nothing. If a list or menu is open, Esc closes that first.
 
 **A moment about several people** — an evening with the Brunners, say — is one moment, not one
 per person. It shows in the journal and Activity of each of them, with *with Sandra, Lea and Tim*
@@ -874,7 +931,8 @@ From Home, the **Gift idea** form under the write field notes one without openin
   on 14 March 2028. It waits until 15 December 2027.* Such an idea stays out of the count, out of
   *All gift ideas* (unless you show the ideas for later there) and off Home until 90 days before
   its day, then it shows up by itself. Until
-  then it waits on the card under **Later · 1**; tap to see it. An age needs their birth year —
+  then it waits on the card under **Later · 1**; tap to see it. An age needs their birth year,
+  from their birthday or an estimated age —
   if Stella does not know it, **Estimate age** takes you to their dates, where an age alone will
   do.
 - **When the time comes.** Once it is back, the idea's label counts down — *For the 6th
@@ -924,6 +982,8 @@ From Home, the **Gift idea** form under the write field notes one without openin
   whom, open ideas first and **Earlier** below. **Tomy gives…** in the **⋯** menu notes a new
   one: say what, for whom, and optionally when. A present for someone in the household is a
   surprise for them: it stays out of their sight here too, and the others see *Kept from Mama*.
+- **Saved too soon?** After you note an idea, *Idea noted for …* offers **Undo** for a few
+  seconds, and the idea is gone again.
 - Each gift says who noted it. The pencil changes it, the cross removes it (with *Undo* for a
   few seconds). Anyone who can see a gift can change it or mark it given — only the person who
   noted it can make it private.
@@ -1030,6 +1090,7 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
   from an age on. The ages need a birth year; without one, *Estimate age* takes you to it.
   A note, a link and what it cost fit under *Note or link* — the value is a whole number in your instance's currency (CHF unless set otherwise) and shows after the title.
 - Ideas come soonest first; those more than about three months away fold under *Later*.
+- After you save one, *Outing saved for …* offers **Undo** for a few seconds.
 - **Booked** under an idea means the date is fixed: it stops counting as an open idea but stays
   on the card until it is done. *Not booked* takes that back.
 - **Tick the box** on the right once you have done it. It moves to the **Done** tab with its
@@ -1052,7 +1113,9 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
   a day never show on Home otherwise.
 - Once an idea's day has passed and it is not ticked, Home asks **Done? Still on?** for a week:
   **Done**, **Next year** (the same day a year later), **Keep without a date**, or **Delete**.
-  After that week only its card still marks it.
+  If someone gave the idea a new day meanwhile, **Next year** or **Keep without a date** from a
+  Home that still asks changes nothing, and so do **Done** and **Delete** when the idea was moved to another day or kept without a date meanwhile: nothing is changed and the page says the idea is on another day now. **Done** shows that at once; **Delete** first shows its *Undo* toast, then says it after a moment and the question goes. If someone ticked it off meanwhile, **Delete** there
+  leaves it on the card as done. After that week only its card still marks it.
 - **All outings** — the *Outings* tab of **Coming up**, the card's **⋯** menu, or the `⌘K` / `Ctrl-K` palette — lists every
   open idea of the household: *This month*, *Soon* and *Some time*. Ideas more than about three
   months away and not booked wait behind *Ideas beyond three months*; done ones stay on each card. Tick
@@ -1072,6 +1135,7 @@ From Home, the **To-do** form under the write field notes one without opening th
 
 - **+ Add** asks only *what*. **By when?** adds a day if there is one; most things have none.
   Those with a day come first, soonest on top; one whose day has passed says *was due …*.
+  After you save one, *To-do saved for …* offers **Undo** for a few seconds.
 - **Tap the line** (or its box, on the right) when it is done. The line is struck through and stays while the message
   does; *Undo* in the message opens it again. Then it leaves the card and shows under **Activity** as *Done*, on the day it was
   ticked, with who ticked it. Done too soon? Untick its box there and it is open on the card
@@ -1136,9 +1200,13 @@ already mentioned, so noticing a birthday and writing down what you did about it
 same gesture.
 
 A birthday you do not care about can go: **Hide for good** (*Nicht mehr anzeigen*) on the entry
-mutes that date for every year to come. *Undo* is on offer for a few seconds. The date is not
-deleted: on the person's page it stays in the dates list marked *muted*, and **Show again**
-brings it back to Home. Your phone calendar link follows the same switch. Gifts do not: that
+mutes that date for every year to come. *Undo* is on offer for a few seconds. The birthday is not
+deleted: on the person's page it stays on the **Birthday** line of their dates with **Show birthday
+on Home** unticked, and ticking it brings the birthday back to Home. Any other date you hide stays
+in the dates list marked *muted*, and **Show again** brings it back. A person's birthday is kept in one place, their profile: muting it, showing
+it again or removing it (**Remove** on the birthday line of their dates) is a switch on the person.
+After the update that brought this, a person who had a second birthday under Dates may show it as
+**Other birthday**: a date that never shows on Home, which you can keep or remove. Your phone calendar link follows the same switch. Gifts do not: that
 person's presents still count towards a muted birthday, on *All gift ideas* and on their page.
 
 Two small mercies: people who have died are left out, and a 29 February anniversary lands on
@@ -1203,7 +1271,9 @@ and a small **Undo** appears at the bottom of the screen for a few seconds, in c
 the wrong one. While your pointer rests on it, or you have tabbed to it, the clock stops — it
 starts again from the beginning once you move away. That goes for everything you can remove — a phone number, a date, a tag, a
 circle you leave. If someone else removed it first — in another tab, or another member of the
-household — it simply stays gone. Saving something says *Saved* in the same corner. When a change takes
+household — it simply stays gone. Saving something says *Saved* in the same corner; for a moment you
+wrote it says *Moment saved* or *Changes saved*, with *Undo*, and a new gift idea, to-do or outing
+is named in its own message, with *Undo* too. When a change takes
 a moment to work through — a relationship, say, with the map beside it to redraw — a small
 *Updating…* appears at the top of the window until it is done. Nothing is greyed out or locked
 while it is there: what is on the screen still stands, it is simply not the new answer yet.
@@ -1557,7 +1627,9 @@ are in its sub-circles.
 ## Tags
 
 A tag is a label you make up on the spot — *Kegelclub*, *Nachbarn*, *Weihnachtskarte* — by
-typing it on someone's profile. The chips above the people list then filter by it.
+typing it on someone's profile. The chips above the people list then filter by it. Capitals make
+no difference when you type one that exists: *österreich* gives the tag *Österreich*. The same
+goes for tags that come in from Monica, a vCard file or a contact review.
 
 There is nothing to tidy up afterwards: a tag exists for as long as someone carries it. Take
 it off the last person and it is gone, chip and all, and the same happens to the tags left
@@ -1975,6 +2047,19 @@ turned the release check off, it also tells you when a newer one has been publis
 link to what changed — a line, not an interruption, and nothing to dismiss. Stella never
 updates itself; that is the household admin's job.
 
+### What an update brought
+
+After an update, **Home** shows once a small card with what is new for you. On a phone it lists the
+headlines only. If you skipped a few versions, they stand in one card, the newest first.
+
+- **Got it** puts it away, and so does the Escape key. It does not come back, on any of your devices.
+- **All news** opens the full list. You find it again any time under **Settings → About → What's
+  new?**
+
+The card waits while you have something half written, or something on this device that has not been
+sent yet, such as a moment, a photo or a ticked to-do. Each member of the household sees it for
+themselves.
+
 ## Stella on your phone
 
 The bar along the bottom has five places: **Home**, **People** (with its circles and family map
@@ -1999,7 +2084,7 @@ the relationship map and search come up empty rather than pretending. Everything
 again the moment you are back.
 
 You can still write a moment. Out of reach, the button says **Save for later**: the moment is
-kept on your phone and shows under the field as *Not sent yet*. Until it is sent you can
+kept on your phone and shows under the field as *Not sent yet*; for a few seconds *Undo* takes it back. Until it is sent you can
 change it or throw it away. Stella gets it by itself once it answers again, when you open the
 app or when your phone joins your home network, and it checks it as if you had written it
 there and then. If it cannot take it — someone you mentioned was deleted in the meantime —
@@ -2016,6 +2101,15 @@ the middle of saving does it turn into *Not sent yet*, and it is sent later like
 never twice. If you change it while it waits and Stella turns out to have got the
 first version after all, it says so under *Could not send*: save it again to send your change
 as well, or discard it to leave the first version as it is.
+
+If you are no longer signed in to Stella when you press *Save*, it depends on what you save.
+What you can also save with Stella out of reach (above: a moment, a note, a new person and so on,
+a new gift, to-do or plan, or a ticked to-do) is kept on your device as *Not sent yet* and sent
+after you sign in again, so don't type it a second time. Any other save, such as a change to
+something already there, is not stored, and your text stays in the form. A notice says so and offers
+**Sign in**, which opens in a new tab; sign in there, come back and save again. Editing a note, a
+touchpoint or a journal entry says *Could not save the changes* instead, and keeps your text the
+same way.
 
 If your household reaches Stella through a login page of its own, that sign-in can run out while
 the app is open. The yellow line then says so instead of *offline* and offers **Sign in again**.

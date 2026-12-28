@@ -39,7 +39,12 @@ function cardPlace(page: Page): Promise<number> {
 const storyTodo = (page: Page, title: string) =>
 	page.getByTestId('story-timeline').locator('[data-story-item]', { hasText: title });
 
-const undo = (page: Page) => page.getByTestId('toast-undo').getByRole('button', { name: 'Undo' });
+/** *Undo* on the toast of a tick or a removal; the toast of the save may still stand beside it. */
+const undo = (page: Page) =>
+	page
+		.getByTestId('toast-undo')
+		.filter({ hasText: /^(Done:|To-do removed)/ })
+		.getByRole('button', { name: 'Undo' });
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

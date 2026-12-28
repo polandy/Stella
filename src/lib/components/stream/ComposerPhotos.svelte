@@ -2,16 +2,19 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import PhotoSourceMenu from '#lib/components/immich/PhotoSourceMenu.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
+	import { takeFiles } from '#lib/media/take-files.js';
 
 	// An icon button with a count badge (docs/dev/05 §5.7); with Immich it opens a menu offering *From Immich* (docs/dev/02 §2.24.9).
 
 	interface Props {
 		count: number;
 		immichLibrary: boolean;
+		/** While a save is on its way: what is picked then would be dropped with the sent moment. */
+		disabled?: boolean;
 		onfiles: (files: File[]) => void;
 		onimmich: () => void;
 	}
-	let { count, immichLibrary, onfiles, onimmich }: Props = $props();
+	let { count, immichLibrary, disabled = false, onfiles, onimmich }: Props = $props();
 
 	const t = useTranslate();
 </script>
@@ -27,7 +30,7 @@
 			{count}
 		</span>{/if}
 {/snippet}
-{#if immichLibrary}
+{#if immichLibrary && !disabled}
 	<PhotoSourceMenu
 		label={t('composer.addPhotos')}
 		trigger={photoBadge}
@@ -38,15 +41,16 @@
 {:else}
 	<label
 		title={t('composer.addPhotos')}
-		class="relative grid size-8 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-card-hover hover:text-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring"
+		class="relative grid size-8 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-card-hover hover:text-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring has-disabled:cursor-not-allowed has-disabled:opacity-50"
 	>
 		{@render photoBadge()}
 		<input
 			type="file"
 			accept="image/*"
 			multiple
+			{disabled}
 			aria-label={t('composer.addPhotos')}
-			onchange={(e) => onfiles(Array.from((e.currentTarget as HTMLInputElement).files ?? []))}
+			onchange={(e) => onfiles(takeFiles(e.currentTarget as HTMLInputElement))}
 			class="sr-only"
 		/>
 	</label>

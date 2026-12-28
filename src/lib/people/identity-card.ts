@@ -116,17 +116,16 @@ export type BirthdayFact =
 	| { kind: 'estimate'; year: string; age: number | null }
 	| null;
 
-/** A birthday among the dates wins over the profile's. */
+/** The profile's birthday, with an estimate's age beside a day without a year. */
 export function birthdayFact(
 	record: {
-		derivedBirthday: string | null;
+		birthday: string | null;
 		estimatedBirthYear: string | null;
 		isDeceased: boolean;
-		dates: readonly { kind: string; date: string }[];
 	},
 	today: string
 ): BirthdayFact {
-	const day = record.dates.find((date) => date.kind === 'birthday')?.date ?? record.derivedBirthday;
+	const day = record.birthday;
 	const estimate =
 		record.estimatedBirthYear && !record.isDeceased
 			? estimatedAge(record.estimatedBirthYear, today)
@@ -141,17 +140,20 @@ export function birthdayFact(
 	return null;
 }
 
-/** Every other date as its own fact; a second birthday stands here. */
+/** Every other date as its own fact; an *Other birthday* kept by the move stands here. */
 export function otherDateFacts<
 	Date extends { id: string; kind: string; label: string | null; date: string }
 >(
 	dates: readonly Date[],
 	today: string
 ): { id: string; kind: string; label: string | null; date: string; years: number | null }[] {
-	const birthday = dates.find((date) => date.kind === 'birthday');
-	return dates
-		.filter((date) => date !== birthday)
-		.map(({ id, kind, label, date }) => ({ id, kind, label, date, years: ageOn(date, today) }));
+	return dates.map(({ id, kind, label, date }) => ({
+		id,
+		kind,
+		label,
+		date,
+		years: ageOn(date, today)
+	}));
 }
 
 /** How this person came into the household's life, as one line, or null when nothing says. */

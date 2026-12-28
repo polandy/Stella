@@ -38,6 +38,10 @@
 				});
 			case 'giftsConverted':
 				return t('archive.warning.giftsConverted', { count: warning.count });
+			case 'otherBirthdaysKept':
+				return t('archive.warning.otherBirthdaysKept', { count: warning.count });
+			case 'birthdayRowNotTaken':
+				return t('archive.warning.birthdayRowNotTaken', { name: warning.name });
 			default:
 				return t(`archive.warning.${warning.code}` as 'archive.warning.noteWithoutText');
 		}

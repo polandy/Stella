@@ -8,7 +8,6 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { getContact } from '#lib/server/domain/contacts/contacts.js';
 import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
-import { setBirthEstimate } from '#lib/server/domain/dates/birth-estimate.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import { dateRemindingActions } from '../../../_shared/date-reminding';
 import { applyCommandFromForm, textOf, type CommandFormEdge } from '../../../_shared/command-form';
@@ -21,6 +20,21 @@ const DEATH_FORM: CommandFormEdge = {
 	isGone: (err) => err instanceof ContactGoneError
 };
 
+/** A day or estimate that is none is the member's mistake. */
+const BIRTHDAY_FORM: CommandFormEdge = {
+	fieldErrors: { date: 'errors.date.checkDay', estimate: 'errors.date.checkDay' },
+	couldNotSave: 'errors.date.couldNotAdd',
+	isGone: (err) => err instanceof ContactGoneError
+};
+
+/** The birthday the form was opened on, when it says so: Stella refuses the save once that changed (docs/dev/02 §2.13.2). */
+function openedWith(form: FormData): { was?: { date: string | null; estimate: string | null } } {
+	if (!form.has('wasDate')) return {};
+	return {
+		was: { date: textOf(form, 'wasDate') || null, estimate: textOf(form, 'wasEstimate') || null }
+	};
+}
+
 /** The profile card's dates (docs/dev/02 §2.13). */
 export const dateActions = {
 	...dateRemindingActions((id) => `/contacts/${id}`),
@@ -29,17 +43,10 @@ export const dateActions = {
 
 		// The date field posts `--MM-DD` itself for a blank year (docs/dev/02 §2.13); unticked checkboxes are left out.
 		const form = await request.formData();
-		// A birthday given as an age alone is an estimated birth year (docs/dev/02 §2.13.1).
-		const estimate = String(form.get('birthYearEstimate') ?? '');
-		const asEstimate = form.get('kind') === 'birthday' && !form.get('date') && estimate !== '';
 		const reading = readCommand({
 			id: form.get('commandId') || ulidGenerator.next(),
-			...(asEstimate
-				? { type: 'contact.birthEstimate', payload: { contactId: params.id, year: estimate } }
-				: {
-						type: 'date.add',
-						payload: { ...fromFormData(DateAddSchema, form), contactId: params.id }
-					}),
+			type: 'date.add',
+			payload: { ...fromFormData(DateAddSchema, form), contactId: params.id },
 			issuedAt: systemClock.now()
 		});
 		if (!reading.ok && reading.part === 'payload') {
@@ -105,17 +112,43 @@ export const dateActions = {
 		);
 	},
 
-	removeBirthEstimate: async ({ params, locals }) => {
-		const viewer = requireViewer(locals);
-		try {
-			await setBirthEstimate(locals.services.records.importantDateDeps, viewer, {
-				contactId: params.id,
-				year: null
-			});
-		} catch (err) {
-			if (err instanceof ContactGoneError) throw error(404, say(locals, 'errors.contact.notFound'));
-			throw err;
+	/** The birthday the form describes: a day, a day with an estimated year, or an estimate alone (docs/dev/02 §2.13.2). */
+	setBirthday: async ({ request, params, locals }) => {
+		const form = await request.formData();
+		const date = textOf(form, 'date') || null;
+		const estimate = textOf(form, 'estimate') || null;
+		// Saving nothing is no way to remove it: that has its own action.
+		if (date === null && estimate === null) {
+			return fail(400, { birthdayError: say(locals, 'errors.date.needKindAndDay') });
 		}
-		throw redirect(303, `/contacts/${params.id}`);
+		return applyCommandFromForm(
+			locals,
+			form,
+			'contact.setBirthday',
+			{ date, estimate, ...openedWith(form) },
+			BIRTHDAY_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, { birthdayError: message });
+			}
+		);
+	},
+
+	/** The profile's birthday goes with its estimate and its switch (docs/dev/02 §2.13.2). */
+	removeBirthday: async ({ request, params, locals }) => {
+		const form = await request.formData();
+		return applyCommandFromForm(
+			locals,
+			form,
+			'contact.setBirthday',
+			{ date: null, ...openedWith(form) },
+			DEATH_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, {});
+			}
+		);
 	}
 } satisfies Actions;

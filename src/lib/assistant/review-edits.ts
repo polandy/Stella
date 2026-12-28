@@ -1,13 +1,24 @@
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import { foldName } from '../immich/match';
 import { isNewPersonId } from './people';
+import { standsAlone } from './proposals';
 import type { Review } from './review';
 
 // The member's answers laid over the model's, one at a time (docs/dev/02 §2.28.1); `review.ts` reads them back.
 
-/** The change that found no record, as the gift idea or the to-do it said instead. */
-export const addedInstead = (review: Review, key: string): Review => ({
+/** The review without the tick on a delete or a merge: what it means is no longer what was ticked. */
+export const withoutAlone = (review: Review): Review => ({
 	...review,
+	picked: review.picked.filter(
+		(key) => !review.sorted.proposals.some((one) => one.key === key && standsAlone(one))
+	)
+});
+
+/** The change that found no record, as the gift idea or the to-do it said instead; a delete as an archive. */
+export const addedInstead = (review: Review, key: string): Review => ({
+	...withoutAlone(review),
+	// Asked for by name, so it is ticked, whatever became of the row it replaces.
+	unticked: review.unticked.filter((one) => one !== key),
 	instead: review.instead.includes(key) ? review.instead : [...review.instead, key]
 });
 
@@ -16,21 +27,25 @@ export const chosenAs = (review: Review, field: string, value: string): Review =
 	choices: { ...review.choices, [field]: value }
 });
 
+/** The other one of a merge stays; it has to be ticked anew. */
+export const swapped = (review: Review, field: string, keepId: string): Review =>
+	chosenAs(withoutAlone(review), field, keepId);
+
 /** `now` is what the row showed, which may be the default. */
 export const momentToggled = (review: Review, now: boolean): Review => ({
 	...review,
 	momentChoice: !now
 });
 
-/** A title is one line, though its field wraps. */
-export const edited = (review: Review, key: string, text: string): Review => ({
+/** A title is one line, though its field wraps; a moment's or a note's text keeps its `lines`. */
+export const edited = (review: Review, key: string, text: string, lines = false): Review => ({
 	...review,
-	edits: { ...review.edits, [key]: text.replace(/[\r\n]+/g, ' ') }
+	edits: { ...review.edits, [key]: lines ? text : text.replace(/[\r\n]+/g, ' ') }
 });
 
 /** `key` is `id` on every row and in the moment's people that carry it: a name as written, or whom Stella took it for. */
 export const settledAs = (review: Review, key: string, id: string): Review => ({
-	...review,
+	...withoutAlone(review),
 	settled: { ...review.settled, [foldName(key)]: id },
 	noGivers: review.noGivers.filter((none) => none !== foldName(key)),
 	unticked: review.unticked.filter((one) => one !== id || !isNewPersonId(id)),
@@ -69,4 +84,10 @@ export const occasionAs = (
 ): Review => ({
 	...review,
 	occasions: { ...review.occasions, [key]: occasion }
+});
+
+/** *Create it* on an unknown circle: the join gets a row that makes the circle first. */
+export const circleCreated = (review: Review, key: string): Review => ({
+	...review,
+	created: review.created.includes(key) ? review.created : [...review.created, key]
 });

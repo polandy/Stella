@@ -152,7 +152,7 @@ describe('loadVisibleGraph', () => {
 		set('mara', { birthDate: '1938-04-02', isDeceased: 1, deathDate: '2019-11-30' });
 		set('jonas', { birthDate: '1941', birthDatePrecision: 'year' });
 		// A year worked out from an age, and a birthday without a year, say no year to print.
-		set('lio', { birthDate: '1990', birthDatePrecision: 'age' });
+		set('lio', { birthYearEstimate: '1990' });
 		seedContact('ida', 'Ida');
 		set('ida', { birthDate: '--05-12', birthDatePrecision: 'month_day' });
 
@@ -485,10 +485,20 @@ describe('a partnership that a death ended', () => {
 		expect((await edge('r-secret'))?.widowed).toBe(true);
 	});
 
-	const birthdayRow = (id: string, date: string, updatedAt = 1) =>
+	/** An *Other birthday* the move kept: a muted custom date, never a birth date (ADR-152). */
+	const otherBirthday = (id: string, date: string) =>
 		db
 			.insert(schema.importantDate)
-			.values({ id, contactId: 'lio', kind: 'birthday', date, createdAt: 1, updatedAt })
+			.values({
+				id,
+				contactId: 'lio',
+				kind: 'custom',
+				label: 'Other birthday',
+				date,
+				remind: 0,
+				createdAt: 1,
+				updatedAt: 1
+			})
 			.run();
 	const profileBirthDate = (birthDate: string) =>
 		db.update(schema.contact).set({ birthDate }).where(eq(schema.contact.id, 'lio')).run();
@@ -500,25 +510,18 @@ describe('a partnership that a death ended', () => {
 		);
 	};
 
-	it('reads a birthday that is only a date row', async () => {
-		birthdayRow('d-1', '2015-05-20');
-		expect(await lioBorn()).toEqual(['2015-05-20', '2015-05-20']);
-	});
-
-	it('lets a birthday row override the profile, the latest one first', async () => {
+	it('reads the profile’s birth date, never an Other birthday beside it', async () => {
 		profileBirthDate('2010-01-01');
-		birthdayRow('d-1', '2014-03-03', 1);
-		birthdayRow('d-2', '2015-05-20', 2);
-		expect(await lioBorn()).toEqual(['2015-05-20', '2015-05-20']);
+		otherBirthday('d-1', '2015-05-20');
+		expect(await lioBorn()).toEqual(['2010-01-01', '2010-01-01']);
 	});
 
-	it('keeps the profile’s year beside a birthday row without one', async () => {
-		profileBirthDate('2015');
-		birthdayRow('d-1', '--05-20');
-		expect(await lioBorn()).toEqual(['2015', '2015']);
+	it('reads no birth date from an Other birthday alone', async () => {
+		otherBirthday('d-1', '2015-05-20');
+		expect(await lioBorn()).toEqual([null, null]);
 	});
 
-	it('offers no late partner for a child whose birthday row is dated after the death', async () => {
+	it('offers no late partner for a child born after the death', async () => {
 		db.update(schema.contact)
 			.set({ isDeceased: 1, deathDate: '2014-01-01' })
 			.where(eq(schema.contact.id, 'jonas'))
@@ -536,11 +539,11 @@ describe('a partnership that a death ended', () => {
 			return [likelyCoParent(kinship, 'mara', 'lio'), form?.partnerId ?? null];
 		};
 		expect(await offered()).toEqual(['jonas', 'jonas']);
-		birthdayRow('d-1', '2015-05-20');
+		profileBirthDate('2015-05-20');
 		expect(await offered()).toEqual([null, null]);
 	});
 
-	it('takes no other kind of date, nor another person’s birthday, for a birth date', async () => {
+	it('takes no other date of theirs, nor of another person, for a birth date', async () => {
 		db.insert(schema.importantDate)
 			.values([
 				{
@@ -554,7 +557,7 @@ describe('a partnership that a death ended', () => {
 				{
 					id: 'd-2',
 					contactId: 'mara',
-					kind: 'birthday',
+					kind: 'custom',
 					date: '1980-01-01',
 					createdAt: 1,
 					updatedAt: 1

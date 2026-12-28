@@ -35,8 +35,10 @@
 	} from '#lib/assistant/review.js';
 	import {
 		MAX_SET_ITEMS,
+		aloneIn,
 		countOf,
 		dayOf,
+		mergeNamesOf,
 		openQuestionsOf,
 		previewOf,
 		wantsOnlyAPerson,
@@ -51,8 +53,7 @@
 	import {
 		Sorter,
 		postChangeSet,
-		postRemoveMoment,
-		postUndoChangeSet
+		postRemoveMoment
 	} from '#lib/components/stream/sort-it-out.svelte.js';
 	import type { SetLine } from '#lib/stream/composer-send.js';
 	import { askable } from '#lib/assistant/ask-link.js';
@@ -70,7 +71,7 @@
 	import type { KeptOf } from '#lib/pwa/outbox.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
 	import { createPanelKey, keyupAsksPicker, textKey } from '#lib/stream/composer-keys.js';
-	import { SAVED_NOTICE_MS, savedMomentAnchor } from '#lib/stream/saved-moment.js';
+	import { giveBack } from '#lib/stream/given-back.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { deviceDay, writersDay } from '#lib/dates/today.js';
 	import {
@@ -83,10 +84,13 @@
 		composerAtOpen,
 		type ComposerCandidate,
 		type ComposerError,
+		type ComposerState,
 		type Creating
 	} from '#lib/stream/composer-state.js';
 	import { subjectsUnfit, type HomeMembers } from '#lib/stream/composer-subjects.js';
-	import { ComposerController } from '#lib/stream/composer.svelte.js';
+	import { ComposerController, type SavedDraft } from '#lib/stream/composer.svelte.js';
+	import { postUndoChangeSet } from '#lib/undo/undo-change-set.svelte.js';
+	import { sayMoment } from '#lib/undo/moment-toast.svelte.js';
 	import { leftComposer, type LeftComposer } from '#lib/stream/left-composer.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { ulid } from 'ulid';
@@ -120,6 +124,8 @@
 		onFormSaved?: () => Promise<void>;
 		/** Stella took the moment; without it the composer goes back to the stream. */
 		onSaved?: () => void;
+		/** *Undo* took the save back: the draft to go on with; without it Home's composer gets it. */
+		onTakenBack?: (draft: ComposerState) => Promise<void>;
 		/** Cancel or Esc, with what was typed; without it the composer has no Cancel. */
 		onCancel?: (draft: MomentDraft) => void;
 		/** What is typed, as it changes. */
@@ -155,6 +161,7 @@
 		onStarted,
 		onFormSaved,
 		onSaved,
+		onTakenBack,
 		onCancel,
 		onDraft,
 		tags = [],
@@ -186,6 +193,14 @@
 		).map((c) => ({ nickname: null, description: null, ...c }))
 	);
 
+	// svelte-ignore state_referenced_locally -- the toast outlives the composer, so it keeps what it needs
+	const takenBack =
+		onTakenBack ?? ((undone: ComposerState) => giveBack(me.id, undone, () => goto('/?compose')));
+	const tell = (what: 'saved' | 'keptOffline', saved: SavedDraft) =>
+		sayMoment({ removals, t }, { what, setId: saved.changeSetId, ...saved }, () =>
+			takenBack(saved.draft)
+		);
+
 	// The transitions are `composer-state.ts`; `composer.svelte.ts` carries out their commands.
 	// svelte-ignore state_referenced_locally -- the kept moment is only a starting value on purpose
 	const kept = editing?.command.payload ?? null;
@@ -214,17 +229,16 @@
 				await tick();
 				createFirstName?.focus();
 			},
-			async backToStream(href, entryId) {
+			async backToStream(href, saved) {
 				await goto(href, { refreshAll: true });
 				// The sheet is gone and the moment somewhere in the stream: point to it (§2.22.1).
-				removals.notifyWithLink(
-					t('home.momentSaved'),
-					{ label: t('home.momentSaved.show'), href: `#${savedMomentAnchor(entryId)}` },
-					SAVED_NOTICE_MS
-				);
+				tell('saved', saved);
 			},
 			savesInPlace: () => onSaved !== undefined,
-			onSaved: () => onSaved?.(),
+			onSaved(saved) {
+				onSaved?.();
+				tell('saved', saved);
+			},
 			applySet: postChangeSet,
 			undoSet: postUndoChangeSet,
 			setApplied: () => sorter.reset(),
@@ -251,7 +265,10 @@
 			keptDiscarded(gone) {
 				if (!gone) removals.notify(t('assistant.momentOnItsWay'));
 			},
-			onKept: () => onKept?.(),
+			onKept(saved) {
+				onKept?.();
+				tell('keptOffline', saved);
+			},
 			onEditDone: () => onEditDone?.(),
 			onCancel: (held) => onCancel?.(held)
 		},
@@ -365,6 +382,10 @@
 		const undo = remount ? controller.undo : null;
 		return leftComposer(ui, { day: picked, review, onSuggestions: sorter.onSuggestions, undo });
 	};
+	let underWay: Promise<unknown> = Promise.resolve();
+	const track = (step: Promise<void>) => (underWay = Promise.allSettled([underWay, step]));
+	/** Once no save or undo is on its way, and the page has been told of it. */
+	export const settled = async (): Promise<void> => void (await underWay);
 	// A composer that goes away mid-wait leaves no request or ticker behind.
 	$effect(() => () => sorter.cancel());
 	// A page-held *Ask* outlives the remount at 48rem (§2.22.1); only the composer's own one stops.
@@ -390,6 +411,15 @@
 	const takenPeople = $derived(taking ? momentPeople(taking, momentAt) : null);
 	// Null while Save files the moment alone, as it does without a preview.
 	const count = $derived(taking && preview ? countOf(preview) : null);
+	/** The ticked delete or merge, which Save names. */
+	const alone = $derived(taking && preview ? aloneIn(preview) : null);
+	const aloneLabel = $derived.by(() => {
+		if (!alone) return null;
+		const merged = mergeNamesOf(alone);
+		return merged
+			? t('assistant.mergeInto', { name: merged.goes, into: merged.stays })
+			: t('assistant.deleteForGood', { name: lineOf(alone).name ?? '' });
+	});
 	const questions = $derived(taking && preview ? openQuestionsOf(preview) : 0);
 	// Rows filed without the moment need no person for it.
 	const rowsAlone = $derived(taking && preview ? savesRowsAlone(preview, photoCount) : false);
@@ -479,6 +509,9 @@
 	}
 
 	function lineOf(row: PreviewRow): SetLine {
+		const merged = mergeNamesOf(row);
+		if (merged)
+			return { action: row.action, changes: false, name: merged.goes, value: merged.stays };
 		const id = row.person?.choice.status === 'known' ? row.person.choice.id : null;
 		const added = taking ? newPeopleOf(taking).find((one) => one.key === id) : undefined;
 		return {
@@ -707,7 +740,7 @@
 	method="POST"
 	action="/?/capture"
 	enctype="multipart/form-data"
-	onsubmit={onSubmit}
+	onsubmit={(event) => void track(onSubmit(event))}
 	bind:this={composer}
 	class="relative {quickForm
 		? 'hidden'
@@ -766,6 +799,7 @@
 			name="body"
 			rows="2"
 			required
+			readonly={saving}
 			data-moment-body
 			placeholder={anchor
 				? t('composer.placeholderAbout', {
@@ -879,7 +913,7 @@
 				rows={preview ?? []}
 				result={ui.result}
 				busy={saving}
-				onundo={() => void dispatch({ type: 'undoAsked' })}
+				onundo={() => void track(dispatch({ type: 'undoAsked' }))}
 				ondismiss={() => void dispatch({ type: 'resultDismissed' })}
 				onedit={editAgain}
 				{stale}
@@ -903,6 +937,7 @@
 				<ComposerPhotos
 					count={photoCount}
 					{immichLibrary}
+					disabled={saving}
 					onfiles={(files) => dispatch({ type: 'photosPicked', files })}
 					onimmich={openLibrary}
 				/>
@@ -916,20 +951,26 @@
 			</span>
 		{/if}
 		{#if photosWait}
-			<span
-				class="order-last w-full text-xs text-fg-muted"
-				role="status"
-				data-testid="photos-unkept"
-			>
-				{t('assistant.moment.photosUnkept')}
-			</span>
+			<div class="order-last flex w-full flex-wrap items-center gap-x-2">
+				<span class="text-xs text-fg-muted" role="status" data-testid="photos-unkept">
+					{t('assistant.moment.photosUnkept')}
+				</span>
+				<Button
+					variant="ghost"
+					size="sm"
+					type="button"
+					onclick={() => dispatch({ type: 'photosRemoved' })}
+				>
+					{t('assistant.moment.removePhotos')}
+				</Button>
+			</div>
 		{/if}
 		{#if tooMany}
 			<span class="text-xs text-danger" role="status" data-testid="too-many-rows">
 				{t('assistant.tooMany', { count: setCount, max: MAX_SET_ITEMS })}
 			</span>
 		{/if}
-		<div class="ml-auto flex items-center gap-2">
+		<div class="ml-auto flex max-w-full min-w-0 items-center gap-2">
 			{#if editing}
 				<Button variant="ghost" type="button" onclick={() => onEditDone?.()}>
 					{t('common.cancel')}
@@ -963,21 +1004,31 @@
 					</kbd>
 				</Button>
 			{:else}
-				<Button variant="primary" disabled={!canPress} data-testid="composer-save">
-					{saving
-						? t('common.saving')
-						: offline
-							? t('assistant.needsConnection')
-							: !reachability.reachable
-								? t('composer.saveForLater')
-								: count === 0 && !asksInPreview
-									? t('assistant.nothingTicked')
-									: count
-										? t('assistant.saveItems', { count })
-										: t('common.save')}
+				<Button
+					variant={alone ? 'secondary' : 'primary'}
+					disabled={!canPress}
+					class="min-w-0"
+					data-testid="composer-save"
+				>
+					<!-- A person's name may be longer than a phone is wide. -->
+					<span class="min-w-0 wrap-anywhere whitespace-normal {alone ? 'text-danger' : ''}">
+						{saving
+							? t('common.saving')
+							: offline
+								? t('assistant.needsConnection')
+								: !reachability.reachable
+									? t('composer.saveForLater')
+									: count === 0 && !asksInPreview
+										? t('assistant.nothingTicked')
+										: aloneLabel !== null
+											? aloneLabel
+											: count
+												? t('assistant.saveItems', { count })
+												: t('common.save')}
+					</span>
 					<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
 					<kbd
-						class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
+						class="rounded border border-current/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
 					>
 						⌘⏎
 					</kbd>

@@ -211,6 +211,24 @@ calls (`Pick<ContactDirectoryReads, 'listVisibleTo'>`), as its own field of `dep
 - **End-to-end** (Playwright): browser flows for user-facing features, in `e2e/*.spec.ts`,
   run with `bun run test:e2e` against the production build under Bun (not the dev server).
 
+**A changed line is run by a unit test.** The `verify` job of a pull request runs the unit tests
+with coverage, and `scripts/changed-coverage.ts` (rules in `src/lib/changed-coverage.ts`) fails
+it for a source line the branch wrote that no unit test ran. Locally: `bun run test:coverage`,
+then `bun run coverage:changed` (against `origin/main`; uncommitted and untracked files count).
+On a push `verify` checks out the pushed commit alone: that step is skipped there, and fetching
+every branch would only spend the job's ten minutes.
+
+- **Source** is what the test-first order (§8.10) calls source. A `.svelte` component is not
+  judged: the e2e suite drives those.
+- **Thin edges** (`src/routes/`, `src/hooks*.ts`, the `*.svelte.ts` adapters, the graph renderer
+  `src/lib/graph/cytoscape/`, `src/service-worker/`) are judged once a unit test loads the file; until then §8.5 and the
+  e2e suite cover them. Any other source file no test loads fails, unless it holds only types.
+- **A line that cannot run under Bun** carries `// untested: <reason>`, at its end or above it;
+  the mark reaches down to the next blank line or line a test runs, whichever comes first. A mark
+  without a reason does not count.
+- A line that ran is not yet a line that is asserted: whether the test could fail stays the
+  review's question.
+
 Test files are `*.test.ts`, colocated with the code under test (hence `bun test src`, which
 keeps the Playwright specs out of Bun's runner).
 
@@ -260,6 +278,11 @@ is what makes the screen the settled one, and a `data-testid` on the container k
 reading inside the element that owns the claim. Without that pair a case passes together with
 its own inverse and says nothing, which is how one came to be withdrawn.
 `e2e/tags.spec.ts` is the worked example.
+
+**Every spec says what it drives.** Above its first case, a `*.spec.ts` under `e2e/` names in a
+comment a section (`§2.9.1`) or a Markdown file under `docs/dev/` or `docs/user/`;
+`src/lib/spec-coverage.test.ts` fails `bun run test` for one that does not. The test reads the
+header only for the reference being there, not for whether it fits every case below it.
 
 **Where the specs are owed.** `scripts/spec-coverage.sh` lists — report-only, never a CI gate —
 every numbered `docs/dev/features` subsection (a `###` or `####` heading) that no e2e header
@@ -363,6 +386,8 @@ the run crosses midnight (it would take twelve hours). A spec that makes its own
 has to freeze time calls `page.clock.pauseAt` and `runFor` on the page as before, and never
 installs a second clock. A spec that must *build* a day still counts from the server's
 (`serverToday` in `e2e/app.ts`) so the one clock in play is the app's.
+
+**So is the running version.** `STELLA_FIXED_BUILD` in the `e2e:server` script names a file that stands in for the version and the release text while it exists (`src/lib/server/release/build.ts`); a spec writes it to update or roll back the server, and removes it after each test.
 
 A case that needs another season starts from a second clock, not a moved one: a second app server (`e2e:server:christmas`, on 15 December 2050, port `E2E_CHRISTMAS_PORT`, its own database and media directory, running the build of the first) serves the `christmas` project, which runs the specs named `christmas-*.spec.ts` after its own sign-in. Its browser starts at the same instant through the `clockStart` option of `e2e/test.ts` (`CHRISTMAS_NOW`: the shifted `Date` uses it, and a spec that installs its own clock reads it and asserts it), so the two clocks of a spec never differ; the main suite stays on 15 June, and no endpoint moves a clock at run time.
 
@@ -492,21 +517,93 @@ A change is done when:
   against the changelog ([09](09-whats-new.md)).
 - Config lives in `release-please-config.json` + `.release-please-manifest.json`; the
   workflow is `.github/workflows/release-please.yml` (GitHub Actions).
-- **The release PR runs CI like any other PR**, because release-please opens it with a
+- **The release PR gets a `ci` run at all** (with `FULL_AT_TURN` at `release` or `true` its
+  first attempt runs only the quick jobs, see below), because release-please opens it with a
   GitHub App token (`actions/create-github-app-token`), built from the repository secrets
   `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`. Opened with the run's `GITHUB_TOKEN`
   instead, the PR is authored by `github-actions[bot]`, a `CONTRIBUTOR`: its run waits
   forever on "Approve and run" and is reported as a failure once the merge deletes the
   branch. There is no fallback: without the secrets the workflow fails loudly.
+- **One check, `full set`, stands for the costly jobs.** The costly jobs of `ci.yml` are the
+  eight `e2e` shards and `image`; everything else (`plan`, `verify`, `pr-check`) is quick. The
+  `plan` job decides per run whether the costly jobs run (`scripts/ci-full.ts`; the quick jobs
+  start at once and do not wait for it), and the `full set` job runs with `if: always()`, needs
+  `plan`, `verify` and every costly job, and is green only when each costly job succeeded on
+  this commit or the run's mode did not need them, **and** the quick jobs are green on this
+  commit: in a pull request, `fanin/train` or `main` run that is `verify` of the same run, so
+  `pr-check` must stay a required check under its own name. It derives that mode again from the
+  run's own context rather than trusting `plan`, and a skipped, failed, cancelled or missing
+  costly job, a `verify` that did not succeed or a `plan` that names another mode makes it red:
+  GitHub counts a skipped job as passed, so `full set` never passes by a skip. The costly jobs
+  are skipped only when `plan` said no (`costly` is `false`); a failed or timed-out `plan` leaves
+  them running, and `full set` then judges the run as a full one. On `fanin/full`, where the quick jobs do not
+  run, `full set` reads the newest `pull_request` run of the very same commit instead: it must
+  be complete with `verify` and `pr-check` each a success; a missing, pending, skipped or
+  unreadable one is red. On `fanin/train`, a commit no pull request run has seen, `verify` runs
+  in the same run (`pr-check` judges a pull request's text and has none to judge there).
+  The ruleset today requires `verify`, `image` and `e2e (1)` to `e2e (8)`; after this change
+  merges, the orchestrator adds `full set` and `pr-check`. None of `verify`, `pr-check` and `full set` ever carries that name while skipped: `verify` is named `verify (not run here)` on a push to
+  `fanin/full`, `pr-check` is named `pr-check (not run here)` outside a pull request run (a
+  merge-turn push lands on a pull request head, where a skip under the required name would cover
+  a red result), and a run cancelled before `plan` finished names its red summary
+  `full set (cancelled before the plan)`, so it cannot cover the `full set` of another run on
+  that commit. An automatic merge (a Dependabot pull request included) passes the same gate:
+  its own run is an ordinary pull request run, and a merge-turn run of its commit counts only
+  through this proof.
+- **`FULL_AT_TURN`, the switch: three values.** The repository variable decides where the costly
+  jobs of a pull request run:
+  - *Unset, empty or any other value*: every run is full, release pull requests included, and
+    each pull request run's `full set` is the check. This is the state this change merged in, so
+    merging it changed nothing.
+  - *`release`*: only a release pull request runs light (below); every other run is full.
+  - *`true`*: an ordinary pull request run of this repository runs only the quick jobs, and its
+    summary is named `full set (deferred to the merge turn)` and passes, so it can never stand in
+    for `full set`. The costly jobs then run once per merge on a push to `fanin/full` (only the
+    costly jobs, its quick jobs proven by the commit's pull request run) or `fanin/train` (every
+    job), and that run's `full set` lands on the same commit. Release pull requests run light as
+    with `release`.
+
+  A pull request from a fork sees no variables, and `plan` also ignores the switch for one, so a
+  fork always runs fully. Pushes to `fanin/full` and `fanin/train` run the same way whatever the
+  switch says; nothing pushes there while it is unset. Each of the two refs keeps one run: a
+  newer push cancels the older one, as on a pull request branch. Main keeps every run.
+
+  **The order to switch it on**: (1) merge this workflow; (2) add `full set` and `pr-check` to
+  the ruleset's required checks, next to `verify`; (3) only then set the variable. A skipped
+  required check counts as passed, so a light run before step 2 could merge without the costly
+  jobs.
 - **A push to `main` does not test an already tested tree again.** Its `ci` run skips the `e2e`
-  shards and `image` when all five hold (`scripts/ci-reuse.sh`): exactly one pull request into
-  `main` was merged as that commit; the commit's git tree equals the tree of that pull request's
-  head; that head already held the merge commit's parent (the run tests the head merged with
-  `main`, so a head that was behind proves nothing about its own tree); the newest
-  `pull_request` run of `ci.yml` on that head completed green; and every job of that run
-  succeeded — only the skip of the push-only `reuse` job is accepted. `verify` always runs: it
-  keeps one real check on every main commit and refreshes the caches later pull requests read
-  (the browser cache too). Anything unproven, an API error included, is a full run.
+  shards and `image` when one of two sources proves the tree (`scripts/ci-reuse.sh`), the pull
+  request head first:
+  - *The merged pull request's head*: exactly one pull request into `main` was merged as that
+    commit; the commit's git tree equals the tree of that pull request's head; that head already
+    held the merge commit's parent (a `pull_request` run tests the head merged with `main`, so a
+    head that was behind proves nothing about its own tree); and the newest `ci.yml` run on that
+    head that has a job named exactly `full set` — a `pull_request` run, or a push run on
+    `fanin/full` or `fanin/train` — completed green with that job green. A newer run without
+    a `full set` job is passed over only when it completed green with the job
+    `full set (deferred to the merge turn)`; any other one (in progress, cancelled, red, or a
+    green run from before `full set` existed) means a full run.
+  - *The commit `fanin/train` points at*: its tree equals the pushed commit's tree, and its
+    newest push run on `fanin/train` with a `full set` job completed green with that job green.
+    A push run tests exactly that commit, so no merge base needs checking.
+
+  `verify` always runs on main: it keeps one real check on every main commit and refreshes the
+  caches later pull requests read (the browser cache too, which only a main run saves).
+  Anything unproven, a red or pending run, a run from before `full set` existed, or an API error, is a full run; and the main run's
+  own `full set` passes on a reuse only because `plan` recorded that verdict.
+- **A release pull request runs its costly jobs only on request** while `FULL_AT_TURN` is
+  `release` or `true`. release-please rewrites its pull request on every merge to `main`, and
+  each rewrite used to run the whole set for nothing. A pull request counts as a release one only
+  when its head branch is exactly `release-please--branches--main--components--stella` (the
+  branch release-please opens for this single-package repository), in this repository, **and**
+  it was opened by the release app, `polandy-release[bot]`; a fork, a branch merely named alike
+  or another author is an ordinary pull request and runs fully. Its first `ci` attempt runs only
+  the quick jobs, and its `full set` is red with the command that starts the full run:
+  `gh run rerun <run id>`. That second attempt runs every job, and its `full set` decides.
+  Re-running only the failed jobs re-runs `full set` alone, which stays red and names the same
+  command. With `true` too, a release pull request is tested in its own run before it merges,
+  not at the merge turn.
 
 ## 8.10 Working agreement
 
@@ -533,7 +630,7 @@ magic literals, no timing-based tests) apply on top of this.
 - **Agents**: implementation goes to the `stella-implementer` agent, reviews to
   `stella-reviewer` (`.claude/agents/`), which carry these rules so a brief only states scope,
   tier and decisions. Agents read doc *sections*, not whole docs; never run the whole
-  `bun run test:e2e` (CI does, on every push) — but a PR that adds or edits an
+  `bun run test:e2e` (CI does, on every push or at the merge turn, §8.9) — but a PR that adds or edits an
   `e2e/*.spec.ts` runs that spec alone locally (`./e2e/run.sh e2e/<spec>.spec.ts`), plus the
   specs `.claude/skills/feature-review/affected-specs.sh` lists, and pushes once they are green,
   so a fresh spec does not cost a CI round-trip to find out whether it works; and read a red run with `scripts/ci-failures.sh <PR>` before reaching for

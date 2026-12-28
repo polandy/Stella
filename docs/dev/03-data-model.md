@@ -18,7 +18,7 @@ Detail stays in the feature doc the term points to.
 | **household member** | Someone with an account in the household; everything they write carries their user id (docs/dev/02 §2.1). | `user` table, `domain/household/members.ts` | user (in copy); *member* alone also names a circle's member |
 | **circle** | A named context people share — class, club, team, workplace, friend group; its people are its *members*, each with an optional role (docs/dev/02 §2.4.2). | `circle`, `circle_membership`, `domain/circles/`, `lib/circles/`, `/circles` | group, context (for the record) |
 | **relationship** | A link someone entered between two people, with a type and a direction (docs/dev/02 §2.4). | `relationship`, `relationship_type`, `domain/relationships/`, `lib/relationships/`; its two ends as stored are a `RelationshipPair` (`lib/relationships/endpoints.ts`) | connection; *edge* only inside `lib/graph/` |
-| **partial date** | A date known only in part — a whole day, a day without its year, a year, or a year estimated from an age (§3.4). A birth date is one. | `birth_date` + `birth_date_precision` on `contact`, `PartialDate` in `lib/dates/partial-date.ts` | fuzzy date (in code), incomplete date |
+| **partial date** | A date known only in part — a whole day, a day without its year, a year, or a year estimated from an age (§3.4). A birth date is one. | `birth_date` + `birth_date_precision` on `contact`, an estimated year in `birth_year_estimate`, `PartialDate` in `lib/dates/partial-date.ts` | fuzzy date (in code), incomplete date |
 | **kin** | A relative nobody entered — grandparent, cousin, in-law — named from the relationships the viewer may see, for display only and never stored (docs/dev/02 §2.4.1). | `lib/kinship/` | inferred relationship (as if it were stored) |
 | **journal entry** | A dated diary record about one or more people (its *subjects*, the first the *anchor*), by one author, for one day (docs/dev/02 §2.20, §2.20.3). The UI calls every journal entry a *moment*. | `journal_entry`, `journal_subject`, `journal_mention`, `domain/journal/`, `/contacts/[id]/journal` | diary entry, post |
 | **subject** | A person a journal entry is *about*: it lands in their journal and Activity. Not a mention, which is a passive `@`-reference (docs/dev/02 §2.20.3). | `journal_entry.contact_id` (the anchor) + `journal_subject` | participant (that is a touchpoint's) |
@@ -72,7 +72,10 @@ Detail stays in the feature doc the term points to.
   every `when_kind` (null or one of `src/lib/when` `WHEN_KINDS`) are known values; on `todo` and
   `activity_idea`, `done_at` and `done_on` are set together and `done_by` only on a done row (it
   may stay null: a restore drops a ticker who is not a member there); `relationship.parent_kind` is
-one of the four kinds on a `parent_child` row and null on every other (`0048`). Migration `0046_row_rules`
+one of the four kinds on a `parent_child` row and null on every other (`0048`); `contact.birth_date_precision`
+  is never `age`, and `contact.birth_year_estimate` stands beside no birth date but a `month_day` (`0059`);
+  `contact.birthday_muted` is 0 or 1 and 1 only beside a day, and `important_date.kind` is `anniversary`
+  or `custom` (`0060`, its triggers created by the step after the migrator, ADR-152). Migration `0046_row_rules`
   adds them as `BEFORE INSERT` / `BEFORE UPDATE` triggers that abort with
   `CHECK constraint failed: <rule>` — a real CHECK needs a table rebuild, unsafe here (ADR-137) —
   and stops loudly on a database that already holds a row breaking one. A new enum column or
@@ -169,6 +172,7 @@ A family member with an account.
 | theme_pref | text | `'system' \| 'light' \| 'dark'` |
 | accent_pref | text | Catppuccin accent name, e.g. `'mauve'` |
 | blur_private | int | 0/1, default 1: *Blur my private entries* (§2.10.1), the member's own display preference; it changes nothing anyone else sees. Migration `0029_member_blur_private` |
+| whats_new_seen | text null | the version whose news this member last closed (docs/dev/09 §9.4). Null until Home is first opened, which shows nothing and stores the running version; a new account starts at the running version. Migration `0058_whats_new_seen`, no backfill |
 | totp_secret | text null | reserved for local 2FA [later] |
 | removed_at | int null | when an admin removed the member (§2.1); null while they belong. The row stays, so every `created_by` / `actor_id` keeps its author. A removed member signs nobody in: sessions and API tokens are deleted by the removal, the identity and the password hash are kept but never checked. Restoring the member clears it, and they sign in again with that password or identity. Migration `0028_member_removed_at` |
 | created_at / updated_at | int | |
@@ -273,8 +277,10 @@ The central person entity.
 | pronouns | text null | unused — kept so archives and migrations stay unchanged |
 | description | text null | one-liner |
 | avatar_photo_id | text fk → photo.id null | |
-| birth_date | text null | ISO date; see 3.4 partial dates |
-| birth_date_precision | text | `'full' \| 'month_day' \| 'year' \| 'age'` |
+| birth_date | text null | `YYYY-MM-DD`, `--MM-DD` or `YYYY`; see 3.4 partial dates |
+| birth_date_precision | text | `'full' \| 'month_day' \| 'year'` |
+| birth_year_estimate | text null | `YYYY` worked out from an age (§3.4); only while `birth_date` is empty or `month_day` |
+| birthday_muted | int | 0/1, default 0; *Never show* for the birthday (ADR-152); 1 only beside a day (`full` or `month_day`), cleared with any write that leaves no day |
 | is_deceased | int | 0/1; set and taken back by `setDeath` (docs/dev/02 §2.13.6), an import or a merge |
 | death_date | text null | full ISO day; null while the person lives or the day is not known, cleared with `is_deceased` |
 | job_title | text null | free text, trimmed, ≤ 200 chars (checked by the use-case `setJob`); indexed for search |
@@ -613,17 +619,17 @@ for *On this day*.
 |---|---|---|
 | id | text pk | |
 | contact_id | text fk → contact.id | cascade |
-| kind | text | `'birthday' \| 'anniversary' \| 'custom'` |
+| kind | text | `'anniversary' \| 'custom'`; a trigger refuses `'birthday'` (ADR-152) |
 | label | text null | for custom |
 | date | text | ISO date; year optional |
 | recurs_yearly | int | 0/1 |
 | remind | int | 0/1 |
 | created_at / updated_at | int | |
 
-Birthdays are **derived** from `contact.birth_date`, never duplicated as a row. An explicit
-`important_date` of kind `birthday` **overrides** the derived one for that contact — which
-is how a birthday is corrected without touching the profile, and how it is muted (an
-explicit row with `remind = 0`). See docs/dev/02 §2.13.
+A birthday lives in the profile alone (ADR-152): `contact.birth_date` with its precision, the
+estimate beside it, and `contact.birthday_muted` as its *Never show*. `important_date` holds only the
+other dates; an *Other birthday* that the move of `0060` kept is an ordinary muted `custom` date. The
+kinship rules, gifts and outings count from the *birth date on record*, docs/dev/02 §2.13.2.
 
 ### gift_group  [M3]
 One idea for several people (docs/dev/02 §2.25.11, ADR-134): what their gifts share, as noted —
@@ -733,7 +739,7 @@ may edit, give or remove it; only its author may change its visibility or `hidde
 
 The three `when_*` columns move together (`src/lib/when/when.ts`); a row whose triple does not
 make one *when* is refused on read, and restored from an archive as *now*. Whether an idea waits
-is worked out on read against the person's birth date and today, never stored.
+is worked out on read against the person's birth date on record (docs/dev/02 §2.13.2) and today, never stored.
 
 Indexed on `(contact_id, state, given_on)`: the card's tabs and the story's page of given and
 received gifts (newest `given_on`, then `created_at`) come from it; on `(giver_contact_id, state)`
@@ -899,7 +905,7 @@ declaration matches what is enforced rather than what was intended.
 |---|---|---|
 | id | text pk | |
 | household_id | text fk | |
-| name | text | unique per household (case-insensitive) |
+| name | text | unique per household as written; naming a tag on a person, the Monica and vCard imports and the matching review find the one there whatever its case, umlauts included (docs/dev/02 §2.8) |
 | color | text | Catppuccin accent name |
 | created_at / updated_at | int | |
 
@@ -1234,7 +1240,8 @@ onto a new server still recognises what an unsent phone already delivered. Only 
 receipt is restored; one pending at the export is left out, so its resend is applied once.
 
 ### change_set
-One applied change set of the assistant and what takes it back.
+One applied change set and what takes it back: the assistant's, a moment saved or edited by hand,
+or a gift idea, to-do or outing added by hand, each a set of one (docs/dev/02 §2.23).
 
 | column | type | notes |
 |---|---|---|
@@ -1242,12 +1249,12 @@ One applied change set of the assistant and what takes it back.
 | household_id | text fk | removed with the household |
 | member_id | text fk → user.id | who saved it; removed with the member |
 | created_at | integer | milliseconds |
-| inverse | text | JSON: what takes the set back; for a link, a membership or a tag the whole row before and after |
+| inverse | text | JSON: what takes the set back; for a link, a membership or a tag the whole row before and after; for a moment's edit its text, people, day, visibility and, by hand, its photo rows |
 | undone_at | integer null | when it was taken back |
-| moment | text null | JSON `{entryId, digest, contactId}`: the moment written inside the set; its undo removes it while the digest is unchanged |
+| moment | text null | JSON `{entryId, digest, contactId}`, by hand also its photos and Immich references: the moment written inside the set; its undo removes it while the digest is unchanged |
 
 **Pruned at start and whenever a set is written, once created more than 24 hours ago**
-(`CHANGE_SET_RETENTION_MS`), since it holds the old values. It is left out of the household export (§2.15).
+(`CHANGE_SET_RETENTION_MS`), since it holds the old values. The files of photos an edit took off go with it. It is left out of the household export (§2.15).
 
 ### change_proposal
 What an MCP client proposed and has yet to confirm (docs/dev/02 §2.28.10).
@@ -1269,7 +1276,7 @@ left out of the household export (§2.15).
 
 ## 3.4 Partial & fuzzy dates
 
-People often don't know a full birthdate. We store the ISO string plus a **precision**:
+People often don't know a full birthdate. In code a date has one of four **precisions**:
 
 - `full` — `1990-04-23`
 - `month_day` — `--04-23` (birthday known, year unknown)
@@ -1277,6 +1284,23 @@ People often don't know a full birthdate. We store the ISO string plus a **preci
 - `age` — an approximate birth year worked out from an age (*this year − age*), entered or
   imported; flagged as estimate. Its age is *this year − that year*, so it grows at New Year
   with no reference day kept (`estimatedAge`, docs/dev/02 §2.13.1).
+
+The first three are stored in `birth_date` with `birth_date_precision`. An estimate is stored in
+`birth_year_estimate` (ADR-151), so `age` is no stored value; one rule each way keeps the two apart:
+
+- **Reading** (`profileBirth`, `src/lib/server/db/profile-birth.ts`): an estimate with no birth
+  date beside it reads as that `YYYY` with precision `age`. Every read of a profile's birth date
+  takes it from there; a query on the raw columns would miss the estimate without an error. An
+  estimate beside a day without a year reads as that day; the *birth date on record*
+  (`recordedBirth`), which ages count from, is the estimate there (ADR-152).
+- **Writing** (`storedBirth`, `src/lib/server/domain/contacts/stored-birth.ts`): an `age` value goes
+  into `birth_year_estimate` and empties `birth_date`; a full date, a year or no date at all clears
+  the estimate; a day without a year leaves it as it is.
+
+An **archive** (§2.15) writes an estimate alone as `birth_date: YYYY` with
+`birth_date_precision: age`, as before the column, so an older Stella reads it; it names
+`birth_year_estimate` only beside a day without a year. A restore reads both forms, and where an
+archive names an estimate beside a full date or a year, the date wins and the estimate is left out.
 
 The UI renders accordingly (e.g. age hidden when only month/day known). Reminders use
 `month_day`/`full`.
@@ -1288,8 +1312,8 @@ precisions a birthday and its reminder can fall on (the SQL filter reads the sam
 `comparePartialDates` orders two as far as both say — `null` for a year-less day against a dated
 one, and for two dates in one year when either knows only the year. Reading a day into its parts
 (`dayParts`), and asking whether it is a whole day that exists (`isWholeDay`, what a
-relationship's `since_date` must be), is `src/lib/dates/calendar.ts`. The storage keeps its two
-columns, and so do the contact rows the repository hands out; `dayLabel` stays the one formatter.
+relationship's `since_date` must be), is `src/lib/dates/calendar.ts`. The contact rows the
+repository hands out carry the value and its precision as two fields; `dayLabel` stays the one formatter.
 
 A photo's `taken_at` is a moment, not a partial date: `src/lib/media/taken-at.ts` holds its rule,
 and the SQL that orders photos by it (`db/photo-dated-at.ts`) is held to the same answers by its

@@ -9,6 +9,28 @@ export interface PeopleRows {
 	knownPeople: ReadonlySet<string>;
 }
 
+/** An estimate comes as a year with `age`, or beside a day without a year (docs/dev/03 §3.4); the muted switch only beside a day. */
+function birthColumns(person: Row): Row {
+	const date = str(person, 'birth_date');
+	const precision = str(person, 'birth_date_precision') ?? 'full';
+	if (precision === 'age') {
+		return {
+			birth_date: null,
+			birth_date_precision: 'full',
+			birth_year_estimate: date,
+			birthday_muted: 0
+		};
+	}
+	const mayHaveEstimate = date === null || precision === 'month_day';
+	const namesDay = date !== null && (precision === 'full' || precision === 'month_day');
+	return {
+		birth_date: date,
+		birth_date_precision: precision,
+		birth_year_estimate: mayHaveEstimate ? str(person, 'birth_year_estimate') : null,
+		birthday_muted: namesDay && bool(person, 'birthday_muted') ? 1 : 0
+	};
+}
+
 export function planPeople(people: readonly Row[], ctx: RestoreContext): PeopleRows {
 	const { author, warn } = ctx;
 	const contacts: Row[] = [];
@@ -37,8 +59,7 @@ export function planPeople(people: readonly Row[], ctx: RestoreContext): PeopleR
 			pronouns: str(person, 'pronouns'),
 			description: str(person, 'description'),
 			avatar_photo_id: str(person, 'avatar'),
-			birth_date: str(person, 'birth_date'),
-			birth_date_precision: str(person, 'birth_date_precision') ?? 'full',
+			...birthColumns(person),
 			is_deceased: bool(person, 'deceased') ? 1 : 0,
 			death_date: str(person, 'death_date'),
 			job_title: str(person, 'job_title'),

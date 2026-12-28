@@ -163,8 +163,9 @@ describe('import repository', () => {
 		expect(ada).toMatchObject({
 			displayName: 'Ada Test',
 			jobTitle: 'Engineer',
-			birthDate: '2016',
-			birthDatePrecision: 'age'
+			birthDate: null,
+			birthDatePrecision: 'full',
+			birthYearEstimate: '2016'
 		});
 		expect(rows(schema.interactionParticipant)).toBe(1);
 		expect(rows(schema.contactTag)).toBe(2);
@@ -179,6 +180,46 @@ describe('import repository', () => {
 			forwardLabel: 'Best friend of',
 			symmetric: 1
 		});
+	});
+
+	it('reuses the household tag spelled in another case, umlauts included', async () => {
+		db.insert(schema.tag).values({ id: 't-austria', householdId: H, name: 'Österreich' }).run();
+		const planned = plan();
+		planned.tags = planned.tags.map((t) => ({ ...t, name: 'österreich' }));
+
+		const outcome = await repo.applyPlan(planned);
+
+		expect(outcome.inserted.tags).toBe(0);
+		expect(db.select({ id: schema.tag.id }).from(schema.tag).all()).toEqual([{ id: 't-austria' }]);
+		expect(
+			db
+				.select({ tagId: schema.contactTag.tagId })
+				.from(schema.contactTag)
+				.all()
+				.map((l) => l.tagId)
+		).toEqual(['t-austria', 't-austria']);
+	});
+
+	it('makes one tag of two in a plan that differ only in case', async () => {
+		const planned = plan();
+		const [tennis] = planned.tags;
+		planned.tags = [
+			{ ...tennis!, name: 'Ärzte' },
+			{ ...tennis!, id: 'second', name: 'ärzte' }
+		];
+		planned.contactTags = [
+			{ contactId: 'monica:contact:1', tagId: tennis!.id },
+			{ contactId: 'monica:contact:1', tagId: 'second' },
+			{ contactId: 'monica:contact:2', tagId: 'second' }
+		];
+
+		const outcome = await repo.applyPlan(planned);
+
+		expect(outcome.inserted.tags).toBe(1);
+		expect(db.select({ name: schema.tag.name }).from(schema.tag).all()).toEqual([
+			{ name: 'Ärzte' }
+		]);
+		expect(rows(schema.contactTag)).toBe(2);
 	});
 
 	it('applying the same plan again inserts nothing new', async () => {

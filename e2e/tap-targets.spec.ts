@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './test';
-import { addPerson, appReady, fillDate, openPerson, signIn } from './app';
+import { addPerson, appReady, openPerson, pickDay, signIn } from './app';
 import { LINK, seedHousehold } from './seed';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
@@ -71,7 +71,7 @@ async function writeMoment(page: Page): Promise<void> {
 	await appReady(page);
 	await page.getByRole('button', { name: 'Write a moment' }).click();
 	const form = page.locator('form[action="?/save"]');
-	await fillDate(form, 'Day', '2025-08-02');
+	await pickDay(form, '2025-08-02');
 	await form
 		.getByRole('textbox', { name: 'Moment', exact: true })
 		.fill('Im Marzili gebadet #Tapziel ');

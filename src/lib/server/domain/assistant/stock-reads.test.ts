@@ -16,6 +16,8 @@ const [u1, u2] = [
 ];
 
 let read: (viewer: typeof u1, name: string, args?: object) => Promise<unknown>;
+let addBlocks: () => void;
+let leaIsBorn: (profile: Partial<typeof schema.contact.$inferInsert>, other?: string) => void;
 
 beforeEach(() => {
 	const { db, sqlite } = testDb();
@@ -70,6 +72,29 @@ beforeEach(() => {
 	db.insert(schema.note)
 		.values([note('n1', 'Likes the wind', 'shared'), note('n2', 'Secret wish', 'private')])
 		.run();
+	addBlocks = () =>
+		void db
+			.insert(schema.giftStockItem)
+			.values({ ...item('blocks', 'Blocks', 1), ageFrom: 5, ageTo: 9 })
+			.run();
+	leaIsBorn = (profile, other) => {
+		db.update(schema.contact)
+			.set({ birthDate: null, birthDatePrecision: 'full', birthYearEstimate: null, ...profile })
+			.where(eq(schema.contact.id, 'lea'))
+			.run();
+		// An *Other birthday* the move kept: a muted custom date that must never count (ADR-152).
+		if (other !== undefined)
+			db.insert(schema.importantDate)
+				.values({
+					id: 'd-lea',
+					contactId: 'lea',
+					kind: 'custom',
+					label: 'Other birthday',
+					date: other,
+					remind: 0
+				})
+				.run();
+	};
 	const services = createServices({
 		config: testConfig(),
 		db,
@@ -97,10 +122,29 @@ describe('list_stock', () => {
 });
 
 describe('suggest_stock', () => {
+	beforeEach(() => addBlocks());
+
 	const candidates = async (viewer: typeof u1) => {
 		const result = await read(viewer, 'suggest_stock', { stockId: 'kite' });
 		return (result as { candidates: { personId: string; notes: string[] }[] }).candidates;
 	};
+
+	it('weighs an item’s ages by the estimate beside a day without a year', async () => {
+		const forBlocks = async () => {
+			const result = await read(u1, 'suggest_stock', { stockId: 'blocks' });
+			return (result as { candidates: { personId: string }[] }).candidates.map((c) => c.personId);
+		};
+		leaIsBorn({ birthDate: '--01-05', birthDatePrecision: 'month_day', birthYearEstimate: '2019' });
+		expect(await forBlocks()).toContain('lea');
+		leaIsBorn({ birthDate: '--01-05', birthDatePrecision: 'month_day', birthYearEstimate: '2024' });
+		expect(await forBlocks()).not.toContain('lea');
+	});
+
+	it('names nobody who has died, and still the living', async () => {
+		expect((await candidates(u1)).map((one) => one.personId)).toContain('lea');
+		leaIsBorn({ isDeceased: 1 });
+		expect((await candidates(u1)).map((one) => one.personId)).not.toContain('lea');
+	});
 
 	it('never names the asking member’s own person', async () => {
 		const ids = (await candidates(u1)).map((one) => one.personId);
@@ -114,6 +158,40 @@ describe('suggest_stock', () => {
 	it('sends shared notes and not the member’s private ones', async () => {
 		const lea = (await candidates(u1)).find((one) => one.personId === 'lea');
 		expect(lea?.notes).toEqual(['Likes the wind']);
+	});
+
+	const whole = { birthDate: '2019-01-05', birthDatePrecision: 'full' } as const;
+	const day = { birthDate: '--01-05', birthDatePrecision: 'month_day' } as const;
+
+	it.each([
+		['a whole day, never an Other birthday beside it', whole, '2010-01-01', 7, '2027-01-05'],
+		[
+			'an estimate beside a day without a year, the day still the occasion',
+			{ ...day, birthYearEstimate: '2019' },
+			undefined,
+			'about 7',
+			'2027-01-05'
+		],
+		['a day without a year alone', day, undefined, null, '2027-01-05'],
+		['an estimate alone', { birthYearEstimate: '2019' }, undefined, 'about 7', null],
+		['nobody’s birthday, an Other birthday alone being none', {}, '2019-01-05', null, null]
+	] as const)('reads %s', async (_, profile, other, age, birthday) => {
+		leaIsBorn(profile, other);
+		const asked = { personId: 'lea', occasion: 'birthday' };
+		expect(await read(u1, 'suggest_stock', asked)).toMatchObject({
+			person: { age, next: birthday === null ? null : { on: birthday } }
+		});
+	});
+
+	it('offers an item by the age the profile gives', async () => {
+		leaIsBorn(whole, '1980-01-01');
+		const result = await read(u1, 'suggest_stock', { personId: 'lea' });
+		expect(titles(result)).toEqual(['Blocks', 'Kite']);
+		const { candidates: fits } = (await read(u1, 'suggest_stock', { stockId: 'blocks' })) as {
+			candidates: { personId: string }[];
+		};
+		// Ben's age is unknown, which rules nothing out.
+		expect(fits.map((one) => one.personId).sort()).toEqual(['lea', 'own2']);
 	});
 
 	it('refuses both an item and a person at once', async () => {

@@ -37,6 +37,11 @@ async function letWindowPass(page: Page, action: string): Promise<void> {
 	const sent = page.waitForResponse(
 		(response) => response.request().method() === 'POST' && response.url().includes(action)
 	);
+	// A toast holds its window while pointed at or focused, and may appear under the last click.
+	await page.mouse.move(0, 0);
+	await page.evaluate(() => {
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+	});
 	await page.clock.runFor(UNDO_WINDOW_MS + 1);
 	await sent;
 	await page.clock.resume();
@@ -249,11 +254,6 @@ test('Change day once the card is gone keeps the answer held, and it is given to
 	await toast.getByRole('button', { name: 'Change day' }).click();
 	await expect(page.getByTestId('mark-given')).toHaveCount(0);
 	await expect(toast).toHaveCount(1);
-	// The toast holds its window while pointed at or focused; the reader moves on.
-	await page.mouse.move(0, 0);
-	await page.evaluate(() => {
-		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-	});
 	await letWindowPass(page, 'markGiftGiven');
 
 	await page.goto(personPage);
@@ -335,13 +335,13 @@ test('Undo on the toast of a noted idea takes the idea away again, and says when
 	await expect(lines.filter({ hasText: gloves })).toHaveCount(1);
 
 	// The take-back is refused by the network: the idea stays and the toast says so.
-	await page.route(/removeIdea/, (route) => route.abort());
+	await page.route(/undoChangeSet/, (route) => route.abort());
 	await note(kite);
 	await toast
 		.filter({ hasText: `Idea noted for ${first}` })
 		.getByRole('button', { name: 'Undo' })
 		.click();
-	await expect(page.getByText('Could not save the gift.')).toBeVisible();
+	await expect(page.getByText('That could not be undone.')).toBeVisible();
 	await expect(lines.filter({ hasText: kite })).toHaveCount(1);
 });
 

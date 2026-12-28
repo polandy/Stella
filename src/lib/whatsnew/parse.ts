@@ -27,6 +27,9 @@ const VERSION = /^\d+\.\d+\.\d+$/;
 const NOTHING = /^nothing visible: \S/;
 const POINT = /^- \*\*([^*]+)\*\* ([^`]+?) `([^`]+)`$/;
 
+/** Whether `text` is an `X.Y.Z` version. */
+export const isVersion = (text: string): boolean => VERSION.test(text);
+
 /** Orders two `X.Y.Z` versions by their numbers. */
 export function compareVersions(a: string, b: string): number {
 	const [left, right] = [a, b].map((version) => version.split('.').map(Number));

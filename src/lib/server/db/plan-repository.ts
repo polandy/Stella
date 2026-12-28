@@ -9,6 +9,7 @@ import type { Viewer } from '../access/visibility';
 import type { DonePlan, Plan, PlanRepository } from '../domain/plans/plans';
 import { birthOf } from '../../when/resolve';
 import { whenColumns, whenOfColumns } from '../../when/when';
+import { birthColumns } from './recorded-birth';
 import type * as schema from './schema';
 import { activityIdea, contact } from './schema';
 
@@ -109,8 +110,7 @@ export function createDrizzlePlanRepository(db: BunSQLiteDatabase<typeof schema>
 					...columns,
 					contactName: contact.displayName,
 					avatarPhotoId: contact.avatarPhotoId,
-					birthDate: contact.birthDate,
-					birthDatePrecision: contact.birthDatePrecision
+					...birthColumns
 				})
 				.from(activityIdea)
 				.innerJoin(contact, eq(activityIdea.contactId, contact.id))
@@ -123,12 +123,21 @@ export function createDrizzlePlanRepository(db: BunSQLiteDatabase<typeof schema>
 					)
 				)
 				.all()
-				.map(({ contactName, avatarPhotoId, birthDate, birthDatePrecision, ...row }) => ({
-					...planOf(row),
-					contactName,
-					avatarPhotoId,
-					birth: birthOf({ birthDate, birthDatePrecision })
-				}));
+				.map(
+					({
+						contactName,
+						avatarPhotoId,
+						recordedBirth,
+						birthDatePrecision,
+						birthYearEstimate,
+						...row
+					}) => ({
+						...planOf(row),
+						contactName,
+						avatarPhotoId,
+						birth: birthOf({ recordedBirth, birthDatePrecision, birthYearEstimate })
+					})
+				);
 		},
 
 		async listForContactVisibleTo(viewer, contactId) {

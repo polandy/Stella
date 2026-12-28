@@ -34,6 +34,9 @@ export const ACTION_WORDS = {
 	relation_remove: 'relationship.remove',
 	circle_join: 'circle.join',
 	circle_leave: 'circle.leave',
+	circle_create: 'circle.create',
+	circle_rename: 'circle.rename',
+	circle_role: 'circle.setRole',
 	tag_add: 'tag.add',
 	tag_remove: 'tag.remove',
 	contact_log: 'interaction.log',
@@ -44,7 +47,12 @@ export const ACTION_WORDS = {
 	gift_change: 'gift.edit',
 	todo_change: 'todo.edit',
 	outing_change: 'plan.edit',
-	outing_book: 'plan.book'
+	outing_book: 'plan.book',
+	moment_change: 'journal.edit',
+	moment_remove: 'journal.remove',
+	note_change: 'note.edit',
+	describe: 'description.set',
+	gender_set: 'gender.set'
 } as const;
 export type ActionWord = keyof typeof ACTION_WORDS;
 /** What a text may ask for; Stella carries out some of them (`proposalsOf`). */
@@ -64,11 +72,17 @@ export type FiledAction =
 	| 'field.set'
 	| 'field.remove'
 	| 'person.died'
+	| 'person.archive'
+	| 'person.delete'
+	| 'person.merge'
 	| 'relationship.set'
 	| 'relationship.end'
 	| 'relationship.remove'
 	| 'circle.join'
 	| 'circle.leave'
+	| 'circle.create'
+	| 'circle.rename'
+	| 'circle.setRole'
 	| 'tag.add'
 	| 'tag.remove'
 	| 'gift.bought'
@@ -87,7 +101,12 @@ export type FiledAction =
 	| 'gift.edit'
 	| 'todo.edit'
 	| 'plan.edit'
-	| 'plan.book';
+	| 'plan.book'
+	| 'journal.edit'
+	| 'journal.remove'
+	| 'note.edit'
+	| 'description.set'
+	| 'gender.set';
 export type NotYetAction = Exclude<Action, FiledAction>;
 
 /** What one person is to another, in the model's words. */
@@ -201,6 +220,12 @@ const LINES: Record<ActionWord, string> = {
 	relation_remove: 'the link between person and other was a mistake.',
 	circle_join: 'person is now in a club, class or group. text: its name.',
 	circle_leave: 'person left a club, class or group. text: its name.',
+	circle_create:
+		'the member asks for a new club, class or group to be made. person: null; text: its name.',
+	circle_rename:
+		'a club, class or group gets another name. person: null; text: the name so far, " -> ", the new one.',
+	circle_role:
+		'person holds a role in a club, class or group (coach, treasurer). text: the group, " -> ", the role.',
 	tag_add: 'the member asks for a tag on person. text: the tag.',
 	tag_remove: 'the member asks to take a tag off. text: the tag.',
 	contact_log:
@@ -218,7 +243,16 @@ const LINES: Record<ActionWord, string> = {
 		'a task on record is reworded or moved to another day. text: the task so far, and " -> " the new wording if any; when: the new day.',
 	outing_change:
 		'a planned outing is reworded or moved. text: what it is so far, and " -> " the new wording if any; when: the new day.',
-	outing_book: 'a planned outing is booked or reserved. text: what; when: the day, if said.'
+	outing_book: 'a planned outing is booked or reserved. text: what; when: the day, if said.',
+	moment_change:
+		'an entry already in the journal is worded wrong ("im Moment von gestern steht Bern statt Thun"). text: the words it has, " -> ", the right ones; when: the day of the entry.',
+	moment_remove:
+		'take an entry off the journal ("lösch den Moment von gestern"). text: what it says; when: its day.',
+	note_change: 'a note on record is worded wrong. text: the words it has, " -> ", the right ones.',
+	describe:
+		'the member asks for the description of person ("beschreib … als", "describe … as"); any other fact is note_add. text: the description.',
+	gender_set:
+		'the member says in so many words that person is weiblich, männlich or divers (female, male, diverse). text: that word. Never from a name or a pronoun.'
 };
 const actionList = (words: readonly ActionWord[]) =>
 	['Actions:', ...words.map((word) => `- ${word}: ${LINES[word]}`)].join('\n');

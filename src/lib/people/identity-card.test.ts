@@ -183,29 +183,23 @@ describe('a death among the facts', () => {
 describe('birthdayFact', () => {
 	const today = '2026-10-05';
 	const record = (over: Partial<Parameters<typeof birthdayFact>[0]> = {}) => ({
-		derivedBirthday: null,
+		birthday: null,
 		estimatedBirthYear: null,
 		isDeceased: false,
-		dates: [],
 		...over
 	});
 
-	it('prefers a birthday among the dates over the profile', () => {
-		expect(
-			birthdayFact(
-				record({
-					dates: [
-						{ kind: 'anniversary', date: '2010-06-01' },
-						{ kind: 'birthday', date: '2015-05-20' }
-					]
-				}),
-				today
-			)
-		).toEqual({ kind: 'day', date: '2015-05-20', age: 11, estimatedAge: null });
+	it('states the profile birthday with its age', () => {
+		expect(birthdayFact(record({ birthday: '2015-05-20' }), today)).toEqual({
+			kind: 'day',
+			date: '2015-05-20',
+			age: 11,
+			estimatedAge: null
+		});
 	});
 
-	it('falls back to the profile birthday, with no age when it has no year', () => {
-		expect(birthdayFact(record({ derivedBirthday: '--05-20' }), today)).toEqual({
+	it('gives no age for a profile birthday without a year', () => {
+		expect(birthdayFact(record({ birthday: '--05-20' }), today)).toEqual({
 			kind: 'day',
 			date: '--05-20',
 			age: null,
@@ -230,11 +224,8 @@ describe('birthdayFact', () => {
 	});
 
 	it('gives no age beside the birthday of someone who has died, with or without a year', () => {
-		const born = (derivedBirthday: string) =>
-			birthdayFact(
-				record({ derivedBirthday, estimatedBirthYear: '1940', isDeceased: true }),
-				today
-			);
+		const born = (birthday: string) =>
+			birthdayFact(record({ birthday, estimatedBirthYear: '1940', isDeceased: true }), today);
 		const none = { kind: 'day' as const, age: null, estimatedAge: null };
 		expect(born('1940-03-04')).toEqual({ ...none, date: '1940-03-04' });
 		expect(born('--03-04')).toEqual({ ...none, date: '--03-04' });
@@ -242,33 +233,14 @@ describe('birthdayFact', () => {
 
 	it('lets a birthday with a year win over the estimate', () => {
 		expect(
-			birthdayFact(
-				record({
-					estimatedBirthYear: '1990',
-					dates: [{ kind: 'birthday', date: '1992-03-14' }]
-				}),
-				today
-			)
+			birthdayFact(record({ birthday: '1992-03-14', estimatedBirthYear: '1990' }), today)
 		).toEqual({ kind: 'day', date: '1992-03-14', age: 34, estimatedAge: null });
 	});
 
 	it('puts the estimate beside a birthday that has no year', () => {
 		expect(
-			birthdayFact(
-				record({ estimatedBirthYear: '1992', dates: [{ kind: 'birthday', date: '--03-14' }] }),
-				today
-			)
+			birthdayFact(record({ birthday: '--03-14', estimatedBirthYear: '1992' }), today)
 		).toEqual({ kind: 'day', date: '--03-14', age: null, estimatedAge: 34 });
-		expect(
-			birthdayFact(
-				record({
-					estimatedBirthYear: '1940',
-					isDeceased: true,
-					dates: [{ kind: 'birthday', date: '--03-14' }]
-				}),
-				today
-			)
-		).toEqual({ kind: 'day', date: '--03-14', age: null, estimatedAge: null });
 	});
 
 	it('is null when nothing says when they were born', () => {
@@ -285,28 +257,21 @@ describe('otherDateFacts', () => {
 		date: day
 	});
 
-	it('states every date but the birthday as its own fact, with the years since', () => {
+	it('states every date as its own fact, with the years since; a kept Other birthday among them', () => {
 		expect(
 			otherDateFacts(
 				[
-					date('b', 'birthday', '1983-03-14'),
 					date('w', 'anniversary', '2009-06-13', 'Wedding'),
+					date('o', 'custom', '1983-03-14', 'Other birthday'),
 					date('m', 'custom', '--11-02', 'Name day')
 				],
 				today
 			)
 		).toEqual([
 			{ id: 'w', kind: 'anniversary', label: 'Wedding', date: '2009-06-13', years: 17 },
+			{ id: 'o', kind: 'custom', label: 'Other birthday', date: '1983-03-14', years: 43 },
 			{ id: 'm', kind: 'custom', label: 'Name day', date: '--11-02', years: null }
 		]);
-	});
-
-	it('leaves only the first birthday to the birthday fact; a second one stands on its own', () => {
-		const facts = otherDateFacts(
-			[date('b1', 'birthday', '1983-03-14'), date('b2', 'birthday', '1990-01-01')],
-			today
-		);
-		expect(facts.map((fact) => fact.id)).toEqual(['b2']);
 	});
 });
 

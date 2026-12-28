@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { COMMAND_TYPES, isCommandType, isQueueable, kindOf, photoCommandFor } from './commands';
+import {
+	COMMAND_TYPES,
+	isCommandType,
+	isQueueable,
+	kindOf,
+	mayWait,
+	photoCommandFor
+} from './commands';
 import { COMMAND_PAYLOAD_SCHEMAS } from './payloads';
 
 // The kind decides whether a device may hold a command back while Stella is out of reach, so the table is the whole rule.
@@ -14,6 +21,36 @@ describe('the command vocabulary', () => {
 			expect(isQueueable(type)).toBe(kindOf(type) === 'add');
 		}
 		expect(isQueueable('moment.capture')).toBe(true);
+	});
+
+	it('lets a birthday wait only when it names the birthday it was typed over, which Stella checks', () => {
+		const set = { contactId: 'lea', date: '--03-14', estimate: '1992' };
+		expect(mayWait({ type: 'contact.setBirthday', payload: set })).toBe(false);
+		expect(
+			mayWait({
+				type: 'contact.setBirthday',
+				payload: { ...set, was: { date: null, estimate: null } }
+			})
+		).toBe(true);
+		expect(
+			mayWait({ type: 'contact.setBirthday', payload: { contactId: 'lea', muted: true } })
+		).toBe(false);
+		expect(mayWait({ type: 'date.remove', payload: { contactId: 'lea', dateId: 'd1' } })).toBe(
+			false
+		);
+		expect(
+			mayWait({
+				type: 'date.add',
+				payload: {
+					contactId: 'lea',
+					kind: 'anniversary',
+					label: null,
+					date: '--06-12',
+					recursYearly: true,
+					remind: true
+				}
+			})
+		).toBe(true);
 	});
 
 	it('names writing on the journal page, a field, a date and a gallery upload as additions', () => {
@@ -115,6 +152,20 @@ describe('the command vocabulary', () => {
 	it('removes a note and a yearly date only while Stella is in reach', () => {
 		for (const type of ['note.remove', 'date.remove'] as const)
 			expect([type, kindOf(type), isQueueable(type)]).toEqual([type, 'remove', false]);
+	});
+
+	it('changes a moment, a note, a description, a gender and a circle only while Stella is in reach', () => {
+		for (const type of [
+			'journal.edit',
+			'note.edit',
+			'contact.describe',
+			'contact.setGender',
+			'circle.create',
+			'circle.rename',
+			'circle.setRole'
+		] as const)
+			expect([type, kindOf(type), isQueueable(type)]).toEqual([type, 'change', false]);
+		expect([kindOf('journal.remove'), isQueueable('journal.remove')]).toEqual(['remove', false]);
 	});
 
 	it('changes or ends a link, a membership or a tag only while Stella is in reach', () => {

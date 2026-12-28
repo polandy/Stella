@@ -59,15 +59,32 @@ const KINDS = {
 	'journal.write': 'add',
 	'field.add': 'add',
 	'date.add': 'add',
-	// Only where no day is on record and a replay changes nothing, so it may wait; removing an estimate is the dates editor's undoable removal.
+	// Only where no whole day is on record and a replay changes nothing, so it may wait; removing an estimate is the dates editor's undoable removal.
 	'contact.birthEstimate': 'add',
+	// Replaces what another member may have seen; it waits only with `was`, see `mayWait` (ADR-152).
+	'contact.setBirthday': 'change',
 	// Each replaces or removes what another member may have seen, so it waits for Stella (docs/dev/02 §2.28.5).
 	'contact.editName': 'change',
 	'contact.setJob': 'change',
 	'contact.setDeath': 'change',
+	'contact.archive': 'change',
+	'contact.restore': 'change',
+	// Neither can be taken back, so no change set holds one (docs/dev/02 §2.28.15).
+	'contact.remove': 'remove',
+	'contact.merge': 'remove',
 	'field.edit': 'change',
 	'field.remove': 'remove',
 	'note.remove': 'remove',
+	// Each replaces what another member may have seen, so it waits for Stella (docs/dev/02 §2.28.5).
+	'journal.edit': 'change',
+	'journal.remove': 'remove',
+	'note.edit': 'change',
+	'contact.describe': 'change',
+	'contact.setGender': 'change',
+	// A replay would make a second circle, so it waits for Stella.
+	'circle.create': 'change',
+	'circle.rename': 'change',
+	'circle.setRole': 'change',
 	'date.remove': 'remove',
 	'home.changeLine': 'change',
 	'relationship.edit': 'change',
@@ -169,6 +186,14 @@ export function kindOf(type: CommandType): CommandKind {
 /** Only additions: nothing anyone else has seen changes offline, so a queued command never meets a conflict. */
 export function isQueueable(type: CommandType): boolean {
 	return kindOf(type) === 'add';
+}
+
+/** Whether `command` may wait on a device: an addition, or a birthday that names the one it was typed over, which Stella refuses once that changed (docs/dev/02 §2.13.2). */
+export function mayWait(
+	command: { [T in CommandType]: { type: T; payload: CommandPayloads[T] } }[CommandType]
+): boolean {
+	if (command.type === 'contact.setBirthday') return command.payload.was !== undefined;
+	return isQueueable(command.type);
 }
 
 /** Raised only together with a migration in `#lib/pwa/outbox-schema.ts` and a fixture of the queue it replaces. */

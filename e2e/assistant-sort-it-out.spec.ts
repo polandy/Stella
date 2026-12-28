@@ -1,5 +1,4 @@
 import { expect, test, type Browser, type Locator, type Page } from './test';
-import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
 import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 import {
@@ -9,7 +8,10 @@ import {
 	factEditor,
 	mention,
 	pickPerson,
+	releaseSelfClaim,
+	sayIAm,
 	signIn,
+	signInAsNina,
 	chooseStreamFilter
 } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
@@ -123,19 +125,6 @@ async function expectOnPage(
 		for (const [scope, text] of expected)
 			await expect(page.locator(scope).getByText(text)).toBeVisible({ timeout: 1000 });
 	}).toPass();
-}
-
-/** A second browser signed in as the household's other member, Nina. */
-async function signInAsNina(browser: Browser): Promise<Page> {
-	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-	const page = await context.newPage();
-	await page.goto('/login');
-	await page.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
-	await page.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
-	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
-	await appReady(page);
-	return page;
 }
 
 /** An anonymised shop order as pasted: each product listed twice between delivery and return lines. */
@@ -630,37 +619,35 @@ test('a change the assistant cannot make yet is said with a link to the person, 
 	page
 }) => {
 	const { first, last, url } = await addOwnPerson(page);
-	const other = `Neu${runLetters()}`;
-	await sortOnHome(page, `${first} ist dieselbe Person wie ${other}.`);
+	const thing = `Kaktus${runLetters()}`;
+	await sortOnHome(page, `${first} hat mir einen ${thing} geschenkt.`);
 
-	await expect(notYet(page)).toHaveText(
-		`Not possible here yet: merge ${first} ${last} with ${other}`
-	);
+	await expect(notYet(page)).toHaveText(`Not possible here yet: gift from ${first} ${last}`);
 	// Neither a note nor a to-do stands in for it, and the preview does not claim there was nothing.
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(0);
 	await expect(proposals(page).getByText('There is nothing to change here')).toHaveCount(0);
 
 	await notYet(page)
-		.getByRole('link', { name: /^merge / })
+		.getByRole('link', { name: /^gift from / })
 		.click();
 	await expect(page).toHaveURL(new URL(url).pathname);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(`${first} ${last}`);
-	await expect(page.locator('#section-notes')).not.toContainText(other);
-	await expect(page.locator('#section-todos')).not.toContainText(other);
+	await expect(page.locator('#section-notes')).not.toContainText(thing);
+	await expect(page.locator('#section-todos')).not.toContainText(thing);
 });
 
 test('Back from the link brings the text and the suggestions back as they were', async ({
 	page
 }) => {
 	const { first, url } = await addOwnPerson(page);
-	const text = `${first} ist dieselbe Person wie Neu. ${first} wünscht sich ein Klavier.`;
+	const text = `${first} hat mir einen Kaktus geschenkt. ${first} wünscht sich ein Klavier.`;
 	await sortOnHome(page, text);
 	await proposals(page).getByTestId('proposal-moment').uncheck();
 	const day = page.getByRole('button', { name: /^Day:/ });
 	await day.click();
 	await page.getByRole('menuitemradio', { name: /^Yesterday/ }).click();
 	await notYet(page)
-		.getByRole('link', { name: /^merge / })
+		.getByRole('link', { name: /^gift from / })
 		.click();
 	await expect(page).toHaveURL(new URL(url).pathname);
 
@@ -690,12 +677,14 @@ test('Back does not reopen an edit of a kept moment, which the device still hold
 	const kept = page.getByTestId('outbox').locator('article').filter({ hasText: text });
 	await kept.getByRole('button', { name: 'Edit' }).click();
 	await expect(field(page)).toHaveValue(new RegExp(text));
+	// Online for the pages, but the moment cannot be sent: the device keeps holding it.
+	await page.route('**/api/commands', (route) => route.abort());
 	await context.setOffline(false);
 
 	await page.getByRole('link', { name: 'People' }).first().click();
 	await expect(page).toHaveURL(/\/contacts$/);
 	await page.goBack();
-	await expect(page.locator('article').filter({ hasText: text })).toBeVisible();
+	await expect(kept).toBeVisible();
 	await expect(field(page)).toHaveValue('');
 });
 
@@ -716,8 +705,8 @@ test('a change not possible yet for somebody unknown names them without a link',
 	page
 }) => {
 	const stranger = `Zorb${runLetters()}`;
-	await sortOnHome(page, `${stranger} ist dieselbe Person wie Neu.`);
-	await expect(notYet(page)).toHaveText(`Not possible here yet: merge ${stranger} with Neu`);
+	await sortOnHome(page, `${stranger} hat mir einen Kaktus geschenkt.`);
+	await expect(notYet(page)).toHaveText(`Not possible here yet: gift from ${stranger}`);
 	await expect(notYet(page).getByRole('link')).toHaveCount(0);
 });
 
@@ -1023,6 +1012,183 @@ test('a private moment files its suggestions privately, and the other member see
 	await nina.context().close();
 });
 
+/** Nina, who says she is `person`, so a gift for them is a surprise to keep from her. */
+async function asNinaBeing(
+	browser: Browser,
+	person: string,
+	run: (nina: Page) => Promise<void>
+): Promise<void> {
+	const nina = await signInAsNina(browser);
+	try {
+		await sayIAm(nina, person);
+		await run(nina);
+	} finally {
+		await releaseSelfClaim(nina);
+		await nina.context().close();
+	}
+}
+
+const moment = (page: Page) => page.getByTestId('proposal-moment');
+const momentLine = (page: Page) => page.getByTestId('proposal-moment-row');
+const couldRead = (first: string) => `${first} could read it and learn of the surprise.`;
+const PHOTOS_WAIT = 'Tick Keep the moment, or remove the photos.';
+
+/** The moments on the person's journal that hold `text`. */
+async function momentsWith(page: Page, url: string, text: string): Promise<Locator> {
+	await page.goto(`${new URL(url).pathname}/journal`);
+	await appReady(page);
+	await expect(page.getByRole('heading', { name: 'Journal' })).toBeVisible();
+	return page.locator('article', { hasText: text });
+}
+
+test('a gift for a member on a coming day says it is a surprise, is hidden from them and keeps no moment', async ({
+	page,
+	browser
+}) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const control = `Handschuhe ${runLetters()}`;
+	const title = `Momo ${runLetters()}`;
+	// An idea with no giver is no surprise: it is what Nina does see, beside the one moment it keeps.
+	await sortOnHome(page, `${recipient.first} wünscht sich ${control}.`);
+	await saveAll(page);
+
+	await asNinaBeing(browser, `${recipient.first} ${recipient.last}`, async (nina) => {
+		await sortOnHome(
+			page,
+			`${giver.first} ${giver.last} hat zu Weihnachten ${recipient.first} das Buch ${title} geschenkt`
+		);
+		const gift = row(page, 'gift');
+		const surprise = gift.getByText(`A surprise: hidden from ${recipient.first}.`);
+		// Last Christmas is over: nothing to keep from anybody, until the coming one is chosen.
+		await expect(dayOf(gift)).toContainText(/24 December 2049/);
+		await expect(surprise).toHaveCount(0);
+		await expect(moment(page)).toBeChecked();
+		await gift.getByRole('group', { name: 'Year' }).getByRole('button', { name: '2050' }).click();
+		await expect(surprise).toBeVisible();
+		await expect(moment(page)).not.toBeChecked();
+		await expect(momentLine(page)).toContainText(couldRead(recipient.first));
+		await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+		await primary(page).click();
+		await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+
+		const given = await givenTab(page, recipient.url, title);
+		await expect(given).toContainText(`hidden from ${recipient.first}`);
+		await expect(await momentsWith(page, recipient.url, control)).toHaveCount(1);
+		await expect(page.locator('article', { hasText: title })).toHaveCount(0);
+
+		await nina.goto(recipient.url);
+		await appReady(nina);
+		await expect(giftIdea(nina, control)).toHaveCount(1);
+		await expect(nina.getByRole('main')).not.toContainText(title);
+	});
+});
+
+test('beside a surprise a photo holds Save until the moment is ticked or the photo removed', async ({
+	page,
+	browser
+}) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const title = `Momo ${runLetters()}`;
+
+	await asNinaBeing(browser, `${recipient.first} ${recipient.last}`, async () => {
+		await page.goto('/');
+		await appReady(page);
+		await field(page).fill(
+			`${giver.first} ${giver.last} hat zu Weihnachten ${recipient.first} das Buch ${title} geschenkt`
+		);
+		await addDevicePhoto(page);
+		await sortButton(page).click();
+		await row(page, 'gift')
+			.getByRole('group', { name: 'Year' })
+			.getByRole('button', { name: '2050' })
+			.click();
+
+		const hint = page.getByTestId('photos-unkept');
+		await expect(moment(page)).not.toBeChecked();
+		await expect(moment(page)).toBeEnabled();
+		await expect(momentLine(page)).toContainText(couldRead(recipient.first));
+		await expect(hint).toHaveText(PHOTOS_WAIT);
+		await expect(primary(page)).toBeDisabled();
+
+		await moment(page).check();
+		await expect(hint).toHaveCount(0);
+		await expect(primary(page)).toBeEnabled();
+		await moment(page).uncheck();
+		await expect(primary(page)).toBeDisabled();
+
+		await composer(page).getByRole('button', { name: 'Remove photos' }).click();
+		await expect(page.getByTestId('photo-count')).toHaveCount(0);
+		await expect(field(page)).toBeFocused();
+		await expect(hint).toHaveCount(0);
+		await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+		await primary(page).click();
+		await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+
+		await givenTab(page, recipient.url, title);
+		await expect(await momentsWith(page, recipient.url, title)).toHaveCount(0);
+	});
+});
+
+test('a text about a gift hidden from a member keeps no moment, also once the gift is bought', async ({
+	page,
+	browser
+}) => {
+	const recipient = await addOwnPerson(page);
+	const name = `${recipient.first} ${recipient.last}`;
+	const title = `Teleskop ${runLetters()}`;
+	const text = `Das ${title} für ${recipient.first} ist gekauft`;
+
+	await asNinaBeing(browser, name, async (nina) => {
+		await page.goto(recipient.url);
+		await appReady(page);
+		const card = page.locator('#section-gifts');
+		const form = card.getByTestId('gift-form');
+		// What Nina does see: a shared idea beside the hidden one.
+		const control = `Handschuhe ${runLetters()}`;
+		await card.getByRole('button', { name: 'Idea', exact: true }).click();
+		await form.getByLabel('What?').fill(control);
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(giftIdea(page, control)).toBeVisible();
+		await card.getByRole('button', { name: 'Idea', exact: true }).click();
+		await form.getByLabel('What?').fill(title);
+		await form.getByText(`Everyone but ${name}`, { exact: true }).click();
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(giftIdea(page, title).getByTestId('gift-surprise')).toBeVisible();
+
+		const sortWithPhoto = async () => {
+			await page.goto('/');
+			await appReady(page);
+			await field(page).fill(text);
+			await addDevicePhoto(page);
+			await sortButton(page).click();
+			await expect(momentLine(page)).toContainText(couldRead(recipient.first));
+			await expect(moment(page)).not.toBeChecked();
+			await expect(moment(page)).toBeEnabled();
+			await expect(page.getByTestId('photos-unkept')).toHaveText(PHOTOS_WAIT);
+			await expect(primary(page)).toBeDisabled();
+		};
+
+		await sortWithPhoto();
+		await expect(row(page, 'gift')).toContainText('Mark a gift as bought');
+		await composer(page).getByRole('button', { name: 'Remove photos' }).click();
+		await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+		await primary(page).click();
+		await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+		await expect(await momentsWith(page, recipient.url, title)).toHaveCount(0);
+		await page.goto(recipient.url);
+		await expect(page.getByTestId('gift-ready').locator('li', { hasText: title })).toHaveCount(1);
+
+		await sortWithPhoto();
+
+		await nina.goto(recipient.url);
+		await appReady(nina);
+		await expect(giftIdea(nina, control)).toHaveCount(1);
+		await expect(nina.getByRole('main')).not.toContainText(title);
+	});
+});
+
 test('Settings shows the configured assistant read only', async ({ page }) => {
 	await page.goto('/settings');
 	await appReady(page);
@@ -1269,12 +1435,10 @@ for (const viewport of [
 			await page.goto('/?compose');
 			await appReady(page);
 			await field(page).fill(
-				`${first} ist dieselbe Person wie Neu. ${first} wünscht sich ein Klavier.`
+				`${first} hat mir einen Kaktus geschenkt. ${first} wünscht sich ein Klavier.`
 			);
 			await sortButton(page).click();
-			await expect(notYet(page)).toHaveText(
-				`Not possible here yet: merge ${first} ${last} with Neu`
-			);
+			await expect(notYet(page)).toHaveText(`Not possible here yet: gift from ${first} ${last}`);
 			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
 			await expectFitsWidth(page);
 
@@ -1446,15 +1610,23 @@ const PIXEL = Buffer.from(
 	'base64'
 );
 
-/** One photo from this device and one Immich keeps, onto the moment being written. */
-async function addBothPhotos(page: Page): Promise<void> {
-	const addPhotos = composer(page).getByRole('button', { name: 'Add photos' });
-	await addPhotos.click();
+const addPhotos = (page: Page) => composer(page).getByRole('button', { name: 'Add photos' });
+
+async function addDevicePhoto(page: Page): Promise<void> {
+	await addPhotos(page).click();
 	const chooser = page.waitForEvent('filechooser');
 	await page.getByRole('menuitem', { name: 'From this device' }).click();
-	await (await chooser).setFiles({ name: 'kite.png', mimeType: 'image/png', buffer: PIXEL });
+	const picker = await chooser;
+	await picker.setFiles({ name: 'kite.png', mimeType: 'image/png', buffer: PIXEL });
 	await expect(page.getByTestId('photo-count')).toHaveText('1');
-	await addPhotos.click();
+	// Emptied, so the same file picked again after *Remove photos* still fires.
+	await expect.poll(() => picker.element().inputValue()).toBe('');
+}
+
+/** One photo from this device and one Immich keeps, onto the moment being written. */
+async function addBothPhotos(page: Page): Promise<void> {
+	await addDevicePhoto(page);
+	await addPhotos(page).click();
 	await page.getByRole('menuitem', { name: 'From Immich' }).click();
 	const sheet = page.getByTestId('immich-library').filter({ visible: true });
 	await sheet.getByRole('button', { name: 'An earlier day with photos' }).click();
@@ -2102,7 +2274,7 @@ test('someone joins a circle there is; an unknown one is said with a link and ma
 	const unknown = `Turnverein${letters}`;
 	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${unknown}.`);
 	const line = proposals(page).getByTestId('proposal-unknown');
-	await expect(line).toHaveText(`Stella knows no circle “${unknown}”`);
+	await expect(line).toContainText(`Stella knows no circle “${unknown}”`);
 	await expect(line.getByRole('link')).toHaveAttribute('href', pageOf(julia));
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(0);
 	await page.goto('/circles');
@@ -2577,6 +2749,253 @@ test('somebody added meanwhile is offered by name, and a second one is added kno
 	await expect(newPersonRow(page)).not.toContainText('Nobody in Stella has');
 });
 
+/** Whatever Save says at the moment: a delete or a merge puts its own words on it. */
+const saveButton = (page: Page) => page.getByTestId('composer-save');
+
+test('an archive hides the person from the list, and undo brings them back', async ({
+	page
+}, testInfo) => {
+	const { first, last, url } = await addOwnPerson(page);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, `Archiviere ${first} ${last}.`, SHEET);
+	const archive = row(page, 'archive');
+	await expect(archive).toContainText('Archive a person');
+	// The text only proposes it: nothing is saved without the member's tick.
+	const box = archive.getByRole('checkbox');
+	await expect(box).not.toBeChecked();
+	await expect(primary(page)).toHaveText(/^\s*Nothing ticked/);
+	await expect(primary(page)).toBeDisabled();
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412)
+			await page.screenshot({ path: testInfo.outputPath(`archive-${scheme}.png`) });
+	});
+	for (const viewport of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(viewport);
+		await expect(archive).toBeVisible();
+		await expectFitsWidth(page);
+	}
+	await box.check();
+	await saveAll(page);
+	await expect(saved(page).getByRole('listitem')).toContainText(`${first} ${last}`);
+
+	const other = await page.context().newPage();
+	const marker = other.getByText('Archived', { exact: true });
+	await other.goto(url);
+	await expect(marker.first()).toBeVisible();
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await other.goto(url);
+	await expect(other.getByRole('heading', { level: 1 })).toContainText(first);
+	await expect(marker).toHaveCount(0);
+});
+
+test('Felix Berger is deleted alone, by a button that names them, with what is lost said before and no undo after', async ({
+	page
+}, testInfo) => {
+	// Their own per attempt, so a retry deletes somebody still there.
+	const felix = `Felix Berger${runLetters()}`;
+	const friend = `Nora Berger${runLetters()}`;
+	await seedHousehold(page, [felix, friend], [{ from: felix, to: friend, type: LINK.partnerOf }]);
+	await page.setViewportSize(PIXEL_9_PRO);
+	const [, last] = friend.split(' ');
+	await sortOnHome(
+		page,
+		`Please delete ${felix} altogether. Nora ${last} would like a kite.`,
+		SHEET
+	);
+	const deletion = row(page, 'delete');
+	const box = deletion.getByRole('checkbox');
+	await expect(deletion).toContainText('Will be lost');
+	await expect(fieldOf(deletion, 'lost')).toContainText('1 relationship');
+	await expect(deletion).toContainText('This can’t be undone. Archiving only hides Felix.');
+	await expect(box).not.toBeChecked();
+	await expect(proposals(page).getByTestId('proposal-moment')).toHaveCount(0);
+	const kite = row(page, 'gift').getByRole('checkbox');
+	await expect(kite).toBeChecked();
+
+	await box.check();
+	await expect(kite).not.toBeChecked();
+	await expect(saveButton(page)).toHaveText(new RegExp(`^\\s*Delete ${felix} for good`));
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412) await page.screenshot({ path: testInfo.outputPath(`delete-${scheme}.png`) });
+	});
+	for (const viewport of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(viewport);
+		await expectFitsWidth(page);
+	}
+
+	await saveButton(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Done');
+	await expect(saved(page)).toContainText(felix);
+	await expect(saved(page).getByRole('button', { name: 'Undo everything' })).toHaveCount(0);
+	const response = await page.goto(pageOf(felix));
+	expect(response?.status()).toBe(404);
+	// The gift idea unticked by the delete was not written along.
+	await page.goto(pageOf(friend));
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Nora');
+	await expect(page.getByText('kite')).toHaveCount(0);
+});
+
+test('a delete of a name nobody has asks who is meant and offers to add nobody', async ({
+	page
+}) => {
+	const name = `Yara Stein${runLetters()}`;
+	await sortOnHome(page, `Delete ${name}`);
+	const deletion = row(page, 'delete');
+	await deletion.locator(`[data-proposal-open="${name}"]`).click();
+	const answers = deletion.locator('[id$="-who"]');
+	await expect(answers).toBeVisible();
+	await expect(answers.getByRole('button', { name: 'Add as a new person' })).toHaveCount(0);
+	await expect(deletion.getByRole('checkbox')).toBeDisabled();
+	await expect(newPersonRow(page)).toHaveCount(0);
+});
+
+test('Archive instead turns a delete into an archive', async ({ page }) => {
+	const { first, last } = await addOwnPerson(page);
+	await sortOnHome(page, `Delete ${first} ${last}`);
+	await row(page, 'delete').getByRole('button', { name: 'Archive instead' }).click();
+	await expect(row(page, 'delete')).toHaveCount(0);
+	await expect(row(page, 'archive').getByRole('checkbox')).toBeChecked();
+	await expect(proposals(page).getByTestId('proposal-moment')).toBeVisible();
+	await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+});
+
+test('counts changed meanwhile stop a delete, and the row shows the new ones', async ({ page }) => {
+	const name = `Felix Berger${runLetters()}`;
+	await seedHousehold(page, [name]);
+	await sortOnHome(page, `Delete ${name}`);
+	const deletion = row(page, 'delete');
+	await expect(fieldOf(deletion, 'lost')).toContainText('nothing on record');
+
+	const other = await page.context().newPage();
+	await sortOnHome(other, `${name} would like a kite.`);
+	await other.getByTestId('proposal-moment').uncheck();
+	await saveAll(other);
+
+	await deletion.getByRole('checkbox').check();
+	await saveButton(page).click();
+	await expect(proposals(page)).toContainText('Changed meanwhile, so nothing was saved.');
+	await expect(fieldOf(deletion, 'lost')).toContainText('1 gift idea');
+	await expect(deletion.getByRole('checkbox')).not.toBeChecked();
+	await other.goto(pageOf(name));
+	await expect(other.getByRole('heading', { level: 1 })).toContainText('Felix');
+});
+
+test('a merge keeps the one with more on record, Swap turns it round, and the button names both', async ({
+	page
+}, testInfo) => {
+	const letters = runLetters();
+	const lea = `Lea${letters} Roth`;
+	const ben = `Ben${letters} Roth`;
+	await seedHousehold(
+		page,
+		[lea, ben],
+		[],
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{},
+		{
+			[ben]: [{ title: 'Kite' }]
+		}
+	);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, `${lea.split(' ')[0]} is the same person as ${ben.split(' ')[0]}`, SHEET);
+	const merge = row(page, 'merge');
+	await expect(fieldOf(merge, 'stays')).toContainText(ben);
+	await expect(fieldOf(merge, 'goes')).toContainText(lea);
+	await expect(fieldOf(merge, 'joined')).toContainText('nothing on record');
+	await merge.getByRole('button', { name: 'Swap' }).click();
+	await expect(fieldOf(merge, 'stays')).toContainText(lea);
+	await expect(fieldOf(merge, 'joined')).toContainText('1 gift idea');
+	await merge.getByRole('checkbox').check();
+	await expect(saveButton(page)).toHaveText(new RegExp(`^\\s*Merge ${ben} into ${lea}`));
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412) await page.screenshot({ path: testInfo.outputPath(`merge-${scheme}.png`) });
+	});
+
+	await saveButton(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Done');
+	await expect(saved(page).getByRole('listitem')).toHaveText(`Merge two people: ${ben}, ${lea}`);
+	expect((await page.goto(pageOf(ben)))?.status()).toBe(404);
+	await expectOnPage(page, pageOf(lea), [['#section-gifts', 'Kite']]);
+});
+
+test('a private person goes into a shared one only once the row’s own question is ticked', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const kept = `Ben${letters} Roth`;
+	const hidden = `Lea${letters} Roth`;
+	await seedHousehold(
+		page,
+		[hidden, kept],
+		[],
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{},
+		{ [kept]: [{ title: 'Kite' }] },
+		{},
+		[hidden]
+	);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(
+		page,
+		`${hidden.split(' ')[0]} is the same person as ${kept.split(' ')[0]}`,
+		SHEET
+	);
+	const merge = row(page, 'merge');
+	const reveal = merge.getByTestId('proposal-reveal');
+	const box = merge.getByRole('checkbox').last();
+	await expect(merge).toContainText('This will become visible to everyone');
+	await expect(reveal).not.toBeChecked();
+	await expect(box).toBeDisabled();
+	await expectFitsWidth(page);
+
+	await reveal.check();
+	await expect(box).toBeEnabled();
+	await expect(box).not.toBeChecked();
+	await box.check();
+	await saveButton(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Done');
+	// The first one named is the one who goes; the line still names both.
+	await expect(saved(page).getByRole('listitem')).toHaveText(
+		`Merge two people: ${hidden}, ${kept}`
+	);
+	expect((await page.goto(pageOf(hidden)))?.status()).toBe(404);
+	await expectOnPage(page, pageOf(kept), [['#section-gifts', 'Kite']]);
+});
+
+test('for a member who is no admin a delete has no box and says why', async ({ page, browser }) => {
+	const name = `Felix Berger${runLetters()}`;
+	await seedHousehold(page, [name]);
+	const nina = await signInAsNina(browser);
+	await sortOnHome(nina, `Delete ${name}`);
+	const deletion = row(nina, 'delete');
+	await expect(deletion).toContainText('Only an admin can do this.');
+	await expect(deletion.getByRole('checkbox')).toHaveCount(0);
+	await nina.context().close();
+});
+
 /** Looks at the open rows at each width the screen has to fit. */
 async function fitsEveryWidth(page: Page): Promise<void> {
 	for (const [width, height] of [
@@ -2678,3 +3097,356 @@ test('a giver is put on an idea still open', async ({ page }) => {
 		await expect(giftIdea(page, title)).toContainText('We are giving it', { timeout: 1000 });
 	}).toPass();
 });
+
+/** Saves a text that holds nothing but the moment. */
+async function keepMoment(page: Page, text: string): Promise<void> {
+	await sortOnHome(page, text);
+	await primary(page).click();
+	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+}
+
+test('a word in an own moment is put right, and undo brings the old text back', async ({
+	page
+}) => {
+	const { first, url } = await addOwnPerson(page);
+	const wrong = `Kino${runLetters()}`;
+	const right = `Theater${runLetters()}`;
+	await keepMoment(page, `Mit ${first} im ${wrong} gewesen`);
+	await expectOnPage(page, url, [['#section-story', new RegExp(wrong)]]);
+
+	await sortOnHome(page, `Im Moment von heute mit ${first} steht ${wrong}, richtig ist ${right}`);
+	const change = row(page, 'journal');
+	await expect(change).toContainText('Change a moment');
+	const text = fieldOf(change, 'text');
+	await expect(text.getByTestId('proposal-previous')).toContainText(wrong);
+	await expect(text.locator('[data-value]')).toContainText(right);
+	await expect(change.getByRole('checkbox')).toBeChecked();
+	await saveAll(page);
+
+	const other = await page.context().newPage();
+	await expectOnPage(other, url, [['#section-story', new RegExp(right)]]);
+	await expect(other.locator('#section-story')).not.toContainText(wrong);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await expectOnPage(other, url, [['#section-story', new RegExp(wrong)]]);
+	await expect(other.locator('#section-story')).not.toContainText(right);
+});
+
+test('Shift+Enter writes a line break into a moment’s text, and the save keeps it', async ({
+	page
+}) => {
+	const { first } = await addOwnPerson(page);
+	const [wrong, right] = [`Kino${runLetters()}`, `Theater${runLetters()}`];
+	await keepMoment(page, `Mit ${first} im ${wrong} gewesen`);
+
+	await sortOnHome(page, `Im Moment von heute mit ${first} steht ${wrong}, richtig ist ${right}`);
+	const text = fieldOf(row(page, 'journal'), 'text');
+	await text.locator('[data-value]').click();
+	const editor = text.getByRole('textbox');
+	await expect(editor).toBeFocused();
+	await editor.press('ControlOrMeta+End');
+	await editor.press('Shift+Enter');
+	await editor.pressSequentially('Danach Pizza');
+	const written = `Mit ${first} im ${right} gewesen\nDanach Pizza`;
+	await expect(editor).toHaveValue(written);
+	await editor.press('Enter');
+	await expect(editor).toHaveCount(0);
+	await saveAll(page);
+
+	// Read again from the record: the next correction starts from the text as it was saved.
+	await sortOnHome(page, `Im Moment von heute mit ${first} steht Pizza, richtig ist Pasta`);
+	await text.locator('[data-value]').click();
+	await expect(editor).toHaveValue(written.replace('Pizza', 'Pasta'));
+});
+
+test('a moment with a photo has no box and leads to its page', async ({ page }) => {
+	const { first, url } = await addOwnPerson(page);
+	const place = `Kino${runLetters()}`;
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(`Mit ${first} im ${place} gewesen`);
+	await addDevicePhoto(page);
+	await sortButton(page).click();
+	await expect(proposals(page)).toBeVisible();
+	await primary(page).click();
+	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+	const journal = `${new URL(url).pathname}/journal`;
+	const entry = page.locator('article', { hasText: place });
+	await expect(async () => {
+		await page.goto(journal);
+		await expect(entry.locator('img[src^="/media/"]')).toHaveCount(1, { timeout: 1000 });
+	}).toPass();
+
+	await sortOnHome(page, `Lösch den Moment von heute mit ${first}`);
+	const removal = row(page, 'journal');
+	await expect(removal).toContainText('This moment holds photos, so it stays.');
+	await expect(removal.getByRole('checkbox')).toHaveCount(0);
+	await removal.getByRole('link', { name: 'Open the moment' }).click();
+	await expect(page).toHaveURL(new RegExp(`${journal}#entry-.+$`));
+	await expect(entry).toBeVisible();
+});
+
+test('a day without a moment is named, without a box', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	await keepMoment(page, `Mit ${first} im Kino gewesen`);
+
+	await sortOnHome(page, `Lösch den Moment von gestern mit ${first}`);
+	const removal = row(page, 'journal');
+	await expect(removal.getByTestId('proposal-no-record')).toHaveText(
+		new RegExp(`^Stella finds no moment with ${first} on Tue,? 14 June 2050$`)
+	);
+	await expect(removal.getByRole('checkbox')).toHaveCount(0);
+});
+
+test('of two moments that fit the row asks which, each told by its day', async ({ page }) => {
+	const { first, url } = await addOwnPerson(page);
+	const [wrong, right] = [`Kino${runLetters()}`, `Theater${runLetters()}`];
+	await keepMoment(page, `Mit ${first} im ${wrong} am Morgen`);
+	await sortOnHome(page, `Mit ${first} im ${wrong} am Abend`);
+	const day = composer(page).getByRole('button', { name: /^Day: / });
+	await day.click();
+	await page.getByRole('menuitemradio', { name: 'Yesterday' }).click();
+	await expect(day).toHaveAccessibleName('Day: Yesterday');
+	await primary(page).click();
+	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+
+	// No day it can place, so the words alone find both.
+	await sortOnHome(page, `Im Moment neulich mit ${first} steht ${wrong}, richtig ist ${right}`);
+	const change = row(page, 'journal');
+	const choices = change.getByTestId('record-pick').getByRole('button');
+	await expect(choices).toHaveCount(2);
+	for (const [time, on] of [
+		['am Morgen', 'Wed,? 15 June 2050'],
+		['am Abend', 'Tue,? 14 June 2050']
+	])
+		await expect(choices.filter({ hasText: time })).toHaveText(
+			new RegExp(`im ${wrong} ${time}\\s*${on}$`)
+		);
+	await choices.filter({ hasText: 'am Abend' }).click();
+	await expect(fieldOf(change, 'text').locator('[data-value]')).toContainText(`${right} am Abend`);
+	await saveAll(page);
+	await expectOnPage(page, url, [
+		['#section-story', new RegExp(`${right} am Abend`)],
+		['#section-story', new RegExp(`${wrong} am Morgen`)]
+	]);
+});
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+]) {
+	test(`own words, a description and a gender fit at ${viewport.width} px, their text open`, async ({
+		page
+	}, testInfo) => {
+		const { first } = await addOwnPerson(page);
+		const wrong = `Kino${runLetters()}`;
+		await keepMoment(page, `Mit ${first} im ${wrong} gewesen`);
+
+		await page.setViewportSize(viewport);
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill(
+			`Im Moment von heute mit ${first} steht ${wrong}, richtig ist Theater. Lösch den Moment von heute mit ${first}. In der Notiz zu ${first} steht Cello, richtig ist Geige. Beschreib ${first} als Nachbarin mit Dackel. Das Geschlecht von ${first} ist weiblich.`
+		);
+		await sortButton(page).click();
+		const [change, removal] = [
+			row(page, 'journal').filter({ hasText: 'Change a moment' }),
+			row(page, 'journal').filter({ hasText: 'Remove a moment' })
+		];
+		await expect(fieldOf(change, 'text')).toContainText('Theater');
+		await expect(removal.getByRole('checkbox')).not.toBeChecked();
+		await expect(row(page, 'note').getByTestId('proposal-no-record')).toHaveText(
+			`Stella finds no note “Cello” for ${first}`
+		);
+		await expect(row(page, 'description')).toContainText('Nachbarin mit Dackel');
+		await expect(row(page, 'gender')).toContainText('Female');
+		await expectFitsWidth(page);
+		await proposals(page).screenshot({ path: testInfo.outputPath(`own-${viewport.width}.png`) });
+
+		await fieldOf(change, 'text').locator('[data-value]').click();
+		await expect(fieldOf(change, 'text').getByRole('textbox')).toBeVisible();
+		await expectFitsWidth(page);
+	});
+}
+
+const circleRow = (page: Page, title: string) => row(page, 'circle').filter({ hasText: title });
+
+test('an unknown circle is made by the row Create it adds, saved with the join and taken back with it', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const julia = `Julia${letters} Frei`;
+	await seedHousehold(page, [julia]);
+	const unknown = `Turnverein${letters}`;
+	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${unknown}.`);
+	const line = proposals(page).getByTestId('proposal-unknown');
+	await expect(line).toContainText(`Stella knows no circle “${unknown}”`);
+	await line.getByTestId('create-circle').click();
+	await expect(proposals(page).getByTestId('proposal-unknown')).toHaveCount(0);
+
+	const [making, joining] = [
+		circleRow(page, 'Create a circle'),
+		circleRow(page, 'Add to a circle')
+	];
+	await expect(fieldOf(making, 'circle')).toContainText(unknown);
+	await expect(making.getByRole('checkbox')).toBeChecked();
+	await expect(joining.getByRole('checkbox')).toBeChecked();
+
+	// Without the circle the join has nothing to join, and says so.
+	await making.getByRole('checkbox').uncheck();
+	await expect(joining).toContainText('Create the circle first.');
+	await expect(joining.getByRole('checkbox')).toBeDisabled();
+	await making.getByRole('checkbox').check();
+	await expect(joining).not.toContainText('Create the circle first.');
+	await saveAll(page);
+
+	await expect(async () => {
+		await page.goto(pageOf(julia));
+		await expect(page.getByRole('link', { name: unknown }).first()).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	await page.goto('/circles');
+	await appReady(page);
+	await page.getByRole('searchbox', { name: 'Find a circle' }).fill(letters);
+	await expect(page.getByTestId('circle-cards').getByRole('listitem')).toHaveCount(1);
+
+	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${unknown}.`);
+	await expect(circleRow(page, 'Create a circle')).toHaveCount(0);
+	await expect(proposals(page).getByTestId('proposal-unknown')).toHaveCount(0);
+});
+
+test('undo takes the made circle and the join away together', async ({ page }) => {
+	const letters = runLetters();
+	const julia = `Julia${letters} Frei`;
+	await seedHousehold(page, [julia]);
+	const unknown = `Turnverein${letters}`;
+	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${unknown}.`);
+	await proposals(page).getByTestId('create-circle').click();
+	await page.getByTestId('proposal-moment').uncheck();
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText(/^2 items saved$/);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await page.goto('/circles');
+	await appReady(page);
+	await page.getByRole('searchbox', { name: 'Find a circle' }).fill(letters);
+	await expect(page.getByTestId('circle-cards').getByRole('listitem')).toHaveCount(0);
+	await page.goto(pageOf(julia));
+	await expect(page.getByRole('link', { name: unknown })).toHaveCount(0);
+});
+
+test('a circle is made, renamed and given a role by a sentence each, and undo puts all back', async ({
+	page,
+	context
+}) => {
+	const letters = runLetters();
+	const julia = `Julia${letters} Frei`;
+	const choir = `Chor${letters}`;
+	await seedHousehold(page, [julia], [], {}, [
+		{ name: choir, members: [{ person: julia, role: 'Kasse' }] }
+	]);
+	const [made, renamed, role] = [
+		`Wandern${letters}`,
+		`Kirchenchor${letters}`,
+		`Leiterin${letters}`
+	];
+	await sortOnHome(
+		page,
+		`Leg den Kreis ${made} an. Der Kreis ${choir} heisst jetzt ${renamed}. Julia${letters} ist im Kreis ${choir} jetzt ${role}.`
+	);
+	await expect(fieldOf(circleRow(page, 'Create a circle'), 'circle')).toContainText(made);
+	const renaming = circleRow(page, 'Rename a circle');
+	await expect(fieldOf(renaming, 'circle').getByTestId('proposal-previous')).toContainText(choir);
+	await expect(fieldOf(renaming, 'circle').locator('[data-value]')).toContainText(renamed);
+	const giving = circleRow(page, 'Change a role in a circle');
+	await expect(fieldOf(giving, 'role').getByTestId('proposal-previous')).toContainText('Kasse');
+	await expect(fieldOf(giving, 'role').locator('[data-value]')).toContainText(role);
+	// Only the three circle rows are saved, not the moment.
+	await page.getByTestId('proposal-moment').uncheck();
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText(/^3 items saved$/);
+
+	// A second tab looks, so the saved card and its undo stay on the first.
+	const other = await context.newPage();
+	const circlesNow = async () => {
+		await other.goto('/circles');
+		await appReady(other);
+		await other.getByRole('searchbox', { name: 'Find a circle' }).fill(letters);
+		return other.getByTestId('circle-cards');
+	};
+	const cards = await circlesNow();
+	await expect(cards.getByRole('listitem')).toHaveCount(2);
+	await expect(cards).toContainText(made);
+	await expect(cards).not.toContainText(choir);
+	await cards.getByRole('link', { name: renamed }).click();
+	await expect(other.getByRole('heading', { name: `${role} · 1` })).toBeVisible();
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	const back = await circlesNow();
+	await expect(back.getByRole('listitem')).toHaveCount(1);
+	await expect(back).not.toContainText(made);
+	await expect(back).not.toContainText(renamed);
+	await back.getByRole('link', { name: choir }).click();
+	await expect(other.getByRole('heading', { name: 'Kasse · 1' })).toBeVisible();
+});
+
+test('two people joining one unknown circle wait on one row that makes it', async ({ page }) => {
+	const letters = runLetters();
+	const [julia, tim] = [`Julia${letters} Frei`, `Tim${letters} Frei`];
+	await seedHousehold(page, [julia, tim]);
+	const unknown = `Turnverein${letters}`;
+	await sortOnHome(
+		page,
+		`Julia${letters} ist jetzt im Kreis ${unknown}. Tim${letters} ist jetzt im Kreis ${unknown}.`
+	);
+	await expect(proposals(page).getByTestId('create-circle')).toHaveCount(2);
+	await proposals(page).getByTestId('create-circle').first().click();
+	await expect(proposals(page).getByTestId('proposal-unknown')).toHaveCount(0);
+	await expect(circleRow(page, 'Create a circle')).toHaveCount(1);
+	await expect(circleRow(page, 'Add to a circle')).toHaveCount(2);
+	await page.getByTestId('proposal-moment').uncheck();
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText(/^3 items saved$/);
+});
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+]) {
+	test(`circle rows fit at ${viewport.width} px, their name open`, async ({ page }, testInfo) => {
+		const letters = runLetters();
+		const julia = `Julia${letters} Frei`;
+		const choir = `Chor${letters}`;
+		await seedHousehold(page, [julia], [], {}, [
+			{ name: choir, members: [{ person: julia, role: 'Kasse' }] }
+		]);
+		await page.setViewportSize(viewport);
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill(
+			`Leg den Kreis Wandern${letters} an. Der Kreis ${choir} heisst jetzt Kirchenchor${letters}. Julia${letters} ist im Kreis ${choir} jetzt Leiterin${letters}. Julia${letters} ist jetzt im Kreis Turnverein${letters}.`
+		);
+		await sortButton(page).click();
+		await expect(circleRow(page, 'Create a circle')).toBeVisible();
+		await expect(circleRow(page, 'Rename a circle')).toBeVisible();
+		await expect(circleRow(page, 'Change a role in a circle')).toBeVisible();
+		await proposals(page).getByTestId('proposal-unknown').scrollIntoViewIfNeeded();
+		await expectFitsWidth(page);
+		await page.screenshot({ path: testInfo.outputPath(`create-it-${viewport.width}.png`) });
+		await proposals(page).getByTestId('create-circle').click();
+		await expect(circleRow(page, 'Create a circle')).toHaveCount(2);
+		await expectFitsWidth(page);
+		await proposals(page).screenshot({
+			path: testInfo.outputPath(`circles-${viewport.width}.png`)
+		});
+		await fieldOf(circleRow(page, 'Rename a circle'), 'circle').locator('[data-value]').click();
+		await expect(
+			fieldOf(circleRow(page, 'Rename a circle'), 'circle').getByRole('textbox')
+		).toBeVisible();
+		await expectFitsWidth(page);
+	});
+}

@@ -188,19 +188,12 @@ describe('commandOf', () => {
 		expect(make({ kind: 'plan' }).payload).toMatchObject({ when: null });
 	});
 
-	it('files a birthday with its day as the birthday date, an age alone as the estimated birth year', () => {
+	it('files a birthday with its day as the profile birthday, an age alone as the estimated birth year', () => {
 		expect(make({ kind: 'birthday', day: '2021-10-17', age: 5, previous: '--10-18' })).toEqual({
 			id: 'C1',
 			issuedAt: 7,
-			type: 'date.add',
-			payload: {
-				contactId: 't1',
-				kind: 'birthday',
-				label: null,
-				date: '2021-10-17',
-				recursYearly: true,
-				remind: true
-			}
+			type: 'contact.setBirthday',
+			payload: { contactId: 't1', date: '2021-10-17' }
 		});
 		expect(make({ kind: 'birthday', age: 5, birthYear: '2021' })).toEqual({
 			id: 'C1',
@@ -300,31 +293,31 @@ describe('notYetLines', () => {
 		notYetLines({ notYet, names: { l1: 'Lea Muster', b1: 'Ben Muster' } });
 
 	it('names the person by their shown name and says whose page to link', () => {
-		expect(lines(change('person.archive', { text: 'Chor' }))).toEqual([
-			{ action: 'person.archive', name: 'Lea Muster', other: null, personId: 'l1' }
+		expect(lines(change('gift.received', { text: 'Chor' }))).toEqual([
+			{ action: 'gift.received', name: 'Lea Muster', personId: 'l1' }
 		]);
 	});
 
 	it('keeps an open name as written, without a page', () => {
 		const person = { status: 'open' as const, said: 'Yara', candidateIds: [] };
 		expect(lines(change('person.add', { person }))).toEqual([
-			{ action: 'person.add', name: 'Yara', other: null, personId: null }
+			{ action: 'person.add', name: 'Yara', personId: null }
 		]);
 	});
 
-	it('says the same thing once, and another action or other person apart', () => {
+	it('says the same thing once, and another action or person apart', () => {
 		const ben = { status: 'known' as const, id: 'b1' };
 		expect(
 			lines(
-				change('person.delete', { text: 'Chor' }),
-				change('person.delete', { text: 'Turnverein' }),
-				change('person.merge'),
-				change('person.merge', { other: ben })
-			).map(({ action, other }) => [action, other])
+				change('gift.received', { text: 'Chor' }),
+				change('gift.received', { text: 'Turnverein' }),
+				change('gift.received', { person: ben }),
+				change('person.add', { person: ben })
+			).map(({ action, name }) => [action, name])
 		).toEqual([
-			['person.delete', null],
-			['person.merge', null],
-			['person.merge', 'Ben Muster']
+			['gift.received', 'Lea Muster'],
+			['gift.received', 'Ben Muster'],
+			['person.add', 'Ben Muster']
 		]);
 	});
 

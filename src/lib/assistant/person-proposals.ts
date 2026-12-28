@@ -1,7 +1,8 @@
 import { foldName } from '../immich/match';
+import { genderSaid, gendersIn } from './gender-said';
 import { contactRemovalOf, contactValueOf } from './contact-values';
 import type { PersonChoice } from './people';
-import type { PersonChangeKind, Proposal, SettledChange } from './proposals';
+import type { PersonChangeKind, PersonRecordKind, Proposal, SettledChange } from './proposals';
 
 // A change to the person as a proposal: the words as said, weighed only on its row (docs/dev/02 §2.28.11).
 
@@ -51,7 +52,12 @@ function personChangeOf(
 	const base = { kind, text: text.trim(), day: null, said, dated: null };
 	switch (kind) {
 		case 'name':
+		case 'describe':
 			return base.text ? base : null;
+		case 'gender': {
+			const gender = genderSaid(base.text, said);
+			return gender && { ...base, text: gender };
+		}
 		case 'contact': {
 			const contact = contactValueOf(text, said);
 			return contact && { ...base, contact };
@@ -86,9 +92,24 @@ export function addPersonChange(
 	today: string
 ): boolean {
 	const { person } = change;
+	// Read into a name or a pronoun, so dropped without a word.
+	if (kind === 'gender' && gendersIn(change.said).length === 0) return true;
 	const row = personChangeOf(kind, change, today);
 	if (!row) return false;
 	if (!joinedJob(rows, person, row))
 		rows.push({ ...NO_ITEM, ...row, key: String(rows.length), person });
+	return true;
+}
+
+/** Adds the change to a person's whole record; false for a merge that names nobody to merge with. */
+export function addPersonRecord(
+	rows: Proposal[],
+	kind: PersonRecordKind,
+	{ person, other, said }: SettledChange
+): boolean {
+	if (kind === 'personMerge' && !other) return false;
+	const with_ = kind === 'personMerge' && other ? { other } : {};
+	const words = { kind, text: '', day: null, said, dated: null } as const;
+	rows.push({ ...NO_ITEM, ...words, ...with_, key: String(rows.length), person });
 	return true;
 }

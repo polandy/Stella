@@ -116,23 +116,9 @@ export class InvalidDeathDayError extends TranslatableError {
 	}
 }
 
-/** The dates on record of a person, the birthday among them. */
-export interface PersonDates {
-	listForContactVisibleTo(
-		viewer: Viewer,
-		contactId: string
-	): Promise<{ kind: string; date: string }[]>;
-}
-
 /** The full birthday the person page shows, or null when the year or the day is not known. */
-async function fullBirthday(
-	dates: PersonDates,
-	viewer: Viewer,
-	contact: Contact
-): Promise<string | null> {
-	const rows = await dates.listForContactVisibleTo(viewer, contact.id);
-	const derived = namesADay(contact.birthDatePrecision) ? contact.birthDate : null;
-	const day = rows.find((row) => row.kind === 'birthday')?.date ?? derived;
+function fullBirthday(contact: Contact): string | null {
+	const day = namesADay(contact.birthDatePrecision) ? contact.birthDate : null;
 	return day === null || day.startsWith('--') ? null : day;
 }
 
@@ -141,10 +127,7 @@ export type TakeBackGuard = (viewer: Viewer, contactId: string) => Promise<void>
 
 /** Records that someone died, or takes it back with its day; anyone who sees them may, false when not visible. */
 export async function setDeath(
-	deps: Pick<ContactDeps, 'contacts' | 'clock'> & {
-		dates: PersonDates;
-		guardTakeBack: TakeBackGuard;
-	},
+	deps: Pick<ContactDeps, 'contacts' | 'clock'> & { guardTakeBack: TakeBackGuard },
 	viewer: Viewer,
 	id: string,
 	{ deceased, day }: { deceased: boolean; day: string | null }
@@ -152,7 +135,7 @@ export async function setDeath(
 	const contact = await deps.contacts.findByIdVisibleTo(viewer, id);
 	if (contact === null) return false;
 	if (deceased && day !== null) {
-		const born = await fullBirthday(deps.dates, viewer, contact);
+		const born = fullBirthday(contact);
 		const isPast = isRealCalendarDay(day) && day <= todayFor(deps.clock);
 		if (!isPast || (born !== null && day < born)) throw new InvalidDeathDayError();
 	}

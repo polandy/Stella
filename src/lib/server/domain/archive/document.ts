@@ -65,6 +65,20 @@ function present<T extends Record<string, unknown>>(value: T): Partial<T> {
 	return out as Partial<T>;
 }
 
+/** An estimate alone is written as a year with `age`, which every older version reads (docs/dev/03 §3.4). */
+function birthOf(person: Row): Record<string, string | null> {
+	const date = text(person, 'birth_date');
+	const estimate = text(person, 'birth_year_estimate');
+	if (date === null && estimate !== null) {
+		return { birth_date: estimate, birth_date_precision: 'age' };
+	}
+	return {
+		birth_date: date,
+		birth_date_precision: text(person, 'birth_date_precision'),
+		birth_year_estimate: estimate
+	};
+}
+
 export interface ArchiveDocument {
 	format: typeof ARCHIVE_FORMAT;
 	version: number;
@@ -208,8 +222,8 @@ export function buildArchiveDocument(
 			job_title: text(c, 'job_title'),
 			company: text(c, 'company'),
 			description: text(c, 'description'),
-			birth_date: text(c, 'birth_date'),
-			birth_date_precision: text(c, 'birth_date_precision'),
+			...birthOf(c),
+			birthday_muted: flag(c, 'birthday_muted') ? true : null,
 			deceased: flag(c, 'is_deceased') ? true : null,
 			death_date: text(c, 'death_date'),
 			how_we_met: text(c, 'how_we_met'),

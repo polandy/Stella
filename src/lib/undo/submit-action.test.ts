@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { ActionFailedError, refusalMessage, submitAction, type ActionFetch } from './submit-action';
+import {
+	ActionFailedError,
+	readActionAnswer,
+	submitAction,
+	type ActionFetch
+} from './submit-action';
 
 function fakeFetch(body: unknown, status = 200) {
 	const calls: { url: string; init: RequestInit }[] = [];
@@ -47,43 +52,66 @@ describe('submitAction', () => {
 		await expect(submitAction(fetch, '?/x', new FormData())).rejects.toThrow('403');
 	});
 
+	it('keeps the failure answer of a refusal SvelteKit sends with its own status, for the reason', async () => {
+		const failure = { type: 'failure', status: 400, data: '[{"planRowError":1},"Moved"]' };
+		const { fetch } = fakeFetch(failure, 400);
+		const error = await submitAction(fetch, '?/x', new FormData()).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ActionFailedError);
+		expect((error as ActionFailedError).status).toBe(400);
+		expect((error as ActionFailedError).answer).toBe(JSON.stringify(failure));
+	});
+
 	it('rejects when the server did not answer with an action result at all', async () => {
 		const { fetch } = fakeFetch({}, 500);
-		await expect(submitAction(fetch, '?/x', new FormData())).rejects.toThrow(ActionFailedError);
+		const error = await submitAction(fetch, '?/x', new FormData()).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ActionFailedError);
+		expect((error as ActionFailedError).status).toBe(500);
+		expect((error as ActionFailedError).answer).toBeUndefined();
+	});
+
+	it('rejects with the HTTP status when the answer is not JSON at all', async () => {
+		const fetch: ActionFetch = async () => new Response('Bad gateway', { status: 502 });
+		const error = await submitAction(fetch, '?/x', new FormData()).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ActionFailedError);
+		expect((error as ActionFailedError).status).toBe(502);
+	});
+
+	it('rejects with 401 when the session ended and the action sent the visitor to sign in', async () => {
+		const { fetch } = fakeFetch({ type: 'redirect', status: 302, location: '/login' });
+		const error = await submitAction(fetch, '?/x', new FormData()).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ActionFailedError);
+		expect((error as ActionFailedError).status).toBe(401);
+		// No refusal of Stella's own: nothing to read a reason from.
+		expect((error as ActionFailedError).answer).toBeUndefined();
 	});
 });
 
-describe('refusalMessage', () => {
-	it('keeps the raw answer of a refused action on the error', async () => {
-		const { fetch } = fakeFetch({ type: 'failure', status: 400, data: '[]' });
-		const error = await submitAction(fetch, '?/removeGift', new FormData()).catch((e) => e);
-		expect(error).toBeInstanceOf(ActionFailedError);
-		expect(JSON.parse(error.answer)).toEqual({ type: 'failure', status: 400, data: '[]' });
+describe('readActionAnswer', () => {
+	it('reads a redirect to sign in as a failure with 401 and no data', () => {
+		expect(readActionAnswer({ type: 'redirect', status: 302, location: '/login' })).toEqual({
+			type: 'failure',
+			status: 401,
+			data: undefined
+		});
 	});
 
-	it('keeps it too when the refusal is the HTTP status', async () => {
-		const refused = { type: 'failure', status: 400, data: '[]' };
-		const { fetch } = fakeFetch(refused, 400);
-		const error = await submitAction(fetch, '?/removeGift', new FormData()).catch((e) => e);
-		expect(error.status).toBe(400);
-		expect(JSON.parse(error.answer)).toEqual(refused);
+	it('reads a redirect to sign in with a query or a full address as a failure too', () => {
+		expect(readActionAnswer({ type: 'redirect', location: '/login?next=%2F' }).type).toBe(
+			'failure'
+		);
+		expect(readActionAnswer({ type: 'redirect', location: 'https://stella.test/login' }).type).toBe(
+			'failure'
+		);
 	});
 
-	it('carries no answer for a failed request without JSON', async () => {
-		const fetch: ActionFetch = async () => new Response('Bad gateway', { status: 502 });
-		const error = await submitAction(fetch, '?/removeGift', new FormData()).catch((e) => e);
-		expect(error).toBeInstanceOf(ActionFailedError);
-		expect(error.answer).toBeUndefined();
-	});
-
-	it('reads what a gift or group refusal says', () => {
-		expect(refusalMessage({ giftRowError: { giftId: 'g', message: 'Stays.' } })).toBe('Stays.');
-		expect(refusalMessage({ giftGroupError: { groupId: 'gg', message: 'Kept.' } })).toBe('Kept.');
-	});
-
-	it('is silent for any other answer', () => {
-		expect(refusalMessage(undefined)).toBeNull();
-		expect(refusalMessage({ error: 'Nope' })).toBeNull();
-		expect(refusalMessage({ giftRowError: { giftId: 'g' } })).toBeNull();
+	it('leaves any other answer as it is, a redirect elsewhere included', () => {
+		const elsewhere = { type: 'redirect', status: 303, location: '/contacts/x' };
+		const lookalike = { type: 'redirect', status: 303, location: '/login-help' };
+		const success = { type: 'success', status: 200 };
+		const failure = { type: 'failure', status: 400, data: { journalError: 'no' } };
+		expect(readActionAnswer(elsewhere)).toBe(elsewhere);
+		expect(readActionAnswer(lookalike)).toBe(lookalike);
+		expect(readActionAnswer(success)).toBe(success);
+		expect(readActionAnswer(failure)).toBe(failure);
 	});
 });

@@ -7,6 +7,7 @@ import { calendarFeed } from '../domain/dates/calendar-feed';
 import type { NewImportantDate } from '../domain/dates/important-dates';
 import * as schema from './schema';
 import {
+	createDrizzleBirthdayStore,
 	createDrizzleBirthValueStore,
 	createDrizzleImportantDateRepository
 } from './important-date-repository';
@@ -120,9 +121,9 @@ describe('createDrizzleImportantDateRepository', () => {
 		expect(await repo.setRemind('c-shared', 'nope', true, 10)).toBe(false);
 	});
 
-	it('derives a birthday source from the contact birth date', async () => {
+	it('reads the birthday source off the profile', async () => {
 		const sources = await repo.listSourcesVisibleTo(viewerU1);
-		const shared = sources.find((s) => s.contactId === 'c-shared' && s.derived);
+		const shared = sources.find((s) => s.contactId === 'c-shared' && s.kind === 'birthday');
 		expect(shared).toMatchObject({
 			kind: 'birthday',
 			date: '1985-07-02',
@@ -133,7 +134,18 @@ describe('createDrizzleImportantDateRepository', () => {
 		});
 	});
 
-	it('does not derive a birthday from an estimated birth year', async () => {
+	it('reads a muted birthday as a source that does not remind', async () => {
+		db.update(schema.contact)
+			.set({ birthdayMuted: 1 })
+			.where(eq(schema.contact.id, 'c-shared'))
+			.run();
+		const sources = await repo.listSourcesVisibleTo(viewerU1);
+		expect(sources.find((s) => s.contactId === 'c-shared' && s.kind === 'birthday')?.remind).toBe(
+			false
+		);
+	});
+
+	it('does not read a birthday from an estimated birth year', async () => {
 		db.insert(schema.contact)
 			.values({
 				id: 'c-estimated',
@@ -141,14 +153,13 @@ describe('createDrizzleImportantDateRepository', () => {
 				createdBy: U1,
 				visibility: 'shared',
 				displayName: 'Roughly',
-				birthDate: '2016',
-				birthDatePrecision: 'age'
+				birthYearEstimate: '2016'
 			})
 			.run();
 		const sources = await repo.listSourcesVisibleTo(viewerU1);
 		expect(sources.some((s) => s.contactId === 'c-estimated')).toBe(false);
 		// positive control: the fully dated contact is still there
-		expect(sources.some((s) => s.contactId === 'c-shared' && s.derived)).toBe(true);
+		expect(sources.some((s) => s.contactId === 'c-shared' && s.kind === 'birthday')).toBe(true);
 	});
 
 	it('lists the estimated birth years apart, scoped like every other read', async () => {
@@ -160,8 +171,7 @@ describe('createDrizzleImportantDateRepository', () => {
 					createdBy: U1,
 					visibility: 'shared',
 					displayName: 'Roughly',
-					birthDate: '1992',
-					birthDatePrecision: 'age'
+					birthYearEstimate: '1992'
 				},
 				{
 					id: 'c-estimated-priv',
@@ -220,75 +230,86 @@ describe('createDrizzleImportantDateRepository', () => {
 		expect(after.some((s) => s.contactId === 'c-priv')).toBe(true);
 	});
 
-	it('returns explicit rows alongside the derived birthdays', async () => {
+	it('returns the other dates beside the profile birthday, an Other birthday as the muted custom date it is', async () => {
 		await repo.insert(date({ id: 'd1', kind: 'anniversary', date: '2009-06-13' }));
+		await repo.insert(
+			date({ id: 'd2', kind: 'custom', label: 'Other birthday', date: '1984-07-02', remind: false })
+		);
 		const sources = await repo.listSourcesVisibleTo(viewerU1);
 		const forShared = sources.filter((s) => s.contactId === 'c-shared');
-		expect(forShared.map((s) => `${s.kind}:${s.derived}`).sort()).toEqual([
-			'anniversary:false',
-			'birthday:true'
+		expect(forShared.map((s) => [s.kind, s.dateId, s.remind]).sort()).toEqual([
+			['anniversary', 'd1', true],
+			['birthday', null, true],
+			['custom', 'd2', false]
 		]);
+	});
+
+	it('refuses a birthday row in the database itself (ADR-152)', async () => {
+		expect(() =>
+			db
+				.insert(schema.importantDate)
+				.values({ id: 'd9', contactId: 'c-shared', kind: 'birthday' as never, date: '1985-07-02' })
+				.run()
+		).toThrow('CHECK constraint failed: important_date_kind');
+		expect(await repo.listForContactVisibleTo(viewerU1, 'c-shared')).toEqual([]);
 	});
 });
 
 describe('estimated birth years', () => {
 	const birthOf = (id: string) =>
 		db
-			.select({ birthDate: schema.contact.birthDate, precision: schema.contact.birthDatePrecision })
+			.select({
+				birthDate: schema.contact.birthDate,
+				precision: schema.contact.birthDatePrecision,
+				estimate: schema.contact.birthYearEstimate
+			})
 			.from(schema.contact)
 			.where(eq(schema.contact.id, id))
 			.get();
 	const estimate = (id: string, year: string) =>
 		db
 			.update(schema.contact)
-			.set({ birthDate: year, birthDatePrecision: 'age' })
+			.set({ birthDate: null, birthDatePrecision: 'full', birthYearEstimate: year })
 			.where(eq(schema.contact.id, id))
 			.run();
 
 	it('keeps, replaces and clears an estimate where no day is on record', async () => {
 		estimate('c-shared', '1990');
 		expect(await repo.setBirthYear(viewerU1, 'c-shared', '1992', 5)).toBe(true);
-		expect(birthOf('c-shared')).toEqual({ birthDate: '1992', precision: 'age' });
+		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full', estimate: '1992' });
 		expect(await repo.setBirthYear(viewerU1, 'c-shared', null, 6)).toBe(true);
-		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full' });
+		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full', estimate: null });
 	});
 
 	it('never writes over a day, nor on a person the viewer does not see', async () => {
 		expect(await repo.setBirthYear(viewerU1, 'c-shared', '1992', 5)).toBe(false);
-		expect(birthOf('c-shared')).toEqual({ birthDate: '1985-07-02', precision: 'full' });
+		expect(birthOf('c-shared')).toEqual({
+			birthDate: '1985-07-02',
+			precision: 'full',
+			estimate: null
+		});
 		estimate('c-priv', '1990');
 		expect(await repo.setBirthYear(viewerU2, 'c-priv', '1992', 5)).toBe(false);
-		expect(birthOf('c-priv')).toEqual({ birthDate: '1990', precision: 'age' });
+		expect(birthOf('c-priv')).toEqual({ birthDate: null, precision: 'full', estimate: '1990' });
 	});
 
-	it('lets a birthday with its year clear the estimate in the same write, and only then', async () => {
-		estimate('c-shared', '1990');
-		await repo.insert(date({ id: 'd1', kind: 'birthday', date: '--03-14' }));
-		expect(birthOf('c-shared')).toEqual({ birthDate: '1990', precision: 'age' });
-		await repo.insert(date({ id: 'd2', kind: 'birthday', date: '1992-03-14' }), {
-			replacesBirthYear: true
+	it('puts an estimate beside a day without a year, and clears it there', async () => {
+		db.update(schema.contact)
+			.set({ birthDate: '--07-02', birthDatePrecision: 'month_day' })
+			.where(eq(schema.contact.id, 'c-shared'))
+			.run();
+		expect(await repo.setBirthYear(viewerU1, 'c-shared', '1985', 5)).toBe(true);
+		expect(birthOf('c-shared')).toEqual({
+			birthDate: '--07-02',
+			precision: 'month_day',
+			estimate: '1985'
 		});
-		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full' });
-	});
-
-	it('replaces the birthday rows there with a new one, which stays muted when one was', async () => {
-		await repo.insert(date({ id: 'd1', kind: 'birthday', date: '--03-14', remind: false }));
-		await repo.insert(date({ id: 'a1', kind: 'anniversary', date: '2010-06-01' }));
-		await repo.insert(date({ id: 'd2', kind: 'birthday', date: '1992-03-15', remind: true }), {
-			replacesBirthday: true
+		expect(await repo.setBirthYear(viewerU1, 'c-shared', null, 6)).toBe(true);
+		expect(birthOf('c-shared')).toEqual({
+			birthDate: '--07-02',
+			precision: 'month_day',
+			estimate: null
 		});
-		const dates = await repo.listForContactVisibleTo(viewerU1, 'c-shared');
-		expect(dates.map((d) => [d.id, d.date, d.remind]).sort()).toEqual([
-			['a1', '2010-06-01', true],
-			['d2', '1992-03-15', false]
-		]);
-	});
-
-	it('leaves a profile day alone when a birthday row replaces a birth year', async () => {
-		await repo.insert(date({ id: 'd1', kind: 'birthday', date: '1992-03-14' }), {
-			replacesBirthYear: true
-		});
-		expect(birthOf('c-shared')).toEqual({ birthDate: '1985-07-02', precision: 'full' });
 	});
 });
 
@@ -319,10 +340,32 @@ describe('the calendar feed over SQLite', () => {
 		expect(theirs).toContain("SUMMARY:Shared's birthday");
 		expect(mine).not.toContain('Gone');
 	});
+
+	it('leaves out an Other birthday and a muted birthday, and carries the birthday it replaced (ADR-152)', async () => {
+		await repo.insert(
+			date({ id: 'd2', kind: 'custom', label: 'Other birthday', date: '1984-11-20', remind: false })
+		);
+		const before = await feedOf(viewerU1);
+		expect(before).toContain("SUMMARY:Shared's birthday");
+		expect(before).not.toContain('Other birthday');
+		db.update(schema.contact)
+			.set({ birthdayMuted: 1 })
+			.where(eq(schema.contact.id, 'c-shared'))
+			.run();
+		const muted = await feedOf(viewerU1);
+		expect(muted).not.toContain("SUMMARY:Shared's birthday");
+		// Positive control: the private person's birthday is still in the owner's feed.
+		expect(muted).toContain("SUMMARY:Private's birthday");
+	});
 });
 
 describe('a birth value put back', () => {
-	const back = { birthDate: '1985', birthDatePrecision: 'year' as const, updatedAt: 7 };
+	const back = {
+		birthDate: '1985',
+		birthDatePrecision: 'year' as const,
+		birthYearEstimate: null,
+		updatedAt: 7
+	};
 	const stored = (id: string) =>
 		db.select().from(schema.contact).where(eq(schema.contact.id, id)).get();
 
@@ -331,9 +374,91 @@ describe('a birth value put back', () => {
 		expect(stored('c-shared')).toMatchObject(back);
 	});
 
+	it('keeps an estimate beside a day without a year', async () => {
+		const day = { birthDate: '--07-02', birthDatePrecision: 'month_day' as const };
+		await createDrizzleBirthValueStore(db).putBack(viewerU2, 'c-shared', {
+			...day,
+			birthYearEstimate: '1985',
+			updatedAt: 7
+		});
+		expect(stored('c-shared')).toMatchObject({ ...day, birthYearEstimate: '1985', updatedAt: 7 });
+	});
+
 	it('is not written on a person the viewer does not see', async () => {
 		const before = stored('c-priv');
 		await createDrizzleBirthValueStore(db).putBack(viewerU2, 'c-priv', back);
+		expect(stored('c-priv')).toEqual(before!);
+	});
+});
+
+describe('a birthday written against what was read', () => {
+	const stored = (id: string) =>
+		db.select().from(schema.contact).where(eq(schema.contact.id, id)).get();
+	const estimate = {
+		birthDate: null,
+		birthDatePrecision: 'full' as const,
+		birthYearEstimate: '1992',
+		birthdayMuted: false
+	};
+	const read = { birthDate: '1985-07-02', birthYearEstimate: null };
+
+	it('is written while the person still holds what was read', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		expect(await store.writeBirthday(viewerU2, 'c-shared', estimate, 7, read)).toBe('written');
+		expect(stored('c-shared')).toMatchObject({ birthDate: null, birthYearEstimate: '1992' });
+	});
+
+	it('is refused, writing nothing, once the birthday changed after it was read', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		const before = stored('c-shared');
+		const stale = { birthDate: null, birthYearEstimate: null };
+		expect(await store.writeBirthday(viewerU2, 'c-shared', estimate, 7, stale)).toBe('changed');
+		expect(stored('c-shared')).toEqual(before!);
+	});
+
+	const kept = { id: 'kept', label: 'Other birthday', date: '1985-07-02', recursYearly: true };
+	const keptRow = () =>
+		db.select().from(schema.importantDate).where(eq(schema.importantDate.id, 'kept')).get();
+
+	it('writes what it keeps beside the birthday with it', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		expect(await store.writeBirthday(viewerU2, 'c-shared', estimate, 7, read, [kept])).toBe(
+			'written'
+		);
+		expect(keptRow()).toEqual({
+			...kept,
+			contactId: 'c-shared',
+			kind: 'custom',
+			recursYearly: 1,
+			remind: 0,
+			createdAt: 7,
+			updatedAt: 7
+		});
+	});
+
+	it('keeps nothing beside a birthday it refuses', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		const stale = { birthDate: null, birthYearEstimate: null };
+		expect(await store.writeBirthday(viewerU2, 'c-shared', estimate, 7, stale, [kept])).toBe(
+			'changed'
+		);
+		expect(keptRow()).toBeUndefined();
+	});
+
+	it('leaves the birthday as it was when a kept value cannot be written', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		const before = stored('c-shared');
+		await expect(
+			store.writeBirthday(viewerU2, 'c-shared', estimate, 7, read, [kept, kept])
+		).rejects.toThrow('UNIQUE constraint failed: important_date.id');
+		expect(stored('c-shared')).toEqual(before!);
+	});
+
+	it('is not written on a person the viewer does not see', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		const before = stored('c-priv');
+		const priv = { birthDate: '1990-01-15', birthYearEstimate: null };
+		expect(await store.writeBirthday(viewerU2, 'c-priv', estimate, 7, priv)).toBe('gone');
 		expect(stored('c-priv')).toEqual(before!);
 	});
 });

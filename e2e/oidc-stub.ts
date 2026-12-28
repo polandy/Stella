@@ -3,6 +3,7 @@ import {
 	STUB_CLIENT_ID,
 	STUB_CLIENT_SECRET,
 	STUB_IDENTITIES,
+	stubIdentityFor,
 	type StubIdentity,
 	type StubIdentityKey
 } from './oidc';
@@ -60,7 +61,7 @@ function approve(url: URL): Response {
 
 	const code = crypto.randomUUID();
 	grants.set(code, {
-		identity: STUB_IDENTITIES[key],
+		identity: stubIdentityFor(key, url.searchParams.get('run')),
 		nonce: url.searchParams.get('nonce') ?? '',
 		redirectUri,
 		codeChallenge: url.searchParams.get('code_challenge') ?? ''

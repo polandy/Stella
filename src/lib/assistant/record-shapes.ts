@@ -1,6 +1,6 @@
 import type { PersonChange, PersonField, RecordAction } from './person-change';
 import type { RecordChangeKind } from './proposals';
-import type { RecordEntry } from './records';
+import { titleShown, type RecordEntry } from './records';
 
 // What a change to a record is called, and how its rows are put together.
 
@@ -20,7 +20,10 @@ const SHAPES = {
 	todoEdit: { action: 'todo.edit', word: 'task' },
 	planEdit: { action: 'plan.edit', word: 'title' },
 	planBook: { action: 'plan.book', word: 'title' },
-	stockGive: { action: 'stock.assign', word: 'title' }
+	stockGive: { action: 'stock.assign', word: 'title' },
+	momentChange: { action: 'journal.edit', word: 'text' },
+	momentRemove: { action: 'journal.remove', word: 'text' },
+	noteChange: { action: 'note.edit', word: 'fact' }
 } as const satisfies Record<RecordChangeKind, { action: RecordAction; word: PersonField['name'] }>;
 
 const REMOVALS: readonly RecordChangeKind[] = [
@@ -28,7 +31,8 @@ const REMOVALS: readonly RecordChangeKind[] = [
 	'todoRemove',
 	'planRemove',
 	'noteRemove',
-	'dateRemove'
+	'dateRemove',
+	'momentRemove'
 ];
 
 export function result(
@@ -48,9 +52,10 @@ export function result(
 }
 
 /** The record as a row names it: a removal shows it as taken off, any other change as it stands. */
-export function titled(kind: RecordChangeKind, { title, kindOnly }: RecordEntry): PersonField {
+export function titled(kind: RecordChangeKind, entry: RecordEntry): PersonField {
+	const title = titleShown(entry);
 	// A yearly date without a label is known by its kind alone.
-	const name = kindOnly ? 'kind' : SHAPES[kind].word;
+	const name = entry.kindOnly ? 'kind' : SHAPES[kind].word;
 	return REMOVALS.includes(kind)
 		? { name, before: title, after: '', edit: null }
 		: { name, before: null, after: title, edit: null };

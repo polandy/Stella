@@ -5,9 +5,9 @@ export type ActionFetch = (url: string, init?: RequestInit) => Promise<Response>
 export class ActionFailedError extends Error {
 	constructor(
 		action: string,
-		/** The action's own status — a `fail(404)` arrives as HTTP 200 and still reads 404 here. */
+		/** The action's own status, as its answer states it (SvelteKit sends a `fail(400)` with HTTP 400). */
 		readonly status: number,
-		/** The action's JSON answer, when it gave one. */
+		/** The action's failure answer as sent, for the caller to read the refusal's words from. */
 		readonly answer?: string
 	) {
 		super(`${action} answered ${status}`);
@@ -17,6 +17,25 @@ export class ActionFailedError extends Error {
 
 /** The header SvelteKit reads to answer a form action with a JSON result instead of a page. */
 export const ACTION_HEADER = 'x-sveltekit-action';
+
+/** Where the guards send a visitor whose session ended (src/lib/server/auth/guards.ts). */
+export const SIGN_IN_PATH = '/login';
+
+/** A save the session outlived: nothing was stored, so the caller keeps what was typed. */
+export interface SignedOutAnswer {
+	type: 'failure';
+	status: 401;
+	data: undefined;
+}
+
+/** An action's answer as the caller acts on it: a redirect to sign in is a failure (401), not a done save. */
+export function readActionAnswer<T extends { type?: string; location?: string }>(
+	result: T
+): T | SignedOutAnswer {
+	if (result.type !== 'redirect' || typeof result.location !== 'string') return result;
+	const path = new URL(result.location, 'http://stella.invalid').pathname;
+	return path === SIGN_IN_PATH ? { type: 'failure', status: 401, data: undefined } : result;
+}
 
 /** `keepalive` lets the request outlive the page, when removals are usually sent; browsers refuse it over 64 KB, so a picture turns it off. */
 export async function submitAction(
@@ -31,23 +50,25 @@ export async function submitAction(
 		keepalive: options.keepalive ?? true,
 		headers: { [ACTION_HEADER]: 'true' }
 	});
-	if (!response.ok) {
-		// A refused action answers with its status and still says why in the body.
-		const why = await response.json().then(JSON.stringify, () => undefined);
-		throw new ActionFailedError(action, response.status, why);
-	}
-	const result = (await response.json()) as { type?: string; status?: number };
-	if (result.type === 'success' || result.type === 'redirect') return;
-	throw new ActionFailedError(action, result.status ?? response.status, JSON.stringify(result));
+	const answer = await actionAnswerOf(response);
+	const result = readActionAnswer(answer);
+	if (response.ok && (result.type === 'success' || result.type === 'redirect')) return;
+	// Only a failure the action itself sent is a refusal; the sign-in redirect read as 401 is not.
+	throw new ActionFailedError(
+		action,
+		result.status ?? response.status,
+		answer.type === 'failure' ? JSON.stringify(answer) : undefined
+	);
 }
 
-type Refusal = { message?: unknown } | undefined;
-type Refusals = { giftRowError?: Refusal; giftGroupError?: Refusal };
-
-/** What a refused gift removal says for itself, from the action's decoded `data`; null leaves the general notice. */
-export function refusalMessage(data: unknown): string | null {
-	if (typeof data !== 'object' || data === null) return null;
-	const { giftRowError, giftGroupError }: Refusals = data;
-	const message = (giftRowError ?? giftGroupError)?.message;
-	return typeof message === 'string' ? message : null;
+/** The action result a response carries, or none when its body is not one (a proxy's error page). */
+async function actionAnswerOf(
+	response: Response
+): Promise<{ type?: string; status?: number; location?: string }> {
+	try {
+		const body: unknown = await response.json();
+		return typeof body === 'object' && body !== null ? body : {};
+	} catch {
+		return {};
+	}
 }

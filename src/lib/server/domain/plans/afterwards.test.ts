@@ -23,7 +23,7 @@ beforeEach(() => {
 		contacts: {
 			async findByIdVisibleTo(_viewer, id) {
 				return id === MIA || id === JULIA_SELF
-					? ({ id, birthDate: null, birthDatePrecision: 'full' } as never)
+					? ({ id, recordedBirth: null, birthDatePrecision: 'full' } as never)
 					: null;
 			}
 		},

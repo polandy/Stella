@@ -1,0 +1,1 @@
+ALTER TABLE `contact` ADD `birthday_muted` integer DEFAULT 0 NOT NULL;

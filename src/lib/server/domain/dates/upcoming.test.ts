@@ -20,7 +20,6 @@ function source(over: Partial<UpcomingSource> = {}): UpcomingSource {
 		date: '2015-09-20',
 		recursYearly: true,
 		remind: true,
-		derived: true,
 		...over
 	};
 }
@@ -29,7 +28,7 @@ describe('upcomingDates', () => {
 	test('names the date row behind an entry, and none for a derived birthday', () => {
 		const [derived] = upcomingDates([source()], TODAY);
 		expect(derived?.dateId).toBeNull();
-		const [explicit] = upcomingDates([source({ dateId: 'd7', derived: false })], TODAY);
+		const [explicit] = upcomingDates([source({ dateId: 'd7' })], TODAY);
 		expect(explicit?.dateId).toBe('d7');
 	});
 
@@ -74,18 +73,22 @@ describe('upcomingDates', () => {
 		expect(upcomingDates([source({ remind: false })], TODAY)).toEqual([]);
 	});
 
-	test('an explicit birthday overrides the one derived from the birth date', () => {
-		const derived = source({ date: '2015-09-20', derived: true });
-		const explicit = source({ date: '2015-09-10', derived: false });
-		const result = upcomingDates([derived, explicit], TODAY);
-		expect(result).toHaveLength(1);
-		expect(result[0].date).toBe('2026-09-10');
+	test('an Other birthday kept beside the profile is a muted custom date, never on the radar', () => {
+		const profile = source({ date: '2015-09-20' });
+		const other = source({
+			dateId: 'd9',
+			kind: 'custom',
+			label: 'Other birthday',
+			date: '2015-09-10',
+			remind: false
+		});
+		expect(upcomingDates([profile, other], TODAY).map((d) => [d.kind, d.date])).toEqual([
+			['birthday', '2026-09-20']
+		]);
 	});
 
-	test('a muted explicit birthday silences the derived one too', () => {
-		const derived = source({ derived: true });
-		const muted = source({ derived: false, remind: false });
-		expect(upcomingDates([derived, muted], TODAY)).toEqual([]);
+	test('a muted profile birthday is off the radar', () => {
+		expect(upcomingDates([source({ remind: false })], TODAY)).toEqual([]);
 	});
 
 	test('sorts by how soon, then by name', () => {
@@ -118,7 +121,7 @@ describe('upcomingDates', () => {
 
 describe('one-off dates', () => {
 	const once = (date: string) =>
-		source({ kind: 'custom', label: 'Umzug', recursYearly: false, derived: false, date });
+		source({ kind: 'custom', label: 'Umzug', recursYearly: false, date });
 
 	test('appears while it is still ahead', () => {
 		const [next] = upcomingDates([once('2026-09-12')], TODAY);

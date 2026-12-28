@@ -1,25 +1,19 @@
-import { deserialize } from '$app/forms';
-import { ActionFailedError, refusalMessage } from './submit-action';
-import { getContext, setContext } from 'svelte';
+import { getContext, onMount, setContext } from 'svelte';
+import { noticeSignedOutSaves } from '../forms/session-ended-notice';
 import {
 	createPendingRemovals,
 	type NoticeAction,
+	type NoticeExtras,
 	type NoticeLink,
 	type Removal,
 	type RemovalsSnapshot
 } from './pending-removals';
+import { refusalOf } from './refusal-reader';
 import { useTranslate } from '#lib/i18n/context.svelte.js';
 
 // One store per tab via context, not a module singleton: on the server a module is shared by every request, and a removal must never leak.
 
 const CONTEXT_KEY = Symbol('pending-removals');
-
-/** The server's own reason for refusing, where the action gave one. */
-export function refusedFor(error: unknown): string | null {
-	if (!(error instanceof ActionFailedError) || error.answer === undefined) return null;
-	const result = deserialize(error.answer);
-	return result.type === 'failure' ? refusalMessage(result.data) : null;
-}
 
 /** What a component gets from context; `snapshot` is reactive. */
 export interface Removals {
@@ -32,7 +26,7 @@ export interface Removals {
 	/** Reactive — reading it inside `$derived` tracks the pending list. */
 	isPending(key: string): boolean;
 	/** Returns the notice's id (`RemovalsSnapshot.notices`). */
-	notify(text: string, takeBack?: () => void, action?: NoticeAction): number;
+	notify(text: string, takeBack?: () => void, action?: NoticeAction, extras?: NoticeExtras): number;
 	/** Focus the *Undo* of `noticeId` once rendered; false when the notice is gone or has no Undo. */
 	focusNoticeUndo(noticeId: number): boolean;
 	/** A message with a link to what it announces — *Lena Köhler added · Open*. */
@@ -51,7 +45,7 @@ export function provideRemovals(): Removals {
 	const t = useTranslate();
 	const store = createPendingRemovals({
 		scheduler: globalThis,
-		onCommitFailed: (_removal, error) => store.notify(refusedFor(error) ?? t('common.removeFailed'))
+		onCommitFailed: (_removal, error) => store.notify(refusalOf(error) ?? t('common.removeFailed'))
 	});
 	let snapshot = $state.raw(store.snapshot());
 	store.subscribe(() => (snapshot = store.snapshot()));
@@ -78,6 +72,7 @@ export function provideRemovals(): Removals {
 		release: store.release
 	};
 	setContext(CONTEXT_KEY, removals);
+	onMount(() => noticeSignedOutSaves(removals, t));
 	return removals;
 }
 

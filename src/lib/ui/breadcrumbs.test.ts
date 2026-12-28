@@ -143,4 +143,12 @@ describe('breadcrumbs', () => {
 				{ label }
 			]);
 	});
+
+	it("puts the list of what is new under Settings, so the phone's back link returns there", () => {
+		expect(breadcrumbs('/(app)/settings/whats-new', {}, {}, t)).toEqual([
+			{ label: 'Home', href: '/' },
+			{ label: 'Settings', href: '/settings' },
+			{ label: 'What’s new?' }
+		]);
+	});
 });

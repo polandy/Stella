@@ -85,10 +85,19 @@ const WORD_OF = new Map<string, string>(
 	Object.entries(ACTION_WORDS).map(([word, action]) => [action, word])
 );
 
+const NOBODY: readonly Expected['action'][] = ['stock.add', 'circle.create', 'circle.rename'];
+
+/** The expected words as the model writes them: a circle, then " -> " the new name or the role. */
+function textOf(test: EvalCase, { action, text = '' }: Expected): string {
+	if (action !== 'circle.rename' && action !== 'circle.setRole') return wordingIn(test, text);
+	const [circle = '', ...rest] = text.split(' ');
+	return `${wordingIn(test, circle)} -> ${wordingIn(test, rest.join(' '))}`;
+}
+
 /** What a model that reads the case right answers. */
 function rightChange(test: EvalCase, want: Expected): RawChange {
-	// A present for the stock is about nobody; a group's recipients are one field.
-	const about = want.action === 'stock.add' ? null : nameIn(test, want.person);
+	// A present for the stock and a circle made or renamed are about nobody; a group's recipients are one field.
+	const about = NOBODY.includes(want.action) ? null : nameIn(test, want.person);
 	const group = want.action === 'giftGroup.add' && want.other;
 	const person = group ? `${about} und ${nameIn(test, want.other!)}` : about;
 	const received = want.action === 'gift.received';
@@ -97,7 +106,7 @@ function rightChange(test: EvalCase, want: Expected): RawChange {
 		person: received ? 'me' : person,
 		other: received ? person : want.other && !group ? nameIn(test, want.other) : null,
 		relation: want.relation ?? null,
-		text: want.text ? wordingIn(test, want.text) : test.text,
+		text: want.text ? textOf(test, want) : test.text,
 		when: whenOf(want)
 	};
 }
@@ -142,19 +151,26 @@ describe('the evaluation of the product', () => {
 							person:
 								action === 'person.add'
 									? 'Yara'
-									: action === 'stock.add'
+									: NOBODY.includes(action)
 										? null
 										: action === 'giftGroup.add'
 											? 'Oskar und Emma'
 											: 'Oskar',
 							other: 'Emma',
 							relation: 'friend',
-							text: action === 'field.set' ? 'oskar@example.org' : 'Klavier',
+							text:
+								action === 'field.set'
+									? 'oskar@example.org'
+									: action === 'gender.set'
+										? 'männlich'
+										: action === 'circle.rename' || action === 'circle.setRole'
+											? 'Klavier -> Chor'
+											: 'Klavier',
 							when: '3. Mai'
 						}
 					]
 				}),
-				'Oskar, Yara, Emma, Klavier, 3. Mai',
+				'Oskar, Yara, Emma, Klavier, Chor, männlich, 3. Mai',
 				TODAY,
 				signal
 			);
@@ -164,13 +180,16 @@ describe('the evaluation of the product', () => {
 
 describe('the records of the invented household', () => {
 	const VIEWER = { id: 'member', householdId: 'household' };
-	const KINDS: readonly RecordKind[] = ['gift', 'todo', 'plan', 'note', 'date'];
-	const CHANGED = /^(gift\.(given|bought|remove)|(todo|plan)\.(done|remove)|(note|date)\.remove)$/;
+	const KINDS: readonly RecordKind[] = ['gift', 'todo', 'plan', 'note', 'date', 'moment'];
+	const CHANGED =
+		/^(gift\.(given|bought|remove)|(todo|plan)\.(done|remove)|(note|date|journal)\.remove)$/;
 	const spoken = ALL_CASES.filter(({ category }) =>
-		['gift', 'records', 'removal'].includes(category)
+		['gift', 'records', 'removal', 'slice15'].includes(category)
 	).flatMap((test) =>
 		test.expect.flatMap((want) => {
-			const kind = KINDS.find((one) => want.action.startsWith(`${one}.`));
+			const kind = want.action.startsWith('journal.')
+				? 'moment'
+				: KINDS.find((one) => want.action.startsWith(`${one}.`));
 			const of = want.person;
 			return kind && CHANGED.test(want.action) && typeof of === 'string' && want.text
 				? [{ id: test.id, kind, of, said: wordingIn(test, want.text) }]
@@ -178,10 +197,11 @@ describe('the records of the invented household', () => {
 		})
 	);
 
-	it('are spoken of by gift, to-do, outing, note and yearly date', () => {
+	it('are spoken of by gift, to-do, outing, note, yearly date and moment', () => {
 		expect([...new Set(spoken.map(({ kind }) => kind))].sort()).toEqual([
 			'date',
 			'gift',
+			'moment',
 			'note',
 			'plan',
 			'todo'

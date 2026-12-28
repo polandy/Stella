@@ -78,7 +78,7 @@ async function writeEntry(
 	await field.pressSequentially('@Rosmarie');
 	await page.getByTestId('mention-picker').getByRole('option', { name: NAMED }).click();
 	if (visibility === 'private') {
-		await page.getByRole('radio', { name: /Private/ }).check();
+		await page.getByRole('switch', { name: 'Share with household' }).uncheck({ force: true });
 	}
 	await page.getByRole('button', { name: 'Save moment' }).click();
 	// Blurred on its author's screen until asked for (docs/dev/02 §2.10.1).

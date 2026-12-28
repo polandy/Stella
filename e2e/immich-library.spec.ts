@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
+import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // Photos from the whole Immich library wherever one is added (docs/dev/02 §2.24.9, §2.22; ADR-132); the demo's newest photos are from 1 September 2026, and each case saves to people of its own.
 
@@ -187,7 +188,7 @@ test('a journal entry takes a photo from Immich through its photo menu', async (
 	await fromImmichInMenu(page, page.getByRole('button', { name: 'Add photos' }));
 	await toNewestDay(page);
 	await addFirst(page, 1);
-	await expect(page.getByText('1 photo ready')).toBeVisible();
+	await expect(page.getByTestId('editor-immich-pick')).toHaveCount(1);
 
 	await page
 		.getByRole('textbox', { name: 'Moment', exact: true })
@@ -236,4 +237,38 @@ test('a circle’s gallery takes a photo from Immich', async ({ page }) => {
 
 	await form.getByRole('button', { name: /^Add \d+ photos?$/ }).click();
 	await expect(page.getByTestId('circle-photo-grid').locator('[data-photo-tile]')).toHaveCount(1);
+});
+
+test('while a moment saves, its photo menu gives way to a disabled picker, so nothing is picked from Immich meanwhile', async ({
+	page
+}) => {
+	await addPerson(page, 'Wartea', surname());
+	await page.getByTestId('identity-actions').getByRole('link', { name: 'Write a moment' }).click();
+	const composer = page.getByTestId('story-composer');
+	await composer
+		.getByRole('textbox', { name: 'What happened with Wartea?' })
+		.fill('tea while the save waits');
+	await expect(composer.getByRole('button', { name: 'Add photos' })).toBeEnabled();
+	let release!: () => void;
+	const held = new Promise<void>((resolve) => (release = resolve));
+	// Every post waits for the test, a seam rather than a sleep.
+	await page.route('**/*', async (route) => {
+		if (route.request().method() === 'POST') await held;
+		await route.continue();
+	});
+	await composer.getByRole('button', { name: /^Save/ }).click();
+
+	// The menu's trigger would stay enabled; the plain picker's file input is disabled instead.
+	await expect(composer.getByRole('button', { name: 'Add photos' })).toBeDisabled();
+	await expect(composer.locator('input[type="file"][aria-label="Add photos"]')).toBeDisabled();
+	await expect(page.getByRole('menuitem', { name: 'From Immich' })).toHaveCount(0);
+	for (const size of FITTED_SIZES) {
+		await page.setViewportSize(size);
+		await expectFitsWidth(page);
+	}
+
+	release();
+	await expect(
+		page.locator('#section-story [data-story-item]').filter({ hasText: 'tea while the save waits' })
+	).toBeVisible();
 });

@@ -4,6 +4,7 @@ import type { Locale } from '../i18n/locales';
 import { foldName } from '../immich/match';
 import { withNameEdit, type NamePartsChange, type StoredName } from '../people/display-name';
 import type { ContactKind } from './contact-values';
+import type { AddedAction, PersonAction, RecordAction } from './person-actions';
 import { slips } from './people';
 import type { HoldingPartner } from '../people/identity-card';
 import type { Phrase } from '../i18n/phrase';
@@ -19,42 +20,7 @@ import {
 
 // What a change to the person itself shows and sends (docs/dev/02 §2.28.11), worked out from the raw reading, the record and the member's choices alone.
 
-export type PersonAction =
-	| 'name.set'
-	| 'person.died'
-	| `${ContactKind}.set`
-	| `${ContactKind}.remove`
-	| RelatedAction
-	| RecordAction
-	| AddedAction;
-/** Changes to a record already there, named by the command that makes them. */
-export type RecordAction =
-	| 'gift.markBought'
-	| 'gift.markGiven'
-	| 'gift.remove'
-	| 'todo.tick'
-	| 'todo.remove'
-	| 'plan.done'
-	| 'plan.remove'
-	| 'note.remove'
-	| 'date.remove'
-	| 'gift.assign'
-	| 'gift.edit'
-	| 'todo.edit'
-	| 'plan.edit'
-	| 'plan.book'
-	| 'stock.assign';
-/** Additions no single item command files. */
-export type AddedAction = 'interaction.log' | 'giftGroup.add' | 'stock.add';
-/** Changes to a link between two people, a circle or a tag. */
-export type RelatedAction =
-	| 'relationship.set'
-	| 'relationship.end'
-	| 'relationship.remove'
-	| 'circle.join'
-	| 'circle.leave'
-	| 'tag.add'
-	| 'tag.remove';
+export type * from './person-actions';
 
 /** A value of such a change; `text` fields and choices are the member's to change. */
 export interface PersonField {
@@ -71,6 +37,7 @@ export interface PersonField {
 		| 'ended'
 		| 'since'
 		| 'circle'
+		| 'role'
 		| 'tag'
 		| 'title'
 		| 'fact'
@@ -83,12 +50,21 @@ export interface PersonField {
 		| 'author'
 		| 'date'
 		| 'occasion'
+		/** Of a delete or a merge: the counts, and who stays and goes. */
+		| 'lost'
+		| 'joined'
+		| 'stays'
+		| 'goes'
 		| 'logKind'
 		| 'count'
-		| 'stockOccasion';
+		| 'stockOccasion'
+		| 'text'
+		| 'description'
+		| 'gender';
 	before: string | null;
 	after: string;
-	edit: 'text' | 'optionalText' | 'day' | readonly PersonOption[] | null;
+	/** `lines` is text that may hold line breaks. */
+	edit: 'text' | 'lines' | 'optionalText' | 'day' | readonly PersonOption[] | null;
 	/** Of a link: whose page the line is on, and whom it is about. */
 	page?: string;
 	about?: string;
@@ -115,8 +91,16 @@ type PersonCommandType =
 	| 'relationship.remove'
 	| 'circle.join'
 	| 'circle.leave'
+	| 'circle.create'
+	| 'circle.rename'
+	| 'circle.setRole'
 	| 'tag.assign'
 	| 'tag.remove'
+	| 'contact.archive'
+	| 'contact.remove'
+	| 'contact.merge'
+	| 'contact.describe'
+	| 'contact.setGender'
 	| RecordAction
 	| AddedAction;
 /** A command without its frame. */
@@ -135,16 +119,29 @@ export type PersonBlocked =
 	| 'other'
 	/** Several links, circles or tags fit. */
 	| 'choose'
+	/** The person is in no such circle, so there is no role to set. */
+	| 'notInCircle'
 	/** No link to end or to remove. */
 	| 'noLink'
 	/** Today's rules refuse the link; `link.refusal` says why. */
 	| 'refused'
 	/** No record fits the words, or none the member may see. */
 	| 'noRecord'
-	/** A note somebody else wrote: only its author changes or removes it. */
+	/** A note or a moment somebody else wrote: only its author changes or removes it. */
 	| 'notMine'
+	/** A moment that holds photos: `page` leads to where it can be removed. */
+	| 'hasPhotos'
+	/** The words to change are not in the text; the member corrects it in the row. */
+	| 'reword'
 	/** A value that is no whole number. */
 	| 'badValue'
+	/** Only an admin deletes or merges. */
+	| 'notAdmin'
+	/** The record that would go is the member's own person. */
+	| 'ownPerson'
+	/** A merge that would hide shared records, or show private ones before the member confirmed it. */
+	| 'wouldHide'
+	| 'revealsPrivate'
 	/** An assigned gift nobody gives. */
 	| 'noGiver'
 	/** A group gift for one person alone. */
@@ -174,10 +171,20 @@ export interface PersonChange {
 	livesWith: string[];
 	/** Of a link: what Stella works out between the two, whether that contradicts it, and why it is refused. */
 	link?: { workedOut: WorkedOut | null; doubtful: boolean; refusal: Phrase | null };
+	/** Of a merge: who stays and who goes, and what today's rules say of a private one. */
+	merge?: {
+		keepId: string;
+		mergedId: string;
+		reveals: boolean;
+		confirmed: boolean;
+		refusal: Phrase | null;
+	};
 	/** The partnership a death would end; null once one is on record. */
 	widows?: HoldingPartner | null;
 	/** Of a gift given on an idea: the day the idea was noted. */
 	fromIdea?: string;
+	/** The page a change that cannot be made here is made on. */
+	page?: string;
 }
 
 /** The member's own words and picks laid over a change, by field name. */

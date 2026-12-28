@@ -1,12 +1,8 @@
-import type { Viewer } from '../access/visibility';
+import { removerOf, viewerOf } from './actor';
 import { prepareCirclePhotoUpload } from '../domain/circles/circle-photos';
 import { joinCircleByName } from '../domain/circles/circles';
 import { removeMember } from '../domain/circles/members';
-import type {
-	CommandActor,
-	CommandHandlers,
-	CommandReceiptRepository
-} from '../domain/commands/dispatch';
+import type { CommandHandlers, CommandReceiptRepository } from '../domain/commands/dispatch';
 import {
 	attachCirclePhoto,
 	attachGalleryPhoto,
@@ -21,6 +17,8 @@ import {
 	removeContactField
 } from '../domain/contact-fields/contact-fields';
 import { addPerson } from '../domain/contacts/add-person';
+import { archiveContact, restoreContact } from '../domain/contacts/contacts';
+import { mergeCounted, removeCounted } from '../domain/contacts/remove-contact';
 import { editNameParts } from '../domain/contacts/name-parts';
 import { setDeath, setJob } from '../domain/contacts/profile';
 import {
@@ -29,8 +27,6 @@ import {
 	requireVisibleContact
 } from '../domain/contacts/require-visible';
 import { changeHomeLine } from '../domain/homes/homes';
-import { addImportantDate, removeImportantDate } from '../domain/dates/important-dates';
-import { setBirthEstimate } from '../domain/dates/birth-estimate';
 import {
 	addGift,
 	answerIdeaWhen,
@@ -63,11 +59,13 @@ import { addRelationshipChecked } from '../domain/relationships/add-checked';
 import { addRelationshipsOrRefuse } from '../domain/relationships/add-many';
 import { editRelationshipChecked } from '../domain/relationships/edit';
 import { removeRelationship, RelationshipGoneError } from '../domain/relationships/relationships';
-import { assignTagByName, unassignTag } from '../domain/tags/tags';
+import { assignTagByName, pruneOrphanTags, unassignTag } from '../domain/tags/tags';
 import { addTodo, editTodo, removeTodo, tickTodo, untickTodo } from '../domain/todos/todos';
 import { addPlan, answerPlanWhen, editPlan, removePlan } from '../domain/plans/plans';
 import { bookPlan, donePlan, reopenPlan, unbookPlan } from '../domain/plans/progress';
 import { againPlan, linkPlanMoment } from '../domain/plans/afterwards';
+import { ownRecordHandlers } from '../domain/commands/own-record-handlers';
+import { dateHandlers } from '../domain/commands/date-handlers';
 import type { AppServices } from '../services/app-services';
 
 // Which use-case applies each command (docs/dev/04 §4.11.2), wired once per process by `services/offline.ts`; the `CommandHandlers` type and `handlers.test.ts` catch one left out.
@@ -94,10 +92,6 @@ export interface HandlerRepositories {
 	entries: EntryOwnership;
 }
 
-function viewerOf(actor: Pick<CommandActor, 'userId' | 'householdId'>): Viewer {
-	return { id: actor.userId, householdId: actor.householdId };
-}
-
 /** The person a use-case wrote to; one it could not see (any more) refuses the command. */
 function writtenTo(contactId: string, written: boolean) {
 	if (!written) throw new ContactGoneError();
@@ -121,12 +115,24 @@ export function createCommandHandlers(
 	}: HandlerContexts,
 	{ receipts, entries }: HandlerRepositories
 ): CommandHandlers {
-	const { contacts, directory, contactNames, contactDeps, namesakeContextDeps } = people;
+	const { contacts, directory, contactNames, contactDeps, namesakeContextDeps, standings } = people;
 	const { captureMomentDeps, interactionDeps, journalDeps } = story;
-	const { contactFieldDeps, homeDeps, importantDateDeps, tagDeps } = records;
+	const { contactFieldDeps, homeDeps, tagDeps } = records;
 	const relationshipDeps = { ...relationships.relationshipDeps, contacts };
 	const immichPhotoDeps = immich?.entryImmichPhotoDeps ?? null;
 	return {
+		...dateHandlers(records),
+		...ownRecordHandlers({
+			contacts,
+			directory,
+			namesakeContextDeps,
+			journalDeps,
+			noteDeps: notes.noteDeps,
+			contactDeps,
+			circleDeps: circles.circleDeps,
+			updateCircleDeps: circles.updateCircleDeps,
+			memberRoleDeps: circles.memberRoleDeps
+		}),
 		// A moment's visibility is also the default for anyone it creates inline and for a photo sent after it.
 		'moment.capture': async (actor, payload) => {
 			const captured = await writeReferringToImmich(
@@ -245,13 +251,6 @@ export function createCommandHandlers(
 		'field.add': onVisibleContact(contacts, async (_actor, payload) => ({
 			fieldId: await addContactField(contactFieldDeps, payload)
 		})),
-		'date.add': onVisibleContact(contacts, async (_actor, payload) => ({
-			dateId: await addImportantDate(importantDateDeps, payload)
-		})),
-		'contact.birthEstimate': async (actor, payload) => {
-			await setBirthEstimate(importantDateDeps, viewerOf(actor), payload);
-			return { contactId: payload.contactId };
-		},
 		'contact.editName': async (actor, { contactId, ...edit }) =>
 			writtenTo(
 				contactId,
@@ -263,16 +262,26 @@ export function createCommandHandlers(
 			writtenTo(
 				contactId,
 				await setDeath(
-					{
-						...contactDeps,
-						dates: importantDateDeps.dates,
-						guardTakeBack: relationships.guardTakeBack
-					},
+					{ ...contactDeps, guardTakeBack: relationships.guardTakeBack },
 					viewerOf(actor),
 					contactId,
 					death
 				)
 			),
+		'contact.archive': async (actor, { contactId }) =>
+			writtenTo(contactId, await archiveContact(contactDeps, viewerOf(actor), contactId)),
+		'contact.restore': async (actor, { contactId }) =>
+			writtenTo(contactId, await restoreContact(contactDeps, viewerOf(actor), contactId)),
+		'contact.remove': async (actor, payload) => {
+			await removeCounted({ ...people.deleteContactDeps, standings }, removerOf(actor), payload);
+			// Their tag assignments went by cascade, so a tag they last carried is orphaned (docs/dev/02 §2.8).
+			await afterCommit(() => pruneOrphanTags(tagDeps, actor.householdId));
+			return { contactId: payload.contactId };
+		},
+		'contact.merge': async (actor, payload) => {
+			await mergeCounted({ ...contactDeps, standings }, removerOf(actor), payload);
+			return { contactId: payload.contactId };
+		},
 		'field.edit': async (actor, payload) => {
 			await editContactField(contactFieldDeps, viewerOf(actor), payload);
 			return { fieldId: payload.fieldId };
@@ -283,13 +292,8 @@ export function createCommandHandlers(
 		},
 		'note.remove': async (actor, { contactId, noteId }) => {
 			await requireVisibleContact(contacts, actor, contactId);
-			const remover = { ...viewerOf(actor), isAdmin: actor.isAdmin === true };
-			if (!(await removeNote(notes.noteDeps, remover, noteId))) throw new NoteGoneError();
+			if (!(await removeNote(notes.noteDeps, removerOf(actor), noteId))) throw new NoteGoneError();
 			return { noteId };
-		},
-		'date.remove': async (actor, { contactId, dateId }) => {
-			await removeImportantDate(importantDateDeps, viewerOf(actor), { contactId, dateId });
-			return { dateId };
 		},
 		'home.changeLine': async (actor, payload) => ({
 			homeId: payload.homeId,

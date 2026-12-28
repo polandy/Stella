@@ -20,7 +20,7 @@
 		previewRows,
 		recipientsField,
 		shortcutPressed,
-		storedBirth,
+		formBirths,
 		type GroupFormRow,
 		type GroupShortcut
 	} from '#lib/gifts/group-form.js';
@@ -41,7 +41,7 @@
 	const removals = useRemovals();
 	const today = $derived(writersDay(data.today, browser ? deviceDay() : null));
 	const byId = $derived(new Map(data.people.map((p) => [p.id, p])));
-	const birthOf = (id: string) => storedBirth(byId.get(id)?.birthDate ?? null);
+	const birthOf = $derived(formBirths(data.people));
 	const nameOf = (id: string) => byId.get(id)?.displayName ?? '';
 	const names = (ids: readonly string[]) =>
 		new Intl.ListFormat(i18n.intlLocale, { type: 'conjunction' }).format(ids.map(nameOf));

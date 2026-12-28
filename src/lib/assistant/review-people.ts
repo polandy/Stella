@@ -7,7 +7,7 @@ import {
 	newPersonName,
 	type PersonChoice
 } from './people';
-import { notYetLines, type CommandFrame } from './proposals';
+import { isPersonRecord, notYetLines, type CommandFrame } from './proposals';
 import { fieldKey } from './review-records';
 import type { Review } from './review';
 
@@ -31,6 +31,15 @@ export function personOf(review: Review, choice: PersonChoice): PersonChoice {
 	return isProposedNew(choice) ? { status: 'known', id: newId } : choice;
 }
 
+/** As `personOf`, for a change that needs a record already there: a name nobody has stays open. */
+export function recordedOf(review: Review, choice: PersonChoice): PersonChoice {
+	const found = personOf(review, choice);
+	if (found.status !== 'known' || !isNewPersonId(found.id)) return found;
+	return choice.status === 'open'
+		? choice
+		: { status: 'open', said: choiceKey(choice), candidateIds: [] };
+}
+
 /** A person a change set adds, one for each new name. */
 export interface NewPerson {
 	key: string;
@@ -51,8 +60,11 @@ const addedOnly = (review: Review): PersonChoice[] =>
 /** Every name a change uses, as written, with those only said to be new. */
 function namesUsed(review: Review): PersonChoice[] {
 	return [
-		...review.sorted.proposals.flatMap(({ person, giver, other, together = [], coGivers = [] }) => {
-			const gives = (one: PersonChoice) => !review.noGivers.includes(foldName(choiceKey(one)));
+		...review.sorted.proposals.flatMap((one) => {
+			const { kind, person, giver, other, together = [], coGivers = [] } = one;
+			// Nobody is added to be archived, deleted or merged.
+			if (isPersonRecord(kind)) return [];
+			const gives = (said: PersonChoice) => !review.noGivers.includes(foldName(choiceKey(said)));
 			return [
 				person,
 				...(giver && gives(giver) ? [giver] : []),

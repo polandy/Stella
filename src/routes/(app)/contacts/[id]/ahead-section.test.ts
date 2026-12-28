@@ -42,7 +42,6 @@ function source(label: string, date: string, over: Partial<UpcomingSource> = {})
 		date,
 		recursYearly: true,
 		remind: true,
-		derived: false,
 		...over
 	};
 }

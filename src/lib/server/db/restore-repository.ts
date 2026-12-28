@@ -117,7 +117,9 @@ export function createDrizzleRestoreRepository(
 	};
 
 	return {
-		async readTarget(householdId: string): Promise<Omit<RestoreTarget, 'householdId' | 'actorId'>> {
+		async readTarget(
+			householdId: string
+		): Promise<Omit<RestoreTarget, 'householdId' | 'actorId' | 'locale'>> {
 			const members = sqlite
 				.query('SELECT id FROM "user" WHERE household_id = ?')
 				.all(householdId) as { id: string }[];
@@ -130,9 +132,40 @@ export function createDrizzleRestoreRepository(
 			const tags = sqlite
 				.query('SELECT id, name FROM "tag" WHERE household_id = ?')
 				.all(householdId) as { id: string; name: string }[];
+			// Every id, as a person here by that id keeps their own birthday (docs/dev/02 §2.15).
+			const people = sqlite
+				.query<
+					{
+						id: string;
+						birth_date: string | null;
+						birth_date_precision: 'full' | 'month_day' | 'year';
+						birth_year_estimate: string | null;
+					},
+					[]
+				>('SELECT id, birth_date, birth_date_precision, birth_year_estimate FROM "contact"')
+				.all();
+			const dated = Map.groupBy(
+				sqlite
+					.query<{ id: string; contact_id: string }, []>(
+						'SELECT id, contact_id FROM "important_date"'
+					)
+					.all(),
+				(row) => row.contact_id
+			);
 
 			return {
 				memberIds: members.map((m) => m.id),
+				birthdays: new Map(
+					people.map((p) => [
+						p.id,
+						{
+							birthDate: p.birth_date,
+							birthDatePrecision: p.birth_date_precision,
+							birthYearEstimate: p.birth_year_estimate,
+							dateIds: (dated.get(p.id) ?? []).map((row) => row.id)
+						}
+					])
+				),
 				relationshipTypeIds: types.map((t) => t.id),
 				symmetricTypeIds: types.filter((t) => t.symmetric === 1).map((t) => t.id),
 				tags

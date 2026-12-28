@@ -33,8 +33,6 @@ export interface BirthdaySource {
 	contactId: string;
 	kind: string;
 	date: string;
-	/** True for the profile's birth date, which an entered birthday overrides (docs/dev/02 §2.13). */
-	derived: boolean;
 	isDeceased: boolean;
 }
 
@@ -122,10 +120,9 @@ export function closeFamily(
 	);
 }
 
-/** An entered birthday wins over the profile's, as everywhere else (docs/dev/02 §2.13). */
+/** The profile's birthday, the one source of kind `birthday` a person has (docs/dev/02 §2.13.2). */
 function birthdayOf(sources: readonly BirthdaySource[], contactId: string) {
-	const theirs = sources.filter((s) => s.contactId === contactId && s.kind === 'birthday');
-	return theirs.find((s) => !s.derived) ?? theirs[0] ?? null;
+	return sources.find((s) => s.contactId === contactId && s.kind === 'birthday') ?? null;
 }
 
 /** The nearest date ahead of the person or their family; `ahead` is nearest first. */

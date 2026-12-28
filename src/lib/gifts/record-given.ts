@@ -29,7 +29,7 @@ function lastBirthday(birth: PartialDate | null, today: string): PastOccasion | 
 	const year = today.slice(5) >= monthDay ? now.year : now.year - 1;
 	// `Date.UTC` rolls 29 February into 1 March in a common year, as `whenDay` does.
 	const on = new Date(Date.UTC(year, born.month - 1, born.day)).toISOString().slice(0, 10);
-	const age = born.year === null ? null : ageOn(birth, on);
+	const age = ageOn(birth, on);
 	return { on, occasion: 'birthday', when: age === null ? null : { kind: 'at_age', age } };
 }
 

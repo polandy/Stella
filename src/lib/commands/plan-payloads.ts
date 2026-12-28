@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { PLAN_WHEN_KINDS } from '../plans/plans';
 import { optionalWhenOf, whenSchemaOf } from '../when/schema';
-import { nonEmpty, optionalText, requiredText, visibility } from './payload-fields';
+import { ISO_DAY, nonEmpty, optionalText, requiredText, visibility } from './payload-fields';
 
 // What the outing commands carry (docs/dev/04 §4.11.2), one Valibot schema each.
 
@@ -32,12 +32,16 @@ export const PlanEditSchema = v.object({
 /** Which idea a booking, a tick, their undoing or a removal is about. */
 export const PlanRefSchema = v.object({
 	contactId: nonEmpty,
-	planId: nonEmpty
+	planId: nonEmpty,
+	/** Home's passed-outing question only: the day it asked about; an outing on another day by now is left alone. */
+	askedOn: v.optional(v.pipe(v.string(), v.regex(ISO_DAY)))
 });
 
 /** A passed idea answered on Home (docs/dev/02 §2.27.7): a new when ahead, or null for *some time*. */
 export const PlanAnswerWhenSchema = v.object({
 	contactId: nonEmpty,
 	planId: nonEmpty,
+	/** The day gone by Home asked about: an outing on another day by now is left alone. */
+	askedOn: v.pipe(v.string(), v.regex(ISO_DAY)),
 	when: v.nullable(whenSchemaOf(PLAN_WHEN_KINDS))
 });

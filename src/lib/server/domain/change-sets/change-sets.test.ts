@@ -299,16 +299,20 @@ describe('undoChangeSet', () => {
 			]
 		});
 		expect(world.db.select().from(contactField).all()).toEqual([]);
-		expect(world.db.select().from(schema.contact).all()).toMatchObject([{ birthDate: '2020' }]);
+		expect(world.db.select().from(schema.contact).all()).toMatchObject([
+			{ birthYearEstimate: '2020' }
+		]);
 	});
 
 	it('a birthday whose person got a birth year since is kept', async () => {
-		await world.deps.handlers['contact.birthEstimate'](actor, add.birthYear('2018').payload);
-		await send([{ command: add.birthday('2018-03-04'), expect: '2018' }]);
+		await send(fresh(add.setBirthday('--03-04')));
 		await world.deps.handlers['contact.birthEstimate'](other, add.birthYear('2019').payload);
-		expect(await undo()).toMatchObject({ kept: [{ type: 'date.add', title: '2018-03-04' }] });
-		expect(rows()).toEqual([0, 0, 0, 1]);
-		expect(world.db.select().from(schema.contact).all()).toMatchObject([{ birthDate: '2019' }]);
+		expect(await undo()).toMatchObject({
+			kept: [{ type: 'contact.setBirthday', title: 'Lea' }]
+		});
+		expect(world.db.select().from(schema.contact).all()).toMatchObject([
+			{ birthDate: '--03-04', birthDatePrecision: 'month_day', birthYearEstimate: '2019' }
+		]);
 	});
 
 	it('undo by another member is refused', async () => {
@@ -554,5 +558,48 @@ describe('a moment in a set', () => {
 		await sendWith([], moment());
 		expect(await sendWith([], moment())).toEqual(applied);
 		expect(entries()).toHaveLength(1);
+	});
+});
+
+describe('a new circle in a set (§2.28.16)', () => {
+	const ref = 'new-circle:wandergruppe';
+	const making = (as: string | undefined = ref): ChangeSetItem => ({
+		command: commandWith('circle.create', { name: 'Wandergruppe' }),
+		expect: null,
+		...(as !== undefined && { as })
+	});
+	const joining = (circleId = ref): ChangeSetItem => ({
+		command: commandWith('circle.join', {
+			...{ contactId: 'lea', circleName: 'Wandergruppe', role: null, circleId }
+		}),
+		expect: null
+	});
+	const circles = () => world.db.select().from(schema.circle).all();
+	const members = () => world.db.select().from(schema.circleMembership).all();
+	const undo = () => undoChangeSet(world.deps, actor, { id: 'set-1' });
+
+	it('is made once, and the join lands on the id it got, and undo takes both away', async () => {
+		const outcome = await send([making(), joining()]);
+		const [circle] = circles();
+		expect(circles()).toHaveLength(1);
+		expect(outcome).toEqual({ ...applied, added: { [ref]: circle?.id ?? '' } });
+		expect(members().map(({ circleId, contactId }) => [circleId, contactId])).toEqual([
+			[circle?.id ?? '', 'lea']
+		]);
+		expect(await undo()).toEqual({ status: 'undone', kept: [] });
+		expect([circles(), members()]).toEqual([[], []]);
+	});
+
+	it('refuses a join that names a circle no item of the set makes, writing nothing', async () => {
+		await expectRefused(send([joining(), making()]), 0, unread);
+		expect([circles(), members()]).toEqual([[], []]);
+		await expectRefused(send([joining()], 'set-2'), 0, unread);
+	});
+
+	it('refuses a name that is no circle’s, or a name on anything but a circle', async () => {
+		await expectRefused(send([making('new:wandergruppe')]), 0, unread);
+		await expectRefused(send([{ ...joining(), as: ref }], 'set-2'), 0, unread);
+		await expectRefused(send([making(), making()], 'set-3'), 1, unread);
+		expect(circles()).toEqual([]);
 	});
 });

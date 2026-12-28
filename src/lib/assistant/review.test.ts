@@ -272,7 +272,7 @@ describe('a person fact on an open person', () => {
 		]);
 		expect(spinOffsOf(review, frame())).toEqual([
 			{
-				type: 'date.add',
+				type: 'contact.setBirthday',
 				id: 'c1',
 				issuedAt: 1000,
 				payload: expect.objectContaining({ contactId: 'lea-b', date: '2021-03-02' })
@@ -895,7 +895,7 @@ describe('a new person', () => {
 	});
 
 	it('is proposed for a person only said to be new, and not for one of a change not made here', () => {
-		const onlyAdded = (action: 'person.add' | 'person.archive') =>
+		const onlyAdded = (action: 'person.add' | 'gift.received') =>
 			reviewOf(
 				two({
 					proposals: [],
@@ -904,8 +904,8 @@ describe('a new person', () => {
 				text
 			);
 		expect(newPeopleOf(onlyAdded('person.add')).map((one) => one.key)).toEqual([id]);
-		expect(newPeopleOf(onlyAdded('person.archive'))).toEqual([]);
-		expect(momentPeople(onlyAdded('person.archive'), at).anchorId).toBeNull();
+		expect(newPeopleOf(onlyAdded('gift.received'))).toEqual([]);
+		expect(momentPeople(onlyAdded('gift.received'), at).anchorId).toBeNull();
 	});
 
 	it('asks in a row of its own for a first name only said to be new', () => {
@@ -939,12 +939,12 @@ describe('a new person', () => {
 			two({
 				notYet: [
 					{ action: 'person.add', person: yara, other: null },
-					{ action: 'person.delete', person: { status: 'known', id: 'anna' }, other: null }
+					{ action: 'gift.received', person: { status: 'known', id: 'anna' }, other: null }
 				] as SortedOut['notYet']
 			}),
 			text
 		);
-		expect(notYetShown(review).map((line) => line.action)).toEqual(['person.delete']);
+		expect(notYetShown(review).map((line) => line.action)).toEqual(['gift.received']);
 	});
 
 	it('counts among the suggestions beside the changes', () => {

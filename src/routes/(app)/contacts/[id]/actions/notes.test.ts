@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
 import type { Contact } from '#lib/server/domain/contacts/contacts.js';
+import { editNote } from '#lib/server/domain/notes/edit-note.js';
 import { NoteGoneError, type NoteRepository } from '#lib/server/domain/notes/notes.js';
 import {
 	commandDepsWith,
@@ -105,13 +106,19 @@ function editable(written: { id: string; title: string | null; body: string }[])
 			directory: { listVisibleTo: async () => [] },
 			namesakeContextDeps: {}
 		} as never,
-		notes: {
-			noteDeps: {
-				notes: repo,
-				ids: { next: () => 'a1' },
-				clock: { now: () => 1 },
-				uow: passThroughUnitOfWork
-			}
+		offline: {
+			commandDeps: commandDepsWith({
+				'note.edit': async (actor, { noteId, title, body, visibility }) => {
+					const deps = { notes: repo, clock: { now: () => 1 }, uow: passThroughUnitOfWork };
+					const edited = await editNote(
+						{ ...deps, directory: { listVisibleTo: async () => [] } },
+						actor,
+						{ id: noteId, title, body, ...(visibility && { visibility }) }
+					);
+					if (!edited) throw new NoteGoneError();
+					return { noteId };
+				}
+			})
 		} as never
 	};
 }

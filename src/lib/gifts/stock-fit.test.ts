@@ -30,7 +30,7 @@ describe('countIn', () => {
 
 const person = (id: string, more: Partial<FitPerson> = {}): FitPerson => ({
 	id,
-	birthDate: null,
+	recordedBirth: null,
 	own: false,
 	gone: false,
 	holds: false,
@@ -43,7 +43,10 @@ describe('peopleFor an item', () => {
 	it('lists those with a birthday or Christmas Eve within 90 days, soonest first', () => {
 		const found = peopleFor(
 			item,
-			[person('far', { birthDate: '1990-06-01' }), person('near', { birthDate: '1990-12-23' })],
+			[
+				person('far', { recordedBirth: '1990-06-01' }),
+				person('near', { recordedBirth: '1990-12-23' })
+			],
 			TODAY
 		);
 		expect(found.map((one) => [one.person.id, one.on, one.occasion])).toEqual([
@@ -56,17 +59,29 @@ describe('peopleFor an item', () => {
 		const found = peopleFor(
 			{ ageFrom: 6, ageTo: 8 },
 			[
-				person('me', { own: true, birthDate: '2019-12-22' }),
-				person('gone', { gone: true, birthDate: '2019-12-22' }),
-				person('holds', { holds: true, birthDate: '2019-12-22' }),
-				person('young', { birthDate: '2023-01-05' }),
-				person('old', { birthDate: '2000-01-05' }),
+				person('me', { own: true, recordedBirth: '2019-12-22' }),
+				person('gone', { gone: true, recordedBirth: '2019-12-22' }),
+				person('holds', { holds: true, recordedBirth: '2019-12-22' }),
+				person('young', { recordedBirth: '2023-01-05' }),
+				person('old', { recordedBirth: '2000-01-05' }),
 				person('unknown'),
-				person('fits', { birthDate: '2019-12-22' })
+				person('fits', { recordedBirth: '2019-12-22' })
 			],
 			TODAY
 		);
 		expect(found.map((one) => one.person.id)).toEqual(['fits', 'unknown']);
+	});
+
+	it('weighs the age of a day without a year by the estimate beside it', () => {
+		const found = peopleFor(
+			{ ageFrom: 6, ageTo: 8 },
+			[
+				person('young', { recordedBirth: '--12-22', birthYearEstimate: '2023' }),
+				person('fits', { recordedBirth: '--12-22', birthYearEstimate: '2019' })
+			],
+			TODAY
+		);
+		expect(found.map((one) => one.person.id)).toEqual(['fits']);
 	});
 
 	it('lists at most eight', () => {
@@ -89,7 +104,7 @@ const item = (id: string, more: Partial<FitItem> = {}): FitItem => ({
 describe('itemsFor a person', () => {
 	it('takes the free ones whose ages fit, earliest bought first, the given ones last', () => {
 		const found = itemsFor(
-			{ birthDate: '2019-03-01' },
+			{ recordedBirth: '2019-03-01' },
 			[
 				item('new', { boughtOn: '2026-11-01' }),
 				item('old', { boughtOn: '2026-01-01' }),
@@ -107,8 +122,18 @@ describe('itemsFor a person', () => {
 		]);
 	});
 
+	it('rules an item out by the estimate beside a day without a year', () => {
+		const found = itemsFor(
+			{ recordedBirth: '--03-01', birthYearEstimate: '2019' },
+			[item('toddler', { ageTo: 3 }), item('kite')],
+			[],
+			TODAY
+		);
+		expect(found.map((one) => one.item.id)).toEqual(['kite']);
+	});
+
 	it('lists at most eight', () => {
 		const many = Array.from({ length: 10 }, (_, i) => item(`i${i}`));
-		expect(itemsFor({ birthDate: null }, many, [], TODAY)).toHaveLength(8);
+		expect(itemsFor({ recordedBirth: null }, many, [], TODAY)).toHaveLength(8);
 	});
 });

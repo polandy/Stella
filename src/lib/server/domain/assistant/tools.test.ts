@@ -7,10 +7,12 @@ import { createServices } from '../../services/app-services';
 import { demoServicesWiring } from '../../testing/demo-services';
 import { relatedReads } from '../testing/related';
 import { createAssistantTools } from './tools';
+import { NO_MOMENTS } from '../testing/moments';
 import type { RecordReads } from './weigh-records';
 
 /** No record of anybody: the tests of other changes weigh none. */
 const noRecords: RecordReads = {
+	...NO_MOMENTS,
 	gifts: { listForContactVisibleTo: async () => [] },
 	todos: {
 		listOpenForContactVisibleTo: async () => [],
@@ -62,6 +64,7 @@ function toolsOver(recorded: Record<string, RecordedFacts> = {}) {
 			recordedPerson: async () => null
 		},
 		related: relatedReads(),
+		standings: { standingsOf: async () => ({}) },
 		records: noRecords,
 		stock: NO_STOCK
 	});
@@ -118,6 +121,7 @@ describe('createAssistantTools — read', () => {
 				recordedPerson: async () => null
 			},
 			related: relatedReads(),
+			standings: { standingsOf: async () => ({}) },
 			records: noRecords,
 			stock: NO_STOCK
 		});
@@ -150,6 +154,7 @@ describe('createAssistantTools — read', () => {
 				recordedPerson: async () => null
 			},
 			related: relatedReads(),
+			standings: { standingsOf: async () => ({}) },
 			records: noRecords,
 			stock: NO_STOCK
 		});

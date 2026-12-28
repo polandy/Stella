@@ -10,7 +10,8 @@
 	import { isOpenGift } from '#lib/gifts/gifts.js';
 	import { panelOrder } from '#lib/gifts/group-panel.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
-	import { refusedFor, useRemovals } from '#lib/undo/context.svelte.js';
+	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import { refusalOf } from '#lib/undo/refusal-reader.js';
 	import { heldAnswer } from '#lib/undo/held-answer.js';
 	import { removalKey } from '#lib/undo/keys.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
@@ -75,7 +76,7 @@
 				label,
 				onSending: () => report(null),
 				onCommitted: () => void invalidateAll(),
-				onFailed: (failed) => report(refusedFor(failed))
+				onFailed: (failed) => report(refusalOf(failed))
 			}
 		);
 	};

@@ -1,8 +1,9 @@
 import { estimateFromAge } from '../dates/field';
 import { partialDateOfDay, type PartialDate } from '../dates/partial-date';
+import type { SelectablePerson } from '../people/select';
 import type { ParentEdge, Pair } from '../kinship/kinship';
 import { quickDays } from '../when/quick-picks';
-import { whenOutlook, type WhenOutlook } from '../when/resolve';
+import { whenOutlook, withEstimate, type WhenOutlook } from '../when/resolve';
 import type { When } from '../when/when';
 import { onePerPerson } from './group-panel';
 import { GIFT_GROUP_MAX_RECIPIENTS, planGiftGroup, type RecipientProblem } from './group-plan';
@@ -24,11 +25,20 @@ export function groupLanding(
 		: recipients[0].contactId;
 }
 
-/** A birth date as a person list carries it, without its precision: the shape says it. */
-export function storedBirth(value: string | null): PartialDate | null {
-	if (value === null) return null;
-	if (/^\d{4}$/.test(value)) return { value, precision: 'year' };
-	return partialDateOfDay(value);
+/** The birth date on record of each listed person by id, its shape saying the precision; a day without a year and no estimate beside it counts as none, as an age may still be typed beside it (D5, ADR-152). */
+export function formBirths(
+	people: readonly Pick<SelectablePerson, 'id' | 'recordedBirth' | 'birthYearEstimate'>[]
+): (id: string) => PartialDate | null {
+	const byId = new Map(people.map((person) => [person.id, person]));
+	return (id) => {
+		const person = byId.get(id);
+		const value = person?.recordedBirth ?? null;
+		if (value === null) return null;
+		if (/^\d{4}$/.test(value)) return { value, precision: 'year' };
+		const day = partialDateOfDay(value);
+		const birth = day && withEstimate(day, person?.birthYearEstimate);
+		return birth?.precision === 'month_day' && !birth.estimatedYear ? null : birth;
+	};
 }
 
 /** A set of people one tap ticks; never stored (F7). */

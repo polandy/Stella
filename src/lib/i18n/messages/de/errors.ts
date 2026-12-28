@@ -75,6 +75,8 @@ export const errors: ErrorsMessages = {
 	'errors.date.needsLabel': 'Gib dem Datum einen Namen, damit es später etwas bedeutet.',
 	'errors.date.couldNotAdd': 'Das Datum konnte nicht hinzugefügt werden.',
 	'errors.date.estimateOutOfRange': (p) => `Gib ein Alter von 0 bis ${p.max} Jahren an.`,
+	'errors.date.birthdayChanged':
+		'Der Geburtstag wurde inzwischen geändert. Prüfe ihn und speichere noch einmal.',
 	'errors.date.birthDayOnRecord':
 		'Das Profil kennt den Geburtstag schon mit Tag. Trag ihn stattdessen mit Jahr ein.',
 
@@ -196,6 +198,7 @@ export const errors: ErrorsMessages = {
 	'errors.plan.needTitle': 'Schreib, was ihr machen wollt.',
 	'errors.plan.badLink': 'Der Link muss eine Webadresse sein.',
 	'errors.plan.gone': 'Diese Idee gibt es nicht mehr.',
+	'errors.plan.moved': 'Diese Idee liegt jetzt auf einem anderen Tag, daher wurde nichts geändert.',
 	'errors.plan.ownSurprise':
 		'Du kannst eine Idee nicht vor dir selbst verbergen – sie ist mit dir.',
 	'errors.plan.couldNotSave': 'Die Idee konnte nicht gespeichert werden.',
@@ -230,6 +233,7 @@ export const errors: ErrorsMessages = {
 	'errors.circle.needName': 'Bitte gib einen Namen für den Kreis ein.',
 	'errors.circle.couldNotAdd': 'Der Kreis konnte nicht hinzugefügt werden.',
 	'errors.circle.notFound': 'Kreis nicht gefunden',
+	'errors.circle.notMember': 'Diese Person ist nicht (mehr) in diesem Kreis.',
 	'errors.circle.periodBackwards': 'Der Zeitraum kann nicht enden, bevor er beginnt.',
 	'errors.circle.loop': (p) =>
 		`Das geht nicht: ${p.name} läge sonst in sich selbst. Bitte einen anderen Kreis wählen.`,

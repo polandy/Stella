@@ -78,12 +78,14 @@
 					contactId={plan.contactId}
 					step="done"
 					kept={false}
+					askedOn={row.on}
 					label={t('home.planAsk.done')}
 				/>
 				{#if next}
 					<form method="POST" action="?/answerPlanWhen" use:enhance={saved}>
 						<input type="hidden" name="planId" value={plan.id} />
 						<input type="hidden" name="contactId" value={plan.contactId} />
+						<input type="hidden" name="askedOn" value={row.on} />
 						<input type="hidden" name={WHEN_FIELDS.kind} value={next.kind} />
 						{#if next.kind === 'at_age'}
 							<input type="hidden" name={WHEN_FIELDS.age} value={next.age} />
@@ -98,6 +100,7 @@
 				<form method="POST" action="?/answerPlanWhen" use:enhance={saved}>
 					<input type="hidden" name="planId" value={plan.id} />
 					<input type="hidden" name="contactId" value={plan.contactId} />
+					<input type="hidden" name="askedOn" value={row.on} />
 					<input type="hidden" name={WHEN_FIELDS.kind} value="now" />
 					<Button variant="secondary" size="sm" data-testid="plan-undated">
 						{t('home.planAsk.undated')}
@@ -107,7 +110,7 @@
 					kind="plan"
 					id={plan.id}
 					action="?/removePlan"
-					fields={{ planId: plan.id, contactId: plan.contactId }}
+					fields={{ planId: plan.id, contactId: plan.contactId, askedOn: row.on }}
 					label={t('home.planAsk.remove')}
 					removed={t('plans.removed')}
 					spelled

@@ -1,7 +1,7 @@
 {
 	"bound": {
 		"double": 120,
-		"plain": 266
+		"plain": 262
 	},
 	"double": {
 		"e2e/expand-motion.spec.ts": 1,
@@ -86,8 +86,6 @@
 		"src/lib/components/import/ContactReview.svelte": 1,
 		"src/lib/components/import/ImportPhotos.svelte": 2,
 		"src/lib/components/import/PersonPicker.svelte": 1,
-		"src/lib/components/journal/EntryEditorPhotos.svelte": 1,
-		"src/lib/components/journal/JournalCompose.svelte": 1,
 		"src/lib/components/journal/JournalEntryEditor.svelte": 4,
 		"src/lib/components/members/InviteSection.svelte": 1,
 		"src/lib/components/memories/immich-memories.svelte.ts": 1,
@@ -207,12 +205,10 @@
 		"src/lib/stream/filter.ts": 1,
 		"src/lib/stream/notices.ts": 1,
 		"src/lib/suggestions/rules/links.ts": 1,
-		"src/lib/undo/submit-action.ts": 1,
 		"src/lib/when/schema.ts": 1,
 		"src/lib/when/when.ts": 1,
 		"src/routes/(app)/+layout.svelte": 1,
 		"src/routes/(app)/contacts/[id]/all-of.ts": 2,
-		"src/routes/(app)/contacts/[id]/journal/+page.svelte": 1,
 		"src/routes/(app)/contacts/new/+page.svelte": 2,
 		"src/routes/(app)/settings/api-tokens/+page.server.ts": 1,
 		"src/routes/(app)/settings/immich/+page.svelte": 3,

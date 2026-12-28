@@ -1,6 +1,7 @@
 import { dayParts } from '../dates/calendar';
 import { addDays } from '../dates/month';
 import { isKnownByMoreThanAFirstName } from '../people/new-person';
+import type { SelectablePerson } from '../people/select';
 import { quickDays } from '../when/quick-picks';
 import { ageOn } from '../when/resolve';
 import { WHEN_AGE_MAX, WHEN_AGE_MIN } from '../when/when';
@@ -18,36 +19,37 @@ export function dueOnFor(choice: DueChoice, today: string): string {
 	return choice === 'none' ? '' : addDays(today, DAYS_AHEAD[choice]);
 }
 
-/** A person's birth date as the shell lists it: a day, a day without a year, or a year alone. */
-type BirthDate = string | null | undefined;
+/** Whom a gift is for: the birth date on record is a day, a day without a year, or a year alone. */
+type Recipient = Pick<SelectablePerson, 'recordedBirth'> | undefined;
 
 const partialOf = (birthDate: string) => ({
 	value: birthDate,
 	precision: birthDate.startsWith('--') ? ('month_day' as const) : ('full' as const)
 });
 
-function nextBirthday(birthDate: BirthDate, today: string): string | null {
-	if (!birthDate) return null;
-	return quickDays(['birthday'], partialOf(birthDate), today)[0]?.on ?? null;
+function nextBirthday(person: Recipient, today: string): string | null {
+	if (!person?.recordedBirth) return null;
+	return quickDays(['birthday'], partialOf(person.recordedBirth), today)[0]?.on ?? null;
 }
 
 /** Whether *Birthday* can be offered: it needs a day and a month. */
-export function birthdayKnown(birthDate: BirthDate, today: string): boolean {
-	return nextBirthday(birthDate, today) !== null;
+export function birthdayKnown(person: Recipient, today: string): boolean {
+	return nextBirthday(person, today) !== null;
 }
 
 /** The when fields `addGift` reads for a choice (docs/dev/02 §2.25.8). */
 export function giftWhenFields(
 	choice: GiftChoice,
-	birthDate: BirthDate,
+	person: Recipient,
 	today: string
 ): Record<string, string> {
 	if (choice === 'any') return {};
 	const on =
 		choice === 'christmas'
 			? quickDays(['christmas'], null, today)[0]?.on
-			: nextBirthday(birthDate, today);
+			: nextBirthday(person, today);
 	if (!on) return {};
+	const birthDate = person?.recordedBirth;
 	if (choice === 'birthday' && birthDate) {
 		// An age is stored where one can be named, so a corrected birthday moves the idea along.
 		const born = partialOf(birthDate);

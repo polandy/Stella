@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { CONTACT_FIELD_KINDS } from '../people/contact-fields';
 import { IMPORTANT_DATE_KINDS } from '../dates/kinds';
+import { RecordCountsSchema } from './record-counts';
 import { GENDERS } from '../people/gender';
 import { CURRENT_RELATIONSHIP_STATUS, RELATIONSHIP_STATUSES } from '../relationships/status';
 import { TAG_COLORS } from '../design/tag-colors';
@@ -122,6 +123,17 @@ export const BirthEstimateSchema = v.object({
 	year: v.pipe(v.string(), v.regex(/^\d{4}$/))
 });
 
+const birthYear = v.pipe(v.string(), v.regex(/^\d{4}$/));
+
+/** The birthday in the profile (docs/dev/02 §2.13.2): `date` set changes it, null removes it with estimate and switch, left out keeps it; `muted` left out keeps the switch; `estimate` (a year) stands beside a day without a year or alone, null takes it off, left out keeps it; `was` is the birthday the form opened with, refused when it differs from the stored one. */
+export const SetBirthdaySchema = v.object({
+	contactId: nonEmpty,
+	date: v.optional(v.nullable(requiredText)),
+	muted: v.optional(v.boolean()),
+	estimate: v.optional(v.nullable(birthYear)),
+	was: v.optional(v.object({ date: v.nullable(requiredText), estimate: v.nullable(birthYear) }))
+});
+
 /** `YYYY-MM-DD` or `--MM-DD` without a year; the use-case judges the day, with a reason to show (docs/dev/02 §2.13). */
 export const DateAddSchema = v.object({
 	contactId: nonEmpty,
@@ -170,6 +182,24 @@ export const ContactSetDeathSchema = v.object({
 	day: v.optional(v.nullable(v.pipe(v.string(), v.regex(ISO_DAY))), null)
 });
 
+/** A person put out of the way, or back into the lists (docs/dev/02 §2.2). */
+export const ContactArchiveSchema = v.object({ contactId: nonEmpty });
+
+/** A person deleted for good; `counts` is what a preview said is lost, absent from the person page (docs/dev/02 §2.28.15). */
+export const ContactRemoveSchema = v.object({
+	contactId: nonEmpty,
+	counts: v.optional(RecordCountsSchema)
+});
+
+/** `mergedId` folded into `contactId`; `counts` is what a preview said comes across. */
+export const ContactMergeSchema = v.object({
+	contactId: nonEmpty,
+	mergedId: nonEmpty,
+	/** The admin saw that the private record's contents show to everyone. */
+	confirmReveal: v.optional(v.boolean(), false),
+	counts: v.optional(RecordCountsSchema)
+});
+
 /** A field rewritten in place; its kind stays, and so does a label left out (docs/dev/02 §2.3). */
 export const FieldEditSchema = v.object({
 	contactId: nonEmpty,
@@ -180,6 +210,49 @@ export const FieldEditSchema = v.object({
 
 /** A field taken off a person (docs/dev/02 §2.3). */
 export const FieldRemoveSchema = v.object({ contactId: nonEmpty, fieldId: nonEmpty });
+
+/** A moment's text on a person's journal, reworded; only its author may (docs/dev/02 §2.20). */
+export const JournalEditSchema = v.object({
+	contactId: nonEmpty,
+	entryId: nonEmpty,
+	body: requiredText,
+	title: optionalText
+});
+
+/** A moment of the member's own taken off a person's journal; one that holds photos is refused. */
+export const JournalRemoveSchema = v.object({ contactId: nonEmpty, entryId: nonEmpty });
+
+/** A note reworded; only its author may (docs/dev/02 §2.5). */
+export const NoteEditSchema = v.object({
+	contactId: nonEmpty,
+	noteId: nonEmpty,
+	body: requiredText,
+	title: optionalText,
+	/** Shared or private from now on; absent leaves the note as it is. */
+	visibility: v.optional(v.picklist(['shared', 'private']))
+});
+
+/** A person's description, replaced (docs/dev/02 §2.2). */
+export const ContactDescribeSchema = v.object({ contactId: nonEmpty, description: requiredText });
+
+/** A person's gender; null clears it (docs/dev/02 §2.2). */
+export const ContactSetGenderSchema = v.object({
+	contactId: nonEmpty,
+	gender: v.nullable(v.picklist(GENDERS))
+});
+
+/** A new circle by name, shared with the household. */
+export const CircleCreateSchema = v.object({ name: requiredText });
+
+/** A circle's name changed. */
+export const CircleRenameSchema = v.object({ circleId: nonEmpty, name: requiredText });
+
+/** One member's role in a circle; empty clears it. */
+export const CircleSetRoleSchema = v.object({
+	contactId: nonEmpty,
+	circleId: nonEmpty,
+	role: optionalText
+});
 
 /** A note taken off a person; only its author may (docs/dev/02 §2.5). */
 export const NoteRemoveSchema = v.object({ contactId: nonEmpty, noteId: nonEmpty });

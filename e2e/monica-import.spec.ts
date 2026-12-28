@@ -62,7 +62,7 @@ test('previews the dump, imports it, attaches the photos and shows the people in
 	// The age-based birthday became an estimate, never a birthday.
 	await expect(page.getByTestId('identity-facts')).toContainText('around 2016');
 	const dates = await factEditor(page, 'dates');
-	await expect(dates.getByText('estimated')).toBeVisible();
+	await expect(dates.getByTestId('birthday-value')).toContainText('around 2016');
 	// The mirrored Monica rows became one relationship, listed under the People tab.
 	await expect(page.getByRole('link', { name: 'Kaspar Vogelsang', exact: true })).toBeVisible();
 	await expect(page.getByText('Prefers the harbour walk in Tallinn.')).toBeVisible();

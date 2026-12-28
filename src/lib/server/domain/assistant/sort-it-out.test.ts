@@ -18,7 +18,10 @@ import { fakeOwnPeople } from '../shared/idea-on-person.fixture';
 import { inMemoryCircleDirectory, someCircle } from '../testing/circles';
 import { inMemoryKinshipGraph, inMemoryRelationshipTies, someTie } from '../testing/relationships';
 import { relatedReads } from '../testing/related';
+import { NO_MOMENTS } from '../testing/moments';
 import type { RecordReads } from './weigh-records';
+import { NO_RECORDS } from '../../../commands/record-counts';
+import type { Gift } from '../gifts/gifts';
 import { createAssistantTools } from './tools';
 import type { RelatedReads } from './weigh-links';
 
@@ -80,6 +83,7 @@ const changing = (...changes: unknown[]) => answering({ intent: 'change', change
 
 /** No record of anybody: the tests of other changes weigh none. */
 const noRecords: RecordReads = {
+	...NO_MOMENTS,
 	gifts: { listForContactVisibleTo: async () => [] },
 	todos: {
 		listOpenForContactVisibleTo: async () => [],
@@ -95,7 +99,8 @@ const noRecords: RecordReads = {
 const toolsWith = (
 	recorded: Record<string, Partial<RecordedFacts>> = {},
 	people: Record<string, RecordedPerson> = {},
-	related: Partial<RelatedReads> = {}
+	related: Partial<RelatedReads> = {},
+	records: RecordReads = noRecords
 ) =>
 	createAssistantTools({
 		lookups: {
@@ -113,7 +118,16 @@ const toolsWith = (
 			recordedPerson: async (_viewer, contactId) => people[contactId] ?? null
 		},
 		related: relatedReads(related),
-		records: noRecords,
+		standings: {
+			standingsOf: async (_viewer, ids) =>
+				Object.fromEntries(
+					ids.map((id) => [
+						id,
+						{ visibility: 'shared', createdAt: 1, counts: { ...NO_RECORDS, note: 2 } }
+					])
+				)
+		},
+		records,
 		stock: NO_STOCK
 	});
 
@@ -193,14 +207,16 @@ describe('sortItOut', () => {
 	});
 
 	it('hands on a change Stella cannot make yet, with the person’s name, and files nothing for it', async () => {
-		const { model } = changing(change('person_archive', { person: 'Anna Müller' }));
+		const { model } = changing(
+			change('gift_given', { person: 'me', other: 'Anna Müller', text: 'Kaktus' })
+		);
 		const sorted = await sortItOut({ directory, model, tools: toolsWith() }, viewer, {
 			...input,
-			text: 'Anna Müller bitte archivieren'
+			text: 'Anna Müller hat mir einen Kaktus geschenkt'
 		});
 		expect(sorted).toMatchObject({
 			proposals: [],
-			notYet: [{ action: 'person.archive', person: { status: 'known', id: 'a1' } }],
+			notYet: [{ action: 'gift.received', person: { status: 'known', id: 'a1' } }],
 			unread: 0,
 			names: { a1: 'Anna Müller' }
 		});
@@ -229,6 +245,26 @@ describe('sortItOut', () => {
 		]);
 		for (const proposal of sorted.proposals) expect(proposal).not.toHaveProperty('records');
 		expect(rowsOf(reviewOf(sorted, ''))[0]?.change?.expect).toBe('Müller\n');
+	});
+
+	it('sends what stands on each once, with who the member is, beside a change to a whole record', async () => {
+		const { model } = changing(change('person_delete', { person: 'Anna Müller' }));
+		const people = { a1: { ...NOBODY, displayName: 'Anna Müller' } };
+		const sort = (isAdmin?: boolean) =>
+			sortItOut({ directory, model, tools: toolsWith({}, people) }, viewer, {
+				...input,
+				text: 'Lösche Anna Müller',
+				...(isAdmin !== undefined && { isAdmin })
+			});
+		const sorted = await sort(true);
+		expect(sorted.proposals.map((one) => one.kind)).toEqual(['personDelete']);
+		expect(sorted.proposals[0]).not.toHaveProperty('standings');
+		// Everyone the member may pick instead is counted too, the archived one left out.
+		expect(Object.keys(sorted.standings ?? {}).toSorted()).toEqual(['a1', 'a2']);
+		expect(sorted.standings?.a1?.counts.note).toBe(2);
+		expect(sorted.member).toEqual({ isAdmin: true, selfId: null });
+		// Unless told otherwise nobody is an admin.
+		expect((await sort()).member).toEqual({ isAdmin: false, selfId: null });
 	});
 
 	it('never settles on an archived person', async () => {
@@ -280,6 +316,65 @@ describe('sortItOut', () => {
 				previous: 'Krippe (2025/26)'
 			}
 		]);
+	});
+
+	it('keeps the hidden titles of a given gift weighed by candidate, so the moment stays unticked', async () => {
+		const { model } = changing(
+			change('gift_given', { person: 'Anna Müller', text: 'Teleskop', when: 'gestern' })
+		);
+		const bought: Gift = {
+			id: 'g1',
+			contactId: 'a1',
+			createdBy: viewer.id,
+			createdAt: 0,
+			updatedAt: 0,
+			visibility: 'shared',
+			state: 'bought',
+			title: 'Teleskop',
+			note: null,
+			url: null,
+			givenOn: null,
+			occasion: null,
+			when: null,
+			whenCheckedOn: null,
+			groupId: null,
+			storedAt: null,
+			value: null,
+			stockItemId: null,
+			giverContactId: null,
+			giverIsHousehold: false,
+			giverLeftName: null,
+			giverName: null,
+			coGivers: [],
+			hiddenFromRecipient: true
+		};
+		const tools = toolsWith(
+			{},
+			{},
+			{},
+			{
+				...noRecords,
+				gifts: { listForContactVisibleTo: async (_v, id) => (id === 'a1' ? [bought] : []) }
+			}
+		);
+		const ownPeople = fakeOwnPeople(new Map([['a1', 'other']]));
+		const text = 'Anna Müller hat gestern das Teleskop bekommen.';
+		const sorted = await sortItOut({ directory, model, tools, ownPeople }, viewer, {
+			...input,
+			text
+		});
+		expect(sorted.proposals[0]?.byCandidate).toBeDefined();
+		const moment = previewOf(reviewOf(sorted, text), {
+			photos: 1,
+			anchorId: null,
+			referenced: [],
+			subjectIds: [],
+			allowed: () => true,
+			locale: 'de',
+			visibility: 'shared'
+		}).find(({ action }) => action === 'moment');
+		expect(moment).toMatchObject({ ticked: false, locked: false });
+		expect(moment?.effects).toContainEqual({ type: 'surpriseRead', personIds: ['a1'] });
 	});
 
 	it('dates a gift given without a day on the household’s today', async () => {
@@ -723,7 +818,7 @@ describe('sortItOut: links, circles and tags', () => {
 		expect(sorted).not.toHaveProperty('unknown');
 	});
 
-	it('says a circle and a tag nobody has, linked to the person, and proposes none', async () => {
+	it('says a circle and a tag nobody has, linked to the person, and keeps only a join as a proposal', async () => {
 		const sorted = await sortWith(
 			'Elias ist im Turnverein und bekommt #velo, Zorb ist im Turnverein',
 			[
@@ -733,9 +828,10 @@ describe('sortItOut: links, circles and tags', () => {
 			],
 			{ circles: inMemoryCircleDirectory([chor]) }
 		);
-		expect(sorted.proposals).toEqual([]);
+		// The join stays so that *Create it* can turn it into rows; the rest are only said.
+		expect(sorted.proposals).toMatchObject([{ kind: 'circleJoin', groups: [] }]);
 		expect(sorted.unknown).toEqual([
-			{ kind: 'circle', name: 'Turnverein', personId: 'elias' },
+			{ kind: 'circle', name: 'Turnverein', personId: 'elias', key: '0' },
 			{ kind: 'tag', name: 'velo', personId: 'elias' },
 			{ kind: 'circle', name: 'Turnverein', personId: null }
 		]);

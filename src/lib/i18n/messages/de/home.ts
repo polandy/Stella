@@ -9,6 +9,8 @@ export const home: HomeMessages = {
 	'home.intro': 'Schreib auf, was war – der ganze Haushalt sieht es, außer du hältst es privat.',
 	'home.momentSaved': 'Moment gespeichert',
 	'home.momentSaved.show': 'Zeigen',
+	'home.momentChanged': 'Änderungen gespeichert',
+	'home.momentKept': 'Auf diesem Gerät behalten. Er wird gesendet, sobald du wieder online bist.',
 	'home.you': 'Du',
 	'home.atAGlance': 'Auf einen Blick',
 	'home.comingUp': 'Kommt bald',
@@ -278,8 +280,6 @@ export const home: HomeMessages = {
 	'home.forms.needPersonTodo': 'Wähle, um wen es beim Todo geht.',
 	'home.forms.needIdea': 'Sag, was die Idee ist.',
 	'home.forms.needTodo': 'Sag, was zu tun ist.',
-	'home.forms.ideaNoted': (p: { name: string }) => `Idee für ${p.name} notiert`,
-	'home.forms.todoSaved': (p: { name: string }) => `Todo für ${p.name} gespeichert`,
 	'home.forms.open': 'Öffnen',
 	'home.forms.offline':
 		'Dieses Formular braucht eine Verbindung. Was du getippt hast, bleibt hier.',

@@ -17,6 +17,7 @@ import { createNextcloudServices, type NextcloudServices, type NextcloudWiring }
 import { createSqliteUnitOfWork } from '../db/unit-of-work';
 import { createNoteServices, type NoteServices, type NoteWiring } from './notes';
 import { createMcpServices, type McpServices } from './mcp';
+import { recordingHandlers } from '../domain/change-sets/by-hand';
 import { createOfflineServices, type OfflineServices, type OfflineWiring } from './offline';
 import { createPeopleServices, type PeopleServices, type PeopleWiring } from './people';
 import { createRecordServices, type RecordServices, type RecordWiring } from './records';
@@ -28,6 +29,7 @@ import {
 } from './relationships';
 import { createStoryServices, type StoryServices, type StoryWiring } from './story';
 import { createTodoServices, type TodoServices, type TodoWiring } from './todos';
+import { createWhatsNewServices, type WhatsNewServices } from './whats-new';
 import { createPlanServices, type PlanServices, type PlanWiring } from './plans';
 
 // The application's object graph by bounded context (docs/dev/04 §4.3, docs/dev/08 §8.3), handed to every request as `locals.services` by `hooks.server.ts`; in each group a repository an edge or another context reads sits under its own name (`contacts`, `directory`, `kinship`), the rest are use-case `deps` named after their type.
@@ -58,6 +60,8 @@ export interface AppServices {
 	gifts: GiftServices;
 	todos: TodoServices;
 	plans: PlanServices;
+	/** What a member is shown after an update (docs/dev/09 §9.4). */
+	whatsNew: WhatsNewServices;
 }
 
 /** What the graph is built from; a context reading another's repository (people: auth's accounts, kinship, media's store; circles, story: contacts, store; gifts, todos, plans, records: contacts; story, records: gifts', todos', plans'; archive: media's store, gifts' conversion; immich: contacts, media's avatar deps; nextcloud: media's store and avatar deps; assistant: the directory, *Ask*'s reads and gifts' own people; mcp: the same reads and offline's command deps; changeSets: offline's handlers and the records' reads; offline: the contexts its handlers call) gets it from here, so each repository exists once. */
@@ -93,7 +97,8 @@ export type ServicesWiring = AuthWiring &
 
 /** Wires every grouped context. Pure assembly: no I/O beyond what the adapters do when used. */
 export function createServices(wiring: ServicesWiring): AppServices {
-	const auth = createAuthServices(wiring);
+	const build = wiring.build ?? (() => ({ version: wiring.version, whatsNew: '' }));
+	const auth = createAuthServices({ ...wiring, build });
 	const relationships = createRelationshipServices(wiring);
 	const media = createMediaServices(wiring);
 	const people = createPeopleServices({
@@ -173,7 +178,14 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		homeReads: records.homeListDeps.homeReads,
 		ties: relationships.relationshipDeps.ties,
 		search: household.searchDeps,
-		stock: gifts.stockDeps.stock
+		standings: people.standings,
+		stock: gifts.stockDeps.stock,
+		moments: {
+			journal: story.journal,
+			photos: media.journalPhotos,
+			immichPhotos: media.entryImmichPhotos
+		},
+		members: household.memberDeps.members
 	};
 	const assistant = createAssistantServices({
 		...wiring,
@@ -218,6 +230,8 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			homeReads: records.homeListDeps.homeReads,
 			homes: records.homeDeps.homes,
 			related,
+			circleWrites: circles.circles,
+			profiles: people.contactDeps.contacts,
 			relationships: relationships.relationshipDeps,
 			ties: relationships.relationshipDeps.ties,
 			guardTakeBack: relationships.guardTakeBack,
@@ -226,6 +240,9 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			ownPeople: gifts.giftDeps.ownPeople
 		}
 	});
+	const { receipts, commandDeps } = offline;
+	const recordDeps = { ...changeSets.changeSetDeps, receipts };
+	const recording = recordingHandlers(recordDeps, commandDeps.handlers);
 	const mcp = createMcpServices({
 		...wiring,
 		directory: people.directory,
@@ -249,11 +266,12 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		assistant,
 		release,
 		health,
-		offline,
+		offline: { ...offline, commandDeps: { ...commandDeps, handlers: recording } },
 		changeSets,
 		mcp,
 		gifts,
 		todos,
-		plans
+		plans,
+		whatsNew: createWhatsNewServices({ db: wiring.db, build })
 	};
 }

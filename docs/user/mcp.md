@@ -91,7 +91,11 @@ header or a bearer token.
 Besides people, notes, gifts, to-dos, dates and relationships, a proposal can log a call or visit
 (`contact_log`), note one gift for several (`gift_group`), say who gives an idea (`gift_assign`), add to the
 gift stock or hand a piece out (`stock_add`, `stock_give`), and change or book what is there (`gift_change`,
-`todo_change`, `outing_change`, `outing_book`). Saying who gives shows the givers it replaces, and a gift not yet
+`todo_change`, `outing_change`, `outing_book`). It can also correct or remove a moment you wrote (`moment_change`,
+`moment_remove`), correct your own note (`note_change`), and set a person's description or gender (`describe`,
+`gender_set`). It can make a circle (`circle_create`, the name as `text`), rename one (`circle_rename`, `circleId` and the new name as `text`)
+and set somebody's role in one (`circle_role`, `personId`, `circleId` and the role as `text`); a circle you can't see, and a role for somebody who is not in
+the circle, are refused. Moments and notes of others are refused, and so is removing a moment that holds photos. Saying who gives shows the givers it replaces, and a gift not yet
 given takes no occasion or day.
 
 ### A change in two calls
@@ -133,7 +137,9 @@ days as real dates, so it reads first. Something already on record — the same 
 same anniversary — is marked `onRecord` and left alone on confirming. One proposal holds one
 moment at most. What it adds is shared with the household unless the
 change says `"visibility": "private"`. A gift with a giver that is still to come and is for someone
-who uses Stella is kept from them; the proposal shows it as the effect `surprise`. People cannot be deleted or merged over MCP.
+who uses Stella is kept from them; the proposal shows it as the effect `surprise`. A client can
+archive a person (`person_archive`) and bring them back (`person_restore`). People cannot be deleted
+or merged over MCP.
 
 ## When it does not work
 

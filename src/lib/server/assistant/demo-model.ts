@@ -1,11 +1,13 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
 import { addedOf } from './demo-added';
+import { ownOf } from './demo-model.own';
 import type { ActionWord, Intent, RawChange } from '../../assistant/reading';
 import {
 	AssistantTimedOutError,
 	type CompletionRequest,
 	type LanguageModel
 } from '../domain/assistant/ports';
+import { SAME_PERSON, wholePersonOf } from './demo-person-cues';
 
 // Scripted stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): fixed English and German cues, deterministic, names and words of time copied as the text writes them; *Ask* looks up once (date cue, else name, else longest word).
 
@@ -61,8 +63,6 @@ const LOST_TAG = /\b(?:trägt den Tag|has the tag)\s+(.+?)\s+(?:nicht mehr|no lo
 /** *Lea ist jetzt im Kreis Chor*, *Lea bekommt den Tag velo*. */
 const IN_CIRCLE = /\b(?:ist jetzt im Kreis|is now in the circle)\s+(.+)/i;
 const HAS_TAG = /\b(?:bekommt den Tag|gets the tag)\s+(.+)/i;
-/** A change the assistant cannot make yet: *Lea ist dieselbe Person wie Ben*. */
-const SAME_PERSON = /\b(?:ist dieselbe Person wie|is the same person as)\s+(.+)/i;
 
 /** *Das Teleskop für Oskar ist gekauft*, *The telescope for Oskar is bought*. */
 const BOUGHT =
@@ -87,6 +87,8 @@ const REMOVED = {
 
 /** A change to a record already there, with its own person, as the text words it. */
 function recordChangeOf(sentence: string): RawChange[] {
+	const whole = wholePersonOf(sentence);
+	if (whole) return [change(whole.action, whole.fields)];
 	const bought = BOUGHT.exec(sentence);
 	if (bought)
 		return [change('gift_bought', { person: bought[2] ?? null, text: bought[1] ?? null })];
@@ -325,7 +327,7 @@ function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
 		])
 	];
 	const changes = sentences.flatMap((sentence) => {
-		const records = [...recordChangeOf(sentence), ...addedOf(sentence)];
+		const records = [...recordChangeOf(sentence), ...addedOf(sentence), ...ownOf(sentence)];
 		if (records.length > 0) return records;
 		const told = toldGiftsOf(sentence);
 		if (told.length > 0) return told;

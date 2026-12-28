@@ -75,7 +75,7 @@ beforeEach(() => {
 				return {
 					id,
 					displayName: id.charAt(0).toUpperCase() + id.slice(1),
-					birthDate: birth?.value ?? null,
+					recordedBirth: birth?.value ?? null,
 					birthDatePrecision: birth?.precision ?? 'full'
 				} as never;
 			}

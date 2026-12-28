@@ -71,6 +71,9 @@ const ANNA: Contact = {
 	metDate: null,
 	metPlace: null,
 	birthDate: null,
+	recordedBirth: null,
+	birthYearEstimate: null,
+	birthdayMuted: false,
 	birthDatePrecision: 'full',
 	gender: null,
 	createdAt: 0,
@@ -232,6 +235,18 @@ describe('load', () => {
 		expect(data.tags).toEqual([{ name: 'Hike', key: 'hike', count: 1, onlyPrivate: false }]);
 		expect(data.activeTags).toEqual([{ key: 'hike', name: 'Hike' }]);
 		expect(data.entries).toEqual([expect.objectContaining({ id: 'e1' })]);
+	});
+
+	it("names the days of the viewer's own moments, those a tag filter hides included", async () => {
+		const url = '/contacts/anna/journal?tag=nirgends';
+		const answer = await answerOf(load(routeEvent({ services: services(), params: PAGE, url })));
+		expect(answer).toMatchObject({
+			kind: 'data',
+			data: {
+				entries: [],
+				ownMoments: [{ id: 'e1', day: '2026-10-09', visibility: 'shared' }]
+			}
+		});
 	});
 
 	it('answers a person the viewer may not see as not there', async () => {

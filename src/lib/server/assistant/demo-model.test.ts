@@ -134,7 +134,22 @@ describe('createDemoModel', () => {
 		['Lea bekommt den Tag velo.', { action: 'tag_add', person: 'Lea', text: 'velo' }],
 		['Lea gets the tag bike', { action: 'tag_add', person: 'Lea', text: 'bike' }],
 		['Lea ist dieselbe Person wie Ben.', { action: 'person_merge', person: 'Lea', other: 'Ben' }],
-		['Lea is the same person as Ben', { action: 'person_merge', person: 'Lea', other: 'Ben' }]
+		['Lea is the same person as Ben', { action: 'person_merge', person: 'Lea', other: 'Ben' }],
+		['Archiviere Lea.', { action: 'person_archive', person: 'Lea' }],
+		['Archive Lea Muster', { action: 'person_archive', person: 'Lea Muster' }],
+		['Lösch Felix Berger.', { action: 'person_delete', person: 'Felix Berger' }],
+		['Felix Berger bitte ganz löschen', { action: 'person_delete', person: 'Felix Berger' }],
+		['Please delete Felix Berger altogether.', { action: 'person_delete', person: 'Felix Berger' }],
+		['Delete Felix Berger', { action: 'person_delete', person: 'Felix Berger' }],
+		[
+			'Lösch die Geschenkidee Teleskop bei Lea.',
+			{ action: 'gift_remove', person: 'Lea', text: 'Teleskop' }
+		],
+		[
+			'Lea hat mir einen Kaktus geschenkt.',
+			{ action: 'gift_given', person: 'me', other: 'Lea', text: 'Kaktus' }
+		],
+		['Lea gave me a cactus.', { action: 'gift_given', person: 'me', other: 'Lea', text: 'cactus' }]
 	])('reads the change to the person in %s', async (text, change) => {
 		expect(await changesOf(text)).toEqual([change]);
 	});
@@ -264,6 +279,61 @@ describe('createDemoModel', () => {
 		[
 			'Lösch den Jahrestag Hochzeitstag bei Nina',
 			{ action: 'yearly_date_remove', person: 'Nina', text: 'Hochzeitstag' }
+		],
+		[
+			'Im Moment von gestern mit Lea steht Kino, richtig ist Theater.',
+			{ action: 'moment_change', person: 'Lea', text: 'Kino -> Theater', when: 'von gestern' }
+		],
+		[
+			'In the moment with Lea from yesterday it says cinema, it should be theatre',
+			{ action: 'moment_change', person: 'Lea', text: 'cinema -> theatre', when: 'from yesterday' }
+		],
+		[
+			'Lösch den Moment von gestern mit Lea',
+			{ action: 'moment_remove', person: 'Lea', when: 'von gestern' }
+		],
+		[
+			'Delete the moment with Lea from yesterday',
+			{ action: 'moment_remove', person: 'Lea', when: 'from yesterday' }
+		],
+		[
+			'In der Notiz zu Lea steht Cello, richtig ist Geige',
+			{ action: 'note_change', person: 'Lea', text: 'Cello -> Geige' }
+		],
+		[
+			'In the note on Lea it says cello, it should be violin',
+			{ action: 'note_change', person: 'Lea', text: 'cello -> violin' }
+		],
+		[
+			'Beschreib Lea als Nachbarin mit Dackel',
+			{ action: 'describe', person: 'Lea', text: 'Nachbarin mit Dackel' }
+		],
+		[
+			'Describe Lea as the neighbour with the dog',
+			{ action: 'describe', person: 'Lea', text: 'the neighbour with the dog' }
+		],
+		[
+			'Das Geschlecht von Lea ist weiblich',
+			{ action: 'gender_set', person: 'Lea', text: 'weiblich' }
+		],
+		['The gender of Lea is female', { action: 'gender_set', person: 'Lea', text: 'female' }],
+		['Lege den Kreis Wandergruppe an', { action: 'circle_create', text: 'Wandergruppe' }],
+		['Create the circle Hiking group', { action: 'circle_create', text: 'Hiking group' }],
+		[
+			'Der Kreis Chor heisst jetzt Kirchenchor',
+			{ action: 'circle_rename', text: 'Chor -> Kirchenchor' }
+		],
+		[
+			'The circle Choir is now called Church Choir',
+			{ action: 'circle_rename', text: 'Choir -> Church Choir' }
+		],
+		[
+			'Lea ist im Kreis Chor jetzt Leiterin',
+			{ action: 'circle_role', person: 'Lea', text: 'Chor -> Leiterin' }
+		],
+		[
+			'Lea is now conductor in the circle Choir',
+			{ action: 'circle_role', person: 'Lea', text: 'Choir -> conductor' }
 		]
 	])('reads the change to a record in %s', async (text, change) => {
 		expect(await ask(text)).toEqual({ intent: 'change', changes: [change] });

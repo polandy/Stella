@@ -15,12 +15,19 @@ import {
 	isAddedKind,
 	isLinkKind,
 	isMembership,
+	isPersonRecord,
 	isRecordChange,
+	standsAlone,
 	type Proposal,
 	type SortedOut,
 	type WeighedFact
 } from './proposals';
+import { isGender } from '../people/gender';
+import { readCounts } from '../commands/record-counts';
+import { descriptionChange, genderChange } from './profile-change';
+import { personRecordChange } from './person-record-change';
 import { addedChange, recordChange, recordIdOf, type Alongside } from './record-change';
+import type { RecordEntry } from './records';
 import { linkChange, linksNow } from './relation-change';
 import type { Review, ReviewRow } from './review';
 import { NO_LINKS } from './weigh-link';
@@ -49,18 +56,32 @@ export function changeOf(
 	};
 	if (isRecordChange(kind)) return recordChange(kind, proposal, id, picks, beside);
 	if (isAddedKind(kind)) return addedChange(kind, proposal, id, picks, beside);
+	if (isPersonRecord(kind)) {
+		const { records = {}, standings = {}, member = NO_RIGHTS } = review.sorted;
+		const otherId = other?.status === 'known' ? other.id : '';
+		return personRecordChange(kind, otherId, { records, standings, member }, picks);
+	}
 	if (isLinkKind(kind)) {
 		const { relation = null, instead = null } = proposal;
 		const link = { relation, instead, day, today: dated?.today ?? '' };
 		const otherId = other?.status === 'known' ? other.id : '';
 		return linkChange(kind, link, otherId, review.sorted.links ?? NO_LINKS, picks);
 	}
-	if (isMembership(kind)) return membershipChange(kind, proposal.groups ?? [], picks);
+	if (isMembership(kind))
+		return membershipChange(kind, proposal.groups ?? [], picks, {
+			text: proposal.text,
+			renamed: proposal.renamed ?? ''
+		});
 	if (kind === 'name') return nameChange(text, said, record, picks);
 	if (kind === 'death') return deathChange(day, dated?.today ?? '', record, picks);
+	if (kind === 'describe') return descriptionChange(text, record, picks);
+	if (kind === 'gender') return genderChange(text, record, picks);
 	if (contact) return contactChange(contact, text, said, record, picks);
 	return removal ? contactRemovalChange(removal, record, picks) : null;
 }
+
+/** Until the server says otherwise nobody may delete. */
+const NO_RIGHTS = { isAdmin: false, selfId: null };
 
 /** What a save found in place of a row's before, laid over the answer. */
 export function sortedNow(
@@ -85,6 +106,14 @@ export function sortedNow(
 		);
 		return { ...sorted, proposals };
 	}
+	const counts = readCounts(current);
+	const goesId = change.merge?.mergedId ?? person.id;
+	const standing = sorted.standings?.[goesId];
+	if (standsAlone({ kind }) && counts && standing)
+		return {
+			...sorted,
+			standings: { ...sorted.standings, [goesId]: { ...standing, counts } }
+		};
 	const records = sorted.records ?? {};
 	const now = recordNow(records[person.id] ?? NOBODY, key, change, current);
 	return { ...sorted, records: { ...records, [person.id]: now } };
@@ -101,9 +130,21 @@ function foundNow(
 	const found = proposal.found?.[personId];
 	if (proposal.key !== key || !found) return proposal;
 	const now = found.flatMap((entry) =>
-		entry.id !== id ? [entry] : current === null ? [] : [{ ...entry, title: current }]
+		entry.id !== id
+			? [entry]
+			: current === null
+				? []
+				: [textNow(entry, current, proposal.kind === 'noteChange')]
 	);
 	return { ...proposal, found: { ...proposal.found, [personId]: now } };
+}
+
+/** A note's title comes with its text, on the last line, once a change sends both. */
+function textNow(entry: RecordEntry, current: string, isEdit: boolean): RecordEntry {
+	const cut = isEdit ? current.lastIndexOf('\n') : -1;
+	return cut < 0
+		? { ...entry, title: current }
+		: { ...entry, title: current.slice(0, cut), also: current.slice(cut + 1) || null };
 }
 
 /** The person's record with what a save found in it for this change. */
@@ -129,6 +170,12 @@ function recordNow(
 				deceased: current !== null,
 				deathDay: current === DECEASED ? null : current
 			};
+		case 'contact.describe':
+			return { ...person, description: current };
+		case 'contact.setGender':
+			return { ...person, gender: isGender(current) ? current : null };
+		case 'contact.archive':
+			return { ...person, archived: current !== null };
 		case 'field.add': {
 			if (current === null) return person;
 			const { kind, label } = command.payload;

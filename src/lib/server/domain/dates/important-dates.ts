@@ -6,16 +6,15 @@ import type { IdGenerator } from '../../id';
 import type { ContactLookup } from '../contacts/contacts';
 import { ContactGoneError } from '../contacts/require-visible';
 import { DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
-import { namesADay, partialDateOfDay } from '../../../dates/partial-date';
-import { IMPORTANT_DATE_KINDS, type ImportantDateKind } from '../../../dates/kinds';
+import { STORED_DATE_KINDS, type StoredDateKind } from '../../../dates/kinds';
 import type { UpcomingSource } from './upcoming';
 
-// Dates inherit their contact's visibility through the adapter's scoped reads; birthdays are usually derived from `contact.birth_date`, and an explicit row overrides or mutes one (docs/dev/02 §2.13).
+// Dates inherit their contact's visibility through the adapter's scoped reads; the birthday is the profile's alone (`contacts/birthday.ts`, ADR-152), so these are the other dates.
 
 export interface NewImportantDate {
 	id: string;
 	contactId: string;
-	kind: ImportantDateKind;
+	kind: StoredDateKind;
 	label: string | null;
 	/** ISO `YYYY-MM-DD`, or `--MM-DD` when the year is unknown. */
 	date: string;
@@ -28,11 +27,7 @@ export interface NewImportantDate {
 export interface ImportantDate extends NewImportantDate {}
 
 export interface ImportantDateRepository {
-	/** Stores a date; with `replacesBirthYear`, clears the contact's birth year alone in the same transaction (a birthday with its year supersedes an estimate, docs/dev/02 §2.13.1); with `replacesBirthday`, removes the contact's other birthday rows, the new one staying muted when one of them was. */
-	insert(
-		date: NewImportantDate,
-		options?: { replacesBirthYear?: boolean; replacesBirthday?: boolean }
-	): Promise<void>;
+	insert(date: NewImportantDate): Promise<void>;
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<ImportantDate[]>;
 	/** Switches a date's remind on or off, scoped to its contact; false when no such date exists. */
 	setRemind(
@@ -43,13 +38,13 @@ export interface ImportantDateRepository {
 	): Promise<boolean>;
 	/** Remove a date, scoped to its contact (`removeImportantDate` checked it is visible). */
 	remove(contactId: string, dateId: string): Promise<void>;
-	/** Every date the viewer may see, explicit rows and derived birthdays alike. */
+	/** Every date the viewer may see: the rows, and each profile birthday that names a day. */
 	listSourcesVisibleTo(viewer: Viewer): Promise<UpcomingSource[]>;
 	/** Every estimated birth year the viewer may see: no day, so never among the sources. */
 	listBirthEstimatesVisibleTo(
 		viewer: Viewer
 	): Promise<{ contactId: string; year: string; isDeceased: boolean }[]>;
-	/** Writes the contact's estimated birth year, or clears a birth year alone with null, only while its birth date names no day; false when the viewer does not see the contact or a day is on record. */
+	/** Writes the contact's estimated birth year, or clears it (with a birth year alone) with null, while no full day is on record; false when the viewer does not see the contact or a full day is on record. */
 	setBirthYear(
 		viewer: Viewer,
 		contactId: string,
@@ -67,7 +62,7 @@ export interface ImportantDateDeps {
 
 export interface AddImportantDateInput {
 	contactId: string;
-	kind: ImportantDateKind;
+	kind: string;
 	label?: string | null;
 	date: string;
 	recursYearly?: boolean;
@@ -86,12 +81,16 @@ const orNull = (value?: string | null): string | null => {
 	return trimmed.length > 0 ? trimmed : null;
 };
 
-/** Adds an important date; the caller must have verified the contact is visible, and a `custom` date needs a label, or it would show as an unnamed reminder. */
+const isStoredKind = (kind: string): kind is StoredDateKind =>
+	STORED_DATE_KINDS.some((stored) => stored === kind);
+
+/** Adds an important date other than the birthday, which the profile holds; the caller must have verified the contact is visible, and a `custom` date needs a label, or it would show as an unnamed reminder. */
 export async function addImportantDate(
 	deps: ImportantDateDeps,
 	input: AddImportantDateInput
 ): Promise<string> {
-	if (!IMPORTANT_DATE_KINDS.includes(input.kind)) {
+	const { kind } = input;
+	if (!isStoredKind(kind)) {
 		throw new InvalidImportantDateError(phrase('errors.date.unknownKind', { kind: input.kind }));
 	}
 	const date = input.date.trim();
@@ -102,30 +101,23 @@ export async function addImportantDate(
 		throw new InvalidImportantDateError(phrase('errors.date.noSuchDay', { day: date }));
 	}
 	const label = orNull(input.label);
-	if (input.kind === 'custom' && label === null) {
+	if (kind === 'custom' && label === null) {
 		throw new InvalidImportantDateError(phrase('errors.date.needsLabel'));
 	}
 
 	const now = deps.clock.now();
 	const id = deps.ids.next();
-	const replacesBirthYear =
-		input.kind === 'birthday' && partialDateOfDay(date)?.precision === 'full';
-	// A person has one birthday (docs/dev/02 §2.13.2): a new one replaces the row there.
-	const replacesBirthday = input.kind === 'birthday';
-	await deps.dates.insert(
-		{
-			id,
-			contactId: input.contactId,
-			kind: input.kind,
-			label,
-			date,
-			recursYearly: input.recursYearly ?? true,
-			remind: input.remind ?? true,
-			createdAt: now,
-			updatedAt: now
-		},
-		{ replacesBirthYear, replacesBirthday }
-	);
+	await deps.dates.insert({
+		id,
+		contactId: input.contactId,
+		kind,
+		label,
+		date,
+		recursYearly: input.recursYearly ?? true,
+		remind: input.remind ?? true,
+		createdAt: now,
+		updatedAt: now
+	});
 	return id;
 }
 
@@ -136,11 +128,6 @@ export async function listImportantDates(
 	contactId: string
 ): Promise<ImportantDate[]> {
 	return deps.dates.listForContactVisibleTo(viewer, contactId);
-}
-
-/** Whether these explicit dates take over the derived birthday (docs/dev/02 §2.13.2); the person page and `upcomingDates` share this one rule. */
-export function overridesDerivedBirthday(dates: readonly Pick<ImportantDate, 'kind'>[]): boolean {
-	return dates.some((d) => d.kind === 'birthday');
 }
 
 /** Removes an important date: anyone who sees the person may, as a date is a household fact (docs/dev/03 §3.7); an unseen person is refused with `ContactGoneError`, a date already gone is no error. */
@@ -155,41 +142,13 @@ export async function removeImportantDate(
 	await deps.dates.remove(input.contactId, input.dateId);
 }
 
-/** Mutes or unmutes a date for the household: an explicit date flips its `remind`; a derived birthday (`dateId` null) is muted by an explicit birthday row that does not remind, which unmuting switches back on (docs/dev/02 §2.13.2). */
+/** Mutes or unmutes a date for the household by its `remind`; the birthday's switch is `setBirthday`'s (docs/dev/02 §2.13.2). */
 export async function setDateReminding(
-	deps: ImportantDateDeps,
+	deps: Pick<ImportantDateDeps, 'dates' | 'contacts' | 'clock'>,
 	viewer: Viewer,
-	input: { contactId: string; dateId: string | null; remind: boolean }
+	input: { contactId: string; dateId: string; remind: boolean }
 ): Promise<void> {
 	const contact = await deps.contacts.findByIdVisibleTo(viewer, input.contactId);
 	if (!contact) throw new ContactGoneError();
-	const now = deps.clock.now();
-	if (input.dateId !== null) {
-		await deps.dates.setRemind(input.contactId, input.dateId, input.remind, now);
-		return;
-	}
-
-	const rows = await deps.dates.listForContactVisibleTo(viewer, input.contactId);
-	const row = rows.find((d) => d.kind === 'birthday');
-	if (row) {
-		await deps.dates.setRemind(input.contactId, row.id, input.remind, now);
-		return;
-	}
-	// Without a row there is nothing to switch back on.
-	if (input.remind) return;
-	const day = contact.birthDate;
-	if (!day || !namesADay(contact.birthDatePrecision)) {
-		throw new InvalidImportantDateError(phrase('errors.date.noBirthday'));
-	}
-	await deps.dates.insert({
-		id: deps.ids.next(),
-		contactId: input.contactId,
-		kind: 'birthday',
-		label: null,
-		date: day,
-		recursYearly: true,
-		remind: false,
-		createdAt: now,
-		updatedAt: now
-	});
+	await deps.dates.setRemind(input.contactId, input.dateId, input.remind, deps.clock.now());
 }

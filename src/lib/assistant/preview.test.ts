@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import type { Proposal, RecordChangeKind, SortedOut } from './proposals';
+import { NO_RECORDS, countsValue } from '../commands/record-counts';
 import type { RecordEntry } from './records';
 import { contactRemovalOf, contactValueOf } from './contact-values';
-import { NOBODY, type RecordedPerson } from './person-facts';
+import { ARCHIVED, NOBODY, type RecordedPerson } from './person-facts';
 import {
 	MAX_SET_ITEMS,
+	aloneIn,
 	arranged,
 	countOf,
 	wantsOnlyAPerson,
@@ -16,6 +18,7 @@ import {
 	setCountOf,
 	setItemsOf,
 	titleOf,
+	mergeNamesOf,
 	wordsOf,
 	type PreviewContext,
 	type PreviewRow,
@@ -30,7 +33,9 @@ import {
 	momentToggled,
 	occasionAs,
 	reviewOf,
+	fieldKey,
 	settledAs,
+	swapped,
 	toggled,
 	unwritten,
 	withoutGiver,
@@ -595,6 +600,129 @@ describe('the moment beside a surprise', () => {
 		});
 	});
 
+	describe('on a record already hidden', () => {
+		const record = (over: Partial<RecordEntry> = {}, hidden = true): RecordEntry => ({
+			id: 'g1',
+			title: 'Fondue-Set',
+			kind: 'gift',
+			stage: 'open',
+			notedOn: '2026-12-01',
+			doneOn: null,
+			author: null,
+			mine: true,
+			also: null,
+			content: { hidden },
+			...over
+		});
+		/** What weighing hands over: the records found, and the titles of those hidden. */
+		const weighed = (found: Record<string, RecordEntry[]>) => ({
+			found,
+			hiddenTitles: Object.fromEntries(
+				Object.entries(found).map(([id, entries]) => [
+					id,
+					entries.filter((one) => one.content?.hidden).map(({ title }) => title)
+				])
+			)
+		});
+		const todo = proposal('1', { kind: 'todo' });
+		/** A change to a record beside an addition, so that nothing but a surprise unticks the moment. */
+		const about = (
+			found: Record<string, RecordEntry[]>,
+			over: Partial<Proposal> = {},
+			keepFrom = ['leo']
+		) =>
+			review([{ ...surprise, kind: 'giftBought', giver: null, ...weighed(found), ...over }, todo], {
+				keepFrom
+			});
+
+		it.each<[RecordChangeKind, RecordEntry]>([
+			['giftBought', record()],
+			['giftGiven', record()],
+			['giftRemove', record()],
+			['giftEdit', record()],
+			['giftAssign', record()],
+			['planDone', record({ kind: 'plan' })]
+		])('starts unticked for %s, photos or not', (kind, entry) => {
+			const it = about({ leo: [entry] }, { kind });
+			expect(momentOf(it)).toMatchObject({ ticked: false, effects: [read] });
+			expect(momentOf(it, { photos: 1 })).toMatchObject({ ticked: false, locked: false });
+		});
+
+		it('starts unticked when the change says nothing new and has no row', () => {
+			const change = { ...surprise, kind: 'giftEdit' as const, giver: null };
+			const it = review([{ ...change, ...weighed({ leo: [record()] }) }], { keepFrom: ['leo'] });
+			const all = previewOf(it, context());
+			expect(all.map(({ action }) => action)).toEqual(['moment']);
+			expect(moment(all)).toMatchObject({ ticked: false, effects: [read] });
+		});
+
+		it('starts unticked when one of several fitting records is hidden', () => {
+			const it = about({ leo: [record({ id: 'g0' }, false), record()] });
+			expect(momentOf(it).ticked).toBe(false);
+		});
+
+		it('starts unticked while the recipient is open and may be that member', () => {
+			const person = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about({ leo: [record()] }, { person });
+			expect(momentOf(it, { anchorId: 'clara' }).ticked).toBe(false);
+		});
+
+		const shared = (found: Record<string, RecordEntry[]>) =>
+			review([proposal('0', { kind: 'giftBought', ...weighed(found) }), todo], {
+				keepFrom: ['mia'],
+				names: { leo: 'Leo', mia: 'Mia' }
+			});
+
+		it('follows the person the member picks', () => {
+			const person = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about({ leo: [record()] }, { person });
+			expect(momentOf(it, { anchorId: 'clara' }).ticked).toBe(false);
+			const other = settledAs(it, 'Leo', 'leon');
+			expect(momentOf(other, { anchorId: 'clara' }).ticked).toBe(true);
+		});
+
+		it('follows the member picked beside a group', () => {
+			const beside = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about(
+				{ leo: [record()] },
+				{ kind: 'giftGroup', person: known('clara'), together: [beside] }
+			);
+			expect(momentOf(it).ticked).toBe(false);
+			expect(momentOf(settledAs(it, 'Leo', 'leon')).ticked).toBe(true);
+		});
+
+		it('names the member who shares a group gift with the recipient', () => {
+			const it = shared({ leo: [record()], mia: [record({ id: 'g2' })] });
+			expect(momentOf(it).effects).toEqual([{ type: 'surpriseRead', personIds: ['mia'] }]);
+		});
+
+		it('starts ticked when the member’s hidden record is another one', () => {
+			const it = shared({ leo: [record()], mia: [record({ id: 'g2', title: 'Buch' })] });
+			expect(momentOf(it).ticked).toBe(true);
+		});
+
+		it('starts unticked for a group idea that names the member beside the person', () => {
+			const it = about(
+				{ mia: [record()] },
+				{ kind: 'giftGroup', person: known('clara'), together: [known('leo')] }
+			);
+			const other = about(
+				{ leo: [record()] },
+				{ kind: 'giftGroup', person: known('clara'), together: [known('leo')] }
+			);
+			expect(momentOf(other).ticked).toBe(false);
+			expect(momentOf(it).ticked).toBe(true);
+		});
+
+		it.each<[string, RecordEntry, string[], Partial<PreviewContext>]>([
+			['the record is not hidden', record({}, false), ['leo'], {}],
+			['the composer is private', record(), ['leo'], { visibility: 'private' }],
+			['it is kept from nobody', record(), [], {}]
+		])('starts ticked when %s', (_, entry, keepFrom, at) => {
+			expect(momentOf(about({ leo: [entry] }, {}, keepFrom), at).ticked).toBe(true);
+		});
+	});
+
 	it('is not held ticked by photos, and Save waits for a choice', () => {
 		const photos = previewOf(of(), context({ photos: 1 }));
 		expect(moment(photos)).toMatchObject({ ticked: false, locked: false });
@@ -660,11 +788,11 @@ describe('the change set', () => {
 		['a to-do', { kind: 'todo' }, 'todo.add', null],
 		['an outing', { kind: 'plan' }, 'plan.add', null],
 		['a date', { kind: 'date', day: '2026-06-01' }, 'date.add', null],
-		['a new birthday', { kind: 'birthday', day: '--03-02' }, 'date.add', null],
+		['a new birthday', { kind: 'birthday', day: '--03-02' }, 'contact.setBirthday', null],
 		[
 			'a changed birthday',
 			{ kind: 'birthday', day: '2019-03-02', previous: '2018-03-02' },
-			'date.add',
+			'contact.setBirthday',
 			'2018-03-02'
 		],
 		[
@@ -1097,5 +1225,250 @@ describe('keptLabel', () => {
 		expect(keptLabel({ name: 'Lea', title: 'Bern' })).toBe('Lea: Bern');
 		expect(keptLabel({ name: 'Yara Stein', title: 'Yara Stein' })).toBe('Yara Stein');
 		expect(keptLabel({ name: null, title: 'Bern' })).toBe('Bern');
+	});
+});
+
+describe('a person deleted or merged', () => {
+	const standing = (notes: number, over: object = {}) => ({
+		visibility: 'shared' as const,
+		createdAt: 1,
+		counts: { ...NO_RECORDS, note: notes },
+		...over
+	});
+	const person = (key: string, kind: Proposal['kind'], over: Partial<Proposal> = {}) =>
+		proposal(key, { kind, text: '', ...over });
+	const known = (id: string) => ({ status: 'known' as const, id });
+	const open = (said: string, candidateIds: string[] = []) => ({
+		...{ status: 'open' as const, said },
+		candidateIds
+	});
+	const about = (proposals: Proposal[], over: Partial<SortedOut> = {}) =>
+		reviewOf(
+			sorted(proposals, {
+				records: {
+					leo: { ...NOBODY, displayName: 'Leo Muster', firstName: 'Leo' },
+					clara: { ...NOBODY, displayName: 'Clara Muster', firstName: 'Clara' }
+				},
+				standings: { leo: standing(2), clara: standing(5) },
+				member: { isAdmin: true, selfId: null },
+				...over
+			}),
+			'text'
+		);
+	const deletion = person('0', 'personDelete');
+	const merging = person('0', 'personMerge', { other: known('clara') });
+	const rows = (review: ReturnType<typeof reviewOf>, over: Partial<PreviewContext> = {}) =>
+		previewOf(review, context({ locale: 'en', ...over }));
+	const ticked = (all: readonly PreviewRow[]) =>
+		all.filter((row) => row.ticked && !row.blockedBy).map((row) => row.key);
+	const frame = { visibility: 'shared' as const, issuedAt: 1, newId: () => 'id' };
+	const typesOf = (review: ReturnType<typeof reviewOf>) =>
+		setItemsOf(review, rows(review), frame).map(({ command }) => command.type);
+
+	it('starts unticked, says what is lost and that there is no way back, with no moment beside it', () => {
+		const all = rows(about([deletion]));
+		expect(all.map((row) => row.action)).toEqual(['person.delete']);
+		expect(all[0]).toMatchObject({
+			ticked: false,
+			blockedBy: null,
+			risk: 'removes',
+			alone: true,
+			instead: true,
+			fields: [{ name: 'lost', before: null, after: '2 notes', edit: null }],
+			effects: [{ type: 'noWayBack', action: 'delete', personId: 'leo' }]
+		});
+		expect(aloneIn(all)).toBeNull();
+	});
+
+	it('unticks every other row and new person when ticked, and is unticked by any other tick', () => {
+		const review = about([
+			proposal('gift'),
+			person('gone', 'noteRemove', {
+				text: 'Cello',
+				found: {
+					leo: [
+						{
+							...{ id: 'n1', kind: 'note', title: 'Cello', stage: 'open', notedOn: '2026-01-01' },
+							...{ doneOn: null, mine: true, author: null, also: null }
+						}
+					]
+				}
+			}),
+			proposal('new', { person: open('Yara Stein') }),
+			deletion
+		]);
+		const yara = newPersonId('Yara Stein');
+		expect(ticked(rows(review))).toEqual([yara, 'gift', 'new']);
+		const all = toggled(toggled(review, 'gone'), '0');
+		expect(ticked(rows(all))).toEqual(['0']);
+		expect(aloneIn(rows(all))?.key).toBe('0');
+		expect(typesOf(all)).toEqual(['contact.remove']);
+		expect(savesRowsAlone(rows(all), 0)).toBe(true);
+		for (const key of ['gift', 'gone', yara])
+			expect(ticked(rows(toggled(all, key)))).toEqual([key]);
+		// Its own second tick takes it off and brings nothing back.
+		expect(ticked(rows(toggled(all, '0')))).toEqual([]);
+	});
+
+	it('leaves only one of two that stand alone ticked', () => {
+		const review = about([deletion, person('1', 'personDelete', { person: known('clara') })]);
+		expect(ticked(rows(toggled(toggled(review, '0'), '1')))).toEqual(['1']);
+	});
+
+	it('leaves an archive a text asks for unticked beside what it adds, until the member ticks it', () => {
+		const review = about([
+			proposal('gift'),
+			person('put', 'personArchive', { person: known('clara') }),
+			merging
+		]);
+		expect(rows(review).map(({ action, ticked: on }) => [action, on])).toEqual([
+			['gift.idea', true],
+			['person.archive', false],
+			['person.merge', false]
+		]);
+		expect(typesOf(review)).toEqual(['gift.add']);
+		const picked = toggled(review, 'put');
+		expect(ticked(rows(picked))).toEqual(['gift', 'put']);
+		expect(typesOf(picked)).toEqual(['gift.add', 'contact.archive']);
+		expect(ticked(rows(toggled(picked, 'put')))).toEqual(['gift']);
+	});
+
+	it('saves nothing of an archive alone before its tick, nor again once found changed', () => {
+		const review = about([person('0', 'personArchive')]);
+		expect(rows(review).map(({ action, ticked: on }) => [action, on])).toEqual([
+			['person.archive', false],
+			['moment', false]
+		]);
+		const picked = toggled(review, '0');
+		expect(ticked(rows(picked))).toEqual(['0']);
+		const after = (current: string | null) =>
+			rows(unwritten(picked, { stale: [{ key: '0', current }], refused: null }));
+		expect(ticked(after(null))).toEqual([]);
+		expect(after(null)[0]).toMatchObject({ changed: true, blockedBy: null });
+		expect(after(ARCHIVED)[0]).toMatchObject({ changed: true, blockedBy: 'onRecord' });
+	});
+
+	it('keeps an archive chosen instead of a delete ticked while another row is left out', () => {
+		const archiving = addedInstead(about([proposal('gift'), deletion]), '0');
+		expect(ticked(rows(toggled(archiving, 'gift')))).toEqual(['0']);
+		expect(ticked(rows(toggled(archiving, '0')))).toEqual(['gift', 'moment']);
+	});
+
+	it('becomes a ticked archive with its moment when the member would rather', () => {
+		const deleting = toggled(about([deletion]), '0');
+		const all = rows(addedInstead(deleting, '0'));
+		expect(all.map(({ action, ticked: on }) => [action, on])).toEqual([
+			['person.archive', true],
+			['moment', false]
+		]);
+		expect(all[0]?.effects).toEqual([{ type: 'archives' }]);
+		const stale = unwritten(deleting, {
+			stale: [{ key: '0', current: countsValue(standing(3).counts) }],
+			refused: null
+		});
+		expect(ticked(rows(addedInstead(stale, '0')))).toEqual(['0']);
+		expect(typesOf(addedInstead(stale, '0'))).toEqual(['contact.archive']);
+	});
+
+	it('shows the new counts, unticked, once a save found them changed', () => {
+		const review = unwritten(toggled(about([deletion]), '0'), {
+			stale: [{ key: '0', current: countsValue(standing(3).counts) }],
+			refused: null
+		});
+		expect(rows(review)[0]).toMatchObject({
+			ticked: false,
+			changed: true,
+			fields: [{ name: 'lost', after: '3 notes' }]
+		});
+		const [item] = setItemsOf(toggled(review, '0'), rows(toggled(review, '0')), frame);
+		expect(item?.command.payload).toEqual({ contactId: 'leo', counts: standing(3).counts });
+	});
+
+	it('of a merge shows the new counts of the one who goes', () => {
+		const review = unwritten(toggled(about([merging]), '0'), {
+			stale: [{ key: '0', current: countsValue(standing(3).counts) }],
+			refused: null
+		});
+		expect(rows(review)[0]?.fields.find((one) => one.name === 'joined')?.after).toBe('3 notes');
+	});
+
+	it('merges into the one with more records, and the other way round after a swap, ticked anew', () => {
+		const review = about([merging]);
+		const names = (one: typeof review) =>
+			rows(one)[0]?.fields.map(({ name, after }) => [name, after]);
+		expect(names(review)).toEqual([
+			['stays', 'Clara Muster'],
+			['goes', 'Leo Muster'],
+			['joined', '2 notes']
+		]);
+		const round = swapped(toggled(review, '0'), fieldKey('0', 'stays'), 'leo');
+		expect(names(round)).toEqual([
+			['stays', 'Leo Muster'],
+			['goes', 'Clara Muster'],
+			['joined', '5 notes']
+		]);
+		expect(ticked(rows(round))).toEqual([]);
+		expect(wordsOf(rows(round)[0]!)).toBe('Clara Muster');
+		expect(mergeNamesOf(rows(review)[0]!)).toEqual({ goes: 'Leo Muster', stays: 'Clara Muster' });
+		expect(mergeNamesOf(rows(round)[0]!)).toEqual({ goes: 'Clara Muster', stays: 'Leo Muster' });
+		expect(mergeNamesOf(rows(about([deletion]))[0]!)).toBeNull();
+		expect(rows(review)[0]?.merge).toEqual({
+			keepId: 'clara',
+			mergedId: 'leo',
+			reveal: null,
+			confirmed: false
+		});
+	});
+
+	it('asks in the row before a merge shows a private person’s records', () => {
+		const review = about([merging], {
+			standings: { leo: standing(1, { visibility: 'private' }), clara: standing(5) }
+		});
+		const [row] = rows(review);
+		expect([row?.blockedBy, row?.refusal]).toEqual([
+			'revealsPrivate',
+			expect.stringContaining('Leo Muster')
+		]);
+		const reveal = row?.merge?.reveal ?? '';
+		const confirmed = toggled(chosenAs(review, fieldKey('0', 'reveal'), reveal), '0');
+		expect(rows(confirmed)[0]).toMatchObject({ blockedBy: null, ticked: true });
+		expect(typesOf(confirmed)).toEqual(['contact.merge']);
+	});
+
+	it('waits for whom nobody on record is, and offers to add no one', () => {
+		const review = about([person('0', 'personMerge', { other: open('Yara Stein') })]);
+		const all = rows(review);
+		expect(all.map((row) => row.action)).toEqual(['person.merge']);
+		expect(all[0]?.blockedBy).toBe('other');
+		expect(all[0]?.fields).toMatchObject([
+			{ name: 'with', after: 'Yara Stein', edit: { type: 'person', recordedOnly: true } }
+		]);
+		const deleting = rows(about([person('0', 'personDelete', { person: open('Yara Stein') })]));
+		expect(deleting.map(({ action, blockedBy, instead }) => [action, blockedBy, instead])).toEqual([
+			['person.delete', 'person', false]
+		]);
+	});
+
+	it('is nobody’s to tick but an admin’s, who still may not delete themselves', () => {
+		const blocked = (isAdmin: boolean, selfId: string | null) =>
+			rows(about([deletion], { member: { isAdmin, selfId } }))[0]?.blockedBy;
+		expect([blocked(false, null), blocked(true, 'leo')]).toEqual(['notAdmin', 'ownPerson']);
+		// An answer that says nothing of the member lets nobody delete.
+		const { member: _member, ...silent } = about([deletion]).sorted;
+		expect(rows(reviewOf(silent, ''))[0]?.blockedBy).toBe('notAdmin');
+	});
+
+	it('waits while photos are attached, whose moment is kept instead', () => {
+		const all = rows(toggled(about([deletion]), '0'), { photos: 1, anchorId: 'leo' });
+		expect(all.map(({ action, blockedBy }) => [action, blockedBy])).toEqual([
+			['moment', null],
+			['person.delete', 'photos']
+		]);
+		expect(ticked(all)).toEqual(['moment']);
+	});
+
+	it('says nothing is lost of somebody with nothing on record', () => {
+		const review = about([deletion], { standings: { leo: standing(0) } });
+		expect(rows(review)[0]?.fields[0]?.after).toBe('nothing on record');
 	});
 });

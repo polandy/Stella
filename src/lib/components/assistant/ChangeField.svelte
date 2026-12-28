@@ -77,10 +77,6 @@
 	const MONTH = /^\d{4}-\d{2}$/;
 	const YEAR = /^\d{4}$/;
 
-	function dateKindLabel(value: string): string {
-		return t(dateKindKey(value));
-	}
-
 	/** What may stay empty, and how it then reads. */
 	const whenEmpty = $derived(
 		/^(formerName|place|value)$/.test(field.name) || (edit?.type === 'text' && edit.optional)
@@ -89,6 +85,8 @@
 				? t('dates.died.dayNotKnown')
 				: null
 	);
+	/** A moment's or a note's text may hold line breaks: Shift+Enter writes one. */
+	const lines = $derived(edit?.type === 'text' && edit.lines === true);
 	// No occasion is a choice; only an emptied text or day is missing.
 	const missing = $derived(
 		(edit?.type === 'text' || edit?.type === 'day') && whenEmpty === null && !field.after.trim()
@@ -126,7 +124,7 @@
 			return value ? occasionLabel(t, value) : t('assistant.occasionNone');
 		if (field.name === 'from')
 			return giverWords(value, t('assistant.giver.us'), t('assistant.giver.unseen'));
-		if (field.name === 'kind') return dateKindLabel(value);
+		if (field.name === 'kind') return t(dateKindKey(value));
 		if (field.name === 'died' && value === DECEASED) return t('dates.died.dayNotKnown');
 		if (
 			field.name === 'date' ||
@@ -171,7 +169,7 @@
 		if (!editing || event.isComposing) return;
 		const onButton = event.target instanceof HTMLButtonElement;
 		if (event.key === 'Escape') restore();
-		else if (event.key === 'Enter' && !onButton) void close();
+		else if (event.key === 'Enter' && !onButton && !(event.shiftKey && lines)) void close();
 		else return;
 		event.preventDefault();
 		event.stopPropagation();
@@ -214,6 +212,7 @@
 			{candidates}
 			{disabled}
 			exclude={edit.exclude}
+			recordedOnly={edit.recordedOnly ?? false}
 			onpick={(id) => onperson(edit.key, id)}
 			onnone={field.name === 'from' ? () => onnone(edit.key) : undefined}
 		/>

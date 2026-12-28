@@ -14,7 +14,8 @@
 	import { occasionLabel } from '#lib/gifts/labels.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { contactSectionPath } from '#lib/people/sections.js';
-	import { refusedFor, useRemovals } from '#lib/undo/context.svelte.js';
+	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import { refusalOf } from '#lib/undo/refusal-reader.js';
 	import { heldAnswer } from '#lib/undo/held-answer.js';
 	import { removalKey } from '#lib/undo/keys.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
@@ -67,7 +68,7 @@
 				label: bought ? t('gifts.notBought.title', { title: member.title }) : t('gifts.removed'),
 				onSending: () => report(null),
 				onCommitted: () => void invalidateAll(),
-				onFailed: (failed) => report(refusedFor(failed))
+				onFailed: (failed) => report(refusalOf(failed))
 			}
 		);
 	};

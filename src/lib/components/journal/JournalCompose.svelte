@@ -1,100 +1,146 @@
 <script lang="ts">
+	import type { SubmitFunction } from '$app/forms';
+	import { goto, preloadData } from '$app/navigation';
 	import { issueCommand } from '#lib/commands/issue.svelte.js';
-	import { FIELD } from '#lib/components/ui/field.js';
-	import { reveal } from '#lib/motion/motion.svelte.js';
-	import FormError from '#lib/components/ui/FormError.svelte';
-	import { enhance } from '#lib/forms/enhance.js';
-	import Button from '#lib/components/ui/Button.svelte';
-	import DateField from '#lib/components/ui/DateField.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
 	import ImmichLibraryPicker from '#lib/components/immich/ImmichLibraryPicker.svelte';
-	import PhotoSourceMenu from '#lib/components/immich/PhotoSourceMenu.svelte';
-	import { pickedTokens } from '#lib/immich/library-pick.js';
-	import MentionTextarea from '#lib/components/ui/MentionTextarea.svelte';
+	import DayPill from '#lib/components/ui/DayPill.svelte';
+	import FocusDialog from '#lib/components/ui/FocusDialog.svelte';
+	import ShareSwitch from '#lib/components/ui/ShareSwitch.svelte';
+	import { enhance } from '#lib/forms/enhance.js';
+	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import { pickedTokens, SENT_IMMICH_LIMIT } from '#lib/immich/library-pick.js';
 	import { processImage } from '#lib/media/process-image.js';
+	import { reveal } from '#lib/motion/motion.svelte.js';
 	import { keepable } from '#lib/pwa/keepable.js';
 	import type { KeptPhoto } from '#lib/pwa/outbox.js';
+	import {
+		broughtBack,
+		EMPTY_DRAFT,
+		isWorthUndo,
+		withPicked,
+		type JournalDraft
+	} from '#lib/story/journal-draft.js';
+	import { joinedMoment, type OwnMoment } from '#lib/story/same-day.js';
+	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import { onMount, tick, untrack, type ComponentProps } from 'svelte';
 	import { ulid } from 'ulid';
-	import { useI18n } from '#lib/i18n/context.svelte.js';
-	import type { ComponentProps } from 'svelte';
+	import { discardedDrafts, openJournal } from './discarded.js';
+	import MomentFields from './MomentFields.svelte';
+	import MomentPhotos from './MomentPhotos.svelte';
 
-	// Mounted for the page's whole visit and shown while `open`, so picked photos and the audience outlive closing the form (docs/dev/02 §2.20).
+	// A new moment on the journal page (docs/dev/02 §2.20); mounted for the page's whole visit and shown while `open`.
 	let {
 		open,
 		contact,
 		candidates,
 		tags,
 		today,
+		ownMoments,
 		immichLibrary,
 		error,
-		onDone
+		isPrimary,
+		onReopen,
+		onClose
 	}: {
 		open: boolean;
-		/** Whose journal the entry goes into. */
+		/** Whose journal the moment goes into. */
 		contact: { id: string; displayName: string };
 		/** Whom the @-picker offers: everyone visible but the person whose journal it is. */
-		candidates: ComponentProps<typeof MentionTextarea>['candidates'];
-		tags: ComponentProps<typeof MentionTextarea>['tags'];
+		candidates: ComponentProps<typeof MomentFields>['candidates'];
+		tags: ComponentProps<typeof MomentFields>['tags'];
 		today: string;
+		/** The reader's moments about this person alone, one of which a new one may join. */
+		ownMoments: readonly OwnMoment[];
 		/** A photo can come from Immich beside an upload (docs/dev/02 §2.24.9). */
 		immichLibrary: boolean;
 		/** The save action's refusal, when the form posted without JavaScript or was refused. */
 		error: string | null | undefined;
-		/** The entry was saved or kept; the page closes the form. */
-		onDone: () => void;
+		isPrimary: boolean;
+		/** *Undo* brought a cancelled moment back; the page shows the form. */
+		onReopen: () => void;
+		/** The moment was saved, kept or cancelled; the page closes the form. */
+		onClose: () => void;
 	} = $props();
 
 	const t = useI18n().t;
+	const removals = useRemovals();
 
-	// The entry's audience narrows whom the @-picker offers (docs/dev/02 §2.20.1).
-	let entryVisibility = $state<'shared' | 'private'>('shared');
-	// A typed @Thomas that could be several people keeps saving off until one is picked.
-	let entryUnclear = $state(false);
-
-	// Selected images for the entry being composed (processed in the browser on submit).
-	let picked = $state<File[]>([]);
-	let uploading = $state(false);
+	let draft = $state<JournalDraft>({ ...EMPTY_DRAFT });
+	let saving = $state(false);
 	let uploadError = $state<string | null>(null);
-	let composeForm: HTMLFormElement | undefined = $state();
+	let fields: ReturnType<typeof MomentFields> | undefined = $state();
+	let focus: ReturnType<typeof FocusDialog> | undefined = $state();
+	let isFull = $state(false);
 
-	function onFiles(event: Event) {
-		picked = Array.from((event.currentTarget as HTMLInputElement).files ?? []);
-	}
-
-	// Immich picks travel as references with signed tokens in the command (ADR-132); a device pick keeps them.
-	let immichTokens = $state<readonly string[]>([]);
+	const day = $derived(draft.day ?? today);
+	const joins = $derived(joinedMoment(ownMoments, { day, visibility: draft.visibility }) !== null);
+	// Immich picks travel as references with signed tokens in the command (ADR-132).
+	const immichTokens = $derived(pickedTokens([], draft.linking));
 	let libraryOpen = $state(false);
-	let libraryDay = $state('');
-	function openLibrary() {
-		const entryDate = composeForm ? new FormData(composeForm).get('entryDate') : null;
-		libraryDay = typeof entryDate === 'string' && entryDate !== '' ? entryDate : today;
-		libraryOpen = true;
+
+	// The button that opened the form is out of sight, so the cursor goes to the text.
+	$effect(() => {
+		if (!open || !fields) return;
+		// Once, as it opens: the call reads the text, and following that would move the cursor at each key.
+		untrack(fields.focusText);
+	});
+
+	function finish() {
+		focus?.leaveNow();
+		draft = { ...EMPTY_DRAFT };
+		uploadError = null;
+		onClose();
 	}
+
+	function cancel() {
+		const left = draft;
+		finish();
+		if (isWorthUndo(left)) offer(left);
+	}
+
+	function offer(left: JournalDraft) {
+		removals.notify(t('composer.discarded'), () => void bringBack(left));
+	}
+
+	async function bringBack(left: JournalDraft) {
+		const { id } = contact;
+		const way = { flush: () => removals.flush(), preloadData, goto };
+		const isBack = await discardedDrafts
+			.give(id, left, () => openJournal(way, id))
+			.catch(() => false);
+		// The page could not be opened, or a save is on its way: the text stays on offer.
+		if (!isBack) offer(left);
+	}
+
+	onMount(() =>
+		discardedDrafts.place(
+			untrack(() => contact.id),
+			(left) => {
+				if (saving) return false;
+				draft = broughtBack(left, draft);
+				onReopen();
+				void tick().then(() => fields?.focusText());
+				return true;
+			}
+		)
+	);
 
 	// Saved as a command through the outbox, in reach or not (docs/dev/02 §2.18.1, ADR-076), photos processed first (downscaled, location stripped); kept on the device when Stella cannot take it, shown above the timeline until sent; without JavaScript the form posts to its action.
-	function doneComposing() {
-		composeForm?.reset();
-		picked = [];
-		immichTokens = [];
-		entryVisibility = 'shared';
-		onDone();
-	}
-	const journalForm = $derived(
+	const save = $derived(
 		keepable(
 			{
 				toCommand: (form, id) => {
 					const body = String(form.get('body') ?? '').trim();
-					const entryDate = String(form.get('entryDate') ?? '');
-					if (!body || !entryDate) return null;
+					if (!body) return null;
 					return issueCommand({
 						id,
 						type: 'journal.write',
 						payload: {
 							contactId: contact.id,
-							entryDate,
-							title: String(form.get('title') ?? '').trim() || null,
+							entryDate: day,
+							title: draft.title.trim() || null,
 							body,
-							visibility: form.get('visibility') === 'private' ? 'private' : 'shared',
+							visibility: draft.visibility,
 							...(immichTokens.length ? { immichTokens: [...immichTokens] } : {})
 						}
 					});
@@ -102,113 +148,92 @@
 				about: contact.displayName,
 				errorKey: 'journalError',
 				photos: async () => {
-					uploading = true;
-					uploadError = null;
 					try {
 						const photos: KeptPhoto[] = [];
-						for (const file of picked) photos.push({ id: ulid(), ...(await processImage(file)) });
+						for (const file of draft.files)
+							photos.push({ id: ulid(), ...(await processImage(file)) });
 						return photos;
 					} catch {
 						uploadError = t('journal.uploadFailed');
 						return null;
-					} finally {
-						uploading = false;
 					}
 				},
-				onApplied: doneComposing,
-				onKept: doneComposing
+				onApplied: finish,
+				onKept: finish
 			},
 			() => {}
 		)
 	);
+	const submit: SubmitFunction = async (input) => {
+		saving = true;
+		uploadError = null;
+		try {
+			return await save(input);
+		} finally {
+			saving = false;
+		}
+	};
 </script>
 
 {#if open}
-	<form
-		transition:reveal
-		method="POST"
-		action="?/save"
-		enctype="multipart/form-data"
-		use:enhance={journalForm}
-		bind:this={composeForm}
-		class="flex flex-col gap-3 rounded-app bg-card p-5 shadow-card"
-	>
-		<FormError message={error} />
-		<FormError message={uploadError} />
-		<div class="flex flex-wrap items-end gap-3">
-			<div class="flex flex-col gap-1 text-sm">
-				<span class="text-fg-muted">{t('journal.day')}</span>
-				<DateField name="entryDate" value={today} max={today} required label={t('journal.day')} />
-			</div>
-			<label class="flex flex-1 flex-col gap-1 text-sm">
-				<span class="text-fg-muted">{t('journal.titleOptional')}</span>
-				<input name="title" placeholder={t('journal.titlePlaceholder')} class="{FIELD} px-3 py-2" />
-			</label>
-		</div>
-		<MentionTextarea
-			name="body"
-			label={t('journal.entry')}
-			rows={5}
-			required
-			{candidates}
-			{tags}
-			visibility={entryVisibility}
-			bind:unclear={entryUnclear}
-			placeholder={t('journal.bodyPlaceholder')}
-			class="{FIELD} w-full px-3 py-2"
-		/>
-		<div class="flex flex-wrap items-center gap-3">
-			{#if immichLibrary}
-				<PhotoSourceMenu
-					label={t('journal.addPhotos')}
-					look="outline"
-					onfiles={(files) => (picked = files)}
-					onimmich={openLibrary}
+	<div transition:reveal>
+		<FocusDialog
+			bind:this={focus}
+			bind:isFull
+			label={t('journal.newEntry')}
+			onswitched={() => fields?.resumeText()}
+			onfitted={() => fields?.keepTextInView()}
+		>
+			<form
+				method="POST"
+				action="?/save"
+				enctype="multipart/form-data"
+				use:enhance={submit}
+				class={isFull ? 'h-full' : 'flex flex-col gap-3 rounded-app bg-card p-5 shadow-card'}
+			>
+				<MomentFields
+					bind:this={fields}
+					bind:title={draft.title}
+					bind:body={draft.body}
+					bind:isFull
+					{candidates}
+					{tags}
+					visibility={draft.visibility}
+					sameDay={{ shown: joins, text: t('journal.joinsThatDay') }}
+					error={uploadError ?? error}
+					{saving}
+					saveLabel={t('journal.saveEntry')}
+					{isPrimary}
+					{immichLibrary}
+					onfiles={(files) => (draft.files = [...draft.files, ...files])}
+					onimmich={() => (libraryOpen = true)}
+					oncancel={cancel}
 				>
-					{#snippet trigger()}<Icon name="photo" size={15} />{t('journal.addPhotos')}{/snippet}
-				</PhotoSourceMenu>
-			{:else}
-				<!-- `sr-only`, not `hidden`: a hidden input leaves the tab order with its button (WCAG 2.1.1). -->
-				<label
-					class="inline-flex cursor-pointer items-center gap-2 rounded-app border border-border px-3 py-2 text-sm text-fg-muted hover:text-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring"
-				>
-					<Icon name="photo" size={15} />
-					{t('journal.addPhotos')}
-					<input type="file" accept="image/*" multiple onchange={onFiles} class="sr-only" />
-				</label>
-			{/if}
-			{#if picked.length + immichTokens.length}
-				<span class="text-sm text-fg-subtle">
-					{t('journal.photosReady', { count: picked.length + immichTokens.length })}
-				</span>
-			{/if}
-		</div>
-		<div class="flex flex-wrap items-center gap-4 text-sm">
-			<fieldset class="flex flex-wrap items-center gap-4">
-				<legend class="sr-only">{t('common.visibility')}</legend>
-				<label class="flex items-center gap-1.5">
-					<input type="radio" name="visibility" value="shared" bind:group={entryVisibility} />
-					{t('common.shared')}
-				</label>
-				<label class="flex items-center gap-1.5">
-					<input type="radio" name="visibility" value="private" bind:group={entryVisibility} />
-					{t('journal.privateOnlyYou')}
-				</label>
-			</fieldset>
-			<Button variant="primary" disabled={uploading || entryUnclear} class="ml-auto">
-				{uploading ? t('common.saving') : t('journal.saveEntry')}
-			</Button>
-		</div>
-		<p class="text-xs text-fg-subtle">
-			{t('journal.oneEntryPerDay')}
-		</p>
-	</form>
+					{#snippet day()}
+						<DayPill name="entryDate" value={today} {today} bind:chosen={draft.day} />
+					{/snippet}
+					{#snippet photos()}
+						<MomentPhotos bind:files={draft.files} bind:linking={draft.linking} />
+					{/snippet}
+					{#snippet audience()}
+						<ShareSwitch
+							name="visibility"
+							shared={draft.visibility === 'shared'}
+							onchange={(shared) => (draft.visibility = shared ? 'shared' : 'private')}
+						/>
+					{/snippet}
+				</MomentFields>
+			</form>
+		</FocusDialog>
+	</div>
 {/if}
 
 {#if immichLibrary}
 	<ImmichLibraryPicker
 		bind:open={libraryOpen}
-		day={libraryDay}
-		onlink={(photos) => (immichTokens = pickedTokens(immichTokens, photos))}
+		{day}
+		onlink={(picked) => {
+			draft.linking = withPicked(draft.linking, picked, { limit: SENT_IMMICH_LIMIT });
+		}}
 	/>
 {/if}

@@ -24,7 +24,8 @@ export function changeSetDb(create: typeof createServices) {
 	db.insert(schema.user).values(users).run();
 	const lea = { id: 'lea', householdId: 'h1', createdBy: 'u1', displayName: 'Lea' };
 	db.insert(schema.contact).values(lea).run();
-	return { db, clock, deps: services.changeSets.changeSetDeps };
+	const { commandDeps } = services.offline;
+	return { db, clock, services, deps: services.changeSets.changeSetDeps, commandDeps };
 }
 
 /** A command of `type`, as the preview would send it. */
@@ -47,8 +48,16 @@ export const changeSetCommands = {
 	todo: (title = 'Send the recipe') => commandWith('todo.add', { ...onLea, title, dueOn: null }),
 	date: (date = '--06-12', label = 'Name day') =>
 		commandWith('date.add', { contactId: 'lea', kind: 'custom', label, date, ...yearly }),
+	/** A birthday as an older device or proposal sends it, as a date (ADR-152). */
 	birthday: (date: string) =>
 		commandWith('date.add', { contactId: 'lea', kind: 'birthday', label: null, date, ...yearly }),
+	/** Sets (a day), mutes or unmutes (`muted` alone), or removes (`null`) the birthday. */
+	setBirthday: (date?: string | null, muted?: boolean) =>
+		commandWith('contact.setBirthday', {
+			contactId: 'lea',
+			...(date !== undefined && { date }),
+			...(muted !== undefined && { muted })
+		}),
 	plan: (title = 'Go to the zoo') => commandWith('plan.add', { ...onLea, ...bare, title }),
 	birthYear: (year = '2019') => commandWith('contact.birthEstimate', { contactId: 'lea', year }),
 	school: (value = '2. Klasse (2026/27)') =>

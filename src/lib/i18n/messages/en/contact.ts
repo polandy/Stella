@@ -124,7 +124,6 @@ export const contact = {
 	'contact.around': (p: { year: string | number }) => `around ${p.year}`,
 	'contact.estimated': 'estimated',
 	'contact.birthday': 'birthday',
-	'contact.fromProfile': 'from the profile',
 	'contact.once': 'once',
 	'contact.muted': 'muted',
 	'contact.mutedHint': 'Kept, but never surfaced on Home',

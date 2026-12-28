@@ -2,6 +2,7 @@ import { TranslatableError } from '../../../i18n/translatable';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import type { PartialDate } from '../../../dates/partial-date';
 import { todayFor } from '../../../dates/today';
+import { whenDay } from '../../../when/resolve';
 import { sameWhen, type When } from '../../../when/when';
 import type { Visibility, Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
@@ -116,6 +117,8 @@ export interface EditPlanInput extends PlanContent {
 export interface AnswerPlanWhenInput {
 	contactId: string;
 	planId: string;
+	/** The day gone by the question was about, as Home placed it. */
+	askedOn: string;
 	when: When | null;
 }
 
@@ -123,6 +126,21 @@ export interface AnswerPlanWhenInput {
 export interface PlanRef {
 	contactId: string;
 	planId: string;
+	/** Home's passed-outing question: the day it asked about; absent elsewhere. */
+	askedOn?: string | undefined;
+}
+
+/** True when the question was about a day this idea no longer has. */
+export async function movedSinceAsked(
+	deps: Pick<PlanDeps, 'contacts'>,
+	actor: PlanActor,
+	plan: Plan,
+	askedOn: string | undefined
+): Promise<boolean> {
+	if (askedOn === undefined) return false;
+	if (plan.when === null) return true;
+	const birth = await birthOfVisible(deps.contacts, actor, plan.contactId);
+	return whenDay(plan.when, birth)?.on !== askedOn;
 }
 
 /** An idea that cannot be stored as asked: no line, a link that is not one, a when gone by. */
@@ -136,6 +154,13 @@ export class InvalidPlanError extends TranslatableError {
 export class PlanGoneError extends TranslatableError {
 	constructor() {
 		super(phrase('errors.plan.gone'), 'PlanGoneError');
+	}
+}
+
+/** A Done or Delete from Home's question about a day this idea no longer has: refused, so nothing says it was done. */
+export class PlanMovedError extends TranslatableError {
+	constructor() {
+		super(phrase('errors.plan.moved'), 'PlanMovedError');
 	}
 }
 
@@ -255,22 +280,17 @@ export async function editPlan(
 	return { planId: plan.id };
 }
 
-/** Answers a passed idea on Home, *next year* or *some time*: the booking for the day gone by goes, and one already done stays, so a second phone's answer is harmless. */
+/** Answers a passed idea on Home, *next year* or *some time*: the booking for the day gone by goes; one done or on another day by now stays, so a second phone's answer is harmless. */
 export async function answerPlanWhen(
 	deps: PlanDeps,
 	actor: PlanActor,
 	input: AnswerPlanWhenInput
 ): Promise<{ planId: string }> {
 	const plan = await requireVisiblePlan(deps, actor, input);
-	if (plan.doneAt !== null) return { planId: plan.id };
-	const when =
-		input.when === null
-			? null
-			: whenOf(
-					input.when,
-					await birthOfVisible(deps.contacts, actor, plan.contactId),
-					todayFor(deps.clock)
-				);
+	if (plan.doneAt !== null || plan.when === null) return { planId: plan.id };
+	const birth = await birthOfVisible(deps.contacts, actor, plan.contactId);
+	if (whenDay(plan.when, birth)?.on !== input.askedOn) return { planId: plan.id };
+	const when = input.when === null ? null : whenOf(input.when, birth, todayFor(deps.clock));
 	await deps.plans.update({
 		...plan,
 		when,
@@ -281,13 +301,15 @@ export async function answerPlanWhen(
 	return { planId: plan.id };
 }
 
-/** Remove an idea the member can see, done or not. */
+/** Removes an idea the member can see; asked by a passed one's question, a done one stays and a moved one is refused. */
 export async function removePlan(
 	deps: PlanDeps,
 	actor: PlanActor,
 	ref: PlanRef
 ): Promise<{ planId: string }> {
 	const plan = await requireVisiblePlan(deps, actor, ref);
+	if (ref.askedOn !== undefined && plan.doneAt !== null) return { planId: plan.id };
+	if (await movedSinceAsked(deps, actor, plan, ref.askedOn)) throw new PlanMovedError();
 	await deps.plans.remove(plan.id);
 	return { planId: plan.id };
 }

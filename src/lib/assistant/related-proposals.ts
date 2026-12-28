@@ -12,6 +12,14 @@ export function relatedRow(
 	index: number
 ): Proposal | null {
 	const base = { ...NO_ITEM, kind, key: String(index), person, said, text: text.trim() };
+	if (kind === 'circleRename' || kind === 'circleRole') {
+		// The circle, then the new name or the role, as the model wrote them.
+		const [circle = '', ...rest] = base.text.split(/\s*->\s*/);
+		const renamed = rest.join(' -> ').trim();
+		return circle.trim() && renamed
+			? { ...base, text: circle.trim(), renamed, day: null, dated: null }
+			: null;
+	}
 	if (!isLinkKind(kind)) return base.text ? { ...base, day: null, dated: null } : null;
 	if (!other || (kind === 'link' && !relation)) return null;
 	// A family link takes no day, and neither does a removal.

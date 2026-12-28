@@ -49,8 +49,8 @@ test('keeps a contact detail and a date offline as dashed chips, and sends them 
 		'Phone · +41 79 555 01 23'
 	);
 
-	// Nothing on record yet, so the dates' editor opens on its form.
 	const dates = await factEditor(page, 'dates');
+	await dates.getByRole('button', { name: 'Add a date' }).click();
 	await dates.getByLabel('Kind').selectOption({ label: 'Anniversary' });
 	await fillDate(dates, 'Day', '2011-06-18');
 	await dates.getByRole('button', { name: 'Add', exact: true }).last().click();
@@ -64,8 +64,8 @@ test('keeps a contact detail and a date offline as dashed chips, and sends them 
 	await expect(outbox).toContainText('contact detail for Feldina Vogelsang');
 	await expect(outbox).toContainText('date for Feldina Vogelsang');
 
-	await page.unroute('**/api/commands');
 	const sent = nextSending(page);
+	await page.unroute('**/api/commands');
 	await page.reload();
 	await sent;
 	await expect(outbox).toHaveCount(0);
@@ -88,7 +88,7 @@ test('keeps a journal entry offline above the timeline, and sends it with its ph
 	const chooser = page.waitForEvent('filechooser');
 	await page.getByRole('menuitem', { name: 'From this device' }).click();
 	await (await chooser).setFiles([dot('kept-entry.png')]);
-	await expect(page.getByText('1 photo ready')).toBeVisible();
+	await expect(page.getByTestId('picked-photo')).toHaveCount(1);
 	await writeEntry(page, 'a kept entry from the mountain hut');
 	const kept = page.getByTestId('kept-entries').locator('li');
 	await expect(kept).toContainText('a kept entry from the mountain hut');
@@ -143,6 +143,7 @@ test('shows why Stella refused a date, keeps what was typed, and saves it once n
 	await addPerson(page, 'Datina', 'Vogelsang');
 
 	const dates = await factEditor(page, 'dates');
+	await dates.getByRole('button', { name: 'Add a date' }).click();
 	await dates.getByLabel('Kind').selectOption({ label: 'Custom' });
 	await fillDate(dates, 'Day', '2019-09-07');
 	await dates.getByRole('button', { name: 'Add', exact: true }).last().click();

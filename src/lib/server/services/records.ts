@@ -2,7 +2,10 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import { createDrizzleContactFieldRepository } from '../db/contact-field-repository';
 import { createDrizzleHomeReads, createDrizzleHomeRepository } from '../db/home-repository';
-import { createDrizzleImportantDateRepository } from '../db/important-date-repository';
+import {
+	createDrizzleBirthdayStore,
+	createDrizzleImportantDateRepository
+} from '../db/important-date-repository';
 import { createDrizzleSameAddressSource } from '../db/same-address-reads';
 import { createDrizzleSameAddressDismissalRepository } from '../db/suggestion-dismissal-repository';
 import type * as schema from '../db/schema';
@@ -10,6 +13,7 @@ import { createDrizzleTagListReads } from '../db/tag-list-reads';
 import { createDrizzleTagRepository } from '../db/tag-repository';
 import type { ContactFieldDeps } from '../domain/contact-fields/contact-fields';
 import type { ContactLookup } from '../domain/contacts/contacts';
+import type { BirthdayDeps } from '../domain/contacts/birthday';
 import type { HomeDeps, HomeListDeps } from '../domain/homes/homes';
 import type { SameAddressDeps } from '../domain/homes/same-address';
 import type { CalendarFeedDeps } from '../domain/dates/calendar-feed';
@@ -34,6 +38,8 @@ export interface RecordServices {
 	/** *Data quality → Same address*: the check, *Make one home*, *Not the same* (docs/dev/02 §2.17). */
 	sameAddressDeps: SameAddressDeps;
 	importantDateDeps: ImportantDateDeps;
+	/** The birthday in the profile: set, changed, muted, removed (docs/dev/02 §2.13.2). */
+	birthdayDeps: BirthdayDeps;
 	/** A member's dates as their phone's subscribed calendar (docs/dev/02 §2.13.4). */
 	calendarFeedDeps: CalendarFeedDeps;
 	tagDeps: TagDeps;
@@ -83,6 +89,7 @@ export function createRecordServices({
 			clock
 		},
 		importantDateDeps: { dates: importantDates, contacts, ids, clock },
+		birthdayDeps: { contacts, birthdays: createDrizzleBirthdayStore(db), clock },
 		calendarFeedDeps: { dates: importantDates, todos, gifts, plans, clock },
 		tagDeps: { tags, ids, clock },
 		tagListDeps: { tagLists: createDrizzleTagListReads(db) }
