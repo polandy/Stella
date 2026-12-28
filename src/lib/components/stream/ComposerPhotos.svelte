@@ -49,7 +49,11 @@
 			multiple
 			{disabled}
 			aria-label={t('composer.addPhotos')}
-			onchange={(e) => onfiles(Array.from((e.currentTarget as HTMLInputElement).files ?? []))}
+			onchange={(e) => {
+				const input = e.currentTarget as HTMLInputElement;
+				onfiles(Array.from(input.files ?? []));
+				input.value = '';
+			}}
 			class="sr-only"
 		/>
 	</label>

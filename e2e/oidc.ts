@@ -36,3 +36,14 @@ export const STUB_IDENTITIES = {
 } satisfies Record<string, StubIdentity>;
 
 export type StubIdentityKey = keyof typeof STUB_IDENTITIES;
+
+/** The identity behind a choice; with `run` (letters) one of its own, so a repeated spec links a fresh account. */
+export function stubIdentityFor(key: StubIdentityKey, run: string | null): StubIdentity {
+	const identity = STUB_IDENTITIES[key];
+	if (!run) return identity;
+	return {
+		...identity,
+		subject: `${identity.subject}-${run}`,
+		email: identity.email.replace('@', `+${run}@`)
+	};
+}

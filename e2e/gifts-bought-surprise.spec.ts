@@ -1,16 +1,16 @@
-import { expect, FIXED_NOW, test, type Browser, type Page } from './test';
+import { expect, FIXED_NOW, test, type Page } from './test';
 import {
 	appReady,
 	isoDaysAfter,
-	pickPerson,
 	releaseSelfClaim,
+	sayIAm,
+	signInAsNina,
 	serverToday,
 	signIn,
 	openEverythingAhead
 } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
-import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
 test.use({ shiftedDate: false });
 
@@ -24,27 +24,6 @@ function runLetters(): string {
 }
 
 const giftsCard = (page: Page) => page.locator('#section-gifts');
-
-/** A second browser signed in as the household's other member, Nina. */
-async function signInAsNina(browser: Browser): Promise<Page> {
-	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-	const page = await context.newPage();
-	await page.goto('/login');
-	await page.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
-	await page.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
-	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
-	await appReady(page);
-	return page;
-}
-
-/** Says, in Settings, that this is the person the signed-in member is. */
-async function sayIAm(page: Page, name: string): Promise<void> {
-	await page.goto('/settings');
-	await pickPerson(page.getByLabel('Which of these people is you'), name);
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Saved.')).toBeVisible();
-}
 
 /** The person's row in Home's *Coming up*. */
 async function comingUpRow(page: Page, name: string) {

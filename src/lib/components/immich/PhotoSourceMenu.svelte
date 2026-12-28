@@ -76,6 +76,9 @@
 	multiple
 	tabindex="-1"
 	aria-hidden="true"
-	onchange={(event) => onfiles(Array.from(event.currentTarget.files ?? []))}
+	onchange={(event) => {
+		onfiles(Array.from(event.currentTarget.files ?? []));
+		event.currentTarget.value = '';
+	}}
 	class="hidden"
 />
