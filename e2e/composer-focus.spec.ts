@@ -8,6 +8,12 @@ import { expectFitsWidth, SCHEMES } from './width';
 
 const LONG = Array.from({ length: 60 }, (_, line) => `Line ${line + 1} of a long day`).join('\n');
 
+/** A 1×1 PNG, enough for the form to take. */
+const DOT_PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+	'base64'
+);
+
 const full = (page: Page) => page.locator('dialog[data-testid="focus-dialog"]:modal');
 const field = (page: Page) => page.locator('[data-moment-body]');
 const form = (page: Page) => page.locator('form', { has: field(page) });
@@ -387,6 +393,27 @@ test('a person added in the middle of a long text leads back to that line', asyn
 	expect(y).toBeLessThan(400);
 });
 
+test('a tag chosen at the end of a long text leaves its line above the bar', async ({ page }) => {
+	// So long a tag that choosing it wraps the last line once more.
+	const tag = `Fest${runLetters()}${'e'.repeat(24)}`;
+	const { first } = await ownPerson(page);
+	await page.goto('/');
+	await appReady(page);
+	await mention(page, first, new RegExp(`^${first} Focus`));
+	await field(page).pressSequentially(` #${tag} `);
+	await save(page).click();
+	await expect(field(page)).toHaveValue('');
+	const words = `${LONG}\n${'word '.repeat(9)}`;
+	await field(page).fill(words);
+	await field(page).press('Control+End');
+	await field(page).pressSequentially(`#${tag.slice(0, 8)}`);
+	await page.getByTestId('tag-picker').getByRole('option').first().click();
+	await expect(field(page)).toHaveValue(`${words}#${tag} `);
+	await expect
+		.poll(async () => (await box(field(page))).bottom - (await box(bar(page))).y)
+		.toBeLessThanOrEqual(1);
+});
+
 test.describe('in a low window', () => {
 	test.use({ hasTouch: true, isMobile: true });
 
@@ -398,6 +425,28 @@ test.describe('in a low window', () => {
 		await field(page).press('Control+Home');
 		await expect(field(page)).toBeInViewport();
 		await expect(bar(page)).not.toBeInViewport();
+	});
+
+	test('Focus still says why nothing can be saved, but not where it would go', async ({ page }) => {
+		const { first } = await ownPerson(page);
+		await page.setViewportSize({ width: 740, height: 200 });
+		await page.goto('/?compose');
+		await appReady(page);
+		await enter(page).click();
+		await form(page).locator('input[type="file"]').first().setInputFiles({
+			name: 'dot.png',
+			mimeType: 'image/png',
+			buffer: DOT_PNG
+		});
+		const why = page.getByTestId('save-hint');
+		await expect(why).toHaveText('Write what happened first');
+		await expect(why).toBeInViewport({ ratio: 1 });
+		await field(page).fill(`@${first}`);
+		await page.getByRole('option', { name: new RegExp(`^${first} Focus`) }).click();
+		await expect(why).toHaveCount(0);
+		await expect(form(page).getByText(/^Goes to/)).toHaveCount(0);
+		await page.setViewportSize({ width: 740, height: 360 });
+		await expect(form(page).getByText(/^Goes to/)).toBeVisible();
 	});
 
 	for (const [width, height] of [
@@ -423,6 +472,9 @@ test.describe('in a low window', () => {
 				form(page).getByRole('button', { name: /^Day:/ })
 			])
 				await expect(button).toBeInViewport({ ratio: 1 });
+			// As drawn, so the Tab key follows.
+			const mentions = form(page).getByRole('button', { name: 'Mention a person' });
+			expect((await box(save(page))).right).toBeLessThanOrEqual((await box(mentions)).x);
 		});
 	}
 });

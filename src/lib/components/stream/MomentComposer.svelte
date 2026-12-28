@@ -690,6 +690,7 @@
 		await tick();
 		textarea.focus();
 		textarea.setSelectionRange(r.caret, r.caret);
+		showCaret();
 	}
 
 	function choose(index: number) {
@@ -826,7 +827,12 @@
 	/>
 {/snippet}
 {#snippet hints()}
-	<ComposerSaveHint reading={saveReading} anchored={anchor !== null} chosen={chosenPerson} />
+	<ComposerSaveHint
+		reading={saveReading}
+		anchored={anchor !== null}
+		chosen={chosenPerson}
+		terse={isLow}
+	/>
 	{#if questions > 0}
 		<span class="text-xs text-fg-muted" data-testid="open-questions">
 			{t('assistant.questionsOpen', { count: questions })}
@@ -1159,14 +1165,14 @@
 						onretry={asker.error !== null ? () => askIt() : continueWith}
 					/>
 				</div>
-				<div class={isLow ? 'flex flex-row-reverse items-center' : 'contents'}>
+				<div class={isLow ? 'flex flex-wrap items-center' : 'contents'}>
 					{#if isFull}
 						<div
 							class="flex items-center justify-between gap-2 px-3 {isLow
 								? ''
 								: `pt-2 ${assistant ? 'min-h-11 pointer-coarse:min-h-13' : 'min-h-7'}`}"
 						>
-							<div class="{isLow ? 'hidden' : 'flex'} min-w-0 flex-wrap items-center gap-2">
+							<div class="flex min-w-0 flex-wrap items-center gap-2">
 								{@render hints()}
 							</div>
 							{@render saveAsMoment()}
