@@ -104,14 +104,14 @@ export function mergeBirths(keep: Birth, mergedAway: Birth): Birth {
 	const muted = (side: Birth) => namesDay(side) && side.birthdayMuted;
 	return {
 		...date,
-		// A year 29 February cannot join stays as an estimate, as in the move (docs/dev/02 §2.13.2).
+		// A recorded year beats any estimate; one 29 February cannot join stays as the estimate (docs/dev/02 §2.2).
 		birthYearEstimate: yearKnown
 			? null
-			: (keep.birthYearEstimate ??
+			: (recordedYear(keep) ??
+				recordedYear(mergedAway) ??
+				keep.birthYearEstimate ??
 				mergedAway.birthYearEstimate ??
-				(date.birthDate === null
-					? null
-					: (recordedYear(keep) ?? recordedYear(mergedAway) ?? null))),
+				null),
 		birthdayMuted: namesDay(date) && (muted(keep) || muted(mergedAway))
 	};
 }
