@@ -14,16 +14,23 @@ export interface WhenDay {
 	approximate: boolean;
 }
 
-/** The birth date on record (docs/dev/02 §2.13.2) as one partial date: a day says its own precision, a year alone has the profile's. */
+/** The birth date on record (docs/dev/02 §2.13.2) as one partial date: a day says its own precision, a year alone has the profile's; an estimate beside a day without a year rides along. */
 export function birthOf(contact: {
 	recordedBirth: string | null;
 	birthDatePrecision: PartialDate['precision'];
+	birthYearEstimate?: string | null;
 }): PartialDate | null {
 	const { recordedBirth: value, birthDatePrecision: precision } = contact;
 	if (value === null) return null;
-	// A bare year on record beside a day without one is the estimate there (ADR-152).
-	const estimate = precision !== 'year' && /^\d{4}$/.test(value);
-	return partialDateOfDay(value) ?? { value, precision: estimate ? 'age' : precision };
+	const day = partialDateOfDay(value);
+	return day === null ? { value, precision } : withEstimate(day, contact.birthYearEstimate);
+}
+
+/** A day without a year with the estimate beside it, which an age counts from (ADR-152); any other day as it is. */
+export function withEstimate(day: PartialDate, estimate: string | null | undefined): PartialDate {
+	return day.precision === 'month_day' && estimate && /^\d{4}$/.test(estimate)
+		? { ...day, estimatedYear: estimate }
+		: day;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -31,14 +38,19 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const CHRISTMAS_EVE = '-12-24';
 
 /** The birth year, and the day when there is one; null when no year is known. */
-function bornIn(birth: PartialDate | null): { year: number; month: number; day: number } | null {
+function bornIn(
+	birth: PartialDate | null
+): { year: number; month: number; day: number; estimated: boolean } | null {
 	if (birth === null) return null;
 	if (birth.precision === 'year' || birth.precision === 'age') {
-		return /^\d{4}$/.test(birth.value) ? { year: Number(birth.value), month: 0, day: 0 } : null;
+		return /^\d{4}$/.test(birth.value)
+			? { year: Number(birth.value), month: 0, day: 0, estimated: true }
+			: null;
 	}
 	const parts = dayParts(birth.value);
-	if (parts === null || parts.year === null) return null;
-	return { year: parts.year, month: parts.month, day: parts.day };
+	const year = parts?.year ?? (birth.estimatedYear ? Number(birth.estimatedYear) : null);
+	if (parts === null || year === null) return null;
+	return { year, month: parts.month, day: parts.day, estimated: parts.year === null };
 }
 
 /** Whether an age can be named for someone born so: their birth year is known, or estimated. */
@@ -54,7 +66,7 @@ export function birthdayAtAge(birth: PartialDate | null, age: number): WhenDay |
 	if (born.month === 0) return { on: `${year}-01-01`, approximate: true };
 	// `Date.UTC` rolls 29 February into 1 March in a common year, as `upcoming.ts` does.
 	const on = new Date(Date.UTC(year, born.month - 1, born.day)).toISOString().slice(0, 10);
-	return { on, approximate: false };
+	return { on, approximate: born.estimated };
 }
 
 /** The Christmas Eve on which someone born so is `age` (ADR-135); null without a birth year. */

@@ -62,7 +62,7 @@
 	const estimate = $derived(
 		removals.isPending(removalKey('date', ESTIMATE_KEY)) ? null : data.estimatedBirthYear
 	);
-	// The profile's birthday on its way out takes its estimate and switch with it (docs/dev/02 §2.13.2).
+	// The profile's birthday on its way out; only once sent do its estimate and switch go too (docs/dev/02 §2.13.2).
 	const BIRTHDAY_KEY = 'birthday';
 	const birthday = $derived(
 		removals.isPending(removalKey('date', BIRTHDAY_KEY)) ? null : data.birthday

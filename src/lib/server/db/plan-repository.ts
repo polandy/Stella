@@ -123,12 +123,21 @@ export function createDrizzlePlanRepository(db: BunSQLiteDatabase<typeof schema>
 					)
 				)
 				.all()
-				.map(({ contactName, avatarPhotoId, recordedBirth, birthDatePrecision, ...row }) => ({
-					...planOf(row),
-					contactName,
-					avatarPhotoId,
-					birth: birthOf({ recordedBirth, birthDatePrecision })
-				}));
+				.map(
+					({
+						contactName,
+						avatarPhotoId,
+						recordedBirth,
+						birthDatePrecision,
+						birthYearEstimate,
+						...row
+					}) => ({
+						...planOf(row),
+						contactName,
+						avatarPhotoId,
+						birth: birthOf({ recordedBirth, birthDatePrecision, birthYearEstimate })
+					})
+				);
 		},
 
 		async listForContactVisibleTo(viewer, contactId) {

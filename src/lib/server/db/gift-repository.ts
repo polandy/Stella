@@ -52,6 +52,7 @@ export const columnsFor = (viewer: Viewer) => ({
 interface BirthColumns {
 	recordedBirth: string | null;
 	birthDatePrecision: DatePrecision;
+	birthYearEstimate: string | null;
 }
 
 function fromRow<R extends WhenColumns>(
@@ -76,8 +77,11 @@ export function giftOf<
 }
 
 function withBirth<R extends WhenColumns & BirthColumns>(row: R) {
-	const { recordedBirth, birthDatePrecision, ...rest } = row;
-	return { ...fromRow(rest), birth: birthOf({ recordedBirth, birthDatePrecision }) };
+	const { recordedBirth, birthDatePrecision, birthYearEstimate, ...rest } = row;
+	return {
+		...fromRow(rest),
+		birth: birthOf({ recordedBirth, birthDatePrecision, birthYearEstimate })
+	};
 }
 
 /** A gift as its row stores it: its when as the three when columns. */
@@ -130,9 +134,9 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 				)
 				.orderBy(desc(gift.createdAt))
 				.all()
-				.map(({ recordedBirth, birthDatePrecision, ...row }) => ({
+				.map(({ recordedBirth, birthDatePrecision, birthYearEstimate, ...row }) => ({
 					...giftOf(row),
-					birth: birthOf({ recordedBirth, birthDatePrecision })
+					birth: birthOf({ recordedBirth, birthDatePrecision, birthYearEstimate })
 				}))
 		);
 

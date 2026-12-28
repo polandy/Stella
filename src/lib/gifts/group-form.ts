@@ -3,7 +3,7 @@ import { partialDateOfDay, type PartialDate } from '../dates/partial-date';
 import type { SelectablePerson } from '../people/select';
 import type { ParentEdge, Pair } from '../kinship/kinship';
 import { quickDays } from '../when/quick-picks';
-import { whenOutlook, type WhenOutlook } from '../when/resolve';
+import { whenOutlook, withEstimate, type WhenOutlook } from '../when/resolve';
 import type { When } from '../when/when';
 import { GIFT_GROUP_MAX_RECIPIENTS, planGiftGroup, type RecipientProblem } from './group-plan';
 
@@ -24,17 +24,19 @@ export function groupLanding(
 		: recipients[0].contactId;
 }
 
-/** The birth date on record of each listed person by id, its shape saying the precision; a birthday row's day without a year counts as none, as an age may still be typed beside it (D5). */
+/** The birth date on record of each listed person by id, its shape saying the precision; a day without a year and no estimate beside it counts as none, as an age may still be typed beside it (D5, ADR-152). */
 export function formBirths(
-	people: readonly Pick<SelectablePerson, 'id' | 'birthDate' | 'recordedBirth'>[]
+	people: readonly Pick<SelectablePerson, 'id' | 'recordedBirth' | 'birthYearEstimate'>[]
 ): (id: string) => PartialDate | null {
 	const byId = new Map(people.map((person) => [person.id, person]));
 	return (id) => {
 		const person = byId.get(id);
 		const value = person?.recordedBirth ?? null;
-		if (value === null || (value.startsWith('--') && !person?.birthDate)) return null;
+		if (value === null) return null;
 		if (/^\d{4}$/.test(value)) return { value, precision: 'year' };
-		return partialDateOfDay(value);
+		const day = partialDateOfDay(value);
+		const birth = day && withEstimate(day, person?.birthYearEstimate);
+		return birth?.precision === 'month_day' && !birth.estimatedYear ? null : birth;
 	};
 }
 
