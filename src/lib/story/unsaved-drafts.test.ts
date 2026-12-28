@@ -168,12 +168,12 @@ describe('the moment left unsaved on a journal page (docs/dev/02 §2.20)', () =>
 		expect(drafts.read('lena', TODAY)?.draft.body).toBe('Second\n\nFirst');
 	});
 
-	describe('while a save is on its way to the outbox', () => {
+	describe('the draft of a save', () => {
 		const now = { today: TODAY, hadPhotos: false };
 
-		it('is not brought back on this page, whatever is written or set aside meanwhile', () => {
+		it('stands apart from the form’s, whatever is written or set aside meanwhile', () => {
 			const storage = storageOf();
-			const drafts = unsavedDrafts(storage, 'anna', new Set());
+			const drafts = unsavedDrafts(storage, 'anna');
 			drafts.keep('lena', written({ body: 'Sent' }), now);
 			const end = drafts.startSave('lena', 's1', written({ body: 'Sent' }), now);
 			expect(drafts.read('lena', TODAY)).toBeNull();
@@ -181,28 +181,31 @@ describe('the moment left unsaved on a journal page (docs/dev/02 §2.20)', () =>
 			drafts.setAside('lena', written({ body: 'Refused' }), now);
 			expect(drafts.read('lena', TODAY)?.draft.body).toBe('Refused\n\nNewer');
 			end();
+			expect(drafts.takeSave(drafts.saveName('lena', 's1'), TODAY)).toBeNull();
 			expect(drafts.read('lena', TODAY)?.draft.body).toBe('Refused\n\nNewer');
 			drafts.keep('lena', EMPTY_DRAFT, now);
 			expect(storage.keys()).toEqual([]);
 		});
 
-		it('comes back once after a reload cut it off, above what was started since', () => {
-			const storage = storageOf();
-			const before = unsavedDrafts(storage, 'anna', new Set());
-			before.startSave('lena', 's1', written({ body: 'First', files: [PHOTO] }), now);
-			before.startSave('lena', 's2', written({ body: 'Second' }), now);
-			before.keep('lena', written({ body: 'Newer' }), now);
-			const after = unsavedDrafts(storage, 'anna', new Set());
-			const all = { draft: written({ body: 'Second\n\nFirst\n\nNewer' }), hadPhotos: true };
-			expect(after.read('otto', TODAY)).toBeNull();
-			expect(after.read('lena', TODAY)).toEqual(all);
-			expect(after.read('lena', TODAY)).toEqual(all);
-			expect(storage.keys()).toHaveLength(1);
+		it('is found by its journal and taken once', () => {
+			const drafts = unsavedDrafts(storageOf(), 'anna');
+			drafts.startSave('lena', 's2', written({ body: 'Second' }), now);
+			drafts.startSave('lena', 's1', written({ body: 'First', files: [PHOTO] }), now);
+			expect(drafts.saves('otto')).toEqual([]);
+			const [first, second, ...more] = drafts.saves('lena');
+			expect(more).toEqual([]);
+			expect(first).toBe(drafts.saveName('lena', 's1'));
+			expect(drafts.takeSave(first!, TODAY)).toEqual({
+				draft: written({ body: 'First' }),
+				hadPhotos: true
+			});
+			expect(drafts.takeSave(first!, TODAY)).toBeNull();
+			expect(drafts.saves('lena')).toEqual([second!]);
 		});
 
 		it('goes at sign-out too', () => {
 			const storage = storageOf();
-			const drafts = unsavedDrafts(storage, 'anna', new Set());
+			const drafts = unsavedDrafts(storage, 'anna');
 			drafts.startSave('lena', 's1', written(), now);
 			drafts.forgetAll();
 			expect(storage.keys()).toEqual([]);
@@ -238,5 +241,6 @@ describe('the moment left unsaved on a journal page (docs/dev/02 §2.20)', () =>
 			drafts.forgetAll();
 		}).not.toThrow();
 		expect(drafts.read('lena', TODAY)).toBeNull();
+		expect(drafts.saves('lena')).toEqual([]);
 	});
 });

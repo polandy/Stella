@@ -23,7 +23,8 @@
 		type JournalDraft
 	} from '#lib/story/journal-draft.js';
 	import { joinedMoment, type OwnMoment } from '#lib/story/same-day.js';
-	import { deviceDrafts, unsavedDrafts } from '#lib/story/unsaved-drafts.js';
+	import { whenSaveIsOver, whileSaving } from '#lib/story/save-locks.js';
+	import { deviceDrafts, unsavedDrafts, type UnsavedDraft } from '#lib/story/unsaved-drafts.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { onMount, tick, untrack, type ComponentProps } from 'svelte';
 	import { ulid } from 'ulid';
@@ -153,28 +154,34 @@
 		if (!isTaken) offer(left);
 	}
 
-	/** Puts `left` back into the form, above what stands there. */
-	function takeBack(left: PutAway) {
+	/** Puts `left` back into the form, above what stands there; the cursor follows only where somebody `asked`. */
+	function takeBack(left: PutAway, asked = true) {
 		draft = broughtBack(left.draft, draft);
 		isBack ||= left.isBack;
 		hadPhotos ||= left.hadPhotos;
 		isHidden = (isHidden || left.isHidden) && veil.isVeiled(veilId);
-		takesCursor = isHidden ? 'ifFree' : 'always';
+		if (asked || !open) takesCursor = isHidden ? 'ifFree' : asked ? 'always' : 'never';
 		onReopen();
-		void tick().then(() => fields?.focusText());
+		if (asked) void tick().then(() => fields?.focusText());
+	}
+
+	const bringUp = (left: UnsavedDraft) =>
+		takeBack({ ...left, isBack: true, isHidden: left.draft.visibility === 'private' }, false);
+
+	function takeCutOff(name: string) {
+		const left = drafts.takeSave(name, today);
+		if (left && saving)
+			drafts.setAside(journalId, left.draft, { today, hadPhotos: left.hadPhotos });
+		else if (left) bringUp(left);
 	}
 
 	onMount(() => {
 		const left = drafts.read(journalId, today);
-		if (left) {
-			({ draft, hadPhotos } = left);
-			isBack = true;
-			isHidden = draft.visibility === 'private' && veil.isVeiled(veilId);
-			// Nobody asked for the form: the cursor, and a phone's keyboard, stay out of it.
-			takesCursor = isHidden ? 'ifFree' : 'never';
-			onReopen();
-		}
+		if (left) bringUp(left);
 		isRead = true;
+		const leaving = new AbortController();
+		for (const name of drafts.saves(journalId))
+			void whenSaveIsOver(navigator.locks, name, leaving.signal, () => takeCutOff(name));
 		const leave = discardedDrafts.place(journalId, (left) => {
 			if (saving) return false;
 			takeBack(left);
@@ -182,6 +189,7 @@
 		});
 		return () => {
 			isLeft = true;
+			leaving.abort();
 			leave();
 		};
 	});
@@ -230,12 +238,23 @@
 			() => {}
 		)
 	);
-	const submit: SubmitFunction = async (input) => {
+	const submit: SubmitFunction = (input) => {
 		const pressed = { draft, today, hadPhotos };
 		saving = true;
 		isTaken = false;
 		uploadError = null;
-		endSave = drafts.startSave(journalId, ulid(), draft, pressed);
+		const id = ulid();
+		// Asked for before the draft is there to be found, so no other tab gets the lock first.
+		const done = whileSaving(navigator.locks, drafts.saveName(journalId, id), () =>
+			send(input, pressed)
+		);
+		endSave = drafts.startSave(journalId, id, draft, pressed);
+		return done;
+	};
+	async function send(
+		input: Parameters<SubmitFunction>[0],
+		pressed: { draft: JournalDraft; today: string; hadPhotos: boolean }
+	) {
 		try {
 			return await save(input);
 		} finally {
@@ -247,7 +266,7 @@
 			const aside = isLeft ? null : drafts.takeSetAside(journalId, today);
 			if (aside) takeBack({ ...aside, isBack: true, isHidden: false });
 		}
-	};
+	}
 </script>
 
 {#snippet back()}

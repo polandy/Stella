@@ -356,6 +356,39 @@ test('a save whose photos are still processed is not shown as unsaved in the jou
 	await expectNoDraft(page);
 });
 
+for (const end of ['goes through', 'is cut off with its tab'] as const) {
+	test(`a save that ${end} is shown as unsaved in another tab only if it never got through`, async ({
+		page,
+		context
+	}) => {
+		const open = await composeOnNewPerson(page);
+		const journal = page.url();
+		await pickPicture(page, open);
+		await text(open).fill(TEXT);
+		const releasePhotos = await holdPhotos(page);
+		await open.getByRole('button', { name: 'Save moment' }).click();
+		await expect(text(open)).not.toBeEditable();
+		const other = await context.newPage();
+		await other.goto(journal);
+		await expectNoDraft(other);
+
+		if (end === 'goes through') {
+			await releasePhotos();
+			await expect(card(page, TEXT)).toHaveCount(1);
+			await reload(other);
+			await expect(card(other, TEXT)).toHaveCount(1);
+			await expectNoDraft(other);
+		} else {
+			await page.close();
+			await expect(text(form(other))).toHaveValue(TEXT);
+			await expect(text(form(other))).not.toBeFocused();
+			await reload(other);
+			await expect(text(form(other))).toHaveValue(TEXT);
+			await expect(card(other, TEXT)).toHaveCount(0);
+		}
+	});
+}
+
 test('a reload while the photos of a save are processed brings its text back', async ({ page }) => {
 	const open = await composeOnNewPerson(page);
 	await pickPicture(page, open);
