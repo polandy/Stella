@@ -75,15 +75,37 @@ describe('a save under its lock', () => {
 		expect(runs).toBe(1);
 	});
 
-	it('runs all the same without locks, and then nobody can wait for it', async () => {
-		const logged = spyOn(console, 'error').mockImplementation(() => {});
-		for (const locks of [undefined, refusing]) {
+	it.each([
+		['without locks', undefined, 0],
+		['where the browser refuses them', refusing, 1]
+	])(
+		'%s runs all the same, and this page still knows when it is over',
+		async (_, locks, errors) => {
+			const logged = spyOn(console, 'error').mockImplementation(() => {});
+			const { save, end } = runningSave();
 			const seen: string[] = [];
-			expect(await whileSaving(locks, 'a', async () => 'saved')).toBe('saved');
-			await whenSaveIsOver(locks, 'a', new AbortController().signal, () => seen.push('over'));
-			expect(seen).toEqual(['over']);
+			const { signal } = new AbortController();
+			const saved = whileSaving(locks, 'a', save);
+			const waited = whenSaveIsOver(locks, 'a', signal, () => seen.push('over'));
+			await whenSaveIsOver(undefined, 'b', signal, () => seen.push('other over'));
+			expect(seen).toEqual(['other over']);
+			end();
+			expect(await saved).toBe('saved');
+			await waited;
+			expect(seen).toEqual(['other over', 'over']);
+			expect(logged).toHaveBeenCalledTimes(errors);
+			logged.mockRestore();
 		}
-		expect(logged).toHaveBeenCalledTimes(1);
-		logged.mockRestore();
+	);
+
+	it('is over once it has failed, too', async () => {
+		const seen: string[] = [];
+		const saved = whileSaving(undefined, 'a', () => Promise.reject(new Error('storage blocked')));
+		const waited = whenSaveIsOver(undefined, 'a', new AbortController().signal, () =>
+			seen.push('over')
+		);
+		await expect(saved).rejects.toThrow('storage blocked');
+		await waited;
+		expect(seen).toEqual(['over']);
 	});
 });

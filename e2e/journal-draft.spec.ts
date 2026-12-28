@@ -337,24 +337,50 @@ test('a save refused while a later one is on its way is not lost with it', async
 	await expect(text(open)).toHaveValue(TEXT);
 });
 
-test('a save whose photos are still processed is not shown as unsaved in the journal opened again', async ({
-	page
-}) => {
-	const open = await composeOnNewPerson(page);
-	await pickPicture(page, open);
-	await text(open).fill(TEXT);
-	const releasePhotos = await holdPhotos(page);
-	await open.getByRole('button', { name: 'Save moment' }).click();
-	await toPerson(page);
-	await follow(page.getByRole('link', { name: 'Open journal' }));
-	await expectNoDraft(page);
-	await releasePhotos();
-	await expect(card(page, TEXT)).toHaveCount(1);
-	await expect(form(page)).toHaveCount(0);
-	await reload(page);
-	await expect(card(page, TEXT)).toHaveCount(1);
-	await expectNoDraft(page);
-});
+for (const over of ['https', 'plain http'] as const) {
+	test.describe(`over ${over}`, () => {
+		test.beforeEach(async ({ page }) => {
+			if (over === 'https') return;
+			// What a browser leaves out on a page that is not secure.
+			await page.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, 'locks'));
+			await reload(page);
+			expect(await page.evaluate(() => 'locks' in navigator)).toBe(false);
+		});
+
+		test('a save whose photos are still processed is not shown as unsaved in the journal opened again', async ({
+			page
+		}) => {
+			const open = await composeOnNewPerson(page);
+			await pickPicture(page, open);
+			await text(open).fill(TEXT);
+			const releasePhotos = await holdPhotos(page);
+			await open.getByRole('button', { name: 'Save moment' }).click();
+			await toPerson(page);
+			await follow(page.getByRole('link', { name: 'Open journal' }));
+			await expectNoDraft(page);
+			await releasePhotos();
+			await expect(card(page, TEXT)).toHaveCount(1);
+			await expect(form(page)).toHaveCount(0);
+			await reload(page);
+			await expect(card(page, TEXT)).toHaveCount(1);
+			await expectNoDraft(page);
+		});
+
+		test('a reload while the photos of a save are processed brings its text back', async ({
+			page
+		}) => {
+			const open = await composeOnNewPerson(page);
+			await pickPicture(page, open);
+			await text(open).fill(TEXT);
+			await holdPhotos(page);
+			await open.getByRole('button', { name: 'Save moment' }).click();
+			await reload(page);
+			await expect(text(open)).toHaveValue(TEXT);
+			await expect(back(page)).toContainText('Brought back without its photos.');
+			await expect(card(page, TEXT)).toHaveCount(0);
+		});
+	});
+}
 
 for (const end of ['goes through', 'is cut off with its tab'] as const) {
 	test(`a save that ${end} is shown as unsaved in another tab only if it never got through`, async ({
@@ -388,18 +414,6 @@ for (const end of ['goes through', 'is cut off with its tab'] as const) {
 		}
 	});
 }
-
-test('a reload while the photos of a save are processed brings its text back', async ({ page }) => {
-	const open = await composeOnNewPerson(page);
-	await pickPicture(page, open);
-	await text(open).fill(TEXT);
-	await holdPhotos(page);
-	await open.getByRole('button', { name: 'Save moment' }).click();
-	await reload(page);
-	await expect(text(open)).toHaveValue(TEXT);
-	await expect(back(page)).toContainText('Brought back without its photos.');
-	await expect(card(page, TEXT)).toHaveCount(0);
-});
 
 test('what was written in a reopened form and left is not deleted by the earlier save', async ({
 	page
