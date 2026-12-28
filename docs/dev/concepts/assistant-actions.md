@@ -71,7 +71,7 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 | **Person** create | `contact.add` | yes | – | in its set | A | done |
 | rename, former name, nickname | `contact.editName` | yes | – | in its set | C | done |
 | gender, description | `contact.setGender`, `contact.describe` | yes | yes | in its set | C | done |
-| birthday | `date.add` | yes | yes | in its set | C | done |
+| birthday | `contact.setBirthday` | yes | yes | in its set | C | done |
 | birth year from an age | `contact.birthEstimate` | yes | yes | in its set | C | done |
 | death | `contact.setDeath` | yes | – | in its set, *Not deceased* | C | done |
 | job | `contact.setJob` | yes | – | in its set | C | done |

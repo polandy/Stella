@@ -21,15 +21,24 @@ export interface StoredBirthday {
 /** The columns a birthday write is checked against. */
 export type BirthColumns = Pick<StoredBirthday, 'birthDate' | 'birthYearEstimate'>;
 
+/** A value that lost, kept beside the birthday as a muted custom date. */
+export interface KeptBirthday {
+	id: string;
+	label: string;
+	date: string;
+	recursYearly: boolean;
+}
+
 /** Writes the birthday columns together. */
 export interface BirthdayStore {
-	/** Writes only while the person still holds `expected`, in one transaction: `gone` when the viewer does not see them, `changed` when another write came first. */
+	/** Writes only while the person still holds `expected`, with the values `kept` beside it, in one transaction: `gone` when the viewer does not see them, `changed` when another write came first. */
 	writeBirthday(
 		viewer: Viewer,
 		contactId: string,
 		birthday: StoredBirthday,
 		updatedAt: number,
-		expected: BirthColumns
+		expected: BirthColumns,
+		kept?: readonly KeptBirthday[]
 	): Promise<'written' | 'gone' | 'changed'>;
 }
 
@@ -81,6 +90,16 @@ export function birthdayAsShown(stored: StoredBirthday): {
 	return { date: null, estimate: stored.birthDate ?? stored.birthYearEstimate };
 }
 
+/** The day as sent, without blanks around it; refused when it is none. */
+export function checkedDay(sent: string): string {
+	const date = sent.trim();
+	if (!DATE_SHAPE.test(date)) throw new InvalidBirthdayError(phrase('errors.date.format'));
+	if (!isRealCalendarDay(date)) {
+		throw new InvalidBirthdayError(phrase('errors.date.noSuchDay', { day: date }));
+	}
+	return date;
+}
+
 /** What the profile holds after `input`, from what it holds now; pure. */
 export function birthdayAfter(now: StoredBirthday, input: SetBirthdayInput): StoredBirthday {
 	if (input.date === null) {
@@ -96,11 +115,7 @@ export function birthdayAfter(now: StoredBirthday, input: SetBirthdayInput): Sto
 		if (!namesADay(now)) throw new InvalidBirthdayError(phrase('errors.date.noBirthday'));
 		return { ...now, birthdayMuted: input.muted };
 	}
-	const date = input.date.trim();
-	if (!DATE_SHAPE.test(date)) throw new InvalidBirthdayError(phrase('errors.date.format'));
-	if (!isRealCalendarDay(date)) {
-		throw new InvalidBirthdayError(phrase('errors.date.noSuchDay', { day: date }));
-	}
+	const date = checkedDay(input.date);
 	const yearless = date.startsWith('--');
 	return {
 		birthDate: date,
@@ -141,21 +156,33 @@ export async function setBirthday(
 		throw new InvalidBirthdayError(phrase('errors.date.birthDayOnRecord'));
 	}
 	if (change.estimate) checkBirthEstimate(change.estimate, deps.clock.now());
-	const next = birthdayAfter(stored, change);
-	const expected = { birthDate: stored.birthDate, birthYearEstimate: stored.birthYearEstimate };
-	const outcome = await deps.birthdays.writeBirthday(
-		viewer,
-		input.contactId,
-		next,
-		deps.clock.now(),
-		expected
-	);
-	if (outcome === 'gone') throw new ContactGoneError();
-	if (outcome === 'changed') throw new BirthdayChangedError();
+	await writeOver(deps, viewer, input.contactId, stored, birthdayAfter(stored, change));
 	return { contactId: input.contactId };
 }
 
-/** A birthday sent as `date.add`, by a device that kept it offline or an older proposal, as the command it now is. */
+/** Writes `next` over `stored`, the birthday it was worked out from, with the values kept beside it; refused when that changed meanwhile. */
+export async function writeOver(
+	deps: Pick<BirthdayDeps, 'birthdays' | 'clock'>,
+	viewer: Viewer,
+	contactId: string,
+	stored: StoredBirthday,
+	next: StoredBirthday,
+	kept: readonly KeptBirthday[] = []
+): Promise<void> {
+	const { birthDate, birthYearEstimate } = stored;
+	const outcome = await deps.birthdays.writeBirthday(
+		viewer,
+		contactId,
+		next,
+		deps.clock.now(),
+		{ birthDate, birthYearEstimate },
+		kept
+	);
+	if (outcome === 'gone') throw new ContactGoneError();
+	if (outcome === 'changed') throw new BirthdayChangedError();
+}
+
+/** A birthday an older proposal names as `date.add`, as the command it now is; one a device sends goes through `addSentBirthday`. */
 export function asSetBirthday(
 	payload: CommandPayloads['date.add']
 ): CommandPayloads['contact.setBirthday'] | null {
