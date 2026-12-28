@@ -1,11 +1,13 @@
-import { asSetBirthday, setBirthday, type BirthdayDeps } from '../contacts/birthday';
-import { onVisibleContact } from '../contacts/require-visible';
+import { setBirthday, type BirthdayDeps } from '../contacts/birthday';
+import { requireVisibleContact } from '../contacts/require-visible';
 import { setBirthEstimate } from '../dates/birth-estimate';
+import { otherBirthdayName } from '../dates/birthday-move';
 import {
 	addImportantDate,
 	removeImportantDate,
 	type ImportantDateDeps
 } from '../dates/important-dates';
+import { addSentBirthday } from '../dates/sent-birthday';
 import type { CommandActor, CommandHandlers } from './dispatch';
 
 // The commands for a person's dates and birthday: the birthday lives in the profile alone (ADR-152).
@@ -27,13 +29,20 @@ export function dateHandlers({
 	birthdayDeps
 }: DateContexts): Pick<CommandHandlers, DateType> {
 	return {
-		'date.add': onVisibleContact(importantDateDeps.contacts, async (actor, payload) => {
+		'date.add': async (actor, payload) => {
 			// Kept for good: a device may hold a birthday added offline as `date.add` (ADR-152).
-			const birthday = asSetBirthday(payload);
-			if (!birthday) return { dateId: await addImportantDate(importantDateDeps, payload) };
-			await setBirthday(birthdayDeps, viewerOf(actor), birthday);
+			if (payload.kind !== 'birthday') {
+				await requireVisibleContact(importantDateDeps.contacts, actor, payload.contactId);
+				return { dateId: await addImportantDate(importantDateDeps, payload) };
+			}
+			await addSentBirthday(
+				{ ...importantDateDeps, ...birthdayDeps },
+				viewerOf(actor),
+				payload,
+				otherBirthdayName(actor.locale)
+			);
 			return { dateId: null };
-		}),
+		},
 		'date.remove': async (actor, { contactId, dateId }) => {
 			await removeImportantDate(importantDateDeps, viewerOf(actor), { contactId, dateId });
 			return { dateId };

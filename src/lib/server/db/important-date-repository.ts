@@ -19,6 +19,12 @@ const NO_BIRTH_DATE = storedBirth({ birthDate: null, birthDatePrecision: 'full' 
 /** SQLite has no boolean; these columns are 0/1. */
 const asBool = (value: number) => value === 1;
 
+const asRow = (date: NewImportantDate) => ({
+	...date,
+	recursYearly: date.recursYearly ? 1 : 0,
+	remind: date.remind ? 1 : 0
+});
+
 export function createDrizzleImportantDateRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): ImportantDateRepository {
@@ -39,9 +45,7 @@ export function createDrizzleImportantDateRepository(
 
 	return {
 		async insert(d: NewImportantDate) {
-			db.insert(importantDate)
-				.values({ ...d, recursYearly: d.recursYearly ? 1 : 0, remind: d.remind ? 1 : 0 })
-				.run();
+			db.insert(importantDate).values(asRow(d)).run();
 		},
 
 		async setBirthYear(viewer: Viewer, contactId: string, year: string | null, updatedAt: number) {
@@ -202,7 +206,14 @@ export function createDrizzleBirthValueStore(
 /** Drizzle adapter for the BirthdayStore port: day, precision, estimate and switch in one write. */
 export function createDrizzleBirthdayStore(db: BunSQLiteDatabase<typeof schema>): BirthdayStore {
 	return {
-		async writeBirthday(viewer, contactId, { birthdayMuted, ...birth }, updatedAt, expected) {
+		async writeBirthday(
+			viewer,
+			contactId,
+			{ birthdayMuted, ...birth },
+			updatedAt,
+			expected,
+			kept = []
+		) {
 			const seen = and(eq(contact.id, contactId), contactVisibleTo(viewer));
 			return db.transaction((tx) => {
 				const now = tx
@@ -221,6 +232,11 @@ export function createDrizzleBirthdayStore(db: BunSQLiteDatabase<typeof schema>)
 					.set({ ...birth, birthdayMuted: birthdayMuted ? 1 : 0, updatedAt })
 					.where(seen)
 					.run();
+				for (const value of kept) {
+					const times = { createdAt: updatedAt, updatedAt };
+					const date = { ...value, ...times, contactId, kind: 'custom' as const, remind: false };
+					tx.insert(importantDate).values(asRow(date)).run();
+				}
 				return 'written' as const;
 			});
 		}
