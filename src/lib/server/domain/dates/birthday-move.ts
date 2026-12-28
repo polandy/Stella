@@ -72,7 +72,7 @@ function profileDay(profile: ProfileBirthday): Day | null {
 function profileYear(profile: ProfileBirthday): string | null {
 	const { birthDate, birthDatePrecision } = profile;
 	if (birthDate === null || birthDatePrecision === 'month_day') return null;
-	return birthDate.slice(0, 4);
+	return /^\d{4}/.exec(birthDate)?.[0] ?? null;
 }
 
 type Birth = Pick<ProfileBirthday, 'birthDate' | 'birthDatePrecision' | 'birthYearEstimate'>;
