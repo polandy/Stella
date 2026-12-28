@@ -137,6 +137,47 @@ describe('the moment left unsaved on a journal page (docs/dev/02 §2.20)', () =>
 		expect(kept.get('stella.opened.anna')).toBe('[]');
 	});
 
+	it('holds a refused one aside from the form’s own writes until it is taken', () => {
+		const drafts = unsavedDrafts(storageOf(), 'anna');
+		drafts.setAside('lena', written({ body: 'Refused' }), { today: TODAY, hadPhotos: true });
+		drafts.keep('lena', written(), { today: TODAY, hadPhotos: false });
+		drafts.forget('lena');
+		expect(drafts.takeSetAside('lena', TODAY)).toEqual({
+			draft: written({ body: 'Refused' }),
+			hadPhotos: true
+		});
+		expect(drafts.takeSetAside('lena', TODAY)).toBeNull();
+		expect(drafts.read('lena', TODAY)).toBeNull();
+	});
+
+	it('reads one set aside above what was started since, once', () => {
+		const storage = storageOf();
+		const drafts = unsavedDrafts(storage, 'anna');
+		drafts.setAside('lena', written({ body: 'Refused' }), { today: TODAY, hadPhotos: false });
+		drafts.keep('lena', written({ body: 'Newer' }), { today: TODAY, hadPhotos: true });
+		const both = { draft: written({ body: 'Refused\n\nNewer' }), hadPhotos: true };
+		expect(drafts.read('lena', TODAY)).toEqual(both);
+		expect(drafts.read('lena', TODAY)).toEqual(both);
+		expect(drafts.takeSetAside('lena', TODAY)).toBeNull();
+	});
+
+	it('keeps both of two set aside, the later above', () => {
+		const drafts = unsavedDrafts(storageOf(), 'anna');
+		for (const body of ['First', 'Second'])
+			drafts.setAside('lena', written({ body }), { today: TODAY, hadPhotos: false });
+		expect(drafts.read('lena', TODAY)?.draft.body).toBe('Second\n\nFirst');
+	});
+
+	it('removes one set aside at sign-out', () => {
+		const storage = storageOf();
+		unsavedDrafts(storage, 'anna').setAside('lena', written(), {
+			today: TODAY,
+			hadPhotos: false
+		});
+		unsavedDrafts(storage, 'anna').forgetAll();
+		expect(storage.keys()).toEqual([]);
+	});
+
 	it.each(['no json', '{}', '{"title":"","body":"x","day":"soon","visibility":"shared"}', 'null'])(
 		'reads %s as none',
 		(stored) => {

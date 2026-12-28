@@ -34,6 +34,17 @@ export function isWorthUndo(draft: JournalDraft): boolean {
 	);
 }
 
+/** Whether `form` holds nothing beyond `sent`, whose photos a form brought back does not have. */
+export function holdsNoMoreThan(form: JournalDraft, sent: JournalDraft): boolean {
+	return (
+		form.title.trim() === sent.title.trim() &&
+		form.body.trim() === sent.body.trim() &&
+		form.visibility === sent.visibility &&
+		form.files.length === 0 &&
+		form.linking.length === 0
+	);
+}
+
 /** `linking` with the photos `picked` after it, each once and none the entry has `referred` to already; at most `limit`. */
 export function withPicked(
 	linking: readonly LibraryPhoto[],

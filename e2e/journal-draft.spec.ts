@@ -273,6 +273,78 @@ test('a save refused after something new was started stands above it', async ({ 
 	await expect(text(open)).toHaveValue(`${TEXT}\n\nSomething new`);
 });
 
+test('a save refused while a later one is on its way is not lost with it', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	await text(open).fill(TEXT);
+	const first = Promise.withResolvers<void>();
+	let sent = 0;
+	await page.route('**/api/commands', async (route) => {
+		if (sent++ > 0) return route.continue();
+		await first.promise;
+		await refuse(route);
+	});
+	const firstSent = page.waitForRequest('**/api/commands');
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await firstSent;
+	await follow(
+		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: /Undine/ })
+	);
+	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await write(page).click();
+	await text(open).fill('Saved after it');
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	// The outbox holds the second one, which waits behind the first.
+	await expect.poll(() => keptDrafts(page)).toBe(0);
+	first.resolve();
+	await expect(card(page, 'Saved after it')).toHaveCount(1);
+	await expect(text(open)).toHaveValue(TEXT);
+	await reload(page);
+	await expect(text(open)).toHaveValue(TEXT);
+});
+
+for (const since of ['', ' and more']) {
+	const does = since ? 'keeps what was added to it' : 'closes';
+	test(`a form reopened while its photos are still processed ${does} once they are saved`, async ({
+		page
+	}) => {
+		const open = await composeOnNewPerson(page);
+		await pickPicture(page, open);
+		await text(open).fill(TEXT);
+		// Holds the browser's decoding until released: the save is pressed but not yet in the outbox.
+		await page.evaluate(() => {
+			const decode = window.createImageBitmap.bind(window);
+			const held = Promise.withResolvers<void>();
+			Object.assign(window, {
+				releasePhotos: held.resolve,
+				createImageBitmap: async (...args: Parameters<typeof decode>) => {
+					await held.promise;
+					return decode(...args);
+				}
+			});
+		});
+		await open.getByRole('button', { name: 'Save moment' }).click();
+		await follow(
+			page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: /Undine/ })
+		);
+		await follow(page.getByRole('link', { name: 'Open journal' }));
+		await expect(text(open)).toHaveValue(TEXT);
+		if (since) await text(open).fill(TEXT + since);
+		await page.evaluate(() =>
+			(window as typeof window & { releasePhotos(): void }).releasePhotos()
+		);
+		await expect(card(page, TEXT)).toHaveCount(1);
+		if (since) {
+			await expect(text(open)).toHaveValue(TEXT + since);
+			await reload(page);
+			await expect(text(open)).toHaveValue(TEXT + since);
+		} else {
+			await expect(form(page)).toHaveCount(0);
+			await reload(page);
+			await expectNoDraft(page);
+		}
+	});
+}
+
 test('another member on the same device does not see it, and it waits for its own', async ({
 	page,
 	context

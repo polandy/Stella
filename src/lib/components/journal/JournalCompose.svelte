@@ -6,23 +6,19 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import DayPill from '#lib/components/ui/DayPill.svelte';
 	import FocusDialog from '#lib/components/ui/FocusDialog.svelte';
-	import PrivateMark from '#lib/components/ui/PrivateMark.svelte';
 	import ShareSwitch from '#lib/components/ui/ShareSwitch.svelte';
-	import Veil from '#lib/components/ui/Veil.svelte';
-	import { pickedDayLabel } from '#lib/dates/recent.js';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { pickedTokens, SENT_IMMICH_LIMIT } from '#lib/immich/library-pick.js';
 	import { processImage } from '#lib/media/process-image.js';
-	import { asTyped } from '#lib/mentions/picks.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
-	import { placeholderFor } from '#lib/privacy/veil.js';
 	import { useVeil } from '#lib/privacy/veil.svelte.js';
 	import { keepable } from '#lib/pwa/keepable.js';
 	import type { KeptPhoto } from '#lib/pwa/outbox.js';
 	import {
 		broughtBack,
 		EMPTY_DRAFT,
+		holdsNoMoreThan,
 		isWorthUndo,
 		withPicked,
 		type JournalDraft
@@ -32,9 +28,16 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { onMount, tick, untrack, type ComponentProps } from 'svelte';
 	import { ulid } from 'ulid';
-	import { discardedDrafts, keepRefused, openJournal, type PutAway } from './discarded.js';
+	import {
+		discardedDrafts,
+		keepRefused,
+		openJournal,
+		sentBehind,
+		type PutAway
+	} from './discarded.js';
 	import MomentFields from './MomentFields.svelte';
 	import MomentPhotos from './MomentPhotos.svelte';
+	import VeiledDraft from './VeiledDraft.svelte';
 
 	// A new moment on the journal page (docs/dev/02 §2.20); mounted for the page's whole visit and shown while `open`; what is typed stays on the device until it is saved or cancelled.
 	let {
@@ -73,8 +76,7 @@
 		onClose: () => void;
 	} = $props();
 
-	const i18n = useI18n();
-	const t = i18n.t;
+	const t = useI18n().t;
 	const removals = useRemovals();
 	const veil = useVeil();
 
@@ -158,6 +160,17 @@
 		if (!isTaken) offer(left);
 	}
 
+	/** Puts `left` back into the form, above what stands there. */
+	function takeBack(left: PutAway) {
+		draft = broughtBack(left.draft, draft);
+		isBack ||= left.isBack;
+		hadPhotos ||= left.hadPhotos;
+		isHidden = (isHidden || left.isHidden) && veil.isVeiled(veilId);
+		takesCursor = isHidden ? 'ifFree' : 'always';
+		onReopen();
+		void tick().then(() => fields?.focusText());
+	}
+
 	onMount(() => {
 		const left = drafts.read(journalId, today);
 		if (left) {
@@ -171,18 +184,19 @@
 		isRead = true;
 		const leave = discardedDrafts.place(journalId, (left) => {
 			if (saving) return false;
-			draft = broughtBack(left.draft, draft);
-			isBack ||= left.isBack;
-			hadPhotos ||= left.hadPhotos;
-			isHidden = (isHidden || left.isHidden) && veil.isVeiled(veilId);
-			takesCursor = isHidden ? 'ifFree' : 'always';
-			onReopen();
-			void tick().then(() => fields?.focusText());
+			takeBack(left);
+			return true;
+		});
+		// Brought back here while the form left behind was still getting its save into the outbox.
+		const leaveSent = sentBehind.place(journalId, (sent) => {
+			if (holdsNoMoreThan(draft, sent)) finish();
+			else drafts.keep(journalId, draft, { today, hadPhotos });
 			return true;
 		});
 		return () => {
 			isLeft = true;
 			leave();
+			leaveSent();
 		};
 	});
 
@@ -211,6 +225,7 @@
 				onQueued: () => {
 					isQueued = true;
 					drafts.forget(journalId);
+					if (isLeft) void sentBehind.give(journalId, draft, async () => {});
 				},
 				photos: async () => {
 					try {
@@ -242,6 +257,9 @@
 			return await save(input);
 		} finally {
 			saving = isQueued = false;
+			// A save refused while this one was on its way waited for the form to be free.
+			const aside = isLeft ? null : drafts.takeSetAside(journalId, today);
+			if (aside) takeBack({ ...aside, isBack: true, isHidden: false });
 		}
 	};
 </script>
@@ -260,26 +278,7 @@
 {#if open}
 	<div transition:reveal>
 		{#if isVeiled}
-			<div
-				class="flex flex-col gap-3 rounded-app bg-card p-5 shadow-card"
-				data-testid="draft-veiled"
-			>
-				{@render back()}
-				<div class="flex items-center gap-2 text-sm text-fg-muted">
-					<span>{pickedDayLabel(i18n, day, today)}</span>
-					<PrivateMark tone="pill" />
-				</div>
-				<Veil id={veilId} isPrivate label={t('privacy.veil.moment')}>
-					{#snippet standIn()}
-						{#if draft.title}
-							<p class="mb-2 font-medium text-fg">{placeholderFor(draft.title)}</p>
-						{/if}
-						<p class="whitespace-pre-line text-fg">
-							{placeholderFor(asTyped(draft.body, candidates))}
-						</p>
-					{/snippet}
-				</Veil>
-			</div>
+			<VeiledDraft {veilId} {draft} {day} {today} {candidates} line={back} />
 		{:else}
 			<FocusDialog
 				bind:this={focus}

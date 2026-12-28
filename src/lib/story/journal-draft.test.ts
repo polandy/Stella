@@ -3,6 +3,7 @@ import type { LibraryPhoto } from '#lib/immich/library.js';
 import {
 	broughtBack,
 	EMPTY_DRAFT,
+	holdsNoMoreThan,
 	withPicked,
 	isWorthUndo,
 	type JournalDraft
@@ -15,6 +16,25 @@ const fromImmich = (id: string): LibraryPhoto => ({
 	takenAt: null,
 	thumbnailUrl: `/media/immich/${id}`,
 	previewUrl: `/media/immich/${id}`
+});
+
+describe('holdsNoMoreThan', () => {
+	const sent = draft({ title: 'Sunday', body: 'First steps' });
+
+	it('holds no more than what was sent when it says the same, spaces and lost photos aside', () => {
+		const form = draft({ title: ' Sunday', body: 'First steps\n', day: '2019-03-09' });
+		expect(holdsNoMoreThan(form, { ...sent, files: [picture('a.png')] })).toBe(true);
+	});
+
+	it.each([
+		['another text', { body: 'First steps, twice' }],
+		['another title', { title: 'Monday' }],
+		['another audience', { visibility: 'private' as const }],
+		['a picture picked since', { files: [picture('b.png')] }],
+		['a photo from Immich picked since', { linking: [fromImmich('i1')] }]
+	])('holds more with %s', (_, since) => {
+		expect(holdsNoMoreThan({ ...sent, ...since }, sent)).toBe(false);
+	});
 });
 
 describe('isWorthUndo', () => {

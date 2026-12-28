@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { EMPTY_DRAFT, type JournalDraft } from './journal-draft';
+import { broughtBack, EMPTY_DRAFT, type JournalDraft } from './journal-draft';
 
 // The moment typed on a journal page and not saved yet, per member and journal on this device (docs/dev/02 §2.20). Beside the outbox, not in it: what the outbox holds is sent.
 
@@ -18,10 +18,19 @@ export interface UnsavedDraft {
 
 /** One member's unsaved moments, by the person whose journal each is for. */
 export interface UnsavedDrafts {
+	/** What was left in the form, below any set aside, which it takes in. */
 	read(contactId: string, today: string): UnsavedDraft | null;
 	/** Keeps `draft`, or forgets the one kept when nothing is written in it; `hadPhotos`: one brought back had lost some. */
 	keep(contactId: string, draft: JournalDraft, now: { today: string; hadPhotos: boolean }): void;
 	forget(contactId: string): void;
+	/** Holds `draft` where the form's own writes cannot reach it, above any already there. */
+	setAside(
+		contactId: string,
+		draft: JournalDraft,
+		now: { today: string; hadPhotos: boolean }
+	): void;
+	/** What was set aside, removed from the device: the form that takes it keeps it from here on. */
+	takeSetAside(contactId: string, today: string): UnsavedDraft | null;
 	/** Every draft of this member (sign-out). */
 	forgetAll(): void;
 }
@@ -37,6 +46,11 @@ const StoredDraft = v.object({
 
 const isWritten = (draft: JournalDraft) => draft.title.trim() !== '' || draft.body.trim() !== '';
 
+const above = (upper: UnsavedDraft, lower: UnsavedDraft | null): UnsavedDraft => ({
+	draft: broughtBack(upper.draft, lower?.draft ?? EMPTY_DRAFT),
+	hadPhotos: upper.hadPhotos || (lower?.hadPhotos ?? false)
+});
+
 /** The unsaved moments of `memberId` in `storage`, blind to every other member's. */
 export function unsavedDrafts(storage: DraftStorage, memberId: string): UnsavedDrafts {
 	const mine = `stella.draft.${memberId}.`;
@@ -48,35 +62,63 @@ export function unsavedDrafts(storage: DraftStorage, memberId: string): UnsavedD
 			return otherwise;
 		}
 	};
-	const forget = (contactId: string) =>
-		guarded(() => storage.removeItem(mine + contactId), undefined);
+	// Ids hold no dot, so this never names another journal's draft.
+	const aside = mine + 'aside.';
+	const remove = (key: string) => guarded(() => storage.removeItem(key), undefined);
+	const readAt = (key: string, today: string): UnsavedDraft | null =>
+		guarded(() => {
+			const stored = v.safeParse(StoredDraft, JSON.parse(storage.getItem(key) ?? 'null'));
+			if (!stored.success) return null;
+			const { hadPhotos, day, ...written } = stored.output;
+			return {
+				draft: { ...EMPTY_DRAFT, ...written, day: day < today ? day : null },
+				hadPhotos
+			};
+		}, null);
+	/** False when the device would not take it. */
+	const writeAt = (
+		key: string,
+		draft: JournalDraft,
+		{ today, hadPhotos }: { today: string; hadPhotos: boolean }
+	): boolean => {
+		const stored: v.InferOutput<typeof StoredDraft> = {
+			title: draft.title,
+			body: draft.body,
+			day: draft.day ?? today,
+			visibility: draft.visibility,
+			hadPhotos: hadPhotos || draft.files.length > 0 || draft.linking.length > 0
+		};
+		return guarded(() => {
+			storage.setItem(key, JSON.stringify(stored));
+			return true;
+		}, false);
+	};
 
 	return {
-		read: (contactId, today) =>
-			guarded(() => {
-				const stored = v.safeParse(
-					StoredDraft,
-					JSON.parse(storage.getItem(mine + contactId) ?? 'null')
-				);
-				if (!stored.success) return null;
-				const { hadPhotos, day, ...written } = stored.output;
-				return {
-					draft: { ...EMPTY_DRAFT, ...written, day: day < today ? day : null },
-					hadPhotos
-				};
-			}, null),
-		keep(contactId, draft, { today, hadPhotos }) {
-			if (!isWritten(draft)) return forget(contactId);
-			const stored: v.InferOutput<typeof StoredDraft> = {
-				title: draft.title,
-				body: draft.body,
-				day: draft.day ?? today,
-				visibility: draft.visibility,
-				hadPhotos: hadPhotos || draft.files.length > 0 || draft.linking.length > 0
-			};
-			guarded(() => storage.setItem(mine + contactId, JSON.stringify(stored)), undefined);
+		read(contactId, today) {
+			const left = readAt(mine + contactId, today);
+			const held = readAt(aside + contactId, today);
+			if (!held) return left;
+			const both = above(held, left);
+			if (writeAt(mine + contactId, both.draft, { today, hadPhotos: both.hadPhotos }))
+				remove(aside + contactId);
+			return both;
 		},
-		forget,
+		keep(contactId, draft, now) {
+			if (!isWritten(draft)) return remove(mine + contactId);
+			writeAt(mine + contactId, draft, now);
+		},
+		forget: (contactId) => remove(mine + contactId),
+		setAside(contactId, draft, now) {
+			const held = readAt(aside + contactId, now.today);
+			const both = above({ draft, hadPhotos: now.hadPhotos }, held);
+			writeAt(aside + contactId, both.draft, { today: now.today, hadPhotos: both.hadPhotos });
+		},
+		takeSetAside(contactId, today) {
+			const held = readAt(aside + contactId, today);
+			if (held) remove(aside + contactId);
+			return held;
+		},
 		forgetAll() {
 			guarded(() => {
 				for (const key of storage.keys()) if (key.startsWith(mine)) storage.removeItem(key);
