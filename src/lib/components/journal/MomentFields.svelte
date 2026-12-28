@@ -10,8 +10,10 @@
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import FocusOpen from '#lib/components/ui/FocusOpen.svelte';
+	import FocusTop from '#lib/components/ui/FocusTop.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
+	import SignButtons from '#lib/components/ui/SignButtons.svelte';
 	import MentionTextarea from '#lib/components/ui/MentionTextarea.svelte';
 	import WhichNamesake from '#lib/components/ui/WhichNamesake.svelte';
 	import { FIELD } from '#lib/components/ui/field.js';
@@ -87,8 +89,6 @@
 	export const resumeText = () => text?.resume();
 	export const keepTextInView = () => text?.keepInView();
 
-	const SIGN =
-		'tap-target grid size-8 place-items-center rounded-full text-fg-muted transition-colors hover:bg-card-hover hover:text-fg';
 	// The cursor marks the field, not a ring (docs/dev/05 §5.9); `!`, as the ring in `app.css` is in no layer.
 	const PAGE_TEXT =
 		'w-full bg-transparent text-[1.1875rem] leading-[1.6] text-fg outline-none! placeholder:text-fg-subtle';
@@ -103,39 +103,11 @@
 		</span>
 	</Button>
 {/snippet}
-{#snippet sign(typed: '@' | '#', icon: 'mention' | 'hashtag', label: string)}
-	<!-- The press leaves the cursor in the text, so a phone's keyboard stays up. -->
-	<button
-		type="button"
-		class={SIGN}
-		aria-label={label}
-		title={label}
-		onmousedown={(event) => event.preventDefault()}
-		onclick={() => text?.typeSign(typed)}
-	>
-		<Icon name={icon} size={17} />
-	</button>
-{/snippet}
 
 <!-- Boxes around the fields only where they are laid out for the window: no field is ever drawn anew. -->
 <div class={isFull ? 'flex h-full flex-col' : 'contents'}>
 	{#if isFull}
-		<div
-			class="flex shrink-0 items-center justify-between gap-2 px-3 py-2 md:px-6 md:py-3"
-			data-testid="focus-top"
-		>
-			<Button
-				variant="ghost"
-				type="button"
-				icon="exitFullscreen"
-				label={t('journal.focus.leaveLabel')}
-				title="{t('journal.focus.leaveLabel')} (Esc)"
-				onclick={() => (isFull = false)}
-			>
-				{t('journal.focus.leave')}
-			</Button>
-			{@render save()}
-		</div>
+		<FocusTop onleave={() => (isFull = false)}>{@render save()}</FocusTop>
 	{/if}
 	<div class={isFull ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-4' : 'contents'}>
 		<div
@@ -158,17 +130,7 @@
 				<div>
 					{#if !isFull}
 						<div class="mb-1 flex justify-end">
-							<Button
-								variant="ghost"
-								size="sm"
-								type="button"
-								icon="enterFullscreen"
-								aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
-								title="{t('journal.focus.open')} (⌘/Ctrl + Shift + Enter)"
-								onclick={() => (isFull = true)}
-							>
-								{t('journal.focus.open')}
-							</Button>
+							<FocusOpen onopen={() => (isFull = true)} />
 						</div>
 					{/if}
 					<MentionTextarea
@@ -220,10 +182,7 @@
 					<div class="flex flex-col gap-2 @md:flex-row @md:items-center @md:justify-between">
 						<div class="flex items-center gap-2 {isFull ? 'pointer-coarse:gap-3' : ''}">
 							<PhotoPick {immichLibrary} disabled={saving} {onfiles} {onimmich} />
-							{#if isFull}
-								{@render sign('@', 'mention', t('journal.focus.mention'))}
-								{@render sign('#', 'hashtag', t('journal.focus.tag'))}
-							{/if}
+							{#if isFull}<SignButtons ontype={(sign) => text?.typeSign(sign)} />{/if}
 							{@render audience()}
 						</div>
 						{#if !isFull}

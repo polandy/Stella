@@ -20,8 +20,8 @@
 	import { tellApart } from '#lib/people/namesakes.js';
 	import { onMount, tick } from 'svelte';
 	import { BLUR_CLOSE_MS } from '#lib/components/ui/blur-close.js';
-	import { browserPage } from '#lib/components/ui/caret-page.svelte.js';
-	import { fitToText, keepCaretClear, signToType } from '#lib/components/ui/caret.js';
+	import { browserPage, typeSignInto } from '#lib/components/ui/caret-page.svelte.js';
+	import { fitToText, keepCaretClear } from '#lib/components/ui/caret.js';
 
 	// Offers people on `@` and, given `tags`, tags on `#` (docs/dev/02 §2.20.1, §2.20.2); it cannot create a person; a pick is stored as an id token so namesakes stay apart; without script the typed text posts; it grows with its text (docs/dev/05 §5.7).
 
@@ -166,14 +166,7 @@
 
 	/** Types `@` or `#` at the cursor, which opens its list. */
 	export function typeSign(sign: '@' | '#'): void {
-		if (!textarea) return;
-		textarea.focus({ preventScroll: true });
-		const at = textarea.selectionEnd;
-		textarea.setSelectionRange(at, at);
-		const typed = signToType(text, at, sign);
-		// The one way to type that the field's own undo knows.
-		if (typed) document.execCommand('insertText', false, typed);
-		else refreshPicker();
+		if (textarea && !typeSignInto(textarea, sign)) refreshPicker();
 	}
 
 	// Again when the field's width changes, which wraps the text anew.

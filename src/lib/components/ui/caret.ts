@@ -157,6 +157,22 @@ export function keepCaretClear<E extends PageElement<E>>(
 	});
 }
 
+/** Scrolls so `block` shows whole above `bar`, or from its start where it is taller than the room. */
+export function keepHeadClear<E extends PageElement<E>>(
+	block: NoInfer<E>,
+	bar: { getBoundingClientRect: () => { height: number } } | undefined,
+	page: CaretPage<E>
+): void {
+	const band = visibleBand<E>(block, page);
+	const clear = { top: band.top, bottom: band.bottom - (bar?.getBoundingClientRect().height ?? 0) };
+	const { top, bottom } = block.getBoundingClientRect();
+	const room = clear.bottom - clear.top - 2 * LINE_GAP;
+	scrollerOf<E>(block, page)?.scrollBy({
+		top: scrollToClear({ top, bottom: Math.min(bottom, top + room) }, clear, LINE_GAP),
+		behavior: 'instant'
+	});
+}
+
 /** What to type at the caret so that `sign` opens its list: a space first after a word, nothing where it was just typed. */
 export function signToType(text: string, caret: number, sign: '@' | '#'): string {
 	const before = text.slice(0, caret);

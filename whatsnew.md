@@ -2,6 +2,12 @@
 languages: en, de
 since: 0.1.36
 
+## 0.1.37
+### en
+- **Write any moment in Focus.** On Home and on a person’s page the field grows with your text, and Focus gives it the whole window, suggestions too. `Home > Focus`
+### de
+- **Schreib jeden Moment im Fokus.** Auf Start und bei einer Person wächst das Feld mit dem Text; Fokus füllt das Fenster, mit den Vorschlägen. `Start > Fokus`
+
 ## 0.1.36
 ### en
 - **See what an update brought.** After an update, a card on Home shows once what is new; the full list stays in Settings. `Settings > About > What’s new?`

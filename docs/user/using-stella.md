@@ -140,6 +140,9 @@ A few things worth knowing:
   sign in again, so don't type it a second time. Any other save, such as a change to something
   already there, is not stored and your text stays: sign in again in another tab and save once more. A note, touchpoint or journal edit says *Could not save the changes*, a profile photo
   that it could not be uploaded, and other forms show a notice with **Sign in**.
+- The field grows as you write. **Focus** above it (or ⌘/Ctrl+Shift+Enter) gives your text the whole
+  window, here and on a person's page, with *Continue* and its suggestions too. *Leave* or Esc brings
+  you back, your text and your place in it unchanged.
 - **`⌘K` / `Ctrl-K`** from anywhere opens a small palette; **Write a moment** in it puts the
   cursor in the field (`Enter` alone opens the person you opened last, see *Finding things*).
   **`⌘⏎` / `Ctrl-⏎`** saves.
