@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
-import { GiftGoneError } from '#lib/server/domain/gifts/gifts.js';
+import {
+	editGift,
+	GiftGoneError,
+	NO_GIVER,
+	type GiftDeps
+} from '#lib/server/domain/gifts/gifts.js';
+import { fakeGifts } from '#lib/server/domain/gifts/gifts.fixture.js';
+import { fakeKinship, fakeOwnPeople } from '#lib/server/domain/shared/idea-on-person.fixture.js';
 import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { giftActions as actions } from './gifts';
@@ -387,5 +394,87 @@ describe('moveGift — Für jemand anderen… (D22)', () => {
 			data: { giftRowError: { giftId: 'g1', message: t('errors.gift.needRecipient') } }
 		});
 		expect(moves).toEqual([]);
+	});
+});
+
+describe('saving a new when on a bought gift (§2.25.9)', () => {
+	async function boughtGiftService() {
+		const gifts = fakeGifts(() => null);
+		await gifts.insert({
+			...NO_GIVER,
+			id: 'g1',
+			contactId: 'anna',
+			createdBy: 'u1',
+			visibility: 'shared',
+			hiddenFromRecipient: false,
+			state: 'bought',
+			title: 'Bike',
+			note: null,
+			url: null,
+			givenOn: null,
+			occasion: null,
+			when: { kind: 'on_date', on: '2027-12-30' },
+			whenCheckedOn: null,
+			groupId: null,
+			storedAt: null,
+			value: null,
+			stockItemId: null,
+			createdAt: 0,
+			updatedAt: 0
+		});
+		const deps: GiftDeps = {
+			gifts,
+			ownPeople: fakeOwnPeople(),
+			kinship: fakeKinship(),
+			contacts: {
+				async findByIdVisibleTo() {
+					return { recordedBirth: null, birthDatePrecision: null } as never;
+				}
+			},
+			ids: { next: () => 'unused' },
+			clock: { now: () => Date.UTC(2026, 9, 8, 9) }
+		};
+		const services = commanding({
+			// The schema's optional keys may hold `undefined`, which the use-case's input does not.
+			'gift.edit': (actor, { hiddenFromRecipient, when, value, ...payload }) =>
+				editGift(deps, actor, {
+					...payload,
+					...(hiddenFromRecipient !== undefined && { hiddenFromRecipient }),
+					...(when !== undefined && { when }),
+					...(value !== undefined && { value })
+				})
+		});
+		const save = (whenOn: string) =>
+			answerOf(
+				actions.editGift(
+					routeEvent({
+						services,
+						params: { id: 'anna' },
+						form: formOf({
+							giftId: 'g1',
+							title: 'Bike',
+							visibility: 'shared',
+							whenKind: 'on_date',
+							whenOn
+						})
+					})
+				)
+			);
+		return { gifts, save };
+	}
+
+	it('stores the day the form posts', async () => {
+		const { gifts, save } = await boughtGiftService();
+		expect(await save('2026-12-30')).toMatchObject({ kind: 'redirect' });
+		expect(gifts.rows.get('g1')?.when).toEqual({ kind: 'on_date', on: '2026-12-30' });
+	});
+
+	it('shows on the row why a day gone by is refused', async () => {
+		const { save } = await boughtGiftService();
+		expect(await save('2026-10-07')).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { giftRowError: { giftId: 'g1', message: t('errors.when.dayPassed') } }
+		});
 	});
 });

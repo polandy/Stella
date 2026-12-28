@@ -397,7 +397,8 @@ export async function editGift(
 	// A when left as it was stays, even once its day is over; a new one must still be ahead.
 	const asked = input.when === undefined ? gift.when : input.when;
 	const today = todayFor(deps.clock);
-	const kept = gift.state !== 'idea' || sameWhen(asked, gift.when);
+	// A bought gift still has a when (§2.25.9); a given or received one never gets one.
+	const kept = hasGiftDay(gift.state) || sameWhen(asked, gift.when);
 	const mine = gift.createdBy === editor.userId;
 	const visibility = mine ? input.visibility : gift.visibility;
 	const asksHidden = mine
