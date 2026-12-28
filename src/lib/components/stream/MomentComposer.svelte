@@ -951,13 +951,19 @@
 			</span>
 		{/if}
 		{#if photosWait}
-			<span
-				class="order-last w-full text-xs text-fg-muted"
-				role="status"
-				data-testid="photos-unkept"
-			>
-				{t('assistant.moment.photosUnkept')}
-			</span>
+			<div class="order-last flex w-full flex-wrap items-center gap-x-2">
+				<span class="text-xs text-fg-muted" role="status" data-testid="photos-unkept">
+					{t('assistant.moment.photosUnkept')}
+				</span>
+				<Button
+					variant="ghost"
+					size="sm"
+					type="button"
+					onclick={() => dispatch({ type: 'photosRemoved' })}
+				>
+					{t('assistant.moment.removePhotos')}
+				</Button>
+			</div>
 		{/if}
 		{#if tooMany}
 			<span class="text-xs text-danger" role="status" data-testid="too-many-rows">

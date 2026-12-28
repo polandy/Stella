@@ -269,6 +269,23 @@ describe('photos', () => {
 		expect(picked.immichTokens).toEqual(['t-a', 't-b']);
 	});
 
+	it('drops the device’s and Immich’s photos together and keeps what was typed', () => {
+		let state = run(opened(), { type: 'photosPicked', files: [photo] }).state;
+		state = run(state, { type: 'immichPhotosAdded', photos: [fromImmich('a')] }).state;
+		state = run(state, typed('Saw Lena')).state;
+		const removed = run(state, { type: 'photosRemoved' }).state;
+		expect(removed.photos).toEqual([]);
+		expect(removed.immichTokens).toEqual([]);
+		expect(removed.body).toBe(state.body);
+	});
+
+	it('puts the focus back in the text, as the button that removed the photos goes with them', () => {
+		const state = run(opened(), { type: 'photosPicked', files: [photo] }).state;
+		expect(run(state, { type: 'photosRemoved' }).commands).toEqual([
+			{ kind: 'focusText', caret: null }
+		]);
+	});
+
 	it('prepares only the device’s photos, and sends Immich’s as references (ADR-132)', () => {
 		let state = run(opened(), { type: 'photosPicked', files: [photo] }).state;
 		state = run(state, { type: 'immichPhotosAdded', photos: [fromImmich('a')] }).state;

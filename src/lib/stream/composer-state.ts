@@ -122,6 +122,7 @@ export type ComposerEvent =
 	| { type: 'aboutRemoved'; id: string }
 	| { type: 'photosPicked'; files: readonly File[] }
 	| { type: 'immichPhotosAdded'; photos: readonly LibraryPhoto[] }
+	| { type: 'photosRemoved' }
 	| { type: 'cancelled'; nextCommandId: string }
 	/** *Write something else*, or back to the suggestion. */
 	| { type: 'resultDismissed' }
@@ -255,6 +256,8 @@ export function composerAfter(state: ComposerState, event: ComposerEvent): Compo
 			return only({ ...state, photos: [...event.files] });
 		case 'immichPhotosAdded':
 			return only({ ...state, immichTokens: pickedTokens(state.immichTokens, event.photos) });
+		case 'photosRemoved':
+			return only({ ...state, photos: [], immichTokens: [] }, [{ kind: 'focusText', caret: null }]);
 		case 'resultDismissed':
 			// An undo still running reports on the list.
 			return only(state.result?.status === 'undoing' ? state : { ...state, result: null });

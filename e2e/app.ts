@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page } from '@playwright/test';
+import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { isoToParts } from '../src/lib/dates/field';
 
 // Several controls do nothing until the shell mounts, and the palette trigger is disabled until then, so waiting for it is the page saying it is ready.
@@ -15,6 +16,28 @@ export async function signIn(page: Page): Promise<void> {
 	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
 	// A spec could start typing before the @-picker is wired up.
 	await appReady(page);
+}
+
+/** A second browser signed in as the household's other member, Nina. */
+export async function signInAsNina(browser: Browser): Promise<Page> {
+	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+	const page = await context.newPage();
+	await page.goto('/login');
+	await page.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
+	await page.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+	await appReady(page);
+	return page;
+}
+
+/** Says, in Settings, that this is the person the signed-in member is; `releaseSelfClaim` takes it back. */
+export async function sayIAm(page: Page, name: string): Promise<void> {
+	await page.goto('/settings');
+	await appReady(page);
+	await pickPerson(page.getByLabel('Which of these people is you'), name);
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Saved.')).toBeVisible();
 }
 
 /** The search button is read shown or hidden (a phone's Home hides it); also waits out the welcome (docs/dev/05 §5.11.4), which would catch a wheel or raw mouse press. */

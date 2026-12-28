@@ -335,7 +335,7 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   When it is for someone in the household and still to come, on its day or as an idea, it is a surprise for them:
   the row says *A surprise: hidden from Ben*. *Keep the moment* then starts unticked, because Ben
   could read the text and learn of it. Tick it if you want the moment anyway. With photos attached,
-  tick it or remove the photos before you save.
+  tick it, or tap *Remove photos*, before you save.
   The same goes for a text about a gift idea, gift or outing that is already hidden from Ben, such as
   *I bought the telescope for Ben*.
   When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of

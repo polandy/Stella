@@ -1,7 +1,7 @@
 import type { Browser } from '@playwright/test';
 import { expect, test, type Page } from './test';
 import { appReady, signIn } from './app';
-import { STUB_IDENTITIES, type StubIdentityKey } from './oidc';
+import { STUB_IDENTITIES, stubIdentityFor, type StubIdentityKey } from './oidc';
 import { AUTH_STATE_PATH } from './auth-state';
 import { expectFitsWidth } from './width';
 
@@ -16,8 +16,8 @@ const SIZES = [
 	{ width: 1194, height: 834 }
 ];
 
-/** A local account made through an admin's link. */
-async function joinByInvitation(browser: Browser, name: string, email: string): Promise<void> {
+/** A local account made through an admin's link; returns the device left signed in to it. */
+async function joinByInvitation(browser: Browser, name: string, email: string): Promise<Page> {
 	const asAdmin = await browser.newContext({ storageState: AUTH_STATE_PATH });
 	const admin = await asAdmin.newPage();
 	await admin.goto('/settings/members');
@@ -33,14 +33,22 @@ async function joinByInvitation(browser: Browser, name: string, email: string): 
 	await joiner.getByLabel('Password').fill(PASSWORD);
 	await joiner.getByRole('button', { name: 'Create account' }).click();
 	await expect(joiner.getByRole('heading', { name: 'What happened?' })).toBeVisible();
-	await guest.close();
+	return joiner;
 }
 
-async function signInWithSso(page: Page, who: StubIdentityKey): Promise<void> {
+async function signInWithSso(page: Page, who: StubIdentityKey, run?: string): Promise<void> {
 	await page.goto('/login');
 	await page.getByRole('link', { name: 'Sign in with SSO' }).click();
 	await expect(page.getByRole('heading', { name: 'Sign in as' })).toBeVisible();
-	await page.getByRole('link', { name: STUB_IDENTITIES[who].name }).click();
+	const choice = page.getByRole('link', { name: STUB_IDENTITIES[who].name });
+	if (!run) return choice.click();
+	const approve = await choice.getAttribute('href');
+	await page.goto(`${approve}&run=${run}`);
+}
+
+async function expectHome(page: Page): Promise<void> {
+	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+	await appReady(page);
 }
 
 test.describe('a visitor', () => {
@@ -51,7 +59,8 @@ test.describe('a visitor', () => {
 		browser
 	}) => {
 		const { name, email } = STUB_IDENTITIES.linked;
-		await joinByInvitation(browser, name, email);
+		const device = await joinByInvitation(browser, name, email);
+		await device.context().close();
 
 		await signInWithSso(page, 'linked');
 		await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
@@ -74,6 +83,44 @@ test.describe('a visitor', () => {
 		const response = await page.goto('/settings/import');
 		expect(response?.status()).toBe(403);
 		await expect(page.getByText('Only an admin can do this.')).toBeVisible();
+	});
+
+	test('closes what opened the account before, says so once, and leaves later sign-ins alone', async ({
+		page,
+		browser
+	}) => {
+		const run = Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+			String.fromCharCode(97 + (byte % 26))
+		).join('');
+		const { name, email } = stubIdentityFor('linked', run);
+		const before = await joinByInvitation(browser, name, email);
+
+		await signInWithSso(page, 'linked', run);
+		await expectHome(page);
+		const notice = page.getByTestId('toast-notice').filter({ hasText: LINKED_NOTICE });
+		await expect(notice).toBeVisible();
+		await page.reload();
+		await expectHome(page);
+		await expect(notice).toHaveCount(0);
+
+		await before.goto('/');
+		await expect(before).toHaveURL(/\/login$/);
+		await before.getByLabel('Email').fill(email);
+		await before.getByLabel('Password').fill(PASSWORD);
+		await before.getByRole('button', { name: 'Sign in', exact: true }).click();
+		await expect(before.getByText('Invalid email or password.')).toBeVisible();
+		await before.context().close();
+
+		const second = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+		const next = await second.newPage();
+		await signInWithSso(next, 'linked', run);
+		await expectHome(next);
+		await expect(next.getByTestId('toast-notice').filter({ hasText: LINKED_NOTICE })).toHaveCount(
+			0
+		);
+		await second.close();
+		await page.reload();
+		await expectHome(page);
 	});
 
 	test('outside the allowed groups is turned away with the reason', async ({ page }) => {
