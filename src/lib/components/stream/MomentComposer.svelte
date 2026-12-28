@@ -373,6 +373,12 @@
 		if (below) keepHeadClear(below, stuckBar(), browserPage);
 	}
 
+	/** The Tab key may lead to a control under the bar, which the browser takes for visible. */
+	function showFocused({ target }: FocusEvent) {
+		if (target instanceof HTMLElement && target !== textarea && target.matches(':focus-visible'))
+			keepHeadClear(target, stuckBar(), browserPage);
+	}
+
 	/** A saved text takes its height with it: the page may stand far below the form then. */
 	async function showSaved() {
 		// Not at once: leaving Focus flushes, which an effect may not.
@@ -939,7 +945,7 @@
 		{/if}
 		<!-- Boxes around the field only where it is laid out for the window: it is never drawn anew. -->
 		<div class={isFull ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-1' : 'contents'}>
-			<div class={isFull ? 'mx-auto w-full max-w-[37.5rem]' : 'contents'}>
+			<div class={isFull ? 'mx-auto w-full max-w-[37.5rem]' : 'contents'} onfocusin={showFocused}>
 				{#if subjectsAnchor || subjectIds.length > 0 || body.trim() || inUse}
 					<ComposerSubjects
 						anchor={subjectsAnchor}

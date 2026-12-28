@@ -366,6 +366,79 @@ test('suggestions under a long text come into view on the page too', async ({ pa
 	await expect(field(page)).toBeInViewport({ ratio: 1 });
 });
 
+test('the Tab key never leads under the bar', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 600 });
+	const { first } = await ownPerson(page);
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(
+		`${LONG}\n${first} wünscht sich Klavier ${runLetters()}. Erinnern: Noten ${runLetters()}.`
+	);
+	await page.getByTestId('sort-it-out').click();
+	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(2);
+	// Scrolled back a little, so the last of them lies under the bar.
+	await expect(proposals(page).locator('[data-proposal]').first()).toBeInViewport({ ratio: 1 });
+	await page.locator('#content').evaluate((el) => el.scrollBy({ top: -60, behavior: 'instant' }));
+	expect((await box(proposals(page))).bottom).toBeGreaterThan((await box(bar(page))).y);
+	await field(page).evaluate((el) => el.focus({ preventScroll: true }));
+	const inside = () =>
+		proposals(page).evaluate(
+			(el) => el !== document.activeElement && el.contains(document.activeElement)
+		);
+	await page.keyboard.press('Tab');
+	await expect.poll(inside).toBe(true);
+	let stops = 0;
+	for (; await inside(); stops++) {
+		const focused = await box(page.locator(':focus'));
+		expect(focused.bottom, `stop ${stops}`).toBeLessThanOrEqual((await box(bar(page))).y);
+		await page.keyboard.press('Tab');
+	}
+	// Each of the three rows has its tick box at least.
+	expect(stops).toBeGreaterThanOrEqual(3);
+});
+
+test('a name two people share is asked about in the bar, on the page and in Focus', async ({
+	page
+}) => {
+	// Nothing but a description tells them apart: a last name would.
+	const first = `Quill${runLetters()}`;
+	for (const description of ['Hut warden', 'Swims in the lake']) {
+		await page.goto('/contacts/new');
+		await appReady(page);
+		await page.getByLabel('First name').fill(first);
+		await page.getByLabel(/^Description/).fill(description);
+		await page.getByRole('button', { name: 'Add person' }).click();
+		await expect(page.getByRole('heading', { name: first, exact: true })).toBeVisible();
+	}
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(`${LONG}\nWith @${first} `);
+	const question = bar(page).getByText(`@${first} could be 2 people`);
+	await expect(question).toBeInViewport({ ratio: 1 });
+	await enter(page).click();
+	await expect(full(page)).toBeVisible();
+	await expect(question).toBeInViewport({ ratio: 1 });
+});
+
+test('a window that crosses the phone’s width leaves Focus and keeps the text', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 744, height: 1133 });
+	await page.goto('/?compose');
+	await appReady(page);
+	for (const width of [1280, 744]) {
+		await enter(page).click();
+		await expect(full(page)).toBeVisible();
+		await field(page).pressSequentially('Across. ');
+		const written = await field(page).inputValue();
+		await page.setViewportSize({ width, height: 1133 });
+		await expect(full(page)).toHaveCount(0);
+		await expect(field(page)).toHaveValue(written);
+		await expect(field(page)).toBeInViewport({ ratio: 1 });
+	}
+	await expect(field(page)).toHaveValue('Across. Across. ');
+});
+
 test('a moment saved under a long text, on its own, shows the empty field again', async ({
 	page
 }) => {
