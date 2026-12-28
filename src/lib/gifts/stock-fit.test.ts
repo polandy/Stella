@@ -72,6 +72,18 @@ describe('peopleFor an item', () => {
 		expect(found.map((one) => one.person.id)).toEqual(['fits', 'unknown']);
 	});
 
+	it('weighs the age of a day without a year by the estimate beside it', () => {
+		const found = peopleFor(
+			{ ageFrom: 6, ageTo: 8 },
+			[
+				person('young', { recordedBirth: '--12-22', birthYearEstimate: '2023' }),
+				person('fits', { recordedBirth: '--12-22', birthYearEstimate: '2019' })
+			],
+			TODAY
+		);
+		expect(found.map((one) => one.person.id)).toEqual(['fits']);
+	});
+
 	it('lists at most eight', () => {
 		const many = Array.from({ length: 11 }, (_, i) => person(`p${i}`));
 		expect(peopleFor(item, many, TODAY)).toHaveLength(8);
@@ -108,6 +120,16 @@ describe('itemsFor a person', () => {
 			['new', null],
 			['tractor', '2025-12-24']
 		]);
+	});
+
+	it('rules an item out by the estimate beside a day without a year', () => {
+		const found = itemsFor(
+			{ recordedBirth: '--03-01', birthYearEstimate: '2019' },
+			[item('toddler', { ageTo: 3 }), item('kite')],
+			[],
+			TODAY
+		);
+		expect(found.map((one) => one.item.id)).toEqual(['kite']);
 	});
 
 	it('lists at most eight', () => {

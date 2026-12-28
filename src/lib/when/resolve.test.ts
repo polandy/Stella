@@ -50,12 +50,7 @@ describe('birthdayAtAge', () => {
 		['an estimated year, 1 January and about', ruth, 80, { on: '2030-01-01', approximate: true }],
 		['a bare year, the same', tom, 6, { on: '2025-01-01', approximate: true }],
 		['no year, no birthday', heinz, 6, null],
-		[
-			'an estimate beside a day, that day and about',
-			ida,
-			70,
-			{ on: '2030-05-12', approximate: true }
-		],
+		['an estimate beside a day, that very day', ida, 70, { on: '2030-05-12', approximate: false }],
 		['an estimate that is no year, none', { value: 'about', precision: 'age' }, 6, null],
 		['no birth date, none', null, 6, null]
 	] as const)('%s', (_, birth, age, expected) => {
@@ -187,6 +182,30 @@ describe('whenOutlook', () => {
 				approximate: true,
 				waits: false
 			}
+		],
+		[
+			'from an age beside an estimate, before that birthday: kept as chosen',
+			{ kind: 'from_age', age: 67 },
+			ida,
+			{
+				kind: 'due',
+				when: { kind: 'from_age', age: 67 },
+				on: '2027-05-12',
+				approximate: false,
+				waits: true
+			}
+		],
+		[
+			'from an age beside an estimate, after that birthday: reached',
+			{ kind: 'from_age', age: 66 },
+			ida,
+			{ kind: 'ageReached', age: 66 }
+		],
+		[
+			'for a birthday beside an estimate, over once its day is',
+			{ kind: 'at_age', age: 66 },
+			ida,
+			{ kind: 'birthdayPassed', age: 66 }
 		],
 		['a day gone by', { kind: 'on_date', on: '2026-11-16' }, mia, { kind: 'dayPassed' }],
 		['no such day', { kind: 'on_date', on: '2027-02-30' }, mia, { kind: 'noSuchDay' }],

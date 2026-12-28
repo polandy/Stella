@@ -129,6 +129,17 @@ describe('suggest_stock', () => {
 		return (result as { candidates: { personId: string; notes: string[] }[] }).candidates;
 	};
 
+	it('weighs an item’s ages by the estimate beside a day without a year', async () => {
+		const forBlocks = async () => {
+			const result = await read(u1, 'suggest_stock', { stockId: 'blocks' });
+			return (result as { candidates: { personId: string }[] }).candidates.map((c) => c.personId);
+		};
+		leaIsBorn({ birthDate: '--01-05', birthDatePrecision: 'month_day', birthYearEstimate: '2019' });
+		expect(await forBlocks()).toContain('lea');
+		leaIsBorn({ birthDate: '--01-05', birthDatePrecision: 'month_day', birthYearEstimate: '2024' });
+		expect(await forBlocks()).not.toContain('lea');
+	});
+
 	it('names nobody who has died, and still the living', async () => {
 		expect((await candidates(u1)).map((one) => one.personId)).toContain('lea');
 		leaIsBorn({ isDeceased: 1 });

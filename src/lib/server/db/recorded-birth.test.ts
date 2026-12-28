@@ -292,6 +292,45 @@ describe('the birth date read for a person (§2.13.2)', () => {
 		});
 	});
 
+	it('reads a day without a year with the estimate beside it everywhere an age is placed', async () => {
+		person('ben', '--03-10', 'month_day', { birthYearEstimate: '2018' });
+		const born = { value: '--03-10', precision: 'month_day', estimatedYear: '2018' };
+		const { gifts, giftDeps, giftGroupDeps } = on(TODAY).gifts;
+		await addGift(giftDeps, actor, idea('ben', AT_9));
+		const noted = await addGiftGroup(giftGroupDeps, actor, {
+			title: 'Puzzle',
+			note: null,
+			url: null,
+			when: AT_9,
+			occasion: null,
+			visibility: 'shared',
+			recipients: [{ contactId: 'ben' }]
+		});
+		const { planDeps } = on(TODAY).plans;
+		await addPlan(planDeps, actor, outing('ben', AT_9));
+
+		const births = (rows: readonly { birth: unknown }[]) => rows.map((row) => row.birth);
+		expect(births(await gifts.listOpenIdeaWhensVisibleTo(viewer, ['ben']))).toEqual([born, born]);
+		expect(births(await gifts.listOpenIdeasVisibleTo(viewer))).toEqual([born, born]);
+		expect(
+			births((await giftGroupDeps.groups.findVisibleTo(viewer, noted.groupId))?.gifts ?? [])
+		).toEqual([born]);
+		expect(births(await planDeps.plans.listOpenVisibleTo(viewer))).toEqual([born]);
+		const { people } = await readShellPeople(on(TODAY).people, {
+			...viewer,
+			email: 'u1@x.test',
+			name: 'u1',
+			role: 'member',
+			locale: null,
+			selfContactId: null,
+			blurPrivate: true
+		});
+		expect(people.find((one) => one.id === 'ben')).toMatchObject({
+			recordedBirth: '--03-10',
+			birthYearEstimate: '2018'
+		});
+	});
+
 	it('never reaches a member who may not see the person', async () => {
 		person('secret', '2015-05-20', 'full', {
 			visibility: 'private',
