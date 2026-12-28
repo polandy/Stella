@@ -6,6 +6,7 @@ import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent } from '#lib/server/testing/index.js';
 import { InvalidBirthEstimateError } from '#lib/server/domain/contacts/birth-year.js';
 import { InvalidDeathDayError } from '#lib/server/domain/contacts/profile.js';
+import { BirthdayChangedError } from '#lib/server/domain/contacts/birthday.js';
 import { TakeBackRefusedError } from '#lib/server/domain/relationships/take-back-death.js';
 import { dateActions as actions } from './dates';
 
@@ -159,6 +160,20 @@ describe('removeBirthday', () => {
 		expect(sent).toEqual([{ contactId: 'anna', date: null }]);
 	});
 
+	it('removes it against the birthday the page shows', async () => {
+		const sent: unknown[] = [];
+		const handlers: Partial<CommandHandlers> = {
+			'contact.setBirthday': async (_actor, payload) => {
+				sent.push(payload);
+				return { contactId: payload.contactId };
+			}
+		};
+		await post('removeBirthday', handlers, { wasDate: '1990-03-14', wasEstimate: '' });
+		expect(sent).toEqual([
+			{ contactId: 'anna', date: null, was: { date: '1990-03-14', estimate: null } }
+		]);
+	});
+
 	it('answers 404 for a person the viewer cannot see', async () => {
 		const gone: Partial<CommandHandlers> = {
 			'contact.setBirthday': async () => {
@@ -209,6 +224,29 @@ describe('setBirthday', () => {
 			{ contactId: 'anna', date: '1990-03-14', estimate: null },
 			{ contactId: 'anna', date: null, estimate: '1992' }
 		]);
+	});
+
+	it('sends the birthday the form opened with, so Stella can refuse a stale one', async () => {
+		const { sent, handlers } = recording();
+		const opened = { wasDate: '--03-14', wasEstimate: '' };
+		await post('setBirthday', handlers, { date: '', estimate: '1992', ...opened });
+		expect(sent).toEqual([
+			{ contactId: 'anna', date: null, estimate: '1992', was: { date: '--03-14', estimate: null } }
+		]);
+	});
+
+	it('shows a refusal for a birthday changed meanwhile under the form', async () => {
+		const refused: Partial<CommandHandlers> = {
+			'contact.setBirthday': async () => {
+				throw new BirthdayChangedError();
+			}
+		};
+		const fields = { date: '', estimate: '1992', wasDate: '', wasEstimate: '' };
+		expect(await post('setBirthday', refused, fields)).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { birthdayError: t('errors.date.birthdayChanged') }
+		});
 	});
 
 	it('refuses a form with neither a day nor an estimate instead of removing the birthday', async () => {

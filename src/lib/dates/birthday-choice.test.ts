@@ -3,6 +3,7 @@ import {
 	birthdayChoice,
 	birthdayFormStart,
 	birthdayProblem,
+	birthdayToSave,
 	guessedNow,
 	type BirthdayEntry
 } from './birthday-choice';
@@ -176,6 +177,48 @@ describe('guessedNow', () => {
 			date: '--03-14',
 			estimate: '1992',
 			canGuess: true
+		});
+	});
+});
+
+describe('birthdayToSave', () => {
+	const ahead = { birthday: '--03-14', estimate: '2027' };
+
+	it('keeps an estimate whose year is still to come when the form is saved untouched', () => {
+		const start = birthdayFormStart(ahead, TODAY);
+		expect(start.age).toBe('');
+		expect(birthdayToSave(start, ahead, TODAY)).toEqual({ date: '--03-14', estimate: '2027' });
+	});
+
+	it('keeps it beside a day changed while the age stays untouched', () => {
+		const changed = { ...birthdayFormStart(ahead, TODAY), day: '15' };
+		expect(birthdayToSave(changed, ahead, TODAY)).toEqual({ date: '--03-15', estimate: '2027' });
+	});
+
+	it('keeps such an estimate alone when nothing was typed', () => {
+		const alone = { birthday: null, estimate: '2027' };
+		expect(birthdayToSave(birthdayFormStart(alone, TODAY), alone, TODAY)).toEqual({
+			date: null,
+			estimate: '2027'
+		});
+	});
+
+	it('drops it once a year answers the age', () => {
+		const dated = { ...birthdayFormStart(ahead, TODAY), year: '1990' };
+		expect(birthdayToSave(dated, ahead, TODAY)).toEqual({ date: '1990-03-14', estimate: null });
+	});
+
+	it('sends what is typed once an age is typed, and nothing for a form that is no birthday', () => {
+		const typed = { ...birthdayFormStart(ahead, TODAY), age: '30', guessed: true };
+		expect(birthdayToSave(typed, ahead, TODAY)).toEqual({ date: '--03-14', estimate: '1996' });
+		const held = { birthday: '--03-14', estimate: '1992' };
+		expect(birthdayToSave(entry({ day: '14', month: '3' }), held, TODAY)).toEqual({
+			date: '--03-14',
+			estimate: null
+		});
+		expect(birthdayToSave(entry({ day: '31', month: '2' }), held, TODAY)).toEqual({
+			date: null,
+			estimate: null
 		});
 	});
 });

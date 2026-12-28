@@ -7,6 +7,7 @@ import { calendarFeed } from '../domain/dates/calendar-feed';
 import type { NewImportantDate } from '../domain/dates/important-dates';
 import * as schema from './schema';
 import {
+	createDrizzleBirthdayStore,
 	createDrizzleBirthValueStore,
 	createDrizzleImportantDateRepository
 } from './important-date-repository';
@@ -386,6 +387,40 @@ describe('a birth value put back', () => {
 	it('is not written on a person the viewer does not see', async () => {
 		const before = stored('c-priv');
 		await createDrizzleBirthValueStore(db).putBack(viewerU2, 'c-priv', back);
+		expect(stored('c-priv')).toEqual(before!);
+	});
+});
+
+describe('a birthday written against what was read', () => {
+	const stored = (id: string) =>
+		db.select().from(schema.contact).where(eq(schema.contact.id, id)).get();
+	const estimate = {
+		birthDate: null,
+		birthDatePrecision: 'full' as const,
+		birthYearEstimate: '1992',
+		birthdayMuted: false
+	};
+	const read = { birthDate: '1985-07-02', birthYearEstimate: null };
+
+	it('is written while the person still holds what was read', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		expect(await store.writeBirthday(viewerU2, 'c-shared', estimate, 7, read)).toBe('written');
+		expect(stored('c-shared')).toMatchObject({ birthDate: null, birthYearEstimate: '1992' });
+	});
+
+	it('is refused, writing nothing, once the birthday changed after it was read', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		const before = stored('c-shared');
+		const stale = { birthDate: null, birthYearEstimate: null };
+		expect(await store.writeBirthday(viewerU2, 'c-shared', estimate, 7, stale)).toBe('changed');
+		expect(stored('c-shared')).toEqual(before!);
+	});
+
+	it('is not written on a person the viewer does not see', async () => {
+		const store = createDrizzleBirthdayStore(db);
+		const before = stored('c-priv');
+		const priv = { birthDate: '1990-01-15', birthYearEstimate: null };
+		expect(await store.writeBirthday(viewerU2, 'c-priv', estimate, 7, priv)).toBe('gone');
 		expect(stored('c-priv')).toEqual(before!);
 	});
 });

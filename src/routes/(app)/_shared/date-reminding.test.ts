@@ -33,7 +33,7 @@ function world(contact: Partial<Contact> | null, rows: ImportantDate[] = []) {
 				birthdays: {
 					writeBirthday: async (_viewer: unknown, _id: string, birthday: StoredBirthday) => {
 						birthdays.push(birthday);
-						return true;
+						return 'written' as const;
 					}
 				},
 				clock: { now: () => 5 }

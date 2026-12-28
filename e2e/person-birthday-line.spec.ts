@@ -106,6 +106,67 @@ test('a birthday is entered, changed, hidden from Home, removed and put back in 
 	await expect(value).toContainText('not entered');
 });
 
+test('a birthday saved offline waits on its line and is stored once Stella is in reach', async ({
+	page,
+	context
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const name = `Mira Keller${runLetters()}`;
+	await seedHousehold(page, [name]);
+
+	const editor = await openDates(page, name);
+	const line = editor.getByTestId('profile-birthday');
+	await line.getByRole('button', { name: 'Enter' }).click();
+	await fillDay(page, '14', '3', '1990');
+	await context.setOffline(true);
+	await page.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
+
+	const kept = line.getByTestId('kept-birthday').locator('li');
+	await expect(kept).toContainText('14 March 1990');
+	await expect(kept).toHaveAttribute('data-outbox-state', 'pending');
+	await expect(page.getByTestId('birthday-form')).toHaveCount(0);
+
+	const sent = page.waitForResponse(
+		(response) => response.url().endsWith('/api/commands') && response.request().method() === 'POST'
+	);
+	await context.setOffline(false);
+	await page.reload();
+	await sent;
+	await openDates(page, name);
+	await expect(line.getByTestId('birthday-value')).toContainText('14 March 1990');
+	await expect(line.getByTestId('kept-birthday')).toHaveCount(0);
+});
+
+test('an age saved on a page opened before another page saved the day is refused, keeping the day', async ({
+	page,
+	context
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const name = `Jonas Frei${runLetters()}`;
+	await seedHousehold(page, [name]);
+
+	const editor = await openDates(page, name);
+	const line = editor.getByTestId('profile-birthday');
+	await line.getByRole('button', { name: 'Enter' }).click();
+
+	const other = await context.newPage();
+	const otherLine = (await openDates(other, name)).getByTestId('profile-birthday');
+	await otherLine.getByRole('button', { name: 'Enter' }).click();
+	await fillDay(other, '14', '3', '1990');
+	await other.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
+	await expect(otherLine.getByTestId('birthday-value')).toContainText('14 March 1990');
+
+	await fillDay(page, '', '', '', '34');
+	await page.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByTestId('birthday-form')).toContainText(
+		'The birthday was changed meanwhile. Check it and save again.'
+	);
+	await openDates(page, name);
+	await expect(line.getByTestId('birthday-value')).toContainText('14 March 1990');
+});
+
 test('a day with an estimated age stays an estimate when it is opened and saved again', async ({
 	page
 }) => {
