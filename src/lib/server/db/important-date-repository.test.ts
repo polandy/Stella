@@ -416,17 +416,7 @@ describe('a birthday written against what was read', () => {
 		expect(stored('c-shared')).toEqual(before!);
 	});
 
-	const kept = {
-		id: 'kept',
-		contactId: 'c-shared',
-		kind: 'custom' as const,
-		label: 'Other birthday',
-		date: '1985-07-02',
-		recursYearly: true,
-		remind: false,
-		createdAt: 7,
-		updatedAt: 7
-	};
+	const kept = { id: 'kept', label: 'Other birthday', date: '1985-07-02', recursYearly: true };
 	const keptRow = () =>
 		db.select().from(schema.importantDate).where(eq(schema.importantDate.id, 'kept')).get();
 
@@ -435,7 +425,15 @@ describe('a birthday written against what was read', () => {
 		expect(await store.writeBirthday(viewerU2, 'c-shared', estimate, 7, read, [kept])).toBe(
 			'written'
 		);
-		expect(keptRow()).toEqual({ ...kept, recursYearly: 1, remind: 0 });
+		expect(keptRow()).toEqual({
+			...kept,
+			contactId: 'c-shared',
+			kind: 'custom',
+			recursYearly: 1,
+			remind: 0,
+			createdAt: 7,
+			updatedAt: 7
+		});
 	});
 
 	it('keeps nothing beside a birthday it refuses', async () => {
@@ -447,13 +445,12 @@ describe('a birthday written against what was read', () => {
 		expect(keptRow()).toBeUndefined();
 	});
 
-	it('leaves the birthday as it was when the kept date cannot be written', async () => {
+	it('leaves the birthday as it was when a kept value cannot be written', async () => {
 		const store = createDrizzleBirthdayStore(db);
 		const before = stored('c-shared');
-		const orphan = { ...kept, contactId: 'nobody' };
 		await expect(
-			store.writeBirthday(viewerU2, 'c-shared', estimate, 7, read, [orphan])
-		).rejects.toThrow('FOREIGN KEY constraint failed');
+			store.writeBirthday(viewerU2, 'c-shared', estimate, 7, read, [kept, kept])
+		).rejects.toThrow('UNIQUE constraint failed: important_date.id');
 		expect(stored('c-shared')).toEqual(before!);
 	});
 

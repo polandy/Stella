@@ -4,12 +4,18 @@ import { inEnglish } from '../../../i18n/phrase';
 import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
+import { ContactGoneError } from '../contacts/require-visible';
 import { dispatchCommand } from './dispatch';
 
 // A birthday an older app still sends as `date.add` goes by the migration's rule (docs/dev/02 §2.13.2, ADR-152).
 
 const { contact, importantDate } = schema;
-type Columns = Partial<typeof contact.$inferInsert>;
+type Columns = Partial<
+	Pick<
+		typeof contact.$inferSelect,
+		'birthDate' | 'birthDatePrecision' | 'birthYearEstimate' | 'birthdayMuted'
+	>
+>;
 type Payload = ReturnType<typeof add.birthday>['payload'];
 
 let world: ReturnType<typeof changeSetDb>;
@@ -25,7 +31,11 @@ const NOTHING = {
 	birthYearEstimate: null,
 	birthdayMuted: 0
 } as const;
-const store = (birth: Columns) => world.db.update(contact).set(birth).run();
+const store = (birth: Columns) =>
+	world.db
+		.update(contact)
+		.set({ ...NOTHING, ...birth })
+		.run();
 
 /** Sends it as a new command each time, as a device that lost the answer and its id would. */
 function send(date: string, over: Partial<Payload> = {}, locale: Locale = 'en') {
@@ -60,7 +70,7 @@ const everything = () => [
 	world.db.select().from(importantDate).all()
 ];
 const other = (date: string, label = 'Other birthday') => ({
-	kind: 'custom',
+	kind: 'custom' as const,
 	label,
 	date,
 	recursYearly: 1,
@@ -148,6 +158,36 @@ describe('a birthday sent as date.add', () => {
 		expect(dates()).toEqual([other('1984-03-12', 'Big party')]);
 	});
 
+	it.each<[string, Partial<typeof importantDate.$inferInsert>]>([
+		['of that day under another name', { label: 'Baptism' }],
+		['of that name on another day', { date: '1983-03-12' }],
+		['of that day and name, but one-time', { recursYearly: 0 }],
+		['of another kind on that day', { kind: 'anniversary' }]
+	])('keeps the day that loses beside a date %s', async (_, over) => {
+		store(full);
+		const there = { id: 'there', contactId: 'lea', createdAt: 1, updatedAt: 1 };
+		const known = { ...other('1984-03-12'), ...over };
+		world.db
+			.insert(importantDate)
+			.values({ ...there, ...known })
+			.run();
+		await send('1990-05-01');
+		expect(dates()).toHaveLength(2);
+		expect(dates()).toEqual(expect.arrayContaining([known, other('1984-03-12')]));
+	});
+
+	it('does not keep a day twice that already stands as Other birthday', async () => {
+		store(full);
+		const there = { id: 'there', contactId: 'lea', createdAt: 1, updatedAt: 1 };
+		world.db
+			.insert(importantDate)
+			.values({ ...there, ...other('1984-03-12') })
+			.run();
+		await send('1990-05-01');
+		expect(profile()).toEqual({ ...NOTHING, ...full, birthDate: '1990-05-01' });
+		expect(dates()).toEqual([other('1984-03-12')]);
+	});
+
 	it('counts blank words as none', async () => {
 		await send('1984-03-12', { label: '  ' });
 		expect(profile()).toEqual({ ...NOTHING, ...full });
@@ -173,6 +213,19 @@ describe('a birthday sent as date.add', () => {
 		await send('1990-05-01', {}, 'de');
 		expect(dates()).toEqual([other('1984-03-12', 'Anderer Geburtstag')]);
 	});
+
+	it.each(['birthday', 'anniversary'] as const)(
+		'for a person the sender does not see (%s) is refused, nothing written',
+		async (kind) => {
+			world.db.update(contact).set({ createdBy: 'u2', visibility: 'private' }).run();
+			store(full);
+			const before = everything();
+			const outcome = await send('1990-05-01', { kind });
+			if (outcome.status !== 'refused') throw new Error(`${kind} was ${outcome.status}`);
+			expect(outcome.error).toBeInstanceOf(ContactGoneError);
+			expect(everything()).toEqual(before);
+		}
+	);
 
 	it.each([
 		['1984-02-30', 'There is no such day in the calendar: 1984-02-30.'],
