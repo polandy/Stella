@@ -1,6 +1,6 @@
 import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
 import { expect, test, type Locator, type Page } from './test';
-import { addPerson, appReady, mention, signIn } from './app';
+import { addPerson, appReady, mention, mentionNew, signIn } from './app';
 import { runLetters, story, storyField, toast } from './moment-toast';
 import { expectFitsWidth, SCHEMES } from './width';
 
@@ -350,6 +350,79 @@ test('suggestions under a long text come into view on the page too', async ({ pa
 	await field(page).fill(`${LONG}\nSandra wünscht sich ein Klavier.`);
 	await page.getByTestId('sort-it-out').click();
 	await expect(proposals(page).locator('[data-proposal="gift"]')).toBeInViewport({ ratio: 1 });
+
+	// Saved, the text is gone and the page much shorter: the saved list and the empty field show.
+	await save(page).click();
+	await expect(page.getByTestId('change-result')).toBeInViewport({ ratio: 1 });
+	await expect(field(page)).toHaveValue('');
+	await expect(field(page)).toBeInViewport({ ratio: 1 });
+});
+
+test('a moment saved under a long text, on its own, shows the empty field again', async ({
+	page
+}) => {
+	const { first } = await ownPerson(page);
+	await page.goto('/');
+	await appReady(page);
+	await mention(page, first, new RegExp(`^${first} Focus`));
+	await field(page).fill(`${await field(page).inputValue()}\n${LONG}`);
+	await field(page).press('Control+End');
+	await save(page).click();
+	await expect(field(page)).toHaveValue('');
+	await expect(field(page)).toBeInViewport({ ratio: 1 });
+});
+
+test('a person added in the middle of a long text leads back to that line', async ({ page }) => {
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(`${LONG}\n${LONG}`);
+	await field(page).press('Control+Home');
+	await mentionNew(page, `Quill${runLetters()}`);
+	await expect(field(page)).toBeFocused();
+	// The first line holds the new name, so the field's top edge is where the writing goes on.
+	const { y } = await box(field(page));
+	expect(y).toBeGreaterThanOrEqual(0);
+	expect(y).toBeLessThan(400);
+});
+
+test.describe('in a low window', () => {
+	test.use({ hasTouch: true, isMobile: true });
+
+	test('the bar scrolls along with the page', async ({ page }) => {
+		await page.setViewportSize({ width: 860, height: 360 });
+		await page.goto('/');
+		await appReady(page);
+		await field(page).fill(LONG);
+		await field(page).press('Control+Home');
+		await expect(field(page)).toBeInViewport();
+		await expect(bar(page)).not.toBeInViewport();
+	});
+
+	for (const [width, height] of [
+		[667, 220],
+		[740, 200],
+		[860, 200]
+	] as const) {
+		test(`Focus keeps two lines of text over the keyboard at ${width} × ${height} px`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height });
+			await page.goto('/?compose');
+			await appReady(page);
+			await enter(page).click();
+			await field(page).fill(LONG);
+			await field(page).press('Control+End');
+			const [above, below] = [await box(top(page)), await box(bar(page))];
+			expect(below.y - above.bottom).toBeGreaterThanOrEqual(2 * 30.4);
+			expect(below.bottom).toBeLessThanOrEqual(height);
+			for (const button of [
+				save(page),
+				form(page).getByRole('button', { name: 'Mention a person' }),
+				form(page).getByRole('button', { name: /^Day:/ })
+			])
+				await expect(button).toBeInViewport({ ratio: 1 });
+		});
+	}
 });
 
 test.describe('in a phone’s sheet', () => {

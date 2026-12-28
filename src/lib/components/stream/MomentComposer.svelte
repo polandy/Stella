@@ -230,6 +230,7 @@
 				await tick();
 				textarea?.focus();
 				if (caret !== null) textarea?.setSelectionRange(caret, caret);
+				showCaret();
 			},
 			async focusCreate() {
 				clearTimeout(closingPicker);
@@ -339,7 +340,11 @@
 
 	// In Focus the bar stands under what scrolls, else it sticks over it.
 	const stuckBar = () => (isFull ? undefined : bar);
-	const showCaret = () => textarea && keepCaretClear(textarea, stuckBar(), browserPage);
+	const showCaret = () => textarea && showText && keepCaretClear(textarea, stuckBar(), browserPage);
+	/** So little height in Focus, as on a phone on its side with its keyboard up, that the bar takes one row. */
+	const LOW_PX = 272;
+	let height = $state(0);
+	const isLow = $derived(isFull && height > 0 && height < LOW_PX);
 
 	/** The cursor back in the text where it was, once the form was laid out anew around it. */
 	function resumeText() {
@@ -366,6 +371,15 @@
 	async function showBelow() {
 		await tick();
 		if (below) keepHeadClear(below, stuckBar(), browserPage);
+	}
+
+	/** A saved text takes its height with it: the page may stand far below the form then. */
+	async function showSaved() {
+		// Not at once: leaving Focus flushes, which an effect may not.
+		await tick();
+		leaveFocus();
+		if (composer) keepHeadClear(composer, undefined, browserPage);
+		if (ui.result) await showBelow();
 	}
 
 	const people = $derived(
@@ -619,8 +633,7 @@
 			untrack(() => {
 				sorter.reset();
 				asker.close();
-				// Not at once: leaving flushes, which an effect may not.
-				void tick().then(leaveFocus);
+				void showSaved();
 			});
 	});
 
@@ -910,6 +923,7 @@
 		enctype="multipart/form-data"
 		onsubmit={(event) => void track(onSubmit(event))}
 		bind:this={composer}
+		bind:clientHeight={height}
 		class="relative {quickForm ? 'hidden' : 'flex'} flex-col bg-card {isFull
 			? 'h-full'
 			: 'rounded-app shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40'}"
@@ -1145,51 +1159,59 @@
 						onretry={asker.error !== null ? () => askIt() : continueWith}
 					/>
 				</div>
-				{#if isFull}
-					<div
-						class="flex items-center justify-between gap-2 px-3 pt-2 {assistant
-							? 'min-h-11 pointer-coarse:min-h-13'
-							: 'min-h-7'}"
-					>
-						<div class="flex min-w-0 flex-wrap items-center gap-2">{@render hints()}</div>
-						{@render saveAsMoment()}
-					</div>
-				{/if}
-				<div
-					class="flex flex-wrap items-center gap-2 px-3 py-2 {isFull ? 'pointer-coarse:gap-3' : ''}"
-				>
-					{#if !isFull}{@render share()}{/if}
-					<input type="hidden" name="visibility" value={visibility} />
-					{#key fresh}
-						{#if !editing}
-							<ComposerPhotos
-								count={photoCount}
-								{immichLibrary}
-								disabled={saving}
-								onfiles={(files) => dispatch({ type: 'photosPicked', files })}
-								onimmich={openLibrary}
-							/>
-						{/if}
-						{#if isFull}<SignButtons ontype={typeSign} />{/if}
-						<DayPill name="entryDate" value={startDay} today={day} />
-					{/key}
+				<div class={isLow ? 'flex flex-row-reverse items-center' : 'contents'}>
 					{#if isFull}
-						<!-- Last, so its label's length moves nothing. -->
-						<div class="ml-auto">{@render share()}</div>
-					{:else}
-						{@render hints()}
-						<div class="ml-auto flex max-w-full min-w-0 items-center gap-2">
-							{#if editing}
-								<Button variant="ghost" type="button" onclick={() => onEditDone?.()}>
-									{t('common.cancel')}
-								</Button>
-							{:else if onCancel}
-								<Button variant="ghost" type="button" onclick={cancel}>{t('common.cancel')}</Button>
-							{/if}
+						<div
+							class="flex items-center justify-between gap-2 px-3 {isLow
+								? ''
+								: `pt-2 ${assistant ? 'min-h-11 pointer-coarse:min-h-13' : 'min-h-7'}`}"
+						>
+							<div class="{isLow ? 'hidden' : 'flex'} min-w-0 flex-wrap items-center gap-2">
+								{@render hints()}
+							</div>
 							{@render saveAsMoment()}
-							{@render primary()}
 						</div>
 					{/if}
+					<div
+						class="flex flex-wrap items-center gap-2 px-3 {isLow
+							? 'min-w-0 flex-1 py-0.5'
+							: 'py-2'} {isFull ? 'pointer-coarse:gap-3' : ''}"
+					>
+						{#if !isFull}{@render share()}{/if}
+						<input type="hidden" name="visibility" value={visibility} />
+						{#key fresh}
+							{#if !editing}
+								<ComposerPhotos
+									count={photoCount}
+									{immichLibrary}
+									disabled={saving}
+									onfiles={(files) => dispatch({ type: 'photosPicked', files })}
+									onimmich={openLibrary}
+								/>
+							{/if}
+							{#if isFull}<SignButtons ontype={typeSign} />{/if}
+							<DayPill name="entryDate" value={startDay} today={day} />
+						{/key}
+						{#if isFull}
+							<!-- Last, so its label's length moves nothing. -->
+							<div class="ml-auto">{@render share()}</div>
+						{:else}
+							{@render hints()}
+							<div class="ml-auto flex max-w-full min-w-0 items-center gap-2">
+								{#if editing}
+									<Button variant="ghost" type="button" onclick={() => onEditDone?.()}>
+										{t('common.cancel')}
+									</Button>
+								{:else if onCancel}
+									<Button variant="ghost" type="button" onclick={cancel}>
+										{t('common.cancel')}
+									</Button>
+								{/if}
+								{@render saveAsMoment()}
+								{@render primary()}
+							</div>
+						{/if}
+					</div>
 				</div>
 			</div>
 		</div>
