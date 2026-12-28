@@ -113,11 +113,11 @@ describe('the moment left unsaved on a journal page (docs/dev/02 §2.20)', () =>
 		);
 	});
 
-	it('is forgotten on its own, the member’s others kept', () => {
+	it('is gone on its own, the member’s others kept', () => {
 		const drafts = unsavedDrafts(storageOf(), 'anna');
 		for (const id of ['lena', 'otto'])
 			drafts.keep(id, written({ title: id }), { today: TODAY, hadPhotos: false });
-		drafts.forget('lena');
+		drafts.keep('lena', EMPTY_DRAFT, { today: TODAY, hadPhotos: false });
 		expect(drafts.read('lena', TODAY)).toBeNull();
 		expect(drafts.read('otto', TODAY)?.draft.title).toBe('otto');
 	});
@@ -141,7 +141,7 @@ describe('the moment left unsaved on a journal page (docs/dev/02 §2.20)', () =>
 		const drafts = unsavedDrafts(storageOf(), 'anna');
 		drafts.setAside('lena', written({ body: 'Refused' }), { today: TODAY, hadPhotos: true });
 		drafts.keep('lena', written(), { today: TODAY, hadPhotos: false });
-		drafts.forget('lena');
+		drafts.keep('lena', EMPTY_DRAFT, { today: TODAY, hadPhotos: false });
 		expect(drafts.takeSetAside('lena', TODAY)).toEqual({
 			draft: written({ body: 'Refused' }),
 			hadPhotos: true
@@ -168,17 +168,45 @@ describe('the moment left unsaved on a journal page (docs/dev/02 §2.20)', () =>
 		expect(drafts.read('lena', TODAY)?.draft.body).toBe('Second\n\nFirst');
 	});
 
-	it('forgets what was sent, not what was written since nor one set aside', () => {
-		const drafts = unsavedDrafts(storageOf(), 'anna');
-		const sent = written({ body: 'Sent', files: [PHOTO] });
-		drafts.keep('lena', written({ body: 'Sent and more' }), { today: TODAY, hadPhotos: false });
-		drafts.forgetSent('lena', sent, TODAY);
-		expect(drafts.read('lena', TODAY)?.draft.body).toBe('Sent and more');
+	describe('while a save is on its way to the outbox', () => {
+		const now = { today: TODAY, hadPhotos: false };
 
-		drafts.keep('lena', sent, { today: TODAY, hadPhotos: false });
-		drafts.setAside('lena', written({ body: 'Refused' }), { today: TODAY, hadPhotos: false });
-		drafts.forgetSent('lena', sent, TODAY);
-		expect(drafts.read('lena', TODAY)?.draft.body).toBe('Refused');
+		it('is not brought back on this page, whatever is written or set aside meanwhile', () => {
+			const storage = storageOf();
+			const drafts = unsavedDrafts(storage, 'anna', new Set());
+			drafts.keep('lena', written({ body: 'Sent' }), now);
+			const end = drafts.startSave('lena', 's1', written({ body: 'Sent' }), now);
+			expect(drafts.read('lena', TODAY)).toBeNull();
+			drafts.keep('lena', written({ body: 'Newer' }), now);
+			drafts.setAside('lena', written({ body: 'Refused' }), now);
+			expect(drafts.read('lena', TODAY)?.draft.body).toBe('Refused\n\nNewer');
+			end();
+			expect(drafts.read('lena', TODAY)?.draft.body).toBe('Refused\n\nNewer');
+			drafts.keep('lena', EMPTY_DRAFT, now);
+			expect(storage.keys()).toEqual([]);
+		});
+
+		it('comes back once after a reload cut it off, above what was started since', () => {
+			const storage = storageOf();
+			const before = unsavedDrafts(storage, 'anna', new Set());
+			before.startSave('lena', 's1', written({ body: 'First', files: [PHOTO] }), now);
+			before.startSave('lena', 's2', written({ body: 'Second' }), now);
+			before.keep('lena', written({ body: 'Newer' }), now);
+			const after = unsavedDrafts(storage, 'anna', new Set());
+			const all = { draft: written({ body: 'Second\n\nFirst\n\nNewer' }), hadPhotos: true };
+			expect(after.read('otto', TODAY)).toBeNull();
+			expect(after.read('lena', TODAY)).toEqual(all);
+			expect(after.read('lena', TODAY)).toEqual(all);
+			expect(storage.keys()).toHaveLength(1);
+		});
+
+		it('goes at sign-out too', () => {
+			const storage = storageOf();
+			const drafts = unsavedDrafts(storage, 'anna', new Set());
+			drafts.startSave('lena', 's1', written(), now);
+			drafts.forgetAll();
+			expect(storage.keys()).toEqual([]);
+		});
 	});
 
 	it('removes one set aside at sign-out', () => {
@@ -206,7 +234,7 @@ describe('the moment left unsaved on a journal page (docs/dev/02 §2.20)', () =>
 		const drafts = unsavedDrafts(BLOCKED, 'anna');
 		expect(() => {
 			drafts.keep('lena', written(), { today: TODAY, hadPhotos: false });
-			drafts.forget('lena');
+			drafts.startSave('lena', 's1', written(), { today: TODAY, hadPhotos: false })();
 			drafts.forgetAll();
 		}).not.toThrow();
 		expect(drafts.read('lena', TODAY)).toBeNull();

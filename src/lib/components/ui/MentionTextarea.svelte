@@ -37,6 +37,7 @@
 		names?: Record<string, string>;
 		rows?: number;
 		required?: boolean;
+		/** Takes no typing, and no pick from a list either. */
 		readonly?: boolean;
 		placeholder?: string;
 		label: string;
@@ -154,8 +155,7 @@
 	/** The cursor back where it was, after the form around the field was laid out anew. */
 	export function resume(): void {
 		if (!textarea) return;
-		active = null;
-		tagPicker.close();
+		closeLists();
 		fitToText(textarea, browserPage);
 		textarea.focus({ preventScroll: true });
 		showCaret();
@@ -185,8 +185,17 @@
 		if (textarea) fitToText(textarea, browserPage);
 	});
 
+	$effect.pre(() => {
+		if (readonly) closeLists();
+	});
+
+	function closeLists() {
+		active = null;
+		tagPicker.close();
+	}
+
 	function refreshPicker() {
-		if (!textarea) return;
+		if (!textarea || readonly) return;
 		active = activeHandle(text, textarea.selectionStart);
 		selected = 0;
 		if (tags) tagPicker.follow(text, textarea.selectionStart);
@@ -232,9 +241,7 @@
 
 	// Survives focus coming straight back, as in PersonSearchSelect, so a stale blur timer does not shut the list.
 	function closeIfFocusLeft() {
-		if (document.activeElement === textarea) return;
-		active = null;
-		tagPicker.close();
+		if (document.activeElement !== textarea) closeLists();
 	}
 
 	function onKeydown(event: KeyboardEvent) {

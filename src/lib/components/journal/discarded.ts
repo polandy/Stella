@@ -21,21 +21,7 @@ export const discardedDrafts = new HandBack<PutAway>();
 /** Edits cancelled, by the id of the person on whose page or journal they were made. */
 export const discardedEdits = new HandBack<EntryEdit>();
 
-/** Saves handed to the outbox after their form was left, for a form opened since that still shows them. */
-export const sentBehind = new HandBack<JournalDraft>();
-
-/** The outbox holds a save, so its draft is forgotten; once its form `isLeft`, only where nothing else was written since, on the device and in a form opened since. */
-export function forgetSent(
-	drafts: UnsavedDrafts,
-	contactId: string,
-	{ draft, today, isLeft }: { draft: JournalDraft; today: string; isLeft: boolean }
-): void {
-	if (!isLeft) return drafts.forget(contactId);
-	drafts.forgetSent(contactId, draft, today);
-	void sentBehind.give(contactId, draft, async () => {});
-}
-
-/** A save refused after its form was left goes to the journal's form on screen, else is set aside on the device until one can take it. */
+/** A save that did not go through after its form was left goes to the journal's form on screen, else is set aside on the device until one can take it. */
 export async function keepRefused(
 	drafts: UnsavedDrafts,
 	contactId: string,

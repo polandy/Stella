@@ -18,7 +18,6 @@
 	import {
 		broughtBack,
 		EMPTY_DRAFT,
-		holdsNoMoreThan,
 		isWorthUndo,
 		withPicked,
 		type JournalDraft
@@ -28,14 +27,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { onMount, tick, untrack, type ComponentProps } from 'svelte';
 	import { ulid } from 'ulid';
-	import {
-		discardedDrafts,
-		forgetSent,
-		keepRefused,
-		openJournal,
-		sentBehind,
-		type PutAway
-	} from './discarded.js';
+	import { discardedDrafts, keepRefused, openJournal, type PutAway } from './discarded.js';
 	import MomentFields from './MomentFields.svelte';
 	import MomentPhotos from './MomentPhotos.svelte';
 	import VeiledDraft from './VeiledDraft.svelte';
@@ -92,14 +84,14 @@
 	const drafts = unsavedDrafts(deviceDrafts, memberId);
 	// svelte-ignore state_referenced_locally -- as above; a save may end after the page is left, when props are another page's
 	const journalId = contact.id;
-	let submittedOn = '';
 	let isLeft = false;
 	let isRead = $state(false);
 	/** The form was opened by a moment left unsaved, which had photos then. */
 	let isBack = $state(false);
 	let hadPhotos = $state(false);
-	/** The outbox holds the save and would send it after a reload, so nothing else may bring it back. */
-	let isQueued = $state(false);
+	/** Takes the draft of the save on its way off the device; the outbox holds the save once `isTaken`. */
+	let endSave = () => {};
+	let isTaken = false;
 	/** A private one stays veiled until asked for, like the moments below it (docs/dev/02 §2.10.1). */
 	let isHidden = $state(false);
 	const veilId = `draft:${journalId}`;
@@ -130,7 +122,7 @@
 	});
 
 	$effect(() => {
-		if (isRead && !isQueued) drafts.keep(journalId, draft, { today, hadPhotos });
+		if (isRead && !saving) drafts.keep(journalId, draft, { today, hadPhotos });
 	});
 
 	function finish() {
@@ -188,15 +180,9 @@
 			takeBack(left);
 			return true;
 		});
-		// Brought back here while the form left behind was still getting its save into the outbox.
-		const leaveSent = sentBehind.place(journalId, (sent) => {
-			if (holdsNoMoreThan(draft, sent)) finish();
-			return true;
-		});
 		return () => {
 			isLeft = true;
 			leave();
-			leaveSent();
 		};
 	});
 
@@ -223,8 +209,8 @@
 				about: contact.displayName,
 				errorKey: 'journalError',
 				onQueued: () => {
-					isQueued = true;
-					forgetSent(drafts, journalId, { draft, today: submittedOn, isLeft });
+					isTaken = true;
+					endSave();
 				},
 				photos: async () => {
 					try {
@@ -237,11 +223,7 @@
 						return null;
 					}
 				},
-				// The form still open keeps its text itself.
-				onRefused: () =>
-					isLeft
-						? keepRefused(drafts, journalId, { draft, hadPhotos, today: submittedOn })
-						: undefined,
+				onRefused: () => void (isTaken = false),
 				onApplied: finish,
 				onKept: finish
 			},
@@ -249,13 +231,18 @@
 		)
 	);
 	const submit: SubmitFunction = async (input) => {
+		const pressed = { draft, today, hadPhotos };
 		saving = true;
-		submittedOn = today;
+		isTaken = false;
 		uploadError = null;
+		endSave = drafts.startSave(journalId, ulid(), draft, pressed);
 		try {
 			return await save(input);
 		} finally {
-			saving = isQueued = false;
+			// The form still open keeps its text itself.
+			if (isLeft && !isTaken) await keepRefused(drafts, journalId, pressed);
+			endSave();
+			saving = false;
 			// A save refused while this one was on its way waited for the form to be free.
 			const aside = isLeft ? null : drafts.takeSetAside(journalId, today);
 			if (aside) takeBack({ ...aside, isBack: true, isHidden: false });

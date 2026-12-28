@@ -337,33 +337,36 @@ test('a save refused while a later one is on its way is not lost with it', async
 	await expect(text(open)).toHaveValue(TEXT);
 });
 
-for (const since of ['', ' and more']) {
-	const does = since ? 'keeps what was added to it' : 'closes';
-	test(`a form reopened while its photos are still processed ${does} once they are saved`, async ({
-		page
-	}) => {
-		const open = await composeOnNewPerson(page);
-		await pickPicture(page, open);
-		await text(open).fill(TEXT);
-		const releasePhotos = await holdPhotos(page);
-		await open.getByRole('button', { name: 'Save moment' }).click();
-		await toPerson(page);
-		await follow(page.getByRole('link', { name: 'Open journal' }));
-		await expect(text(open)).toHaveValue(TEXT);
-		if (since) await text(open).fill(TEXT + since);
-		await releasePhotos();
-		await expect(card(page, TEXT)).toHaveCount(1);
-		if (since) {
-			await expect(text(open)).toHaveValue(TEXT + since);
-			await reload(page);
-			await expect(text(open)).toHaveValue(TEXT + since);
-		} else {
-			await expect(form(page)).toHaveCount(0);
-			await reload(page);
-			await expectNoDraft(page);
-		}
-	});
-}
+test('a save whose photos are still processed is not shown as unsaved in the journal opened again', async ({
+	page
+}) => {
+	const open = await composeOnNewPerson(page);
+	await pickPicture(page, open);
+	await text(open).fill(TEXT);
+	const releasePhotos = await holdPhotos(page);
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await toPerson(page);
+	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await expectNoDraft(page);
+	await releasePhotos();
+	await expect(card(page, TEXT)).toHaveCount(1);
+	await expect(form(page)).toHaveCount(0);
+	await reload(page);
+	await expect(card(page, TEXT)).toHaveCount(1);
+	await expectNoDraft(page);
+});
+
+test('a reload while the photos of a save are processed brings its text back', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	await pickPicture(page, open);
+	await text(open).fill(TEXT);
+	await holdPhotos(page);
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await reload(page);
+	await expect(text(open)).toHaveValue(TEXT);
+	await expect(back(page)).toContainText('Brought back without its photos.');
+	await expect(card(page, TEXT)).toHaveCount(0);
+});
 
 test('what was written in a reopened form and left is not deleted by the earlier save', async ({
 	page
@@ -375,6 +378,7 @@ test('what was written in a reopened form and left is not deleted by the earlier
 	await open.getByRole('button', { name: 'Save moment' }).click();
 	await toPerson(page);
 	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await write(page).click();
 	await text(open).fill('Written since');
 	await toPerson(page);
 	await releasePhotos();
@@ -384,29 +388,41 @@ test('what was written in a reopened form and left is not deleted by the earlier
 	await expect(text(open)).toHaveValue('Written since');
 });
 
-test('a save still processing its photos is not brought back with one refused meanwhile', async ({
-	page
-}) => {
-	const open = await composeOnNewPerson(page);
-	await text(open).fill(TEXT);
-	const refuseFirst = await leaveWhileSaving(page, open);
-	await follow(page.getByRole('link', { name: 'Open journal' }));
-	await write(page).click();
-	await pickPicture(page, open);
-	await text(open).fill('Saved after it');
-	const releasePhotos = await holdPhotos(page);
-	await open.getByRole('button', { name: 'Save moment' }).click();
-	refuseFirst();
-	// The refused one stands beside the draft of the one being saved.
-	await expect.poll(() => keptDrafts(page)).toBe(2);
-	await page.unroute('**/api/commands');
-	await toPerson(page);
-	await releasePhotos();
-	await expect(story(page, 'Saved after it')).toHaveCount(1);
-	await follow(page.getByRole('link', { name: 'Open journal' }));
-	await expect(card(page, 'Saved after it')).toHaveCount(1);
-	await expect(text(open)).toHaveValue(TEXT);
-});
+for (const opened of ['once it is saved', 'after the refusal', 'before the refusal'] as const) {
+	test(`a save processing its photos is not brought back with one refused meanwhile, journal opened ${opened}`, async ({
+		page
+	}) => {
+		const open = await composeOnNewPerson(page);
+		await text(open).fill(TEXT);
+		const refuseFirst = await leaveWhileSaving(page, open);
+		await follow(page.getByRole('link', { name: 'Open journal' }));
+		await write(page).click();
+		await pickPicture(page, open);
+		await text(open).fill('Saved after it');
+		const releasePhotos = await holdPhotos(page);
+		await open.getByRole('button', { name: 'Save moment' }).click();
+		await toPerson(page);
+		const openJournal = () => follow(page.getByRole('link', { name: 'Open journal' }));
+
+		if (opened === 'before the refusal') {
+			await openJournal();
+			await expectNoDraft(page);
+		}
+		refuseFirst();
+		// The refused one, beside the draft of the one being saved.
+		await expect.poll(() => keptDrafts(page)).toBe(2);
+		await page.unroute('**/api/commands');
+		if (opened === 'after the refusal') await openJournal();
+		if (opened !== 'once it is saved') await expect(text(open)).toHaveValue(TEXT);
+		await releasePhotos();
+		await expect.poll(() => keptDrafts(page)).toBe(1);
+		if (opened === 'once it is saved') await openJournal();
+		await expect(card(page, 'Saved after it')).toHaveCount(1);
+		await expect(text(open)).toHaveValue(TEXT);
+		await reload(page);
+		await expect(text(open)).toHaveValue(TEXT);
+	});
+}
 
 test('title and text hold still while a save is on its way, and open again when it is refused', async ({
 	page
@@ -418,15 +434,24 @@ test('title and text hold still while a save is on its way, and open again when 
 		await answer.promise;
 		await refuse(route);
 	});
-	await expect(text(open)).toBeEditable();
+	await text(open).pressSequentially(' with @Lena');
+	const offered = page.getByRole('option', { name: /Lena Brunner/ });
+	await expect(offered).toBeVisible();
+	const typed = await text(open).inputValue();
 	await open.getByRole('button', { name: 'Save moment' }).click();
 	await expect(text(open)).not.toBeEditable();
+	// Nor does the list write into it.
+	await expect(offered).toHaveCount(0);
+	await text(open).click();
+	await text(open).press('Enter');
+	await expect(offered).toHaveCount(0);
+	await expect(text(open)).toHaveValue(typed);
 	await expect(title(open)).not.toBeEditable();
 	answer.resolve();
 	await expect(open).toContainText('Not today.');
 	await expect(text(open)).toBeEditable();
 	await expect(title(open)).toBeEditable();
-	await expect(text(open)).toHaveValue(TEXT);
+	await expect(text(open)).toHaveValue(typed);
 });
 
 test('a save written after a reopened form is not brought back again by the earlier one', async ({
@@ -444,11 +469,14 @@ test('a save written after a reopened form is not brought back again by the earl
 	await open.getByRole('button', { name: 'Save moment' }).click();
 	await toPerson(page);
 	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await write(page).click();
 	await text(open).fill('Written since');
 	await open.getByRole('button', { name: 'Save moment' }).click();
-	await expect.poll(() => keptDrafts(page)).toBe(0);
+	// Only the draft of the earlier one, not in the outbox yet.
+	await expect.poll(() => queuedSaves(page)).toBe(1);
+	expect(await keptDrafts(page)).toBe(1);
 	await releasePhotos();
-	// The earlier one is in the outbox too now, and has told this form so.
+	// The earlier one is in the outbox too now.
 	await expect.poll(() => queuedSaves(page)).toBe(2);
 	expect(await keptDrafts(page)).toBe(0);
 	answer.resolve();
