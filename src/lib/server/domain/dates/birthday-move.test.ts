@@ -151,6 +151,13 @@ describe('moveBirthdayRows: the table', () => {
 		});
 	});
 
+	it('a profile day without a year marked full gives no estimate', () => {
+		expect(move(profile('--07-01', 'full'), row('--03-12'))).toEqual({
+			profile: born('--03-12', 'month_day'),
+			others: [other('--07-01')]
+		});
+	});
+
 	it('an unreadable row: the profile stays, the row is kept', () => {
 		expect(move(profile('1984-03-12'), row('1984-02-30'))).toEqual({
 			profile: born('1984-03-12'),

@@ -135,6 +135,22 @@ describe('mergeProfiles', () => {
 		).toMatchObject({ birthDate: '--03-12', birthDatePrecision: 'month_day' });
 	});
 
+	it('takes the whole date merged away over a year alone, never the survivor’s year on its day', () => {
+		const merged = mergeProfiles(
+			profile({ birthDate: '1986', birthDatePrecision: 'year' }),
+			profile({ birthDate: '1984-04-23', birthDatePrecision: 'full' })
+		);
+		expect(merged).toMatchObject({ birthDate: '1984-04-23', birthDatePrecision: 'full' });
+	});
+
+	it('keeps the survivor’s estimate over the one merged away', () => {
+		const merged = mergeProfiles(
+			profile({ birthYearEstimate: '1986' }),
+			profile({ birthYearEstimate: '1984' })
+		);
+		expect(merged).toMatchObject({ birthDate: null, birthYearEstimate: '1986' });
+	});
+
 	it('keeps the survivor’s day without a year and joins only the other’s year to it', () => {
 		const merged = mergeProfiles(
 			profile({ birthDate: '--05-05', birthDatePrecision: 'month_day' }),
@@ -155,6 +171,14 @@ describe('mergeProfiles', () => {
 		expect(mergeProfiles(leap, in1983)).toMatchObject(expected);
 		expect(
 			mergeProfiles(leap, profile({ birthDate: '1980', birthDatePrecision: 'year' }))
+		).toMatchObject({
+			birthDate: '1980-02-29',
+			birthDatePrecision: 'full',
+			birthYearEstimate: null
+		});
+		// A leap year alone on the survivor joins the 29 February merged away.
+		expect(
+			mergeProfiles(profile({ birthDate: '1980', birthDatePrecision: 'year' }), leap)
 		).toMatchObject({
 			birthDate: '1980-02-29',
 			birthDatePrecision: 'full',
