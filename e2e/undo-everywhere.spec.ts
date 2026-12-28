@@ -77,7 +77,7 @@ test('a member removed from a circle leaves the grid and comes back with Undo', 
 	await page.goto('/circles');
 	await page
 		.getByTestId('circle-cards')
-		.getByRole('link', { name: /Turnverein/ })
+		.getByRole('link', { name: /Turnverein Länggasse/ })
 		.click();
 	const members = page.getByTestId('member-grid');
 	const heading = section(page, 'Members');

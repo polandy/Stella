@@ -1,4 +1,5 @@
 import { TranslatableError } from '../../../i18n/translatable';
+import { givesSurpriseAway, type GroupHolder } from './surprise-group';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { FULL_DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
 import type { StoredCoGiver } from '../../../gifts/giver';
@@ -168,6 +169,8 @@ export interface GiftRepository {
 	listBoughtVisibleTo(viewer: Viewer, contactIds: readonly string[]): Promise<BoughtGift[]>;
 	/** The places the viewer's visible gifts were stored at, latest used first, each once (D20). */
 	listStoredPlacesVisibleTo(viewer: Viewer): Promise<string[]>;
+	/** Every gift of a group, also those the viewer may not see: only `givesSurpriseAway` asks. */
+	listRecipientsOf(householdId: string, groupId: string): Promise<GroupHolder[]>;
 }
 
 /** Collaborators the use-cases need, injected by the composition root. */
@@ -394,7 +397,8 @@ export async function editGift(
 	// A when left as it was stays, even once its day is over; a new one must still be ahead.
 	const asked = input.when === undefined ? gift.when : input.when;
 	const today = todayFor(deps.clock);
-	const kept = gift.state !== 'idea' || sameWhen(asked, gift.when);
+	// A bought gift still has a when (§2.25.9); a given or received one never gets one.
+	const kept = hasGiftDay(gift.state) || sameWhen(asked, gift.when);
 	const mine = gift.createdBy === editor.userId;
 	const visibility = mine ? input.visibility : gift.visibility;
 	const asksHidden = mine
@@ -471,6 +475,16 @@ export async function removeGift(
 	input: RemoveGiftInput
 ): Promise<{ giftId: string }> {
 	const gift = await requireVisibleGift(deps, actor, input.contactId, input.giftId);
+	if (
+		gift.groupId !== null &&
+		(await givesSurpriseAway(
+			{ recipients: deps.gifts, ownPeople: deps.ownPeople },
+			actor.householdId,
+			gift.groupId,
+			new Map([[gift.id, null]])
+		))
+	)
+		throw new InvalidGiftError(phrase('errors.giftGroup.surpriseStays'));
 	await deps.gifts.remove(actor.householdId, gift.id);
 	return { giftId: gift.id };
 }

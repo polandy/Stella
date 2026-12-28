@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.1.36](https://github.com/polandy/Stella/compare/v0.1.35...v0.1.36) (2026-12-28)
+
+
+### Features
+
+* **assistant:** archive, merge and delete a person from the suggestions ([#797](https://github.com/polandy/Stella/issues/797)) ([274e55b](https://github.com/polandy/Stella/commit/274e55b39ac10a0c19c3b49095cf6d4c71f568b7))
+* **assistant:** correct own moments, notes, descriptions and gender by a sentence ([#837](https://github.com/polandy/Stella/issues/837)) ([c2d00fa](https://github.com/polandy/Stella/commit/c2d00fab0d12d0be6c3196df06a5b05ccc0029b3))
+* **assistant:** create and rename a circle and set a role by a sentence ([#845](https://github.com/polandy/Stella/issues/845)) ([95dc743](https://github.com/polandy/Stella/commit/95dc743499d0ec691b166518f9dcf72c3234fbe9))
+* **assistant:** log contacts, file group gifts and stock, and change gifts, to-dos and outings ([#798](https://github.com/polandy/Stella/issues/798)) ([4326471](https://github.com/polandy/Stella/commit/432647193f8430acc45a702944bbe8bfb7ba0c21))
+* **composer:** add a person from the write sheet and ask who a moment is about ([#795](https://github.com/polandy/Stella/issues/795)) ([593a06b](https://github.com/polandy/Stella/commit/593a06b3bb08601e21e82e0856dc4000c1ad31ec))
+* **journal:** a calmer form for writing a moment, with a growing text field ([#840](https://github.com/polandy/Stella/issues/840)) ([3ab7cc8](https://github.com/polandy/Stella/commit/3ab7cc8a076e6b4bf066962a69b402697d5ff1e3))
+* **journal:** write a moment in Focus, a quiet full-window view ([#846](https://github.com/polandy/Stella/issues/846)) ([a510433](https://github.com/polandy/Stella/commit/a5104330a792e149180cae94ad03ed78ae490ebe))
+* **people:** the birthday has a fixed line in Dates and is edited in place ([#851](https://github.com/polandy/Stella/issues/851)) ([148cbc4](https://github.com/polandy/Stella/commit/148cbc4215247a4d7abccf740b995ca8d137fd88))
+* **undo:** a saved gift idea, to-do or outing can be taken back from its toast ([#841](https://github.com/polandy/Stella/issues/841)) ([17287db](https://github.com/polandy/Stella/commit/17287db576262dc76b0481d0eaa9e0abdffc702f))
+* **undo:** a saved, changed or deleted moment can be taken back from its toast ([#835](https://github.com/polandy/Stella/issues/835)) ([34b329b](https://github.com/polandy/Stella/commit/34b329bb73702fc124d429a3f94c8ba2f4270538))
+* **whatsnew:** show once after an update what is new ([#820](https://github.com/polandy/Stella/issues/820)) ([46c7ad2](https://github.com/polandy/Stella/commit/46c7ad22eeb2952144082577b2de561eedf7395f))
+
+
+### Bug Fixes
+
+* **assistant:** keep every line of a tall phone sheet reachable ([#815](https://github.com/polandy/Stella/issues/815)) ([a7ae02c](https://github.com/polandy/Stella/commit/a7ae02c5c68f41bae91f9c42d7c6c9a49fe49950))
+* **assistant:** leave the moment unticked for a text about a hidden record ([#823](https://github.com/polandy/Stella/issues/823)) ([5d54397](https://github.com/polandy/Stella/commit/5d543971e421a0386d98a1fdac1885f0f1afd0dd))
+* **assistant:** leave the moment unticked when its text names a surprise gift ([#819](https://github.com/polandy/Stella/issues/819)) ([fe1db02](https://github.com/polandy/Stella/commit/fe1db02a014dcab903b73d9aefd4174e6076eca9))
+* **auth:** linking an account by e-mail closes its old credentials ([#806](https://github.com/polandy/Stella/issues/806)) ([936bdb8](https://github.com/polandy/Stella/commit/936bdb846bd051c9427f14fc5ee4bb1898e1f3e5))
+* **auth:** single sign-on keeps a locked admin role, and no secret link reaches the log ([#794](https://github.com/polandy/Stella/issues/794)) ([d3c8da6](https://github.com/polandy/Stella/commit/d3c8da6efa488ad11b253809c47e0985734c7b11))
+* **backup:** a cut-off backup or photo never counts as complete ([#800](https://github.com/polandy/Stella/issues/800)) ([42ac8c2](https://github.com/polandy/Stella/commit/42ac8c22c5eef2d1bda54698991e8ab77c8bf81d))
+* **circles:** find circle and tag names with a capital umlaut again ([#825](https://github.com/polandy/Stella/issues/825)) ([c9f477c](https://github.com/polandy/Stella/commit/c9f477ce2179b8ef6cc71185e78989ae801e8575))
+* **ci:** the image scan survives a registry outage and never reports it as a vulnerability ([#839](https://github.com/polandy/Stella/issues/839)) ([cefbc0e](https://github.com/polandy/Stella/commit/cefbc0e023dd3d47d9900634609f32ab560269a3))
+* **composer:** a moment's field waits while it saves, and journal, note and touchpoint edits keep their text after the session ended ([#827](https://github.com/polandy/Stella/issues/827)) ([304b58f](https://github.com/polandy/Stella/commit/304b58f99eb9df142af6e47ed223429c78927aa4))
+* **contacts:** a merge drops the survivor's estimate beside a moved birthday with a year ([#818](https://github.com/polandy/Stella/issues/818)) ([355828d](https://github.com/polandy/Stella/commit/355828d5a1d8b9e49e8b8fb441323c7e98e76e99))
+* **contacts:** a merge keeps the other record's birth year beside a birthday without one ([#812](https://github.com/polandy/Stella/issues/812)) ([61ca4b2](https://github.com/polandy/Stella/commit/61ca4b2d91ae245774ea11ba947a9289dcd97614))
+* **contacts:** a merge replaces an estimated birth year with the other record's birthday ([#809](https://github.com/polandy/Stella/issues/809)) ([47df581](https://github.com/polandy/Stella/commit/47df58154c5a12135e79cabc24b919f15f65a3a5))
+* **contacts:** an open form or draft no longer follows to another person's page ([#826](https://github.com/polandy/Stella/issues/826)) ([3bb662a](https://github.com/polandy/Stella/commit/3bb662a062302b5a88cfc4e6fb044f86629100fb))
+* **contacts:** keep the recorded birth year when a merge keeps a day without one ([#822](https://github.com/polandy/Stella/issues/822)) ([b295547](https://github.com/polandy/Stella/commit/b2955473d0a10422bc18f0130c7371c57da43ae8))
+* **contacts:** merging people keeps mentions, titles, outings and the birthday ([#799](https://github.com/polandy/Stella/issues/799)) ([b2e61da](https://github.com/polandy/Stella/commit/b2e61da7378e6a3515f3878966892c1b4f77412f))
+* **forms:** keep the typed text when a save finds the session ended ([#830](https://github.com/polandy/Stella/issues/830)) ([02e62a4](https://github.com/polandy/Stella/commit/02e62a4e28455675d8142e98d3f7a8221e548e4c))
+* **gifts:** a birthday entered as a date opens the age choices ([#848](https://github.com/polandy/Stella/issues/848)) ([b2d505e](https://github.com/polandy/Stella/commit/b2d505e3efa332ca7c466d3f1defb1cc09af21c5))
+* **gifts:** surprises stay hidden, and an edit keeps the place and the givers ([#808](https://github.com/polandy/Stella/issues/808)) ([0bfe680](https://github.com/polandy/Stella/commit/0bfe680fb6e132ec08f3ee111a749bfc80b6f593))
+* **import:** leave people an earlier sending dealt with where they are ([#817](https://github.com/polandy/Stella/issues/817)) ([2519a9d](https://github.com/polandy/Stella/commit/2519a9d92aabc2047ef244796c29632cf5e99e22))
+* **import:** refuse the home of an earlier sending when the sender may see none of its members ([#816](https://github.com/polandy/Stella/issues/816)) ([a872cc9](https://github.com/polandy/Stella/commit/a872cc9619f18430184a5eb8372bd1fbbc728f6a))
+* **import:** reuse a household tag spelled in another case, umlauts included ([#828](https://github.com/polandy/Stella/issues/828)) ([f8b725a](https://github.com/polandy/Stella/commit/f8b725a5faa41b66f7a72921d0703e2ac71936fe))
+* **import:** sending an import again changes nothing chosen in Stella ([#803](https://github.com/polandy/Stella/issues/803)) ([6174e70](https://github.com/polandy/Stella/commit/6174e701161631b212e2a68096cbedacbc92f50b))
+* **nextcloud:** a card picture Stella cannot store stays on the card ([#807](https://github.com/polandy/Stella/issues/807)) ([4375c27](https://github.com/polandy/Stella/commit/4375c276b1f45aef8ced2e3c4695d8fe7a52d447))
+* **nextcloud:** keep the card's PO box when the address is relabelled in Stella ([#813](https://github.com/polandy/Stella/issues/813)) ([ac81992](https://github.com/polandy/Stella/commit/ac81992a3f8733cecc86977104bb6b0567994009))
+* **nextcloud:** the contact sync never drops what a card holds ([#802](https://github.com/polandy/Stella/issues/802)) ([ee6f956](https://github.com/polandy/Stella/commit/ee6f956810446afe8bfd6211e62fb84c6f601fc5))
+* **people:** keep the stored birthday when an older app sends another one ([#852](https://github.com/polandy/Stella/issues/852)) ([cc2632a](https://github.com/polandy/Stella/commit/cc2632a39e2b230aab1c1fb93ec8b82a57ccd6f4))
+* **plans:** a stale Delete from the passed question leaves a done outing in place ([#834](https://github.com/polandy/Stella/issues/834)) ([0759792](https://github.com/polandy/Stella/commit/075979218083cd4d9f61e99913f7f2ba18407283))
+* **plans:** a stale done or delete from the passed-outing question is refused, not confirmed ([#836](https://github.com/polandy/Stella/issues/836)) ([0f4448a](https://github.com/polandy/Stella/commit/0f4448aa90b47f6e55d1978e44cd2c1c73c7a9fb))
+* **plans:** done or delete from an old Home leaves an outing moved to another day alone ([#831](https://github.com/polandy/Stella/issues/831)) ([9c3c644](https://github.com/polandy/Stella/commit/9c3c644ec6161623410614768a35a355ac7b303d))
+* **pwa:** keep everything and ask for a new sign-in when a login proxy ended its session ([#805](https://github.com/polandy/Stella/issues/805)) ([acb1136](https://github.com/polandy/Stella/commit/acb1136ccac0b4230f259c47370ad7d5b4a7212a))
+* **pwa:** kept entries and photos are never lost, held up or sent as another member ([#801](https://github.com/polandy/Stella/issues/801)) ([117e915](https://github.com/polandy/Stella/commit/117e915b19a5a7b5012375a950157c4b00d6c45d))
+* **stream:** an older page landing late no longer closes the phone's write sheet ([#843](https://github.com/polandy/Stella/issues/843)) ([0cb6891](https://github.com/polandy/Stella/commit/0cb6891760ecae92acd8faeb7ff3e9157c576f33))
+* **test:** the offline e2e cases settle sending before they look ([#844](https://github.com/polandy/Stella/issues/844)) ([4ddcee9](https://github.com/polandy/Stella/commit/4ddcee9742b49b42001e0567d0e6844e968a0c73))
+* **undo:** text waiting for a kept moment's edit goes to Home when the page is left ([#838](https://github.com/polandy/Stella/issues/838)) ([e9930c8](https://github.com/polandy/Stella/commit/e9930c8b1b4bddb1191f975194bfd443bdd72835))
+
 ## [0.1.35](https://github.com/polandy/Stella/compare/v0.1.34...v0.1.35) (2026-12-26)
 
 

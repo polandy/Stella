@@ -11,6 +11,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import MenuButton from '#lib/components/ui/MenuButton.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
+	import { takeFiles } from '#lib/media/take-files.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
 
 	interface Props {
@@ -76,6 +77,6 @@
 	multiple
 	tabindex="-1"
 	aria-hidden="true"
-	onchange={(event) => onfiles(Array.from(event.currentTarget.files ?? []))}
+	onchange={(event) => onfiles(takeFiles(event.currentTarget))}
 	class="hidden"
 />

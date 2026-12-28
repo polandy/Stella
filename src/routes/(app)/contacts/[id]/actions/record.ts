@@ -10,6 +10,7 @@ import type { Command } from '#lib/commands/commands.js';
 import { systemClock } from '#lib/server/clock.js';
 import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
 import { MergeRevealsPrivateError } from '#lib/server/domain/contacts/merge-plan.js';
+import { DeleteRevealsSurpriseError } from '#lib/server/domain/contacts/remove-contact.js';
 import { ulidGenerator } from '#lib/server/id.js';
 import {
 	setSelfContact,
@@ -69,11 +70,14 @@ export const recordActions = {
 	// Admin only, as it cannot be taken back; the visibility scope still applies, so an admin cannot reach another member's private contact (`canDeleteContact`).
 	delete: async ({ params, locals }) => {
 		requireAdmin(locals);
-		await onThisPerson(locals, {
+		const outcome = await dispatched(locals, {
 			...sentNow(),
 			type: 'contact.remove',
 			payload: { contactId: params.id }
 		});
+		if (outcome.status === 'refused' && outcome.error instanceof DeleteRevealsSurpriseError)
+			return fail(400, { deleteError: outcome.reason(translator(locals)) });
+		if (outcome.status !== 'applied') throw error(404, say(locals, 'errors.contact.notFound'));
 		throw redirect(303, '/contacts');
 	},
 

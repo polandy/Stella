@@ -161,11 +161,14 @@ describe('heldAnswer', () => {
 				label: 'Declined',
 				onSending: () => void order.push('sending'),
 				onCommitted: () => void order.push('committed'),
-				onFailed: () => void order.push('failed')
+				onFailed: (error) => void order.push(`failed: ${String(error)}`)
 			}
 		)(asEvent(event));
 
 		await expect(held[0]!.commit()).rejects.toThrow();
-		expect(order).toEqual(['sending', 'failed']);
+		expect(order).toEqual([
+			'sending',
+			'failed: ActionFailedError: /x?/dismissSuggestion answered 500'
+		]);
 	});
 });

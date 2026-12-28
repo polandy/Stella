@@ -352,6 +352,11 @@ describe('initialPanel', () => {
 		expect(initialPanel(null, true)).toBeNull();
 		expect(initialPanel('contact-2', false)).toBeNull();
 	});
+
+	it('reopens the delete step for an admin whose delete was refused', () => {
+		expect(initialPanel(null, true, true)).toBe('delete');
+		expect(initialPanel(null, false, true)).toBeNull();
+	});
 });
 
 describe('metLine', () => {

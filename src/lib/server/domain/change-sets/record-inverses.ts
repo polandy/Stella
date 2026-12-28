@@ -1,11 +1,12 @@
 import * as v from 'valibot';
+import type { MadeStores } from './made-inverses';
 import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
 import { IMPORTANT_DATE_KINDS } from '../../../dates/kinds';
 import { WhenSchema } from '../../../when/schema';
 import type { Viewer } from '../../access/visibility';
 import type { CommandActor, CommandHandlers } from '../commands/dispatch';
 import type { ImportantDateRepository } from '../dates/important-dates';
-import type { Gift, GiftRepository } from '../gifts/gifts';
+import type { Gift } from '../gifts/gifts';
 import type { NoteRepository } from '../notes/notes';
 import type { PlanRepository } from '../plans/plans';
 import type { TodoRepository } from '../todos/todos';
@@ -38,7 +39,7 @@ export const isRecordCommand = (command: Command): command is RecordCommand =>
 
 /** What a record is read, written and put back through. */
 export interface RecordStores {
-	gifts: Pick<GiftRepository, 'findVisibleTo' | 'insert' | 'update'>;
+	gifts: MadeStores['gifts'];
 	todos: Pick<TodoRepository, 'findVisibleTo' | 'insert' | 'update'>;
 	plans: Pick<PlanRepository, 'findVisibleTo' | 'insert' | 'update'>;
 	notes: Pick<NoteRepository, 'listForContactVisibleTo' | 'insert' | 'replaceMentions'> &

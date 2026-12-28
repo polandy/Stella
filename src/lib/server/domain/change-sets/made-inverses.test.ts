@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { changeSetDb, commandWith } from '../testing/change-set-db';
@@ -154,6 +155,44 @@ describe('what a set makes', () => {
 		world.db.update(gift).set({ title: 'Zelt für zwei' }).run();
 		expect(await undo()).toMatchObject({ kept: [{ type: 'giftGroup.add' }] });
 		expect(all().gift).toHaveLength(2);
+	});
+});
+
+describe('taking back a surprise for several (§2.25.11)', () => {
+	const surprise = commandWith('giftGroup.add', {
+		title: 'Zelt',
+		note: null,
+		url: null,
+		occasion: null,
+		visibility: 'shared',
+		hiddenFromRecipients: true,
+		when: null,
+		recipients: [{ contactId: 'lea' }, { contactId: 'tom' }]
+	});
+
+	beforeEach(async () => {
+		// Lea, first of the recipients, is another member's own person.
+		world.db
+			.update(schema.user)
+			.set({ selfContactId: 'lea' })
+			.where(eq(schema.user.id, 'u2'))
+			.run();
+		await apply(adding(surprise));
+	});
+
+	it('takes all its ideas away at once, the member’s first', async () => {
+		expect(await undo()).toEqual({ status: 'undone', kept: [] });
+		expect(all().gift).toEqual([]);
+	});
+
+	it('keeps them where a hidden idea added since would be given away', async () => {
+		const [first] = all().gift;
+		world.db
+			.insert(gift)
+			.values({ ...first!, id: 'g9', contactId: 'tom' })
+			.run();
+		expect(await undo()).toMatchObject({ kept: [{ type: 'giftGroup.add' }] });
+		expect(all().gift).toHaveLength(3);
 	});
 });
 

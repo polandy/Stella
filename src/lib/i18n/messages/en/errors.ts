@@ -125,6 +125,8 @@ export const errors = {
 	'errors.contact.notFound': 'Contact not found',
 	'errors.home.notFound': 'That address has changed in the meantime. Please look again.',
 	'errors.home.pickSomeone': 'Pick who lives there too.',
+	'errors.contact.surpriseStays':
+		'This person is in a surprise gift for a member of the household. Deleting them would give it away.',
 	'errors.merge.choose': 'Choose who to merge in.',
 	'errors.merge.failed': 'That person could not be merged in.',
 	'errors.merge.wouldHide': (p: { keep: string; mergedAway: string }) =>

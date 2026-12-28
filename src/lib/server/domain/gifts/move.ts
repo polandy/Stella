@@ -2,6 +2,7 @@ import { phrase } from '../../../i18n/phrase';
 import { viewerOf } from '../shared/idea-on-person';
 import { isAgeKind } from '../../../when/when';
 import { InvalidGiftError, requireVisibleGift, type GiftActor, type GiftDeps } from './gifts';
+import { givesSurpriseAway } from './surprise-group';
 
 // *Für jemand anderen…* (docs/dev/02 §2.25.9, D22): the present in the cupboard goes to someone else.
 
@@ -31,6 +32,16 @@ export async function moveGift(
 	// A present waiting in the cupboard is a surprise for a member (D23), unless the mover is that member.
 	const member = await deps.ownPeople.memberWhoseOwnPerson(actor.householdId, input.to);
 	const hidden = gift.visibility === 'shared' && member !== null && member !== actor.userId;
+	if (
+		gift.groupId !== null &&
+		(await givesSurpriseAway(
+			{ recipients: deps.gifts, ownPeople: deps.ownPeople },
+			actor.householdId,
+			gift.groupId,
+			new Map([[gift.id, { contactId: input.to, hiddenFromRecipient: hidden }]])
+		))
+	)
+		throw new InvalidGiftError(phrase('errors.giftGroup.surpriseStays'));
 	await deps.gifts.update(actor.householdId, {
 		...gift,
 		contactId: input.to,

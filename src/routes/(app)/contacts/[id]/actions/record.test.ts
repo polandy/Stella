@@ -5,6 +5,7 @@ import * as schema from '#lib/server/db/schema/index.js';
 import { createServices } from '#lib/server/services/app-services.js';
 import { demoServicesWiring } from '#lib/server/testing/demo-services.js';
 import { answerOf, formOf, MEMBER, routeEvent } from '#lib/server/testing/index.js';
+import { seedMemberSurprise } from '#lib/server/testing/member-surprise.js';
 import { recordActions } from './record';
 
 // The page's four presses are the commands of the same name (docs/dev/02 §2.2); what the member reads stays as it was.
@@ -112,6 +113,21 @@ describe('delete', () => {
 		});
 		expect(personNow('lea')).not.toBeNull();
 		expect(await press('delete', 'nobody')).toMatchObject(notFound);
+	});
+
+	it('answers the reason while it would give a surprise away, then goes through', async () => {
+		seedMemberSurprise(world.db, { householdId: ADMIN.householdId, createdBy: ADMIN.id }, [
+			'lea',
+			'ben'
+		]);
+		expect(await press('delete', 'lea')).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { deleteError: t('errors.contact.surpriseStays') }
+		});
+		expect(personNow('lea')).not.toBeNull();
+		world.db.delete(schema.gift).where(eq(schema.gift.id, 'gift-ben')).run();
+		expect(await press('delete', 'lea')).toEqual(back('/contacts'));
 	});
 });
 

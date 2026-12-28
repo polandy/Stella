@@ -155,6 +155,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 - A merge the server refuses says why inline, above the buttons, with the picker still filled:
   a shared person cannot be merged into a private one (docs/dev/02 §2.2), and the sentence names
   both and what to change.
+- A deletion the server refuses reopens the step and says why inline, above the buttons: it would
+  give a member's surprise away (docs/dev/02 §2.25.11).
 - The name and the job glide into their editors and back the same way.
 - On a phone the three actions span the card under the portrait and name.
 

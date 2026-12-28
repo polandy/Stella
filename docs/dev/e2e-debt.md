@@ -9,9 +9,11 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 
 | PR | Section | e2e case owed |
 |---|---|---|
-| #808 | §2.25.11, §2.28.2 | A group with a surprise for a member refuses *Dissolve* and *Detach from the others*, also when that member asks and their own gift is not hidden, and the member still does not see the other gift; a gift for a member on a coming day, filed by *Sort it out*, says it is a surprise and is hidden from them |
-| #819 | §2.28.2 | A *Sort it out* text with a surprise gift leaves *Keep the moment* unticked and says who could read it, and Save then writes no moment; with a photo attached Save is off with the hint until the moment is ticked or the photo removed; #823: the same moment for a text about a gift already hidden from the member (*bought*), also once it is marked bought |
-| #806 | §2.1.2 | After a link by e-mail the device signed in before is back at the login page, the old password is refused, a reload does not repeat the notice, and the next SSO sign-in says nothing and leaves the first one signed in |
+| #821 | §2.25.11, §2.2 | In a surprise for a member, removing the member’s gift from their card and from *Who has it?* brings the row back with the reason in the toast, *For someone else…* on another gift says why it is refused, and *Delete for good* on the member’s own person reopens with the reason; removing the other gifts first goes through |
+| #856 | §2.25.9 | On a person’s Gifts card, an idea with a day is marked bought, edited to another day and saved; after a reload the form shows the new day, and *Not bought yet* shows it on the idea |
+
+The cases of #806, #808 and #819 (with #823) were written on the owner's sign-off of 2026-12-28,
+given without a hand test.
 
 ## Signed off after the spec landed
 

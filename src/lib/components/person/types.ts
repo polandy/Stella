@@ -21,6 +21,13 @@ export function refusedMergeOf(form: PersonForm): string | null {
 	return form && 'mergedId' in form && typeof form.mergedId === 'string' ? form.mergedId : null;
 }
 
+/** Why the server refused to delete this person, if it just did. */
+export function refusedDeleteOf(form: PersonForm): string | null {
+	return form && 'deleteError' in form && typeof form.deleteError === 'string'
+		? form.deleteError
+		: null;
+}
+
 /** The relationship picker's entries: every type, read from each of its sides. */
 export type RelationshipChoices = RelationshipTypeOption<
 	PersonPageData['relationshipTypes'][number]

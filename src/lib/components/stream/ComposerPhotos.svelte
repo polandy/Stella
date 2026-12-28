@@ -2,6 +2,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import PhotoSourceMenu from '#lib/components/immich/PhotoSourceMenu.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
+	import { takeFiles } from '#lib/media/take-files.js';
 
 	// An icon button with a count badge (docs/dev/05 §5.7); with Immich it opens a menu offering *From Immich* (docs/dev/02 §2.24.9).
 
@@ -49,7 +50,7 @@
 			multiple
 			{disabled}
 			aria-label={t('composer.addPhotos')}
-			onchange={(e) => onfiles(Array.from((e.currentTarget as HTMLInputElement).files ?? []))}
+			onchange={(e) => onfiles(takeFiles(e.currentTarget as HTMLInputElement))}
 			class="sr-only"
 		/>
 	</label>

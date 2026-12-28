@@ -1,7 +1,17 @@
 import { expect, test, type Page } from './test';
-import { appReady, isoDaysAfter, pickPerson, serverToday, signIn } from './app';
+import {
+	appReady,
+	isoDaysAfter,
+	pickPerson,
+	releaseSelfClaim,
+	sayIAm,
+	serverToday,
+	signIn,
+	signInAsNina
+} from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
+import { giftGroupPanelPath } from '../src/lib/gifts/group-panel';
 
 // One idea for several people (docs/dev/02 §2.25.11), kept through the outbox (§2.18); ages count from the server's day.
 
@@ -300,4 +310,102 @@ test('on the list of all ideas, an idea for several names the others and opens w
 	const panel = page.getByTestId('gift-group-panel');
 	await expect(panel.getByRole('heading', { name: `Kite ${letters}` })).toBeVisible();
 	await expect(panel.getByTestId('group-member')).toHaveCount(2);
+});
+
+const STAYS =
+	'This is a surprise for a member of the household. On their own, the other gifts would give it away.';
+
+/** *Dissolve* and *Detach from the others* for `name`, each on a freshly opened panel so neither reads the other's refusal. */
+async function expectGroupStays(page: Page, at: string, name: string, members: number) {
+	const panel = page.getByTestId('gift-group-panel');
+	const detach = async () => {
+		await panel.getByRole('button', { name: `More for ${name}` }).click();
+		await page.getByRole('menuitem', { name: /Detach from the others/ }).click();
+	};
+	const dissolve = async () => {
+		await panel.getByRole('button', { name: 'More for this idea' }).click();
+		await page.getByRole('menuitem', { name: /Go on one by one/ }).click();
+	};
+	for (const attempt of [dissolve, detach]) {
+		// The address has a fragment, so going there again would not load it afresh.
+		await page.goto('/gifts');
+		await page.goto(at);
+		await appReady(page);
+		await expect(panel.getByTestId('group-member')).toHaveCount(members);
+		await expect(panel.getByText(STAYS)).toHaveCount(0);
+		await attempt();
+		await expect(panel.getByText(STAYS)).toBeVisible();
+		await expect(panel.getByTestId('group-member')).toHaveCount(members);
+	}
+}
+
+test('a group with a surprise for a member stays whole, also when that member asks', async ({
+	page,
+	browser
+}) => {
+	const letters = runLetters();
+	const anna = `Anna Dichter${letters}`;
+	const mia = `Mia Dichter${letters}`;
+	const ben = `Ben Dichter${letters}`;
+	const drum = `Drum ${letters}`;
+	const book = `Book ${letters}`;
+	await seedHousehold(
+		page,
+		[anna, mia, ben],
+		[mia, ben].map((child) => ({ from: anna, to: child, type: LINK.parentOf })),
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{},
+		{ [ben]: [{ title: book }] }
+	);
+	const nina = await signInAsNina(browser);
+	try {
+		await sayIAm(nina, mia);
+
+		await page.goto(`/gifts/several?for=${personIdOf(mia)}`);
+		await appReady(page);
+		const form = page.getByTestId('gift-group-form');
+		await form.getByLabel('What?').fill(drum);
+		await form.getByRole('button', { name: `Children of ${anna}` }).click();
+		await form.getByText(`Everyone but ${mia}`, { exact: true }).click();
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(page).toHaveURL(new RegExp(`/contacts/${personIdOf(mia)}#section-gifts$`));
+
+		// Mia's own gift is shared again: she sees it, and Ben's stays hidden from her.
+		const card = page.locator('#section-gifts');
+		const own = card.getByTestId('gift-ideas').locator('li', { hasText: drum });
+		await expect(own.getByTestId('gift-surprise')).toBeVisible();
+		await own.getByRole('button', { name: `Edit “${drum}”` }).click();
+		const edit = card.getByTestId('gift-form');
+		await edit.getByText('Shared', { exact: true }).click();
+		await edit.getByRole('button', { name: 'Save' }).click();
+		await expect(edit).toHaveCount(0);
+		await expect(own.getByTestId('gift-surprise')).toHaveCount(0);
+
+		await card.getByTestId('gift-also-for').click();
+		const groupId = await page
+			.getByTestId('gift-group-panel')
+			.locator('input[name="groupId"]')
+			.first()
+			.inputValue();
+		const at = giftGroupPanelPath(personIdOf(mia), groupId);
+
+		await expectGroupStays(nina, at, mia, 1);
+		await expectGroupStays(page, at, mia, 2);
+
+		await nina.goto(`/contacts/${personIdOf(ben)}`);
+		await appReady(nina);
+		await expect(nina.locator('#section-gifts').getByText(book)).toBeVisible();
+		await expect(nina.locator('#section-gifts')).not.toContainText(drum);
+		await page.goto(`/contacts/${personIdOf(ben)}`);
+		await appReady(page);
+		await expect(card.getByText(drum)).toBeVisible();
+	} finally {
+		await releaseSelfClaim(nina);
+		await nina.context().close();
+	}
 });

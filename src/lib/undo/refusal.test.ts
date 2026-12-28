@@ -7,6 +7,10 @@ describe('refusalMessage', () => {
 			'On another day'
 		);
 	});
+	it('reads why a gift or a group of ideas stays', () => {
+		expect(refusalMessage({ giftRowError: { giftId: 'g', message: 'Stays.' } })).toBe('Stays.');
+		expect(refusalMessage({ giftGroupError: { groupId: 'gg', message: 'Kept.' } })).toBe('Kept.');
+	});
 	it('reads a plain text error', () => {
 		expect(refusalMessage({ planTickError: 'Moved' })).toBe('Moved');
 	});

@@ -1,5 +1,4 @@
 import { expect, test, type Browser, type Locator, type Page } from './test';
-import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
 import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 import {
@@ -9,7 +8,10 @@ import {
 	factEditor,
 	mention,
 	pickPerson,
+	releaseSelfClaim,
+	sayIAm,
 	signIn,
+	signInAsNina,
 	chooseStreamFilter
 } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
@@ -123,19 +125,6 @@ async function expectOnPage(
 		for (const [scope, text] of expected)
 			await expect(page.locator(scope).getByText(text)).toBeVisible({ timeout: 1000 });
 	}).toPass();
-}
-
-/** A second browser signed in as the household's other member, Nina. */
-async function signInAsNina(browser: Browser): Promise<Page> {
-	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-	const page = await context.newPage();
-	await page.goto('/login');
-	await page.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
-	await page.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
-	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
-	await appReady(page);
-	return page;
 }
 
 /** An anonymised shop order as pasted: each product listed twice between delivery and return lines. */
@@ -1023,6 +1012,183 @@ test('a private moment files its suggestions privately, and the other member see
 	await nina.context().close();
 });
 
+/** Nina, who says she is `person`, so a gift for them is a surprise to keep from her. */
+async function asNinaBeing(
+	browser: Browser,
+	person: string,
+	run: (nina: Page) => Promise<void>
+): Promise<void> {
+	const nina = await signInAsNina(browser);
+	try {
+		await sayIAm(nina, person);
+		await run(nina);
+	} finally {
+		await releaseSelfClaim(nina);
+		await nina.context().close();
+	}
+}
+
+const moment = (page: Page) => page.getByTestId('proposal-moment');
+const momentLine = (page: Page) => page.getByTestId('proposal-moment-row');
+const couldRead = (first: string) => `${first} could read it and learn of the surprise.`;
+const PHOTOS_WAIT = 'Tick Keep the moment, or remove the photos.';
+
+/** The moments on the person's journal that hold `text`. */
+async function momentsWith(page: Page, url: string, text: string): Promise<Locator> {
+	await page.goto(`${new URL(url).pathname}/journal`);
+	await appReady(page);
+	await expect(page.getByRole('heading', { name: 'Journal' })).toBeVisible();
+	return page.locator('article', { hasText: text });
+}
+
+test('a gift for a member on a coming day says it is a surprise, is hidden from them and keeps no moment', async ({
+	page,
+	browser
+}) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const control = `Handschuhe ${runLetters()}`;
+	const title = `Momo ${runLetters()}`;
+	// An idea with no giver is no surprise: it is what Nina does see, beside the one moment it keeps.
+	await sortOnHome(page, `${recipient.first} wünscht sich ${control}.`);
+	await saveAll(page);
+
+	await asNinaBeing(browser, `${recipient.first} ${recipient.last}`, async (nina) => {
+		await sortOnHome(
+			page,
+			`${giver.first} ${giver.last} hat zu Weihnachten ${recipient.first} das Buch ${title} geschenkt`
+		);
+		const gift = row(page, 'gift');
+		const surprise = gift.getByText(`A surprise: hidden from ${recipient.first}.`);
+		// Last Christmas is over: nothing to keep from anybody, until the coming one is chosen.
+		await expect(dayOf(gift)).toContainText(/24 December 2049/);
+		await expect(surprise).toHaveCount(0);
+		await expect(moment(page)).toBeChecked();
+		await gift.getByRole('group', { name: 'Year' }).getByRole('button', { name: '2050' }).click();
+		await expect(surprise).toBeVisible();
+		await expect(moment(page)).not.toBeChecked();
+		await expect(momentLine(page)).toContainText(couldRead(recipient.first));
+		await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+		await primary(page).click();
+		await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+
+		const given = await givenTab(page, recipient.url, title);
+		await expect(given).toContainText(`hidden from ${recipient.first}`);
+		await expect(await momentsWith(page, recipient.url, control)).toHaveCount(1);
+		await expect(page.locator('article', { hasText: title })).toHaveCount(0);
+
+		await nina.goto(recipient.url);
+		await appReady(nina);
+		await expect(giftIdea(nina, control)).toHaveCount(1);
+		await expect(nina.getByRole('main')).not.toContainText(title);
+	});
+});
+
+test('beside a surprise a photo holds Save until the moment is ticked or the photo removed', async ({
+	page,
+	browser
+}) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const title = `Momo ${runLetters()}`;
+
+	await asNinaBeing(browser, `${recipient.first} ${recipient.last}`, async () => {
+		await page.goto('/');
+		await appReady(page);
+		await field(page).fill(
+			`${giver.first} ${giver.last} hat zu Weihnachten ${recipient.first} das Buch ${title} geschenkt`
+		);
+		await addDevicePhoto(page);
+		await sortButton(page).click();
+		await row(page, 'gift')
+			.getByRole('group', { name: 'Year' })
+			.getByRole('button', { name: '2050' })
+			.click();
+
+		const hint = page.getByTestId('photos-unkept');
+		await expect(moment(page)).not.toBeChecked();
+		await expect(moment(page)).toBeEnabled();
+		await expect(momentLine(page)).toContainText(couldRead(recipient.first));
+		await expect(hint).toHaveText(PHOTOS_WAIT);
+		await expect(primary(page)).toBeDisabled();
+
+		await moment(page).check();
+		await expect(hint).toHaveCount(0);
+		await expect(primary(page)).toBeEnabled();
+		await moment(page).uncheck();
+		await expect(primary(page)).toBeDisabled();
+
+		await composer(page).getByRole('button', { name: 'Remove photos' }).click();
+		await expect(page.getByTestId('photo-count')).toHaveCount(0);
+		await expect(field(page)).toBeFocused();
+		await expect(hint).toHaveCount(0);
+		await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+		await primary(page).click();
+		await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+
+		await givenTab(page, recipient.url, title);
+		await expect(await momentsWith(page, recipient.url, title)).toHaveCount(0);
+	});
+});
+
+test('a text about a gift hidden from a member keeps no moment, also once the gift is bought', async ({
+	page,
+	browser
+}) => {
+	const recipient = await addOwnPerson(page);
+	const name = `${recipient.first} ${recipient.last}`;
+	const title = `Teleskop ${runLetters()}`;
+	const text = `Das ${title} für ${recipient.first} ist gekauft`;
+
+	await asNinaBeing(browser, name, async (nina) => {
+		await page.goto(recipient.url);
+		await appReady(page);
+		const card = page.locator('#section-gifts');
+		const form = card.getByTestId('gift-form');
+		// What Nina does see: a shared idea beside the hidden one.
+		const control = `Handschuhe ${runLetters()}`;
+		await card.getByRole('button', { name: 'Idea', exact: true }).click();
+		await form.getByLabel('What?').fill(control);
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(giftIdea(page, control)).toBeVisible();
+		await card.getByRole('button', { name: 'Idea', exact: true }).click();
+		await form.getByLabel('What?').fill(title);
+		await form.getByText(`Everyone but ${name}`, { exact: true }).click();
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(giftIdea(page, title).getByTestId('gift-surprise')).toBeVisible();
+
+		const sortWithPhoto = async () => {
+			await page.goto('/');
+			await appReady(page);
+			await field(page).fill(text);
+			await addDevicePhoto(page);
+			await sortButton(page).click();
+			await expect(momentLine(page)).toContainText(couldRead(recipient.first));
+			await expect(moment(page)).not.toBeChecked();
+			await expect(moment(page)).toBeEnabled();
+			await expect(page.getByTestId('photos-unkept')).toHaveText(PHOTOS_WAIT);
+			await expect(primary(page)).toBeDisabled();
+		};
+
+		await sortWithPhoto();
+		await expect(row(page, 'gift')).toContainText('Mark a gift as bought');
+		await composer(page).getByRole('button', { name: 'Remove photos' }).click();
+		await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+		await primary(page).click();
+		await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+		await expect(await momentsWith(page, recipient.url, title)).toHaveCount(0);
+		await page.goto(recipient.url);
+		await expect(page.getByTestId('gift-ready').locator('li', { hasText: title })).toHaveCount(1);
+
+		await sortWithPhoto();
+
+		await nina.goto(recipient.url);
+		await appReady(nina);
+		await expect(giftIdea(nina, control)).toHaveCount(1);
+		await expect(nina.getByRole('main')).not.toContainText(title);
+	});
+});
+
 test('Settings shows the configured assistant read only', async ({ page }) => {
 	await page.goto('/settings');
 	await appReady(page);
@@ -1450,8 +1616,11 @@ async function addDevicePhoto(page: Page): Promise<void> {
 	await addPhotos(page).click();
 	const chooser = page.waitForEvent('filechooser');
 	await page.getByRole('menuitem', { name: 'From this device' }).click();
-	await (await chooser).setFiles({ name: 'kite.png', mimeType: 'image/png', buffer: PIXEL });
+	const picker = await chooser;
+	await picker.setFiles({ name: 'kite.png', mimeType: 'image/png', buffer: PIXEL });
 	await expect(page.getByTestId('photo-count')).toHaveText('1');
+	// Emptied, so the same file picked again after *Remove photos* still fires.
+	await expect.poll(() => picker.element().inputValue()).toBe('');
 }
 
 /** One photo from this device and one Immich keeps, onto the moment being written. */

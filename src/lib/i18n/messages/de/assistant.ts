@@ -265,6 +265,7 @@ export const assistant: AssistantMessages = {
 	'assistant.moment.surpriseRead': (p: { names: string; count: number }) =>
 		`${p.names} ${p.count === 1 ? 'könnte' : 'könnten'} ihn lesen und von der Überraschung erfahren.`,
 	'assistant.moment.photosUnkept': '„Moment behalten“ anhaken oder die Fotos entfernen.',
+	'assistant.moment.removePhotos': 'Fotos entfernen',
 	'assistant.moment.noPerson': 'Erwähne jemanden, um den Moment zu behalten.',
 	'assistant.keepMoment': 'Moment behalten',
 	'assistant.bornIn': (p: { year: string }) => `geboren ${p.year}`,

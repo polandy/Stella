@@ -5,6 +5,7 @@ import type { ParentEdge, Pair } from '../kinship/kinship';
 import { quickDays } from '../when/quick-picks';
 import { whenOutlook, withEstimate, type WhenOutlook } from '../when/resolve';
 import type { When } from '../when/when';
+import { onePerPerson } from './group-panel';
 import { GIFT_GROUP_MAX_RECIPIENTS, planGiftGroup, type RecipientProblem } from './group-plan';
 
 // The form that notes one idea for several people (docs/dev/02 §2.25.11): who, and what each gets.
@@ -153,6 +154,17 @@ function rank(row: PreviewRow): string {
 	if (row.problem !== null) return '3';
 	if (row.outlook.kind === 'due') return `1${row.outlook.on}`;
 	return row.outlook.kind === 'later' ? '2' : '0';
+}
+
+/** *Change*'s preview of the new time: each person with an open idea, once. */
+export function editPreviewRows(
+	when: When | null,
+	ideas: readonly { contactId: string }[],
+	birthOf: (id: string) => PartialDate | null,
+	today: string
+): PreviewRow[] {
+	const rows = onePerPerson(ideas).map(({ contactId }) => ({ contactId, ticked: true }));
+	return previewRows(when, rows, birthOf, today);
 }
 
 /** What the shared when comes to for each person on the form, in the order the preview lists them. */

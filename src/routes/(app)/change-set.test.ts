@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { eq } from 'drizzle-orm';
+import { createTranslator } from '#lib/i18n/translate.js';
 import type { Locale } from '#lib/i18n/locales.js';
 import { NO_RECORDS, countsValue } from '#lib/commands/record-counts.js';
 import * as schema from '#lib/server/db/schema/index.js';
@@ -6,6 +8,7 @@ import { demoServicesWiring } from '#lib/server/testing/demo-services.js';
 import { createServices } from '#lib/server/services/app-services.js';
 import { changeSetCommands as add, changeSetDb } from '#lib/server/domain/testing/change-set-db.js';
 import { answerOf, formOf, MEMBER, routeEvent } from '#lib/server/testing/index.js';
+import { seedMemberSurprise } from '#lib/server/testing/member-surprise.js';
 import { actions } from './+page.server';
 
 // Home's change sets: the edge checks the shape, the use-cases decide (docs/dev/02 §2.28.5).
@@ -355,6 +358,55 @@ describe('applyAlone', () => {
 		expect(isThere('lea')).toBe(true);
 		const into = merge({ contactId: 'lea', mergedId: 'ben', counts: NO_RECORDS });
 		expect(await send(into, { user })).toEqual(applied);
+	});
+
+	describe('on a member’s own person in a surprise (§2.25.11)', () => {
+		beforeEach(() => {
+			seedMemberSurprise(wiring.db, { ...household, createdBy: ADMIN.id }, ['lea', 'ben']);
+		});
+		const withGift = { ...counts, giftIdea: 1 };
+		const gifts = () =>
+			wiring.db
+				.select()
+				.from(schema.gift)
+				.all()
+				.filter((one) => one.groupId === 'surprise')
+				.map((one) => [one.id, one.contactId])
+				.sort();
+
+		it('refuses the delete that would give it away, and says why', async () => {
+			expect(await send(remove({ contactId: 'lea', counts: withGift }))).toEqual(
+				refused(createTranslator('en')('errors.contact.surpriseStays'))
+			);
+			expect(isThere('lea')).toBe(true);
+			expect(gifts()).toHaveLength(2);
+		});
+
+		it('merges, keeping the second idea in the group it is hidden from a member by', async () => {
+			wiring.db
+				.insert(schema.gift)
+				.values({
+					id: 'gift-secret',
+					contactId: 'secret',
+					createdBy: ADMIN.id,
+					state: 'idea',
+					title: 'Puzzle',
+					groupId: 'surprise',
+					hiddenFromRecipient: 1
+				})
+				.run();
+			wiring.db
+				.update(schema.user)
+				.set({ selfContactId: 'secret' })
+				.where(eq(schema.user.id, 'surprised'))
+				.run();
+			expect(await send(merge({ counts: withGift }))).toEqual(applied);
+			expect(gifts()).toEqual([
+				['gift-ben', 'ben'],
+				['gift-lea', 'ben'],
+				['gift-secret', 'secret']
+			]);
+		});
 	});
 
 	it.each([
