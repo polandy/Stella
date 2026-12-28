@@ -127,9 +127,8 @@ async function backOnline(page: Page, context: BrowserContext): Promise<void> {
 	});
 }
 
-/** The phone's People tab — the sidebar link of the same name is hidden at this width. */
-const peopleTab = (page: Page) => page.locator('a[href="/contacts"]:visible').first();
-/** The tab bar's Home: the top bar slides away after scrolling (docs/dev/05 §5.4). */
+// The tab bar's links, last on the page: the sidebar's are hidden at this width and the top bar slides away after scrolling (docs/dev/05 §5.4).
+const peopleTab = (page: Page) => page.locator('a[href="/contacts"]:visible').last();
 const homeTab = (page: Page) => page.locator('a[href="/"]:visible').last();
 
 /** By tapping, never the address bar, returning once the device keeps it. */

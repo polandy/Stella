@@ -139,7 +139,8 @@ test.describe('in a short window', () => {
 		await expect(list.getByRole('option').nth(3)).toBeAttached();
 		await expect(list).toBeInViewport({ ratio: 1 });
 		const [listBox, fieldBox] = [await list.boundingBox(), await field.boundingBox()];
-		expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(fieldBox!.y);
+		// It stands on the line being written, whose words begin a little below the field's edge.
+		expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(fieldBox!.y + 6);
 		// Room for a few rows, not a sliver squeezed into the sheet.
 		expect(listBox!.height).toBeGreaterThan(120);
 	});
