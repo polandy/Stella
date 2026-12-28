@@ -435,6 +435,11 @@ git pull
 ./deploy.sh
 ```
 
+Take a backup (above) before you update. **The way back** to the version you had: stop Stella, put
+the copy of the database from before the update in place as under *Restoring by swapping the
+files*, and start the old image. An older version does not start on a database a newer one has
+updated — the update that keeps a person's birthday in one place is such an update.
+
 **Once, if you installed 0.1.0 or earlier:** Stella no longer runs as the all-powerful root
 user inside its container, so the data it wrote back then has to be handed over to it a
 single time, before the update starts:
