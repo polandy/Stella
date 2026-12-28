@@ -435,7 +435,14 @@ describe('saving a new when on a bought gift (§2.25.9)', () => {
 			clock: { now: () => Date.UTC(2026, 9, 8, 9) }
 		};
 		const services = commanding({
-			'gift.edit': (actor, payload) => editGift(deps, actor, payload)
+			// The schema's optional keys may hold `undefined`, which the use-case's input does not.
+			'gift.edit': (actor, { hiddenFromRecipient, when, value, ...payload }) =>
+				editGift(deps, actor, {
+					...payload,
+					...(hiddenFromRecipient !== undefined && { hiddenFromRecipient }),
+					...(when !== undefined && { when }),
+					...(value !== undefined && { value })
+				})
 		});
 		const save = (whenOn: string) =>
 			answerOf(
