@@ -4,6 +4,7 @@ import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
 import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
 import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent } from '#lib/server/testing/index.js';
+import { InvalidBirthEstimateError } from '#lib/server/domain/contacts/birth-year.js';
 import { InvalidDeathDayError } from '#lib/server/domain/contacts/profile.js';
 import { TakeBackRefusedError } from '#lib/server/domain/relationships/take-back-death.js';
 import { dateActions as actions } from './dates';
@@ -162,5 +163,64 @@ describe('removeBirthday', () => {
 			status: 400,
 			data: {}
 		});
+	});
+});
+
+describe('setBirthday', () => {
+	function recording() {
+		const sent: unknown[] = [];
+		const handlers: Partial<CommandHandlers> = {
+			'contact.setBirthday': async (_actor, payload) => {
+				sent.push(payload);
+				return { contactId: payload.contactId };
+			}
+		};
+		return { sent, handlers };
+	}
+
+	it('sets a day with its estimate for the person the URL names', async () => {
+		const { sent, handlers } = recording();
+		const fields = { contactId: 'someone-else', date: '--03-14', estimate: '1992' };
+		expect(await post('setBirthday', handlers, fields)).toEqual(BACK);
+		expect(sent).toEqual([{ contactId: 'anna', date: '--03-14', estimate: '1992' }]);
+	});
+
+	it('sends a whole day with the estimate taken off, and an estimate alone with no day', async () => {
+		const { sent, handlers } = recording();
+		await post('setBirthday', handlers, { date: '1990-03-14', estimate: '' });
+		await post('setBirthday', handlers, { date: '', estimate: '1992' });
+		expect(sent).toEqual([
+			{ contactId: 'anna', date: '1990-03-14', estimate: null },
+			{ contactId: 'anna', date: null, estimate: '1992' }
+		]);
+	});
+
+	it('refuses a form with neither a day nor an estimate instead of removing the birthday', async () => {
+		const { sent, handlers } = recording();
+		expect(await post('setBirthday', handlers, { date: '', estimate: '' })).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { birthdayError: t('errors.date.needKindAndDay') }
+		});
+		expect(sent).toEqual([]);
+	});
+
+	it('shows the refusal under the form and answers 404 for a person out of sight', async () => {
+		const refused: Partial<CommandHandlers> = {
+			'contact.setBirthday': async () => {
+				throw new InvalidBirthEstimateError();
+			}
+		};
+		expect(await post('setBirthday', refused, { date: '--03-14', estimate: '1500' })).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { birthdayError: t('errors.date.estimateOutOfRange', { max: 150 }) }
+		});
+		const gone: Partial<CommandHandlers> = {
+			'contact.setBirthday': async () => {
+				throw new ContactGoneError();
+			}
+		};
+		expect(await post('setBirthday', gone, { date: '--03-14' })).toEqual(NOT_FOUND);
 	});
 });

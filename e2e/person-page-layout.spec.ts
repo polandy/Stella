@@ -165,6 +165,7 @@ test.describe('on a phone', () => {
 
 	test('a date without a year keeps the pencil after the date', async ({ page }) => {
 		const card = await openFirstDate(page, 'Yearless');
+		await card.getByRole('button', { name: 'Add a date' }).click();
 		await card.getByLabel('Kind').selectOption({ label: 'Anniversary' });
 		const day = card.getByRole('group', { name: 'Day' });
 		await day.getByLabel('Month', { exact: true }).selectOption('6');
@@ -179,8 +180,11 @@ test.describe('on a phone', () => {
 
 	test('an estimated age keeps the pencil after its year', async ({ page }) => {
 		const card = await openFirstDate(page, 'Estimated');
-		await card.getByRole('group', { name: 'Day' }).getByLabel('Age', { exact: true }).fill('40');
-		await saveDate(card);
+		await card.getByTestId('profile-birthday').getByRole('button', { name: 'Enter' }).click();
+		await card.getByTestId('birthday-form').getByLabel('or age').fill('40');
+		await card.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
+		await expect(card.getByTestId('birthday-value')).toContainText('around 2010');
+		await card.getByRole('button', { name: 'Done' }).click();
 
 		const fact = card.locator('[data-fact="birthday"]');
 		await expect(fact).toContainText('around 2010');

@@ -8,6 +8,7 @@ import {
 	storedBirthdayOf,
 	type StoredBirthday
 } from './birthday';
+import { InvalidBirthEstimateError } from './birth-year';
 import type { Contact } from './contacts';
 import { ContactGoneError } from './require-visible';
 
@@ -101,6 +102,66 @@ describe('birthdayAfter', () => {
 	it('changes nothing for a command that asks nothing', () => {
 		const day = born({ birthDate: '1991-04-02' });
 		expect(birthdayAfter(day, { contactId: 'c' })).toBe(day);
+	});
+});
+
+describe('birthdayAfter with an estimate', () => {
+	it('sets a day without a year with the estimate given, replacing the old one', () => {
+		expect(
+			birthdayAfter(born({ birthYearEstimate: '1990' }), {
+				contactId: 'c',
+				date: '--03-14',
+				estimate: '1992'
+			})
+		).toEqual(
+			born({ birthDate: '--03-14', birthDatePrecision: 'month_day', birthYearEstimate: '1992' })
+		);
+	});
+
+	it('takes the estimate off when it is given as null beside a day without a year', () => {
+		expect(
+			birthdayAfter(born({ birthYearEstimate: '1990' }), {
+				contactId: 'c',
+				date: '--03-14',
+				estimate: null
+			})
+		).toEqual(born({ birthDate: '--03-14', birthDatePrecision: 'month_day' }));
+	});
+
+	it('ignores an estimate beside a whole day, which the year already answers', () => {
+		expect(birthdayAfter(none, { contactId: 'c', date: '1992-03-14', estimate: '1980' })).toEqual(
+			born({ birthDate: '1992-03-14' })
+		);
+	});
+
+	it('keeps an estimate alone, with no day, when removing the day', () => {
+		expect(
+			birthdayAfter(born({ birthDate: '--03-14', birthDatePrecision: 'month_day' }), {
+				contactId: 'c',
+				date: null,
+				estimate: '1992'
+			})
+		).toEqual(born({ birthYearEstimate: '1992' }));
+	});
+
+	it('refuses an estimate out of range when it is written', async () => {
+		const deps = {
+			contacts: contactRepositoryWith({
+				findByIdVisibleTo: async () =>
+					({
+						id: 'lea',
+						birthDate: null,
+						birthDatePrecision: 'full',
+						birthYearEstimate: null,
+						birthdayMuted: false
+					}) as Contact
+			}),
+			birthdays: { writeBirthday: async () => true },
+			clock: fixedClock(NOW)
+		};
+		await expect(
+			setBirthday(deps, viewer, { contactId: 'lea', date: '--03-14', estimate: '1500' })
+		).rejects.toBeInstanceOf(InvalidBirthEstimateError);
 	});
 });
 

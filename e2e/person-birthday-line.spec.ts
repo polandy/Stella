@@ -1,0 +1,197 @@
+import { expect, FIXED_NOW, test, type Page } from './test';
+import { appReady, signIn } from './app';
+import { personIdOf, seedHousehold } from './seed';
+import { expectFitsWidth } from './width';
+import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
+
+test.use({ shiftedDate: false });
+
+// The birthday's fixed line among the dates, edited in place (docs/dev/02 §2.13.2, docs/dev/design/screens/person.md).
+
+const SIZES = [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 744, height: 1133 },
+	{ width: 1194, height: 834 }
+] as const;
+
+/** Six letters no other attempt shares. */
+function runLetters(): string {
+	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
+		String.fromCharCode(97 + (byte % 26))
+	).join('');
+}
+
+async function openDates(page: Page, name: string) {
+	await page.goto(`/contacts/${personIdOf(name)}?edit=dates`);
+	await appReady(page);
+	return page.locator('[data-fact-editor="dates"]');
+}
+
+async function fillDay(page: Page, day: string, month: string, year: string, age = '') {
+	const form = page.getByTestId('birthday-form');
+	await form.getByLabel('Day', { exact: true }).fill(day);
+	await form.getByLabel('Month', { exact: true }).fill(month);
+	await form.getByLabel('Year, if known').fill(year);
+	await form.getByLabel('or age').fill(age);
+}
+
+test('a birthday is entered, changed, hidden from Home, removed and put back in place', async ({
+	page
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const name = `Lena Brunner${runLetters()}`;
+	await seedHousehold(page, [name]);
+
+	const editor = await openDates(page, name);
+	const line = editor.getByTestId('profile-birthday');
+	const value = line.getByTestId('birthday-value');
+
+	// A line is there before there is a birthday.
+	await expect(value).toContainText('not entered');
+	await expect(line.getByRole('checkbox')).toHaveCount(0);
+
+	await line.getByRole('button', { name: 'Enter' }).click();
+	await fillDay(page, '14', '3', '1990');
+	await page.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
+	await expect(value).toContainText('14 March 1990');
+	await expect(value).toContainText('60 years');
+
+	// Changed in place.
+	await line.getByRole('button', { name: 'Change birthday' }).click();
+	await fillDay(page, '15', '3', '1990');
+	await page.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
+	await expect(value).toContainText('15 March 1990');
+
+	// Hidden from Home and shown again, and it survives a reload.
+	const show = line.getByLabel('Show birthday on Home');
+	await expect(show).toBeChecked();
+	await show.uncheck();
+	await expect(show).not.toBeChecked();
+	await openDates(page, name);
+	await expect(show).not.toBeChecked();
+	await show.check();
+	await expect(show).toBeChecked();
+
+	// Removed, taken back with Undo, then removed for good once the window has passed.
+	await line.getByRole('button', { name: 'Remove Birthday' }).click();
+	await expect(value).toContainText('not entered');
+	await page.getByTestId('toast-undo').getByRole('button', { name: 'Undo' }).click();
+	await expect(value).toContainText('15 March 1990');
+
+	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+	await line.getByRole('button', { name: 'Remove Birthday' }).click();
+	await expect(value).toContainText('not entered');
+	const sent = page.waitForResponse(
+		(response) =>
+			response.request().method() === 'POST' && response.url().includes('removeBirthday')
+	);
+	await page.clock.runFor(UNDO_WINDOW_MS + 1);
+	await sent;
+	await page.clock.resume();
+	await openDates(page, name);
+	await expect(value).toContainText('not entered');
+});
+
+test('a day with an estimated age stays an estimate when it is opened and saved again', async ({
+	page
+}) => {
+	await signIn(page);
+	const name = `Jonas Frei${runLetters()}`;
+	await seedHousehold(page, [name]);
+
+	const editor = await openDates(page, name);
+	const line = editor.getByTestId('profile-birthday');
+	const value = line.getByTestId('birthday-value');
+	const form = page.getByTestId('birthday-form');
+	const guessed = form.getByLabel('The age is only estimated');
+
+	await line.getByRole('button', { name: 'Enter' }).click();
+	await expect(guessed).toBeDisabled();
+	await fillDay(page, '14', '3', '', '34');
+	await expect(guessed).toBeEnabled();
+	await guessed.check();
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(value).toContainText('14 March');
+	await expect(value).toContainText('about 34 years');
+
+	// Opened and saved untouched: still an estimate, not a year worked out from the age.
+	await line.getByRole('button', { name: 'Change birthday' }).click();
+	await expect(form.getByLabel('Year, if known')).toHaveValue('');
+	await expect(form.getByLabel('or age')).toHaveValue('34');
+	await expect(guessed).toBeChecked();
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(value).toContainText('about 34 years');
+
+	await openDates(page, name);
+	await expect(value).toContainText('14 March');
+	await expect(value).toContainText('about 34 years');
+
+	// Without the tick the age makes a whole date.
+	await line.getByRole('button', { name: 'Change birthday' }).click();
+	await guessed.uncheck();
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(value).toContainText('14 March 2016');
+	await expect(value).not.toContainText('about');
+});
+
+for (const size of SIZES) {
+	test(`the birthday line fits, keeps its date on one line and leaves the header in place at ${size.width}x${size.height}`, async ({
+		page
+	}) => {
+		await signIn(page);
+		const letters = runLetters();
+		const name = `Paul Steiner${letters}`;
+		await seedHousehold(
+			page,
+			[name],
+			[],
+			{},
+			[],
+			[],
+			[],
+			{ [name]: '1984-09-20' },
+			{},
+			{},
+			{},
+			{},
+			[],
+			{
+				[name]: [
+					{
+						kind: 'custom',
+						label: 'Day we first met on the long ferry crossing to the island',
+						date: '2012-06-12',
+						remind: true
+					}
+				]
+			}
+		);
+		await page.setViewportSize(size);
+		const editor = await openDates(page, name);
+		const line = editor.getByTestId('profile-birthday');
+		const header = editor.locator(':scope > span').first();
+		await expect(line.getByTestId('birthday-value')).toContainText('20 September 1984');
+
+		// One line for the date itself, whatever the width.
+		const dateBox = await line.getByTestId('birthday-value').locator('span').first().boundingBox();
+		expect(dateBox?.height ?? 999).toBeLessThan(28);
+		// A long name wraps instead of being cut off.
+		const custom = editor.getByTestId('dates-list').locator('li').first();
+		await expect(custom).toContainText('Day we first met on the long ferry crossing to the island');
+		const label = custom.locator('span').first();
+		expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		await expectFitsWidth(page);
+
+		const before = await header.boundingBox();
+		await line.getByRole('button', { name: 'Change birthday' }).click();
+		await expect(page.getByTestId('birthday-form')).toBeVisible();
+		const after = await header.boundingBox();
+		expect(after?.y).toBe(before?.y);
+		await expectFitsWidth(page);
+
+		await page.getByTestId('birthday-form').getByRole('button', { name: 'Cancel' }).click();
+		await expectFitsWidth(page);
+	});
+}

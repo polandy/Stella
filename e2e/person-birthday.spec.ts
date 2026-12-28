@@ -6,7 +6,7 @@ import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
 test.use({ shiftedDate: false });
 
-// The birthday lives in the profile alone (docs/dev/02 §2.13.2, ADR-152): muted from Home, it reads muted on the person's profile line, comes back with Show again and goes with Remove.
+// The birthday lives in the profile alone (docs/dev/02 §2.13.2, ADR-152): muted from Home, it reads unticked on the person's profile line, comes back when ticked and goes with Remove.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -58,24 +58,24 @@ test('the profile birthday mutes from Home, shows again and is removed from the 
 	await expect(entry(ida)).toHaveCount(0);
 
 	const openDates = async () => {
-		await page.goto(`/contacts/${personIdOf(ida)}`);
+		await page.goto(`/contacts/${personIdOf(ida)}?edit=dates`);
 		await appReady(page);
-		await page.locator('[data-edit="dates"]').first().click();
 		return page.locator('[data-fact-editor="dates"]').getByTestId('profile-birthday');
 	};
 
-	// The profile line reads muted, and fits every width.
+	// The profile line shows the switch off, and fits every width.
 	const line = await openDates();
-	await expect(line).toContainText('muted');
+	const show = line.getByLabel('Show birthday on Home');
+	await expect(show).not.toBeChecked();
 	for (const size of FITTED_SIZES) {
 		await page.setViewportSize(size);
 		await expect(line).toBeVisible();
 		await expectFitsWidth(page);
 	}
 
-	// Show again returns it to Home.
-	await line.getByRole('button', { name: 'Show Birthday on Home again' }).click();
-	await expect(line).not.toContainText('muted');
+	// Ticking it again returns it to Home.
+	await show.check();
+	await expect(show).toBeChecked();
 	await openHome();
 	await expect(entry(ida)).toHaveCount(1);
 
@@ -83,7 +83,7 @@ test('the profile birthday mutes from Home, shows again and is removed from the 
 	const again = await openDates();
 	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
 	await again.getByRole('button', { name: 'Remove Birthday' }).click();
-	await expect(again).toHaveCount(0);
+	await expect(again.getByTestId('birthday-value')).toContainText('not entered');
 	await commit(page, 'removeBirthday');
 	await page.clock.resume();
 	await page.goto(`/contacts/${personIdOf(ida)}`);

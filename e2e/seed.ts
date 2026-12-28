@@ -65,6 +65,8 @@ export interface SeedGift {
 export interface SeedDate {
 	kind: string;
 	date: string;
+	/** The name a custom date carries. */
+	label?: string;
 	/** False is a muted one: Home no longer shows it. */
 	remind: boolean;
 }
@@ -167,8 +169,9 @@ export async function seedHousehold(
 					...(gift.createdAt !== undefined && { created_at: gift.createdAt })
 				})),
 				important_dates: (dates[name] ?? []).map((fact) => ({
-					id: idOf(`${name} date ${fact.kind}`),
+					id: idOf(`${name} date ${fact.kind}${fact.label ? ` ${fact.label}` : ''}`),
 					kind: fact.kind,
+					...(fact.label !== undefined && { label: fact.label }),
 					date: fact.date,
 					recurs_yearly: true,
 					remind: fact.remind

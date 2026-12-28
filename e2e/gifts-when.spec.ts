@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './test';
-import { addPerson, appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
+import { addPerson, appReady, isoDaysAfter, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
 
@@ -214,10 +214,12 @@ test('a birthday entered among the dates opens the ages, for one person and for 
 	const card = page.getByTestId('identity-card');
 	await card.getByTestId('identity-add-more').click();
 	await card.locator('[data-fact="birthday"] button').click();
-	const dates = card.getByTestId('add-date');
-	await dates.getByLabel('Kind').selectOption({ label: 'Birthday' });
-	await fillDate(dates, 'Day', born);
-	await dates.getByRole('button', { name: 'Add', exact: true }).click();
+	await card.getByTestId('profile-birthday').getByRole('button', { name: 'Enter' }).click();
+	const entry = card.getByTestId('birthday-form');
+	await entry.getByLabel('Day', { exact: true }).fill(String(Number(born.slice(8))));
+	await entry.getByLabel('Month', { exact: true }).fill(String(Number(born.slice(5, 7))));
+	await entry.getByLabel('Year, if known').fill(born.slice(0, 4));
+	await entry.getByRole('button', { name: 'Save' }).click();
 	await expect(card.getByRole('button', { name: 'Remove Birthday' })).toBeVisible();
 	await card.getByRole('button', { name: 'Done' }).click();
 

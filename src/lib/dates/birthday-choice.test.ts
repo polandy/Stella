@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'bun:test';
+import { birthdayChoice, birthdayFormStart, type BirthdayEntry } from './birthday-choice';
+
+const TODAY = '2026-12-28';
+const entry = (over: Partial<BirthdayEntry>): BirthdayEntry => ({
+	day: '',
+	month: '',
+	year: '',
+	age: '',
+	guessed: false,
+	...over
+});
+
+describe('birthdayChoice', () => {
+	it('is a whole date when day, month and year are given', () => {
+		expect(birthdayChoice(entry({ day: '14', month: '3', year: '1990' }), TODAY)).toEqual({
+			kind: 'date',
+			date: '1990-03-14',
+			estimate: null,
+			canGuess: false
+		});
+	});
+
+	it('is a day without a year when the year is left blank and there is no age', () => {
+		expect(birthdayChoice(entry({ day: '14', month: '3' }), TODAY)).toEqual({
+			kind: 'date',
+			date: '--03-14',
+			estimate: null,
+			canGuess: false
+		});
+	});
+
+	it('works the year out from an age beside a day, a birthday still to come counting one less', () => {
+		expect(birthdayChoice(entry({ day: '14', month: '3', age: '36' }), TODAY)).toEqual({
+			kind: 'date',
+			date: '1990-03-14',
+			estimate: null,
+			canGuess: true
+		});
+		expect(birthdayChoice(entry({ day: '30', month: '12', age: '36' }), TODAY)).toMatchObject({
+			date: '1989-12-30'
+		});
+	});
+
+	it('keeps the day without a year and an estimate when the age is only estimated', () => {
+		expect(
+			birthdayChoice(entry({ day: '14', month: '3', age: '34', guessed: true }), TODAY)
+		).toEqual({ kind: 'date', date: '--03-14', estimate: '1992', canGuess: true });
+	});
+
+	it('is an estimate alone when only an age is given, however the box stands', () => {
+		const expected = { kind: 'estimate' as const, date: null, estimate: '1992', canGuess: false };
+		expect(birthdayChoice(entry({ age: '34' }), TODAY)).toEqual(expected);
+		expect(birthdayChoice(entry({ age: '34', guessed: true }), TODAY)).toEqual(expected);
+	});
+
+	it('lets the year win over an age and offers no estimate box beside it', () => {
+		expect(
+			birthdayChoice(
+				entry({ day: '14', month: '3', year: '1990', age: '20', guessed: true }),
+				TODAY
+			)
+		).toEqual({ kind: 'date', date: '1990-03-14', estimate: null, canGuess: false });
+	});
+
+	it('is nothing yet for an empty form and for a half-filled day', () => {
+		expect(birthdayChoice(entry({}), TODAY)).toEqual({
+			kind: 'none',
+			date: null,
+			estimate: null,
+			canGuess: false
+		});
+		expect(birthdayChoice(entry({ day: '14' }), TODAY)).toMatchObject({ kind: 'none' });
+	});
+
+	it('is nothing for an impossible day or an age that is no whole number', () => {
+		expect(birthdayChoice(entry({ day: '31', month: '2' }), TODAY).kind).toBe('none');
+		expect(birthdayChoice(entry({ age: 'x' }), TODAY).kind).toBe('none');
+		expect(birthdayChoice(entry({ age: '151' }), TODAY).kind).toBe('none');
+	});
+
+	it('reads an age with a leading zero', () => {
+		expect(birthdayChoice(entry({ day: '14', month: '3', age: '04' }), TODAY)).toMatchObject({
+			date: '2022-03-14'
+		});
+	});
+});
+
+describe('birthdayFormStart', () => {
+	it('starts empty for no birthday', () => {
+		expect(birthdayFormStart({ birthday: null, estimate: null }, TODAY)).toEqual(entry({}));
+	});
+
+	it('starts with the three parts of a whole date and no age', () => {
+		expect(birthdayFormStart({ birthday: '1990-03-14', estimate: null }, TODAY)).toEqual(
+			entry({ day: '14', month: '3', year: '1990' })
+		);
+	});
+
+	it('starts a day with an estimate on the age and ticks the box', () => {
+		expect(birthdayFormStart({ birthday: '--03-14', estimate: '1992' }, TODAY)).toEqual(
+			entry({ day: '14', month: '3', age: '34', guessed: true })
+		);
+	});
+
+	it('starts an estimate alone on the age, box ticked', () => {
+		expect(birthdayFormStart({ birthday: null, estimate: '1992' }, TODAY)).toEqual(
+			entry({ age: '34', guessed: true })
+		);
+	});
+
+	it('starts a day without year or estimate with the day alone', () => {
+		expect(birthdayFormStart({ birthday: '--03-14', estimate: null }, TODAY)).toEqual(
+			entry({ day: '14', month: '3' })
+		);
+	});
+});
