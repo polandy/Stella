@@ -4,7 +4,6 @@ import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { testConfig } from '../../testing/test-config';
 import { testDb } from '../../testing/test-db';
-import { storedBirth } from '../contacts/stored-birth';
 import { fixedClock } from '../testing/clock';
 import { sequentialIds } from '../testing/ids';
 

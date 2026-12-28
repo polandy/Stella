@@ -6,7 +6,7 @@ import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
 test.use({ shiftedDate: false });
 
-// The birthday lives in the profile alone (ADR-152): muted from Home, it reads muted on the person's profile line, comes back with Show again and goes with Remove.
+// The birthday lives in the profile alone (docs/dev/02 §2.13.2, ADR-152): muted from Home, it reads muted on the person's profile line, comes back with Show again and goes with Remove.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
