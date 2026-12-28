@@ -384,6 +384,51 @@ test('what was written in a reopened form and left is not deleted by the earlier
 	await expect(text(open)).toHaveValue('Written since');
 });
 
+test('a save still processing its photos is not brought back with one refused meanwhile', async ({
+	page
+}) => {
+	const open = await composeOnNewPerson(page);
+	await text(open).fill(TEXT);
+	const refuseFirst = await leaveWhileSaving(page, open);
+	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await write(page).click();
+	await pickPicture(page, open);
+	await text(open).fill('Saved after it');
+	const releasePhotos = await holdPhotos(page);
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	refuseFirst();
+	// The refused one stands beside the draft of the one being saved.
+	await expect.poll(() => keptDrafts(page)).toBe(2);
+	await page.unroute('**/api/commands');
+	await toPerson(page);
+	await releasePhotos();
+	await expect(story(page, 'Saved after it')).toHaveCount(1);
+	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await expect(card(page, 'Saved after it')).toHaveCount(1);
+	await expect(text(open)).toHaveValue(TEXT);
+});
+
+test('title and text hold still while a save is on its way, and open again when it is refused', async ({
+	page
+}) => {
+	const open = await composeOnNewPerson(page);
+	await text(open).fill(TEXT);
+	const answer = Promise.withResolvers<void>();
+	await page.route('**/api/commands', async (route) => {
+		await answer.promise;
+		await refuse(route);
+	});
+	await expect(text(open)).toBeEditable();
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await expect(text(open)).not.toBeEditable();
+	await expect(title(open)).not.toBeEditable();
+	answer.resolve();
+	await expect(open).toContainText('Not today.');
+	await expect(text(open)).toBeEditable();
+	await expect(title(open)).toBeEditable();
+	await expect(text(open)).toHaveValue(TEXT);
+});
+
 test('a save written after a reopened form is not brought back again by the earlier one', async ({
 	page
 }) => {

@@ -1,5 +1,5 @@
 import type { EntryEdit } from '#lib/story/entry-edit.js';
-import { holdsNoMoreThan, type JournalDraft } from '#lib/story/journal-draft.js';
+import type { JournalDraft } from '#lib/story/journal-draft.js';
 import type { UnsavedDrafts } from '#lib/story/unsaved-drafts.js';
 import { HandBack } from '#lib/undo/hand-back.js';
 
@@ -31,8 +31,7 @@ export function forgetSent(
 	{ draft, today, isLeft }: { draft: JournalDraft; today: string; isLeft: boolean }
 ): void {
 	if (!isLeft) return drafts.forget(contactId);
-	const since = drafts.read(contactId, today);
-	if (since && holdsNoMoreThan(since.draft, draft)) drafts.forget(contactId);
+	drafts.forgetSent(contactId, draft, today);
 	void sentBehind.give(contactId, draft, async () => {});
 }
 

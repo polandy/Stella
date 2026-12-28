@@ -168,6 +168,19 @@ describe('the moment left unsaved on a journal page (docs/dev/02 §2.20)', () =>
 		expect(drafts.read('lena', TODAY)?.draft.body).toBe('Second\n\nFirst');
 	});
 
+	it('forgets what was sent, not what was written since nor one set aside', () => {
+		const drafts = unsavedDrafts(storageOf(), 'anna');
+		const sent = written({ body: 'Sent', files: [PHOTO] });
+		drafts.keep('lena', written({ body: 'Sent and more' }), { today: TODAY, hadPhotos: false });
+		drafts.forgetSent('lena', sent, TODAY);
+		expect(drafts.read('lena', TODAY)?.draft.body).toBe('Sent and more');
+
+		drafts.keep('lena', sent, { today: TODAY, hadPhotos: false });
+		drafts.setAside('lena', written({ body: 'Refused' }), { today: TODAY, hadPhotos: false });
+		drafts.forgetSent('lena', sent, TODAY);
+		expect(drafts.read('lena', TODAY)?.draft.body).toBe('Refused');
+	});
+
 	it('removes one set aside at sign-out', () => {
 		const storage = storageOf();
 		unsavedDrafts(storage, 'anna').setAside('lena', written(), {

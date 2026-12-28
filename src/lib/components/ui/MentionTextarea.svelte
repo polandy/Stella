@@ -37,6 +37,7 @@
 		names?: Record<string, string>;
 		rows?: number;
 		required?: boolean;
+		readonly?: boolean;
 		placeholder?: string;
 		label: string;
 		class?: string;
@@ -61,6 +62,7 @@
 		names = {},
 		rows = 3,
 		required = false,
+		readonly = false,
 		placeholder,
 		label,
 		class: className = '',
@@ -263,6 +265,7 @@
 		{name}
 		{rows}
 		{required}
+		{readonly}
 		{placeholder}
 		aria-label={label}
 		aria-autocomplete="list"

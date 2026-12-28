@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { broughtBack, EMPTY_DRAFT, type JournalDraft } from './journal-draft';
+import { broughtBack, EMPTY_DRAFT, holdsNoMoreThan, type JournalDraft } from './journal-draft';
 
 // The moment typed on a journal page and not saved yet, per member and journal on this device (docs/dev/02 §2.20). Beside the outbox, not in it: what the outbox holds is sent.
 
@@ -23,6 +23,8 @@ export interface UnsavedDrafts {
 	/** Keeps `draft`, or forgets the one kept when nothing is written in it; `hadPhotos`: one brought back had lost some. */
 	keep(contactId: string, draft: JournalDraft, now: { today: string; hadPhotos: boolean }): void;
 	forget(contactId: string): void;
+	/** Forgets the draft kept if it holds nothing beyond `sent`; one set aside stays. */
+	forgetSent(contactId: string, sent: JournalDraft, today: string): void;
 	/** Holds `draft` where the form's own writes cannot reach it, above any already there. */
 	setAside(
 		contactId: string,
@@ -109,6 +111,10 @@ export function unsavedDrafts(storage: DraftStorage, memberId: string): UnsavedD
 			writeAt(mine + contactId, draft, now);
 		},
 		forget: (contactId) => remove(mine + contactId),
+		forgetSent(contactId, sent, today) {
+			const left = readAt(mine + contactId, today);
+			if (left && holdsNoMoreThan(left.draft, sent)) remove(mine + contactId);
+		},
 		setAside(contactId, draft, now) {
 			const held = readAt(aside + contactId, now.today);
 			const both = above({ draft, hadPhotos: now.hadPhotos }, held);
