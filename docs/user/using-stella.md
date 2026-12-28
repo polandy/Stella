@@ -1194,9 +1194,10 @@ already mentioned, so noticing a birthday and writing down what you did about it
 same gesture.
 
 A birthday you do not care about can go: **Hide for good** (*Nicht mehr anzeigen*) on the entry
-mutes that date for every year to come. *Undo* is on offer for a few seconds. The date is not
-deleted: on the person's page it stays in the dates list marked *muted*, and **Show again**
-brings it back to Home. A person's birthday is kept in one place, their profile: muting it, showing
+mutes that date for every year to come. *Undo* is on offer for a few seconds. The birthday is not
+deleted: on the person's page it stays on the **Birthday** line of their dates with **Show birthday
+on Home** unticked, and ticking it brings the birthday back to Home. Any other date you hide stays
+in the dates list marked *muted*, and **Show again** brings it back. A person's birthday is kept in one place, their profile: muting it, showing
 it again or removing it (**Remove** on the birthday line of their dates) is a switch on the person.
 After the update that brought this, a person who had a second birthday under Dates may show it as
 **Other birthday**: a date that never shows on Home, which you can keep or remove. Your phone calendar link follows the same switch. Gifts do not: that
