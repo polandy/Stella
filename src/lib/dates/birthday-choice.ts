@@ -88,3 +88,20 @@ export function birthdayFormStart(
 		guessed: age !== null
 	};
 }
+
+/** What saving sends: the choice, except that an estimate the form could not show as an age (a year still to come) stays while the age is left blank. */
+export function birthdayToSave(
+	entry: BirthdayEntry,
+	held: { birthday: string | null; estimate: string | null },
+	today: string
+): { date: string | null; estimate: string | null } {
+	const choice = birthdayChoice(entry, today);
+	const unshown =
+		held.estimate !== null && birthdayFormStart(held, today).age === '' && entry.age.trim() === '';
+	if (!unshown) return { date: choice.date, estimate: choice.estimate };
+	if (choice.kind === 'date') {
+		return { date: choice.date, estimate: choice.date?.startsWith('--') ? held.estimate : null };
+	}
+	const blank = !entry.day.trim() && !entry.month.trim() && !entry.year.trim();
+	return blank ? { date: null, estimate: held.estimate } : { date: null, estimate: null };
+}

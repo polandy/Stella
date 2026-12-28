@@ -27,6 +27,14 @@ const BIRTHDAY_FORM: CommandFormEdge = {
 	isGone: (err) => err instanceof ContactGoneError
 };
 
+/** The birthday the form was opened on, when it says so: Stella refuses the save once that changed (docs/dev/02 §2.13.2). */
+function openedWith(form: FormData): { was?: { date: string | null; estimate: string | null } } {
+	if (!form.has('wasDate')) return {};
+	return {
+		was: { date: textOf(form, 'wasDate') || null, estimate: textOf(form, 'wasEstimate') || null }
+	};
+}
+
 /** The profile card's dates (docs/dev/02 §2.13). */
 export const dateActions = {
 	...dateRemindingActions((id) => `/contacts/${id}`),
@@ -117,7 +125,7 @@ export const dateActions = {
 			locals,
 			form,
 			'contact.setBirthday',
-			{ date, estimate },
+			{ date, estimate, ...openedWith(form) },
 			BIRTHDAY_FORM,
 			{ contactId: params.id, back: `/contacts/${params.id}` },
 			(message, status) => {
@@ -134,7 +142,7 @@ export const dateActions = {
 			locals,
 			form,
 			'contact.setBirthday',
-			{ date: null },
+			{ date: null, ...openedWith(form) },
 			DEATH_FORM,
 			{ contactId: params.id, back: `/contacts/${params.id}` },
 			(message, status) => {

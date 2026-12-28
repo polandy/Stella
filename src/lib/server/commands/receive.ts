@@ -1,6 +1,6 @@
 import {
 	COMMAND_SCHEMA_VERSION,
-	isQueueable,
+	mayWait,
 	MAX_COMMAND_BATCH,
 	type Command,
 	type CommandAnswer
@@ -102,7 +102,7 @@ export async function receiveQueued(
 			});
 			continue;
 		}
-		if (!isQueueable(command.type)) {
+		if (!mayWait(command)) {
 			answers.push({ id: command.id, status: 'refused', reason: t('errors.command.notQueueable') });
 			continue;
 		}

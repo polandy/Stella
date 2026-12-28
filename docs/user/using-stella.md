@@ -579,7 +579,10 @@ tablet and appearing when you point at it with a mouse: any date opens all their
 its own line there, also before there is one: *Enter* it, or change it with the pencil, remove it with the ×
 (*Undo* brings it back) and untick *Show birthday on Home* to keep it off Home. Type the day and month, then the
 year or, under *or age*, how old they are; if you only know the age roughly, tick *The age is only estimated* and
-Stella keeps the day with an estimated age (*14 March · about 34 years*) that grows by one each New Year. Another
+Stella keeps the day with an estimated age (*14 March · about 34 years*) that grows by one each New Year. Saved
+while Stella is out of reach, the birthday waits on its line as *Not sent yet* and is sent once you are back. If
+someone else changed the birthday after you opened the form, Stella says *The birthday was changed meanwhile*,
+saves nothing and shows the birthday as it is now, so you can check it and save again. Another
 date is removed on its line, or added with *Add a date*, then *Done*; the address opens its label and text to *Save*, *Remove address* or *Add another
 address*, and **Also lives here …** to enter one address for a whole family — see *A shared home*
 below; the **+** after the circles lists their circles to change a role or *Leave*, and
