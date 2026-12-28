@@ -152,7 +152,9 @@ for (const place of PLACES) {
 			await expect(page.getByRole('menu')).toHaveCount(0);
 			await expect(full(page)).toBeVisible();
 
-			await page.keyboard.press('Escape');
+			// In the text, where Escape in the page would cancel a person's moment.
+			await field(page).focus();
+			await field(page).press('Escape');
 			await expect(full(page)).toHaveCount(0);
 			await expect(field(page)).toHaveValue('Up with @Le to #Hu');
 			await expect(field(page)).toBeFocused();
