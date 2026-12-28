@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
-import { expect, FIXED_NOW, test, type Locator, type Page } from './test';
+import { expect, FIXED_NOW, test, type Locator, type Page, type Route } from './test';
 import { appReady, pickDay, signIn } from './app';
 import { follow, onNewPerson, toast } from './moment-toast';
 import { expectFitsWidth, SCHEMES } from './width';
@@ -64,6 +64,34 @@ async function pickPicture(page: Page, scope: Locator): Promise<void> {
 	await (await chooser).setFiles([PICTURE]);
 	await expect(scope.getByTestId('picked-photo')).toHaveCount(1);
 }
+
+async function refuse(route: Route): Promise<void> {
+	const { commands } = route.request().postDataJSON() as { commands: { id: string }[] };
+	const answers = commands.map(({ id }) => ({ id, status: 'refused', reason: 'Not today.' }));
+	await route.fulfill({ json: { answers } });
+}
+
+/** Saves, and leaves for the person's page before Stella answers; returns what lets the refusal through. */
+async function leaveWhileSaving(page: Page, open: Locator): Promise<() => void> {
+	const answer = Promise.withResolvers<void>();
+	await page.route('**/api/commands', async (route) => {
+		await answer.promise;
+		await refuse(route);
+	});
+	const sent = page.waitForRequest('**/api/commands');
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await sent;
+	await follow(
+		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: /Undine/ })
+	);
+	await expect(page).not.toHaveURL(/\/journal$/);
+	return answer.resolve;
+}
+
+const keptDrafts = (page: Page) =>
+	page.evaluate(
+		() => Object.keys(localStorage).filter((key) => key.startsWith('stella.draft.')).length
+	);
 
 async function signInAsMember(page: Page): Promise<void> {
 	await page.goto('/login');
@@ -213,15 +241,36 @@ test('a reload while a save is on its way does not bring back what is then saved
 test('a refused save stays in the form and is still kept', async ({ page }) => {
 	const open = await composeOnNewPerson(page);
 	await text(open).fill(TEXT);
-	await page.route('**/api/commands', async (route) => {
-		const { commands } = route.request().postDataJSON() as { commands: { id: string }[] };
-		const answers = commands.map(({ id }) => ({ id, status: 'refused', reason: 'Not today.' }));
-		await route.fulfill({ json: { answers } });
-	});
+	await page.route('**/api/commands', refuse);
 	await open.getByRole('button', { name: 'Save moment' }).click();
 	await expect(open).toContainText('Not today.');
 	await reload(page);
 	await expect(text(open)).toHaveValue(TEXT);
+});
+
+test('a save refused after the page was left is there on the next visit', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	await text(open).fill(TEXT);
+	const answer = await leaveWhileSaving(page, open);
+	expect(await keptDrafts(page)).toBe(0);
+	answer();
+	await expect.poll(() => keptDrafts(page)).toBe(1);
+	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await expect(text(open)).toHaveValue(TEXT);
+	await expect(back(page)).toBeVisible();
+});
+
+test('a save refused after something new was started stands above it', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	await text(open).fill(TEXT);
+	const answer = await leaveWhileSaving(page, open);
+	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await write(page).click();
+	await text(open).fill('Something new');
+	answer();
+	await expect(text(open)).toHaveValue(`${TEXT}\n\nSomething new`);
+	await reload(page);
+	await expect(text(open)).toHaveValue(`${TEXT}\n\nSomething new`);
 });
 
 test('another member on the same device does not see it, and it waits for its own', async ({
@@ -268,6 +317,33 @@ for (const from of ['the account menu', 'Settings'] as const) {
 		await signIn(page);
 		await page.goto(journal);
 		await expectNoDraft(page);
+	});
+}
+
+for (const answer of ['Keep and sign out', 'Discard and sign out'] as const) {
+	test(`${answer}, asked while a saved one is unsent, removes the unsaved one`, async ({
+		page
+	}) => {
+		const open = await composeOnNewPerson(page);
+		const journal = page.url();
+		await page.route('**/api/commands', (route) => route.abort());
+		await text(open).fill('Saved but unsent');
+		await open.getByRole('button', { name: 'Save moment' }).click();
+		await expect(open).toHaveCount(0);
+		await write(page).click();
+		await text(open).fill(TEXT);
+		expect(await keptDrafts(page)).toBe(1);
+
+		const menu = page.locator('details', { hasText: 'Sign out' });
+		await menu.locator('summary').click();
+		await menu.getByRole('button', { name: 'Sign out' }).click();
+		await page.getByRole('alertdialog').getByRole('button', { name: answer }).click();
+		await expect(page).toHaveURL(/\/login/);
+		await page.unroute('**/api/commands');
+		await signIn(page);
+		await page.goto(journal);
+		await expectNoDraft(page);
+		expect(await keptDrafts(page)).toBe(0);
 	});
 }
 

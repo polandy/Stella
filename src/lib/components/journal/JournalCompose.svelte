@@ -90,6 +90,7 @@
 	// svelte-ignore state_referenced_locally -- as above; a save may end after the page is left, when props are another page's
 	const journalId = contact.id;
 	let submittedOn = '';
+	let isLeft = false;
 	let isRead = $state(false);
 	/** The form was opened by a moment left unsaved, which had photos then. */
 	let isBack = $state(false);
@@ -121,7 +122,7 @@
 	});
 
 	$effect(() => {
-		// Shown once, it stays: locking the page never takes a form from under the writer's hands.
+		// Shown once, it stays, whatever locks the page; only a hidden one taken back into it veils it again.
 		if (open && isHidden && !isVeiled) isHidden = false;
 	});
 
@@ -168,7 +169,7 @@
 			onReopen();
 		}
 		isRead = true;
-		return discardedDrafts.place(journalId, (left) => {
+		const leave = discardedDrafts.place(journalId, (left) => {
 			if (saving) return false;
 			draft = broughtBack(left.draft, draft);
 			isBack ||= left.isBack;
@@ -179,7 +180,23 @@
 			void tick().then(() => fields?.focusText());
 			return true;
 		});
+		return () => {
+			isLeft = true;
+			leave();
+		};
 	});
+
+	/** The form still open keeps its text itself; one left by now gives it to the journal's next form, else to the device. */
+	async function keepRefused() {
+		if (!isLeft) return;
+		const left = { draft, isBack: true, hadPhotos, isHidden: false };
+		if (await discardedDrafts.give(journalId, left, async () => {})) return;
+		const since = drafts.read(journalId, submittedOn);
+		drafts.keep(journalId, broughtBack(draft, since?.draft ?? EMPTY_DRAFT), {
+			today: submittedOn,
+			hadPhotos: hadPhotos || (since?.hadPhotos ?? false)
+		});
+	}
 
 	// Saved as a command through the outbox, in reach or not (docs/dev/02 §2.18.1, ADR-076), photos processed first (downscaled, location stripped); kept on the device when Stella cannot take it, shown above the timeline until sent; without JavaScript the form posts to its action.
 	const save = $derived(
@@ -218,11 +235,7 @@
 						return null;
 					}
 				},
-				// The form keeps the text, and may be off the page by now.
-				onRefused: () => {
-					const isTaken = drafts.read(journalId, submittedOn) !== null;
-					if (!isTaken) drafts.keep(journalId, draft, { today: submittedOn, hadPhotos });
-				},
+				onRefused: keepRefused,
 				onApplied: finish,
 				onKept: finish
 			},

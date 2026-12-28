@@ -16,6 +16,7 @@ export interface UnsavedDraft {
 	hadPhotos: boolean;
 }
 
+/** One member's unsaved moments, by the person whose journal each is for. */
 export interface UnsavedDrafts {
 	read(contactId: string, today: string): UnsavedDraft | null;
 	/** Keeps `draft`, or forgets the one kept when nothing is written in it; `hadPhotos`: one brought back had lost some. */
@@ -36,6 +37,7 @@ const StoredDraft = v.object({
 
 const isWritten = (draft: JournalDraft) => draft.title.trim() !== '' || draft.body.trim() !== '';
 
+/** The unsaved moments of `memberId` in `storage`, blind to every other member's. */
 export function unsavedDrafts(storage: DraftStorage, memberId: string): UnsavedDrafts {
 	const mine = `stella.draft.${memberId}.`;
 	const guarded = <T>(work: () => T, otherwise: T): T => {
