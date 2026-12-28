@@ -127,8 +127,8 @@ async function backOnline(page: Page, context: BrowserContext): Promise<void> {
 	});
 }
 
-/** The phone's People tab — the sidebar link of the same name is hidden at this width. */
-const peopleTab = (page: Page) => page.locator('a[href="/contacts"]:visible').first();
+/** The tab bar's People: the top bar's breadcrumb links there too, and slides away after scrolling. */
+const peopleTab = (page: Page) => page.locator('a[href="/contacts"]:visible').last();
 /** The tab bar's Home: the top bar slides away after scrolling (docs/dev/05 §5.4). */
 const homeTab = (page: Page) => page.locator('a[href="/"]:visible').last();
 
