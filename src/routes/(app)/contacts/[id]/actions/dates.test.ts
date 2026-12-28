@@ -104,6 +104,22 @@ describe('setDeath', () => {
 	});
 });
 
+describe('addDate', () => {
+	it('refuses a birthday given as an age alone instead of saving it as an estimate', async () => {
+		const handlers: Partial<CommandHandlers> = {
+			'contact.birthEstimate': async () => {
+				throw new Error('the estimate goes through setBirthday');
+			}
+		};
+		const fields = { kind: 'birthday', date: '', birthYearEstimate: '1992' };
+		expect(await post('addDate', handlers, fields)).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { dateError: t('errors.date.needKindAndDay') }
+		});
+	});
+});
+
 describe('removeDate', () => {
 	it('takes the date off the person the URL names', async () => {
 		const sent: unknown[] = [];
