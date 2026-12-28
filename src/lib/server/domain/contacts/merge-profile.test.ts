@@ -236,3 +236,160 @@ describe('mergeProfiles', () => {
 		expect(mergeProfiles(keep, empty)).toEqual(keep);
 	});
 });
+
+// Every state one side can have, paired with each, different years on the two sides; each result written by hand (docs/dev/02 §2.2).
+describe('mergeProfiles: the birthday cross table', () => {
+	type Side =
+		| 'nothing'
+		| 'year'
+		| 'day'
+		| 'day+estimate'
+		| 'estimate'
+		| 'full'
+		| '29 Feb'
+		| '29 Feb+estimate'
+		| '29 Feb leap year';
+	const SURVIVOR: Record<Side, Partial<MergeableProfile>> = {
+		nothing: {},
+		year: { birthDate: '1986', birthDatePrecision: 'year' },
+		day: { birthDate: '--05-05', birthDatePrecision: 'month_day' },
+		'day+estimate': {
+			birthDate: '--05-05',
+			birthDatePrecision: 'month_day',
+			birthYearEstimate: '1985'
+		},
+		estimate: { birthYearEstimate: '1985' },
+		full: { birthDate: '1986-05-05', birthDatePrecision: 'full' },
+		'29 Feb': { birthDate: '--02-29', birthDatePrecision: 'month_day' },
+		'29 Feb+estimate': {
+			birthDate: '--02-29',
+			birthDatePrecision: 'month_day',
+			birthYearEstimate: '1985'
+		},
+		'29 Feb leap year': { birthDate: '1984-02-29', birthDatePrecision: 'full' }
+	};
+	const MERGED_AWAY: Record<Side, Partial<MergeableProfile>> = {
+		nothing: {},
+		year: { birthDate: '1983', birthDatePrecision: 'year' },
+		day: { birthDate: '--07-01', birthDatePrecision: 'month_day' },
+		'day+estimate': {
+			birthDate: '--07-01',
+			birthDatePrecision: 'month_day',
+			birthYearEstimate: '1981'
+		},
+		estimate: { birthYearEstimate: '1981' },
+		full: { birthDate: '1983-07-01', birthDatePrecision: 'full' },
+		'29 Feb': { birthDate: '--02-29', birthDatePrecision: 'month_day' },
+		'29 Feb+estimate': {
+			birthDate: '--02-29',
+			birthDatePrecision: 'month_day',
+			birthYearEstimate: '1981'
+		},
+		'29 Feb leap year': { birthDate: '1980-02-29', birthDatePrecision: 'full' }
+	};
+	const is = (
+		birthDate: string | null,
+		birthDatePrecision: MergeableProfile['birthDatePrecision'],
+		birthYearEstimate: string | null = null
+	) => ({ birthDate, birthDatePrecision, birthYearEstimate });
+	const md = (day: string, estimate: string | null = null) => is(day, 'month_day', estimate);
+	const whole = (date: string) => is(date, 'full');
+	const S_FULL = whole('1986-05-05');
+	const S_LEAP = whole('1984-02-29');
+
+	it.each([
+		['nothing', 'nothing', is(null, 'full')],
+		['nothing', 'year', is('1983', 'year')],
+		['nothing', 'day', md('--07-01')],
+		['nothing', 'day+estimate', md('--07-01', '1981')],
+		['nothing', 'estimate', is(null, 'full', '1981')],
+		['nothing', 'full', whole('1983-07-01')],
+		['nothing', '29 Feb', md('--02-29')],
+		['nothing', '29 Feb+estimate', md('--02-29', '1981')],
+		['nothing', '29 Feb leap year', whole('1980-02-29')],
+
+		['year', 'nothing', is('1986', 'year')],
+		['year', 'year', is('1986', 'year')],
+		['year', 'day', whole('1986-07-01')],
+		['year', 'day+estimate', whole('1986-07-01')],
+		['year', 'estimate', is('1986', 'year')],
+		['year', 'full', whole('1983-07-01')],
+		['year', '29 Feb', md('--02-29', '1986')],
+		['year', '29 Feb+estimate', md('--02-29', '1986')],
+		['year', '29 Feb leap year', whole('1980-02-29')],
+
+		['day', 'nothing', md('--05-05')],
+		['day', 'year', whole('1983-05-05')],
+		['day', 'day', md('--05-05')],
+		['day', 'day+estimate', md('--05-05', '1981')],
+		['day', 'estimate', md('--05-05', '1981')],
+		['day', 'full', whole('1983-05-05')],
+		['day', '29 Feb', md('--05-05')],
+		['day', '29 Feb+estimate', md('--05-05', '1981')],
+		['day', '29 Feb leap year', whole('1980-05-05')],
+
+		['day+estimate', 'nothing', md('--05-05', '1985')],
+		['day+estimate', 'year', whole('1983-05-05')],
+		['day+estimate', 'day', md('--05-05', '1985')],
+		['day+estimate', 'day+estimate', md('--05-05', '1985')],
+		['day+estimate', 'estimate', md('--05-05', '1985')],
+		['day+estimate', 'full', whole('1983-05-05')],
+		['day+estimate', '29 Feb', md('--05-05', '1985')],
+		['day+estimate', '29 Feb+estimate', md('--05-05', '1985')],
+		['day+estimate', '29 Feb leap year', whole('1980-05-05')],
+
+		['estimate', 'nothing', is(null, 'full', '1985')],
+		['estimate', 'year', is('1983', 'year')],
+		['estimate', 'day', md('--07-01', '1985')],
+		['estimate', 'day+estimate', md('--07-01', '1985')],
+		['estimate', 'estimate', is(null, 'full', '1985')],
+		['estimate', 'full', whole('1983-07-01')],
+		['estimate', '29 Feb', md('--02-29', '1985')],
+		['estimate', '29 Feb+estimate', md('--02-29', '1985')],
+		['estimate', '29 Feb leap year', whole('1980-02-29')],
+
+		['full', 'nothing', S_FULL],
+		['full', 'year', S_FULL],
+		['full', 'day', S_FULL],
+		['full', 'day+estimate', S_FULL],
+		['full', 'estimate', S_FULL],
+		['full', 'full', S_FULL],
+		['full', '29 Feb', S_FULL],
+		['full', '29 Feb+estimate', S_FULL],
+		['full', '29 Feb leap year', S_FULL],
+
+		['29 Feb', 'nothing', md('--02-29')],
+		['29 Feb', 'year', md('--02-29', '1983')],
+		['29 Feb', 'day', md('--02-29')],
+		['29 Feb', 'day+estimate', md('--02-29', '1981')],
+		['29 Feb', 'estimate', md('--02-29', '1981')],
+		['29 Feb', 'full', md('--02-29', '1983')],
+		['29 Feb', '29 Feb', md('--02-29')],
+		['29 Feb', '29 Feb+estimate', md('--02-29', '1981')],
+		['29 Feb', '29 Feb leap year', whole('1980-02-29')],
+
+		['29 Feb+estimate', 'nothing', md('--02-29', '1985')],
+		['29 Feb+estimate', 'year', md('--02-29', '1983')],
+		['29 Feb+estimate', 'day', md('--02-29', '1985')],
+		['29 Feb+estimate', 'day+estimate', md('--02-29', '1985')],
+		['29 Feb+estimate', 'estimate', md('--02-29', '1985')],
+		['29 Feb+estimate', 'full', md('--02-29', '1983')],
+		['29 Feb+estimate', '29 Feb', md('--02-29', '1985')],
+		['29 Feb+estimate', '29 Feb+estimate', md('--02-29', '1985')],
+		['29 Feb+estimate', '29 Feb leap year', whole('1980-02-29')],
+
+		['29 Feb leap year', 'nothing', S_LEAP],
+		['29 Feb leap year', 'year', S_LEAP],
+		['29 Feb leap year', 'day', S_LEAP],
+		['29 Feb leap year', 'day+estimate', S_LEAP],
+		['29 Feb leap year', 'estimate', S_LEAP],
+		['29 Feb leap year', 'full', S_LEAP],
+		['29 Feb leap year', '29 Feb', S_LEAP],
+		['29 Feb leap year', '29 Feb+estimate', S_LEAP],
+		['29 Feb leap year', '29 Feb leap year', S_LEAP]
+	] as const)('survivor %s with %s merged away', (keep, away, expected) => {
+		const merged = mergeProfiles(profile(SURVIVOR[keep]), profile(MERGED_AWAY[away]));
+		const { birthDate, birthDatePrecision, birthYearEstimate } = merged;
+		expect({ birthDate, birthDatePrecision, birthYearEstimate }).toEqual(expected);
+	});
+});
