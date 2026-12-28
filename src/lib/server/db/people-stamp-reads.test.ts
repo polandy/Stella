@@ -191,7 +191,8 @@ describe('the people stamp', () => {
 						birthYearEstimate: null,
 						birthdayMuted: false
 					},
-					tick()
+					tick(),
+					{ birthDate: null, birthYearEstimate: null }
 				)
 		],
 		[

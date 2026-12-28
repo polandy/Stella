@@ -22,7 +22,6 @@
 	"src/lib/components/people/KinSuggestions.svelte": 1,
 	"src/lib/components/people/PersonQuickAdd.svelte": 1,
 	"src/lib/components/people/PersonSearchSelect.svelte": 2,
-	"src/lib/components/person/DatesEditor.svelte": 1,
 	"src/lib/components/person/GiftsSection.svelte": 1,
 	"src/lib/components/person/HomeEditor.svelte": 1,
 	"src/lib/components/person/HowConnectedPrompt.svelte": 1,

@@ -4,6 +4,7 @@ import { DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
 import type { CommandPayloads } from '../../../commands/commands';
 import type { Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
+import { checkBirthEstimate } from './birth-year';
 import type { Contact, ContactLookup } from './contacts';
 import { ContactGoneError } from './require-visible';
 
@@ -17,15 +18,19 @@ export interface StoredBirthday {
 	birthdayMuted: boolean;
 }
 
+/** The columns a birthday write is checked against. */
+export type BirthColumns = Pick<StoredBirthday, 'birthDate' | 'birthYearEstimate'>;
+
 /** Writes the birthday columns together. */
 export interface BirthdayStore {
-	/** False when the viewer does not see the person. */
+	/** Writes only while the person still holds `expected`, in one transaction: `gone` when the viewer does not see them, `changed` when another write came first. */
 	writeBirthday(
 		viewer: Viewer,
 		contactId: string,
 		birthday: StoredBirthday,
-		updatedAt: number
-	): Promise<boolean>;
+		updatedAt: number,
+		expected: BirthColumns
+	): Promise<'written' | 'gone' | 'changed'>;
 }
 
 export interface BirthdayDeps {
@@ -38,6 +43,13 @@ export interface BirthdayDeps {
 export class InvalidBirthdayError extends TranslatableError {
 	constructor(message: Phrase) {
 		super(message, 'InvalidBirthdayError');
+	}
+}
+
+/** Thrown when the birthday is no longer the one the form opened with: nothing is written. */
+export class BirthdayChangedError extends TranslatableError {
+	constructor() {
+		super(phrase('errors.date.birthdayChanged'), 'BirthdayChangedError');
 	}
 }
 
@@ -60,13 +72,22 @@ export function storedBirthdayOf(
 const namesADay = (birthday: StoredBirthday) =>
 	birthday.birthDate !== null && birthday.birthDatePrecision !== 'year';
 
+/** The birthday as the dates line shows it, which a form sends back as `was`: a day, and an estimate or a year alone. */
+export function birthdayAsShown(stored: StoredBirthday): {
+	date: string | null;
+	estimate: string | null;
+} {
+	if (namesADay(stored)) return { date: stored.birthDate, estimate: stored.birthYearEstimate };
+	return { date: null, estimate: stored.birthDate ?? stored.birthYearEstimate };
+}
+
 /** What the profile holds after `input`, from what it holds now; pure. */
 export function birthdayAfter(now: StoredBirthday, input: SetBirthdayInput): StoredBirthday {
 	if (input.date === null) {
 		return {
 			birthDate: null,
 			birthDatePrecision: 'full',
-			birthYearEstimate: null,
+			birthYearEstimate: input.estimate ?? null,
 			birthdayMuted: false
 		};
 	}
@@ -85,7 +106,11 @@ export function birthdayAfter(now: StoredBirthday, input: SetBirthdayInput): Sto
 		birthDate: date,
 		birthDatePrecision: yearless ? 'month_day' : 'full',
 		// An estimate may stand beside a day without a year only (docs/dev/03 §3.4).
-		birthYearEstimate: yearless ? now.birthYearEstimate : null,
+		birthYearEstimate: yearless
+			? input.estimate === undefined
+				? now.birthYearEstimate
+				: input.estimate
+			: null,
 		birthdayMuted: input.muted ?? (namesADay(now) && now.birthdayMuted)
 	};
 }
@@ -98,14 +123,35 @@ export async function setBirthday(
 ): Promise<{ contactId: string }> {
 	const contact = await deps.contacts.findByIdVisibleTo(viewer, input.contactId);
 	if (!contact) throw new ContactGoneError();
-	const next = birthdayAfter(storedBirthdayOf(contact), input);
-	const written = await deps.birthdays.writeBirthday(
+	const stored = storedBirthdayOf(contact);
+	const { was, ...change } = input;
+	if (was) {
+		const shown = birthdayAsShown(stored);
+		if (shown.date !== was.date || shown.estimate !== was.estimate)
+			throw new BirthdayChangedError();
+		// The birthday it opened with, sent back unchanged, is no write.
+		if (
+			change.muted === undefined &&
+			change.date === was.date &&
+			change.estimate === was.estimate
+		) {
+			return { contactId: input.contactId };
+		}
+	} else if (change.date === null && change.estimate && namesADay(stored)) {
+		throw new InvalidBirthdayError(phrase('errors.date.birthDayOnRecord'));
+	}
+	if (change.estimate) checkBirthEstimate(change.estimate, deps.clock.now());
+	const next = birthdayAfter(stored, change);
+	const expected = { birthDate: stored.birthDate, birthYearEstimate: stored.birthYearEstimate };
+	const outcome = await deps.birthdays.writeBirthday(
 		viewer,
 		input.contactId,
 		next,
-		deps.clock.now()
+		deps.clock.now(),
+		expected
 	);
-	if (!written) throw new ContactGoneError();
+	if (outcome === 'gone') throw new ContactGoneError();
+	if (outcome === 'changed') throw new BirthdayChangedError();
 	return { contactId: input.contactId };
 }
 

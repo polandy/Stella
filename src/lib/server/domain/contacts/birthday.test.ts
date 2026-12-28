@@ -3,11 +3,14 @@ import { contactRepositoryWith, fixedClock } from '../testing';
 import {
 	asSetBirthday,
 	birthdayAfter,
+	BirthdayChangedError,
 	InvalidBirthdayError,
 	setBirthday,
 	storedBirthdayOf,
+	type BirthColumns,
 	type StoredBirthday
 } from './birthday';
+import { InvalidBirthEstimateError } from './birth-year';
 import type { Contact } from './contacts';
 import { ContactGoneError } from './require-visible';
 
@@ -104,6 +107,66 @@ describe('birthdayAfter', () => {
 	});
 });
 
+describe('birthdayAfter with an estimate', () => {
+	it('sets a day without a year with the estimate given, replacing the old one', () => {
+		expect(
+			birthdayAfter(born({ birthYearEstimate: '1990' }), {
+				contactId: 'c',
+				date: '--03-14',
+				estimate: '1992'
+			})
+		).toEqual(
+			born({ birthDate: '--03-14', birthDatePrecision: 'month_day', birthYearEstimate: '1992' })
+		);
+	});
+
+	it('takes the estimate off when it is given as null beside a day without a year', () => {
+		expect(
+			birthdayAfter(born({ birthYearEstimate: '1990' }), {
+				contactId: 'c',
+				date: '--03-14',
+				estimate: null
+			})
+		).toEqual(born({ birthDate: '--03-14', birthDatePrecision: 'month_day' }));
+	});
+
+	it('ignores an estimate beside a whole day, which the year already answers', () => {
+		expect(birthdayAfter(none, { contactId: 'c', date: '1992-03-14', estimate: '1980' })).toEqual(
+			born({ birthDate: '1992-03-14' })
+		);
+	});
+
+	it('keeps an estimate alone, with no day, when removing the day', () => {
+		expect(
+			birthdayAfter(born({ birthDate: '--03-14', birthDatePrecision: 'month_day' }), {
+				contactId: 'c',
+				date: null,
+				estimate: '1992'
+			})
+		).toEqual(born({ birthYearEstimate: '1992' }));
+	});
+
+	it('refuses an estimate out of range when it is written', async () => {
+		const deps = {
+			contacts: contactRepositoryWith({
+				findByIdVisibleTo: async () =>
+					({
+						id: 'lea',
+						birthDate: null,
+						birthDatePrecision: 'full',
+						birthYearEstimate: null,
+						birthdayMuted: false
+					}) as Contact
+			}),
+			birthdays: { writeBirthday: async () => 'written' as const },
+			clock: fixedClock(NOW)
+		};
+		await expect(
+			setBirthday(deps, viewer, { contactId: 'lea', date: '--03-14', estimate: '1500' })
+		).rejects.toBeInstanceOf(InvalidBirthEstimateError);
+	});
+});
+
 describe('storedBirthdayOf', () => {
 	it('reads an estimate alone, which a contact shows as precision age, as no date', () => {
 		expect(
@@ -118,7 +181,8 @@ describe('storedBirthdayOf', () => {
 });
 
 describe('setBirthday', () => {
-	function lea(contact: Partial<Contact> | null, sees = true) {
+	/** `meanwhile`: what another page saved between the read and the write. */
+	function lea(contact: Partial<Contact> | null, sees = true, meanwhile?: BirthColumns) {
 		const written: { birthday: StoredBirthday; at: number }[] = [];
 		const deps = {
 			contacts: contactRepositoryWith({
@@ -139,10 +203,13 @@ describe('setBirthday', () => {
 					_viewer: unknown,
 					_id: string,
 					birthday: StoredBirthday,
-					at: number
+					at: number,
+					expected: BirthColumns
 				) => {
-					if (sees) written.push({ birthday, at });
-					return sees;
+					if (!sees) return 'gone' as const;
+					if (meanwhile && meanwhile.birthDate !== expected.birthDate) return 'changed' as const;
+					written.push({ birthday, at });
+					return 'written' as const;
 				}
 			},
 			clock: fixedClock(NOW)
@@ -182,6 +249,153 @@ describe('setBirthday', () => {
 		await expect(
 			setBirthday(deps, viewer, { contactId: 'lea', date: '1991-04-02' })
 		).rejects.toBeInstanceOf(ContactGoneError);
+	});
+});
+
+describe('setBirthday against the birthday the form opened with', () => {
+	function lea(contact: Partial<Contact>, meanwhile?: BirthColumns) {
+		const written: StoredBirthday[] = [];
+		const deps = {
+			contacts: contactRepositoryWith({
+				findByIdVisibleTo: async (_viewer, id) =>
+					({
+						id,
+						birthDate: null,
+						birthDatePrecision: 'full',
+						birthYearEstimate: null,
+						birthdayMuted: false,
+						...contact
+					}) as Contact
+			}),
+			birthdays: {
+				writeBirthday: async (
+					_viewer: unknown,
+					_id: string,
+					birthday: StoredBirthday,
+					_at: number,
+					expected: BirthColumns
+				) => {
+					const now = meanwhile ?? expected;
+					if (
+						now.birthDate !== expected.birthDate ||
+						now.birthYearEstimate !== expected.birthYearEstimate
+					) {
+						return 'changed' as const;
+					}
+					written.push(birthday);
+					return 'written' as const;
+				}
+			},
+			clock: fixedClock(NOW)
+		};
+		return { deps, written };
+	}
+	const opened = (date: string | null, estimate: string | null) => ({ date, estimate });
+	const CHANGED = 'The birthday was changed meanwhile. Check it and save again.';
+
+	it('refuses an age typed on a page opened without a birthday once another page saved a day', async () => {
+		for (const day of [
+			{ birthDate: '1990-03-14' },
+			{ birthDate: '--03-14', birthDatePrecision: 'month_day' as const }
+		]) {
+			const { deps, written } = lea(day);
+			const save = setBirthday(deps, viewer, {
+				contactId: 'lea',
+				date: null,
+				estimate: '1992',
+				was: opened(null, null)
+			});
+			await expect(save).rejects.toBeInstanceOf(BirthdayChangedError);
+			await expect(save).rejects.toThrow(CHANGED);
+			expect(written).toEqual([]);
+		}
+	});
+
+	it('refuses a stale form that would take a newer estimate off', async () => {
+		const { deps, written } = lea({
+			birthDate: '--03-14',
+			birthDatePrecision: 'month_day',
+			birthYearEstimate: '1992'
+		});
+		await expect(
+			setBirthday(deps, viewer, {
+				contactId: 'lea',
+				date: '--03-14',
+				estimate: null,
+				was: opened('--03-14', '1990')
+			})
+		).rejects.toThrow(CHANGED);
+		expect(written).toEqual([]);
+	});
+
+	it('refuses when another page saves between the read and the write', async () => {
+		const { deps, written } = lea({}, { birthDate: '1990-03-14', birthYearEstimate: null });
+		await expect(
+			setBirthday(deps, viewer, {
+				contactId: 'lea',
+				date: null,
+				estimate: '1992',
+				was: opened(null, null)
+			})
+		).rejects.toThrow(CHANGED);
+		expect(written).toEqual([]);
+	});
+
+	it('writes what the form asks when the birthday is still the one it opened with', async () => {
+		const { deps, written } = lea({
+			birthDate: '1990',
+			birthDatePrecision: 'age',
+			birthYearEstimate: '1990'
+		});
+		await setBirthday(deps, viewer, {
+			contactId: 'lea',
+			date: '--03-14',
+			estimate: '1990',
+			was: opened(null, '1990')
+		});
+		expect(written).toEqual([
+			born({ birthDate: '--03-14', birthDatePrecision: 'month_day', birthYearEstimate: '1990' })
+		]);
+	});
+
+	it('writes nothing when the form sends the birthday it opened with', async () => {
+		const { deps, written } = lea({
+			birthDate: '--03-14',
+			birthDatePrecision: 'month_day',
+			birthYearEstimate: '2027'
+		});
+		await setBirthday(deps, viewer, {
+			contactId: 'lea',
+			date: '--03-14',
+			estimate: '2027',
+			was: opened('--03-14', '2027')
+		});
+		expect(written).toEqual([]);
+	});
+
+	it('removes the birthday from a page that still shows it', async () => {
+		const { deps, written } = lea({ birthDate: '1990-03-14', birthdayMuted: true });
+		await setBirthday(deps, viewer, {
+			contactId: 'lea',
+			date: null,
+			was: opened('1990-03-14', null)
+		});
+		expect(written).toEqual([none]);
+	});
+
+	it('never lets an estimate sent without the opened birthday erase a stored day', async () => {
+		for (const day of [
+			{ birthDate: '1990-03-14' },
+			{ birthDate: '--03-14', birthDatePrecision: 'month_day' as const }
+		]) {
+			const { deps, written } = lea(day);
+			await expect(
+				setBirthday(deps, viewer, { contactId: 'lea', date: null, estimate: '1992' })
+			).rejects.toThrow(
+				'The profile already has this birthday with its day. Add the birthday with its year instead.'
+			);
+			expect(written).toEqual([]);
+		}
 	});
 });
 

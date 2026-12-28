@@ -31,6 +31,17 @@ export const dates = {
 	// Turning a muted date back on from the person's page (docs/dev/02 §2.13.2).
 	'dates.unmute': 'Show again',
 	'dates.unmuteFor': (p: { what: string }) => `Show ${p.what} on Home again`,
+	'dates.birthday.none': 'not entered',
+	'dates.birthday.enter': 'Enter',
+	'dates.birthday.change': 'Change birthday',
+	'dates.birthday.removed': 'Birthday removed',
+	'dates.birthday.showOnHome': 'Show birthday on Home',
+	'dates.birthday.yearIfKnown': 'Year, if known',
+	'dates.birthday.orAge': 'or age',
+	'dates.birthday.guessed': 'The age is only estimated',
+	'dates.birthday.yearBlank': 'An empty year means: year unknown.',
+	'dates.birthday.aboutAround': (p: { age: string; year: string }) => `${p.age} (around ${p.year})`,
+	'dates.hidden': 'Not on Home any more',
 	'dates.unmuted': 'Shown on Home again',
 	// A death on the person's page (docs/dev/02 §2.13.6).
 	'dates.died': 'Died',

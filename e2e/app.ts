@@ -228,6 +228,20 @@ export async function fillDate(scope: Locator, groupName: string, iso: string): 
 	}).toPass();
 }
 
+/** Enters or changes the birthday on its line in an open dates editor, then waits for the line to read it. */
+export async function enterBirthday(editor: Locator, iso: string): Promise<void> {
+	const parts = isoToParts(iso);
+	const line = editor.getByTestId('profile-birthday');
+	const open = line.getByRole('button', { name: /^(Enter|Change birthday)$/ });
+	await open.click();
+	const form = editor.getByTestId('birthday-form');
+	await form.getByLabel('Day', { exact: true }).fill(parts.day);
+	await form.getByLabel('Month', { exact: true }).fill(parts.month);
+	await form.getByLabel('Year, if known').fill(parts.year);
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form).toHaveCount(0);
+}
+
 /** Picks an older day from the day pill's calendar, the year chosen beside the month. */
 export async function pickDay(scope: Locator, iso: string): Promise<void> {
 	const [year = '', month = '', day = ''] = iso.split('-');

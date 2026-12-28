@@ -49,8 +49,8 @@ test('keeps a contact detail and a date offline as dashed chips, and sends them 
 		'Phone · +41 79 555 01 23'
 	);
 
-	// Nothing on record yet, so the dates' editor opens on its form.
 	const dates = await factEditor(page, 'dates');
+	await dates.getByRole('button', { name: 'Add a date' }).click();
 	await dates.getByLabel('Kind').selectOption({ label: 'Anniversary' });
 	await fillDate(dates, 'Day', '2011-06-18');
 	await dates.getByRole('button', { name: 'Add', exact: true }).last().click();
@@ -143,6 +143,7 @@ test('shows why Stella refused a date, keeps what was typed, and saves it once n
 	await addPerson(page, 'Datina', 'Vogelsang');
 
 	const dates = await factEditor(page, 'dates');
+	await dates.getByRole('button', { name: 'Add a date' }).click();
 	await dates.getByLabel('Kind').selectOption({ label: 'Custom' });
 	await fillDate(dates, 'Day', '2019-09-07');
 	await dates.getByRole('button', { name: 'Add', exact: true }).last().click();

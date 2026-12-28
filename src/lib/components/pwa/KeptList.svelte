@@ -141,6 +141,22 @@
 							.join(' · ')}
 					</p>
 				</KeptItem>
+			{:else if isKept(item, 'contact.setBirthday')}
+				<KeptItem {item}>
+					{#snippet meta()}<span>
+							{t('home.outbox.dateFor', { name: item.about ?? '' })}
+						</span>{/snippet}
+					<p class="mt-1 text-fg">
+						{[
+							item.command.payload.date ? calendarDayLabel(i18n, item.command.payload.date) : null,
+							item.command.payload.estimate
+								? t('contact.around', { year: item.command.payload.estimate })
+								: null
+						]
+							.filter(Boolean)
+							.join(' · ')}
+					</p>
+				</KeptItem>
 			{:else if isKept(item, 'contact.birthEstimate')}
 				<KeptItem {item}>
 					{#snippet meta()}<span>

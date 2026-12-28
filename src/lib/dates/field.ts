@@ -103,7 +103,7 @@ export function isoToParts(value: string): DateParts {
 const MAX_AGE = 150;
 
 /** The age as a whole number of years from 0 to `MAX_AGE`; null for anything else. */
-function wholeAge(age: string): number | null {
+export function wholeAge(age: string): number | null {
 	const years = age.trim();
 	return /^\d{1,3}$/.test(years) && Number(years) <= MAX_AGE ? Number(years) : null;
 }

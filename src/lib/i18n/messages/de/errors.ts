@@ -75,6 +75,8 @@ export const errors: ErrorsMessages = {
 	'errors.date.needsLabel': 'Gib dem Datum einen Namen, damit es später etwas bedeutet.',
 	'errors.date.couldNotAdd': 'Das Datum konnte nicht hinzugefügt werden.',
 	'errors.date.estimateOutOfRange': (p) => `Gib ein Alter von 0 bis ${p.max} Jahren an.`,
+	'errors.date.birthdayChanged':
+		'Der Geburtstag wurde inzwischen geändert. Prüfe ihn und speichere noch einmal.',
 	'errors.date.birthDayOnRecord':
 		'Das Profil kennt den Geburtstag schon mit Tag. Trag ihn stattdessen mit Jahr ein.',
 

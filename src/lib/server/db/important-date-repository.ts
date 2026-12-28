@@ -202,14 +202,27 @@ export function createDrizzleBirthValueStore(
 /** Drizzle adapter for the BirthdayStore port: day, precision, estimate and switch in one write. */
 export function createDrizzleBirthdayStore(db: BunSQLiteDatabase<typeof schema>): BirthdayStore {
 	return {
-		async writeBirthday(viewer, contactId, { birthdayMuted, ...birth }, updatedAt) {
-			const written = db
-				.update(contact)
-				.set({ ...birth, birthdayMuted: birthdayMuted ? 1 : 0, updatedAt })
-				.where(and(eq(contact.id, contactId), contactVisibleTo(viewer)))
-				.returning({ id: contact.id })
-				.all();
-			return written.length > 0;
+		async writeBirthday(viewer, contactId, { birthdayMuted, ...birth }, updatedAt, expected) {
+			const seen = and(eq(contact.id, contactId), contactVisibleTo(viewer));
+			return db.transaction((tx) => {
+				const now = tx
+					.select({ birthDate: contact.birthDate, birthYearEstimate: contact.birthYearEstimate })
+					.from(contact)
+					.where(seen)
+					.get();
+				if (!now) return 'gone' as const;
+				if (
+					now.birthDate !== expected.birthDate ||
+					now.birthYearEstimate !== expected.birthYearEstimate
+				) {
+					return 'changed' as const;
+				}
+				tx.update(contact)
+					.set({ ...birth, birthdayMuted: birthdayMuted ? 1 : 0, updatedAt })
+					.where(seen)
+					.run();
+				return 'written' as const;
+			});
 		}
 	};
 }

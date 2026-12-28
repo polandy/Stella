@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { COMMAND_TYPES, isCommandType, isQueueable, kindOf, photoCommandFor } from './commands';
+import {
+	COMMAND_TYPES,
+	isCommandType,
+	isQueueable,
+	kindOf,
+	mayWait,
+	photoCommandFor
+} from './commands';
 import { COMMAND_PAYLOAD_SCHEMAS } from './payloads';
 
 // The kind decides whether a device may hold a command back while Stella is out of reach, so the table is the whole rule.
@@ -14,6 +21,36 @@ describe('the command vocabulary', () => {
 			expect(isQueueable(type)).toBe(kindOf(type) === 'add');
 		}
 		expect(isQueueable('moment.capture')).toBe(true);
+	});
+
+	it('lets a birthday wait only when it names the birthday it was typed over, which Stella checks', () => {
+		const set = { contactId: 'lea', date: '--03-14', estimate: '1992' };
+		expect(mayWait({ type: 'contact.setBirthday', payload: set })).toBe(false);
+		expect(
+			mayWait({
+				type: 'contact.setBirthday',
+				payload: { ...set, was: { date: null, estimate: null } }
+			})
+		).toBe(true);
+		expect(
+			mayWait({ type: 'contact.setBirthday', payload: { contactId: 'lea', muted: true } })
+		).toBe(false);
+		expect(mayWait({ type: 'date.remove', payload: { contactId: 'lea', dateId: 'd1' } })).toBe(
+			false
+		);
+		expect(
+			mayWait({
+				type: 'date.add',
+				payload: {
+					contactId: 'lea',
+					kind: 'anniversary',
+					label: null,
+					date: '--06-12',
+					recursYearly: true,
+					remind: true
+				}
+			})
+		).toBe(true);
 	});
 
 	it('names writing on the journal page, a field, a date and a gallery upload as additions', () => {

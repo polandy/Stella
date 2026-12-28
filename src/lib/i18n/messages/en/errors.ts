@@ -76,6 +76,7 @@ export const errors = {
 	'errors.date.couldNotAdd': 'Could not add the date.',
 	'errors.date.estimateOutOfRange': (p: { max: number }) =>
 		`Enter an age from 0 to ${p.max} years.`,
+	'errors.date.birthdayChanged': 'The birthday was changed meanwhile. Check it and save again.',
 	'errors.date.birthDayOnRecord':
 		'The profile already has this birthday with its day. Add the birthday with its year instead.',
 

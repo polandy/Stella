@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from './test';
 import {
 	addPerson,
 	appReady,
+	enterBirthday,
 	factEditor,
 	fillDate,
 	openEverythingAhead,
@@ -39,11 +40,8 @@ test('a death is recorded with its day under the dates, ends the age and the rem
 	const first = await addOwnPerson(page);
 	const url = page.url();
 	const dates = await factEditor(page, 'dates');
-	const addDate = dates.getByTestId('add-date');
-	await addDate.getByLabel('Kind').selectOption({ label: 'Birthday' });
-	await fillDate(addDate, 'Day', '1970-06-20');
-	await addDate.getByRole('button', { name: 'Add', exact: true }).click();
-	await expect(dates.getByTestId('dates-list')).toContainText('20 June 1970');
+	await enterBirthday(dates, '1970-06-20');
+	await expect(dates.getByTestId('birthday-value')).toContainText('20 June 1970');
 	await page.goto('/');
 	await openEverythingAhead(page);
 	const comingUp = page.getByTestId('coming-up');
@@ -105,13 +103,8 @@ test('a death may stand without a day, which is added later, and a day before th
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(dates.getByTestId('death')).toContainText('Day not known');
 
-	const addDate = dates.getByTestId('add-date');
-	if ((await addDate.count()) === 0)
-		await dates.getByRole('button', { name: 'Add a date' }).click();
-	await addDate.getByLabel('Kind').selectOption({ label: 'Birthday' });
-	await fillDate(addDate, 'Day', '1950-03-04');
-	await addDate.getByRole('button', { name: 'Add', exact: true }).click();
-	await expect(dates.getByTestId('dates-list')).toContainText('4 March 1950');
+	await enterBirthday(dates, '1950-03-04');
+	await expect(dates.getByTestId('birthday-value')).toContainText('4 March 1950');
 
 	await dates.getByRole('button', { name: 'Add the day' }).click();
 	await fillDate(form, 'Day of death, if you know it', '1950-03-03');
@@ -174,8 +167,8 @@ test('the person menu opens the death form, then the recorded line, under one co
 	}
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(dates.getByTestId('death')).toBeVisible();
-	// With no other date the add form stands open, and its Cancel closes the editor.
-	await dates.getByTestId('add-date').getByRole('button', { name: 'Cancel' }).click();
+	// Done closes the editor.
+	await dates.getByRole('button', { name: 'Done' }).click();
 	await expect(dates).toHaveCount(0);
 
 	// Same label with a death on record; the editor shows the recorded line, not the form.
@@ -234,10 +227,8 @@ test('Died … takes the cursor to the form, also with the editor open, and does
 	await addOwnPerson(page);
 	const dates = await factEditor(page, 'dates');
 	const addDate = dates.getByTestId('add-date');
-	await addDate.getByLabel('Kind').selectOption({ label: 'Birthday' });
-	await fillDate(addDate, 'Day', '1970-06-20');
-	await addDate.getByRole('button', { name: 'Add', exact: true }).click();
-	await expect(dates.getByTestId('dates-list')).toContainText('20 June 1970');
+	await enterBirthday(dates, '1970-06-20');
+	await expect(dates.getByTestId('birthday-value')).toContainText('20 June 1970');
 
 	// The editor is already open: Died … still moves the cursor into the death form.
 	await openDiedFromMenu(page);
