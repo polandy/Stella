@@ -345,9 +345,11 @@ test('a moment kept offline in Focus, and one edited there, lead back to the pag
 });
 
 test('suggestions under a long text come into view on the page too', async ({ page }) => {
+	// Its own person and gift: a wish noted twice is not saved again.
+	const { first } = await ownPerson(page);
 	await page.goto('/');
 	await appReady(page);
-	await field(page).fill(`${LONG}\nSandra wünscht sich ein Klavier.`);
+	await field(page).fill(`${LONG}\n${first} wünscht sich Klavier ${runLetters()}.`);
 	await page.getByTestId('sort-it-out').click();
 	await expect(proposals(page).locator('[data-proposal="gift"]')).toBeInViewport({ ratio: 1 });
 
