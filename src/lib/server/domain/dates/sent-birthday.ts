@@ -44,11 +44,9 @@ export async function addSentBirthday(
 					one.recursYearly === other.recursYearly
 			)
 	);
+	// Precision and estimate change only with the date.
 	const isSame =
-		profile.birthDate === stored.birthDate &&
-		profile.birthDatePrecision === stored.birthDatePrecision &&
-		profile.birthYearEstimate === stored.birthYearEstimate &&
-		profile.birthdayMuted === stored.birthdayMuted;
+		profile.birthDate === stored.birthDate && profile.birthdayMuted === stored.birthdayMuted;
 	if (isSame && kept.length === 0) return;
 	await writeOver(deps, viewer, contactId, stored, profile, kept);
 }

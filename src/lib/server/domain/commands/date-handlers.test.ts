@@ -201,6 +201,13 @@ describe('a birthday sent as date.add', () => {
 		expect(profile()).toEqual({ ...NOTHING, ...full, birthdayMuted: 1 });
 	});
 
+	it('sent muted mutes the same day already stored and shown', async () => {
+		store(full);
+		await send('1984-03-12', { remind: false });
+		expect(profile()).toEqual({ ...NOTHING, ...full, birthdayMuted: 1 });
+		expect(dates()).toEqual([]);
+	});
+
 	it('sent as one-time is the birthday, muted, and stays as a one-time date', async () => {
 		await send('1984-03-12', { recursYearly: false });
 		await send('1984-03-12', { recursYearly: false });
