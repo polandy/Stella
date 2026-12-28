@@ -87,7 +87,7 @@ household has written lately, to see whose date comes up next, and what is still
   phone the sheet stays open with it.
 - While the assistant waits, *Continue* keeps full strength with the `Spinner`
   (`aria-busy`, `aria-disabled`; a tap sends nothing), and one status line
-  (`ComposerSortStatus`, `role="status"`) lies under the field in a `--primary-soft` tint for the
+  (`ComposerSortStatus`, `role="status"`) lies on top in the bar under the field in a `--primary-soft` tint for the
   reading and for *Ask*: spinner, *Stella is reading your text.* (*looking it up* for *Ask*), and
   from 5 s on *This is taking longer than usual. Stella gives up after N seconds.* in a muted
   second line, a small ghost *Cancel*. It never covers the field, so the text stays readable

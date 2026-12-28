@@ -237,14 +237,12 @@
 				createFirstName?.focus();
 			},
 			async backToStream(href, saved) {
-				leaveFocus();
 				await goto(href, { refreshAll: true });
 				// The sheet is gone and the moment somewhere in the stream: point to it (§2.22.1).
 				tell('saved', saved);
 			},
 			savesInPlace: () => onSaved !== undefined,
 			onSaved(saved) {
-				leaveFocus();
 				onSaved?.();
 				tell('saved', saved);
 			},
@@ -275,14 +273,10 @@
 				if (!gone) removals.notify(t('assistant.momentOnItsWay'));
 			},
 			onKept(saved) {
-				leaveFocus();
 				onKept?.();
 				tell('keptOffline', saved);
 			},
-			onEditDone() {
-				leaveFocus();
-				onEditDone?.();
-			},
+			onEditDone: () => onEditDone?.(),
 			onCancel: (held) => onCancel?.(held)
 		},
 		untrack(() => left?.undo ?? null)
