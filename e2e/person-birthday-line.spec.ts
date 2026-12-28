@@ -127,10 +127,18 @@ test('a birthday saved offline waits on its line and is stored once Stella is in
 	await expect(kept).toHaveAttribute('data-outbox-state', 'pending');
 	await expect(page.getByTestId('birthday-form')).toHaveCount(0);
 
+	// Also in Home's outbox, naming the person and the day — seen there while the way to Stella is held shut.
+	await page.route('**/api/commands', (route) => route.abort());
+	await context.setOffline(false);
+	await page.goto('/');
+	const outbox = page.getByTestId('outbox');
+	await expect(outbox).toContainText(`date for ${name}`);
+	await expect(outbox).toContainText('14 March 1990');
+
 	const sent = page.waitForResponse(
 		(response) => response.url().endsWith('/api/commands') && response.request().method() === 'POST'
 	);
-	await context.setOffline(false);
+	await page.unroute('**/api/commands');
 	await page.reload();
 	await sent;
 	await openDates(page, name);
@@ -160,11 +168,52 @@ test('an age saved on a page opened before another page saved the day is refused
 
 	await fillDay(page, '', '', '', '34');
 	await page.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByTestId('birthday-form')).toContainText(
-		'The birthday was changed meanwhile. Check it and save again.'
-	);
+	const form = page.getByTestId('birthday-form');
+	await expect(form).toContainText('The birthday was changed meanwhile. Check it and save again.');
+	// The form starts again on the birthday stored now, so the next save goes through.
+	await expect(form.getByLabel('Day', { exact: true })).toHaveValue('14');
+	await expect(form.getByLabel('Month', { exact: true })).toHaveValue('3');
+	await expect(form.getByLabel('Year, if known')).toHaveValue('1990');
+	await expect(form.getByLabel('or age')).toHaveValue('');
 	await openDates(page, name);
 	await expect(line.getByTestId('birthday-value')).toContainText('14 March 1990');
+});
+
+test('a birthday removed on a page opened before another page changed the day keeps the newer day', async ({
+	page,
+	context
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const name = `Paul Steiner${runLetters()}`;
+	await seedHousehold(page, [name]);
+
+	const line = (await openDates(page, name)).getByTestId('profile-birthday');
+	await line.getByRole('button', { name: 'Enter' }).click();
+	await fillDay(page, '14', '3', '1990');
+	await page.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
+	await expect(line.getByTestId('birthday-value')).toContainText('14 March 1990');
+
+	const other = await context.newPage();
+	const otherLine = (await openDates(other, name)).getByTestId('profile-birthday');
+	await otherLine.getByRole('button', { name: 'Change birthday' }).click();
+	await fillDay(other, '2', '10', '1984');
+	await other.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
+	await expect(otherLine.getByTestId('birthday-value')).toContainText('2 October 1984');
+	await other.close();
+
+	// The first page still shows 14 March; its removal names that day and is refused.
+	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+	await line.getByRole('button', { name: 'Remove Birthday' }).click();
+	const sent = page.waitForResponse(
+		(response) =>
+			response.request().method() === 'POST' && response.url().includes('removeBirthday')
+	);
+	await page.clock.runFor(UNDO_WINDOW_MS + 1);
+	await sent;
+	await page.clock.resume();
+	await openDates(page, name);
+	await expect(line.getByTestId('birthday-value')).toContainText('2 October 1984');
 });
 
 test('a day with an estimated age stays an estimate when it is opened and saved again', async ({
