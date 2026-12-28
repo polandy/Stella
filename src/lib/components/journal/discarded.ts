@@ -1,5 +1,5 @@
 import type { EntryEdit } from '#lib/story/entry-edit.js';
-import type { JournalDraft } from '#lib/story/journal-draft.js';
+import { holdsNoMoreThan, type JournalDraft } from '#lib/story/journal-draft.js';
 import type { UnsavedDrafts } from '#lib/story/unsaved-drafts.js';
 import { HandBack } from '#lib/undo/hand-back.js';
 
@@ -23,6 +23,18 @@ export const discardedEdits = new HandBack<EntryEdit>();
 
 /** Saves handed to the outbox after their form was left, for a form opened since that still shows them. */
 export const sentBehind = new HandBack<JournalDraft>();
+
+/** The outbox holds a save, so its draft is forgotten; once its form `isLeft`, only where nothing else was written since, on the device and in a form opened since. */
+export function forgetSent(
+	drafts: UnsavedDrafts,
+	contactId: string,
+	{ draft, today, isLeft }: { draft: JournalDraft; today: string; isLeft: boolean }
+): void {
+	if (!isLeft) return drafts.forget(contactId);
+	const since = drafts.read(contactId, today);
+	if (since && holdsNoMoreThan(since.draft, draft)) drafts.forget(contactId);
+	void sentBehind.give(contactId, draft, async () => {});
+}
 
 /** A save refused after its form was left goes to the journal's form on screen, else is set aside on the device until one can take it. */
 export async function keepRefused(

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { expect, FIXED_NOW, test, type Locator, type Page, type Route } from './test';
 import { appReady, pickDay, signIn } from './app';
-import { follow, onNewPerson, toast } from './moment-toast';
+import { follow, onNewPerson, story, toast } from './moment-toast';
 import { expectFitsWidth, SCHEMES } from './width';
 
 // The moment left unsaved on a journal page comes back on this device (docs/dev/02 §2.20), a private one veiled (§2.10.1).
@@ -71,6 +71,28 @@ async function refuse(route: Route): Promise<void> {
 	await route.fulfill({ json: { answers } });
 }
 
+const toPerson = (page: Page) =>
+	follow(
+		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: /Undine/ })
+	);
+
+/** Holds the browser's decoding: a save is pressed but not yet in the outbox until what this returns is called. */
+async function holdPhotos(page: Page): Promise<() => Promise<void>> {
+	await page.evaluate(() => {
+		const decode = window.createImageBitmap.bind(window);
+		const held = Promise.withResolvers<void>();
+		Object.assign(window, {
+			releasePhotos: held.resolve,
+			createImageBitmap: async (...args: Parameters<typeof decode>) => {
+				await held.promise;
+				return decode(...args);
+			}
+		});
+	});
+	return () =>
+		page.evaluate(() => (window as typeof window & { releasePhotos(): void }).releasePhotos());
+}
+
 /** Saves, and leaves for the person's page before Stella answers; returns what lets the refusal through. */
 async function leaveWhileSaving(page: Page, open: Locator): Promise<() => void> {
 	const answer = Promise.withResolvers<void>();
@@ -81,9 +103,7 @@ async function leaveWhileSaving(page: Page, open: Locator): Promise<() => void> 
 	const sent = page.waitForRequest('**/api/commands');
 	await open.getByRole('button', { name: 'Save moment' }).click();
 	await sent;
-	await follow(
-		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: /Undine/ })
-	);
+	await toPerson(page);
 	await expect(page).not.toHaveURL(/\/journal$/);
 	return answer.resolve;
 }
@@ -303,9 +323,7 @@ test('a save refused while a later one is on its way is not lost with it', async
 	const firstSent = page.waitForRequest('**/api/commands');
 	await open.getByRole('button', { name: 'Save moment' }).click();
 	await firstSent;
-	await follow(
-		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: /Undine/ })
-	);
+	await toPerson(page);
 	await follow(page.getByRole('link', { name: 'Open journal' }));
 	await write(page).click();
 	await text(open).fill('Saved after it');
@@ -327,28 +345,13 @@ for (const since of ['', ' and more']) {
 		const open = await composeOnNewPerson(page);
 		await pickPicture(page, open);
 		await text(open).fill(TEXT);
-		// Holds the browser's decoding until released: the save is pressed but not yet in the outbox.
-		await page.evaluate(() => {
-			const decode = window.createImageBitmap.bind(window);
-			const held = Promise.withResolvers<void>();
-			Object.assign(window, {
-				releasePhotos: held.resolve,
-				createImageBitmap: async (...args: Parameters<typeof decode>) => {
-					await held.promise;
-					return decode(...args);
-				}
-			});
-		});
+		const releasePhotos = await holdPhotos(page);
 		await open.getByRole('button', { name: 'Save moment' }).click();
-		await follow(
-			page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: /Undine/ })
-		);
+		await toPerson(page);
 		await follow(page.getByRole('link', { name: 'Open journal' }));
 		await expect(text(open)).toHaveValue(TEXT);
 		if (since) await text(open).fill(TEXT + since);
-		await page.evaluate(() =>
-			(window as typeof window & { releasePhotos(): void }).releasePhotos()
-		);
+		await releasePhotos();
 		await expect(card(page, TEXT)).toHaveCount(1);
 		if (since) {
 			await expect(text(open)).toHaveValue(TEXT + since);
@@ -362,37 +365,44 @@ for (const since of ['', ' and more']) {
 	});
 }
 
+test('what was written in a reopened form and left is not deleted by the earlier save', async ({
+	page
+}) => {
+	const open = await composeOnNewPerson(page);
+	await pickPicture(page, open);
+	await text(open).fill(TEXT);
+	const releasePhotos = await holdPhotos(page);
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await toPerson(page);
+	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await text(open).fill('Written since');
+	await toPerson(page);
+	await releasePhotos();
+	await expect(story(page, TEXT)).toHaveCount(1);
+	await follow(page.getByRole('link', { name: 'Open journal' }));
+	await expect(card(page, TEXT)).toHaveCount(1);
+	await expect(text(open)).toHaveValue('Written since');
+});
+
 test('a save written after a reopened form is not brought back again by the earlier one', async ({
 	page
 }) => {
 	const open = await composeOnNewPerson(page);
 	await pickPicture(page, open);
 	await text(open).fill(TEXT);
-	await page.evaluate(() => {
-		const decode = window.createImageBitmap.bind(window);
-		const held = Promise.withResolvers<void>();
-		Object.assign(window, {
-			releasePhotos: held.resolve,
-			createImageBitmap: async (...args: Parameters<typeof decode>) => {
-				await held.promise;
-				return decode(...args);
-			}
-		});
-	});
+	const releasePhotos = await holdPhotos(page);
 	const answer = Promise.withResolvers<void>();
 	await page.route('**/api/commands', async (route) => {
 		await answer.promise;
 		await route.continue();
 	});
 	await open.getByRole('button', { name: 'Save moment' }).click();
-	await follow(
-		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: /Undine/ })
-	);
+	await toPerson(page);
 	await follow(page.getByRole('link', { name: 'Open journal' }));
 	await text(open).fill('Written since');
 	await open.getByRole('button', { name: 'Save moment' }).click();
 	await expect.poll(() => keptDrafts(page)).toBe(0);
-	await page.evaluate(() => (window as typeof window & { releasePhotos(): void }).releasePhotos());
+	await releasePhotos();
 	// The earlier one is in the outbox too now, and has told this form so.
 	await expect.poll(() => queuedSaves(page)).toBe(2);
 	expect(await keptDrafts(page)).toBe(0);
