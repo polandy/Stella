@@ -95,7 +95,7 @@ async function candidates(deps: StockReadDeps, viewer: Viewer) {
 					deps.gifts.listForContactVisibleTo(viewer, id)
 				]);
 				return person && !person.deceased
-					? [{ id, recordedBirth, birthYearEstimate, facts, gifts }]
+					? [{ id, recordedBirth, birthYearEstimate: birthYearEstimate ?? null, facts, gifts }]
 					: [];
 			})
 	);
@@ -200,6 +200,7 @@ async function forItem(
 		free.map((person) => ({
 			id: person.id,
 			recordedBirth: person.recordedBirth,
+			birthYearEstimate: person.birthYearEstimate,
 			own: false,
 			gone: false,
 			holds: false,

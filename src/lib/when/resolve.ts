@@ -8,7 +8,7 @@ import { MONTH_SHAPE, WHEN_AGE_MAX, WHEN_AGE_MIN, type When } from './when';
 /** How long before its day a waiting record joins the open ones (owner decision 2026-11-17). */
 export const WHEN_LEAD_DAYS = 90;
 
-/** The day a when falls on; `approximate` when only the birth year is known, or estimated. */
+/** The day a when falls on; `approximate` when no birth day is known, only the year or its estimate. */
 export interface WhenDay {
 	on: string;
 	approximate: boolean;
@@ -38,19 +38,15 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const CHRISTMAS_EVE = '-12-24';
 
 /** The birth year, and the day when there is one; null when no year is known. */
-function bornIn(
-	birth: PartialDate | null
-): { year: number; month: number; day: number; estimated: boolean } | null {
+function bornIn(birth: PartialDate | null): { year: number; month: number; day: number } | null {
 	if (birth === null) return null;
 	if (birth.precision === 'year' || birth.precision === 'age') {
-		return /^\d{4}$/.test(birth.value)
-			? { year: Number(birth.value), month: 0, day: 0, estimated: true }
-			: null;
+		return /^\d{4}$/.test(birth.value) ? { year: Number(birth.value), month: 0, day: 0 } : null;
 	}
 	const parts = dayParts(birth.value);
 	const year = parts?.year ?? (birth.estimatedYear ? Number(birth.estimatedYear) : null);
 	if (parts === null || year === null) return null;
-	return { year, month: parts.month, day: parts.day, estimated: parts.year === null };
+	return { year, month: parts.month, day: parts.day };
 }
 
 /** Whether an age can be named for someone born so: their birth year is known, or estimated. */
@@ -66,7 +62,7 @@ export function birthdayAtAge(birth: PartialDate | null, age: number): WhenDay |
 	if (born.month === 0) return { on: `${year}-01-01`, approximate: true };
 	// `Date.UTC` rolls 29 February into 1 March in a common year, as `upcoming.ts` does.
 	const on = new Date(Date.UTC(year, born.month - 1, born.day)).toISOString().slice(0, 10);
-	return { on, approximate: born.estimated };
+	return { on, approximate: false };
 }
 
 /** The Christmas Eve on which someone born so is `age` (ADR-135); null without a birth year. */
