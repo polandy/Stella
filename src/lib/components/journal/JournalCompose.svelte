@@ -32,7 +32,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { onMount, tick, untrack, type ComponentProps } from 'svelte';
 	import { ulid } from 'ulid';
-	import { discardedDrafts, openJournal, type PutAway } from './discarded.js';
+	import { discardedDrafts, keepRefused, openJournal, type PutAway } from './discarded.js';
 	import MomentFields from './MomentFields.svelte';
 	import MomentPhotos from './MomentPhotos.svelte';
 
@@ -186,18 +186,6 @@
 		};
 	});
 
-	/** The form still open keeps its text itself; one left by now gives it to the journal's next form, else to the device. */
-	async function keepRefused() {
-		if (!isLeft) return;
-		const left = { draft, isBack: true, hadPhotos, isHidden: false };
-		if (await discardedDrafts.give(journalId, left, async () => {})) return;
-		const since = drafts.read(journalId, submittedOn);
-		drafts.keep(journalId, broughtBack(draft, since?.draft ?? EMPTY_DRAFT), {
-			today: submittedOn,
-			hadPhotos: hadPhotos || (since?.hadPhotos ?? false)
-		});
-	}
-
 	// Saved as a command through the outbox, in reach or not (docs/dev/02 §2.18.1, ADR-076), photos processed first (downscaled, location stripped); kept on the device when Stella cannot take it, shown above the timeline until sent; without JavaScript the form posts to its action.
 	const save = $derived(
 		keepable(
@@ -235,7 +223,11 @@
 						return null;
 					}
 				},
-				onRefused: keepRefused,
+				// The form still open keeps its text itself.
+				onRefused: () =>
+					isLeft
+						? keepRefused(drafts, journalId, { draft, hadPhotos, today: submittedOn })
+						: undefined,
 				onApplied: finish,
 				onKept: finish
 			},

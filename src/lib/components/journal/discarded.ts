@@ -1,5 +1,6 @@
 import type { EntryEdit } from '#lib/story/entry-edit.js';
-import type { JournalDraft } from '#lib/story/journal-draft.js';
+import { broughtBack, EMPTY_DRAFT, type JournalDraft } from '#lib/story/journal-draft.js';
+import type { UnsavedDrafts } from '#lib/story/unsaved-drafts.js';
 import { HandBack } from '#lib/undo/hand-back.js';
 
 // Module-wide as a toast outlives its page; both hold only the forms on screen, never a text (docs/dev/02 §2.20).
@@ -19,6 +20,22 @@ export const discardedDrafts = new HandBack<PutAway>();
 
 /** Edits cancelled, by the id of the person on whose page or journal they were made. */
 export const discardedEdits = new HandBack<EntryEdit>();
+
+/** A save refused after its form was left goes to the journal's form on screen, else to the device, above anything started since. */
+export async function keepRefused(
+	drafts: UnsavedDrafts,
+	contactId: string,
+	refused: { draft: JournalDraft; hadPhotos: boolean; today: string }
+): Promise<void> {
+	const { draft, hadPhotos, today } = refused;
+	const left = { draft, isBack: true, hadPhotos, isHidden: false };
+	if (await discardedDrafts.give(contactId, left, async () => {})) return;
+	const since = drafts.read(contactId, today);
+	drafts.keep(contactId, broughtBack(draft, since?.draft ?? EMPTY_DRAFT), {
+		today,
+		hadPhotos: hadPhotos || (since?.hadPhotos ?? false)
+	});
+}
 
 /** How a journal is reached: the pending removals and SvelteKit's navigation. */
 export interface JournalWay {
