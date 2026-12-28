@@ -9,6 +9,7 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 
 | PR | Section | e2e case owed |
 |---|---|---|
+| #821 | §2.25.11, §2.2 | In a surprise for a member, removing the member’s gift from their card and from *Who has it?* brings the row back with the reason in the toast, *For someone else…* on another gift says why it is refused, and *Delete for good* on the member’s own person reopens with the reason; removing the other gifts first goes through |
 
 The cases of #806, #808 and #819 (with #823) were written on the owner's sign-off of 2026-12-28,
 given without a hand test.

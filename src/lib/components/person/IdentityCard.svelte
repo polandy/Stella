@@ -39,7 +39,7 @@
 	import NameEditor from './NameEditor.svelte';
 	import QuickActions from './QuickActions.svelte';
 	import RecordActions from './RecordActions.svelte';
-	import { refusedMergeOf, type PersonForm, type PersonPageData } from './types';
+	import { refusedDeleteOf, refusedMergeOf, type PersonForm, type PersonPageData } from './types';
 
 	// The top of a person's page (docs/dev/05 §5.5): only facts the record holds, each edited in place; what shows is decided in `identity-card.ts`.
 	let {
@@ -193,7 +193,11 @@
 	/** The confirm step the menu opened; `?merge=` opens merging (docs/dev/02 §2.2.4.4), as does a refused merge, to say why. */
 	let panel = $state<'archive' | 'merge' | 'delete' | null>(
 		untrack(() =>
-			initialPanel(refusedMergeOf(form) ?? page.url.searchParams.get('merge'), data.isAdmin)
+			initialPanel(
+				refusedMergeOf(form) ?? page.url.searchParams.get('merge'),
+				data.isAdmin,
+				refusedDeleteOf(form) !== null
+			)
 		)
 	);
 </script>

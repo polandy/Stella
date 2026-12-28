@@ -5,6 +5,7 @@ import {
 	groupOccasion,
 	groupShortcuts,
 	groupSummary,
+	editPreviewRows,
 	previewRows,
 	recipientsField,
 	shortcutPressed,
@@ -106,6 +107,18 @@ describe('groupShortcuts', () => {
 		const kita = { kind: 'circle' as const, name: 'Kita', ids: ['mia', 'noah'] };
 		expect(shortcutPressed(kita, new Set(['mia', 'noah', 'ben']))).toBe(true);
 		expect(shortcutPressed(kita, new Set(['mia']))).toBe(false);
+	});
+});
+
+describe('editPreviewRows', () => {
+	it('previews a person with two ideas once', () => {
+		const rows = editPreviewRows(
+			{ kind: 'at_age', age: 5 },
+			[{ contactId: 'mia' }, { contactId: 'emma' }, { contactId: 'mia' }],
+			birthOf,
+			TODAY
+		);
+		expect(rows.map((r) => r.contactId)).toEqual(['mia', 'emma']);
 	});
 });
 

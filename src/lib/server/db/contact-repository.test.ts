@@ -5,6 +5,7 @@ import type { Remover, Viewer } from '../access/visibility';
 import type { ActivityOf } from '../domain/activity/activity';
 import { lastNamesFacts } from '../../stream/notices';
 import type { NewContact } from '../domain/contacts/contacts';
+import { DeleteRevealsSurpriseError } from '../domain/contacts/remove-contact';
 import * as schema from './schema';
 import { createDrizzleContactDirectoryReads } from './contact-directory-reads';
 import {
@@ -722,5 +723,62 @@ describe('taking back a person a change set added', () => {
 		db.update(schema.user).set({ selfContactId: 'new' }).where(eq(schema.user.id, U2)).run();
 		expect(await added().deleteUntouched(viewerU1, 'new')).toBe(false);
 		expect(await there('new')).toBe(true);
+	});
+});
+
+describe('deleting a member’s own person in a surprise (§2.25.11)', () => {
+	const gifts = () => db.select().from(schema.gift).all();
+	let logged = 0;
+	const audit = (): ActivityOf<'contact.deleted'> => ({
+		id: `log-${++logged}`,
+		householdId: H1,
+		actorId: U1,
+		createdAt: 1_700_000_000_000,
+		event: {
+			kind: 'contact.deleted',
+			contactId: 'c-mia',
+			displayName: 'Mia',
+			visibility: 'shared'
+		}
+	});
+
+	beforeEach(async () => {
+		for (const id of ['c-mia', 'c-emma']) await repo.insert(contactInput({ id }));
+		db.update(schema.user).set({ selfContactId: 'c-mia' }).where(eq(schema.user.id, U2)).run();
+		db.insert(schema.giftGroup)
+			.values({ id: 'gg', householdId: H1, createdBy: U1, title: 'Puzzle' })
+			.run();
+		db.insert(schema.gift)
+			.values(
+				['c-mia', 'c-emma'].map((contactId) => ({
+					id: `g-${contactId}`,
+					contactId,
+					createdBy: U1,
+					state: 'idea' as const,
+					title: 'Puzzle',
+					groupId: 'gg',
+					hiddenFromRecipient: 1
+				}))
+			)
+			.run();
+	});
+
+	it('is refused, with nothing deleted', async () => {
+		await expect(repo.deleteDeletableBy(adminU1, 'c-mia', audit())).rejects.toBeInstanceOf(
+			DeleteRevealsSurpriseError
+		);
+		expect(gifts()).toHaveLength(2);
+	});
+
+	it('goes through once the member is removed from the household', async () => {
+		db.update(schema.user).set({ removedAt: 1 }).where(eq(schema.user.id, U2)).run();
+		expect(await repo.deleteDeletableBy(adminU1, 'c-mia', audit())).not.toBeNull();
+		expect(gifts().map((g) => g.id)).toEqual(['g-c-emma']);
+	});
+
+	it('goes through for the other person, and then for the member’s', async () => {
+		expect(await repo.deleteDeletableBy(adminU1, 'c-emma', audit())).not.toBeNull();
+		expect(await repo.deleteDeletableBy(adminU1, 'c-mia', audit())).not.toBeNull();
+		expect(gifts()).toEqual([]);
 	});
 });

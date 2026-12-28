@@ -15,6 +15,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { contactSectionPath } from '#lib/people/sections.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import { refusalOf } from '#lib/undo/refusal-reader.js';
 	import { heldAnswer } from '#lib/undo/held-answer.js';
 	import { removalKey } from '#lib/undo/keys.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
@@ -29,8 +30,10 @@
 		/** The person whose card the panel opened on: no link to the card already open. */
 		here: boolean;
 		today: string;
+		/** Why a removal was refused, or null when one is sent: the sheet covers the toast. */
+		onRefused: (reason: string | null) => void;
 	}
-	let { member, groupId, title, avatarPhotoId, here, today }: Props = $props();
+	let { member, groupId, title, avatarPhotoId, here, today, onRefused }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -55,17 +58,20 @@
 
 	const savedGiven = savedEnhance(removals, t('components.saved'), () => (giving = false));
 	const saved = savedEnhance(removals, t('components.saved'), () => {});
-	const held = (bought: boolean) =>
-		heldAnswer(
+	const held = (bought: boolean) => {
+		// Read now: the row, and with it this component, is gone while the removal is held.
+		const report = onRefused;
+		return heldAnswer(
 			{ holder: removals, fetch: (url, init) => window.fetch(url, init) },
 			{
 				key: removalKey('gift', member.giftId),
 				label: bought ? t('gifts.notBought.title', { title: member.title }) : t('gifts.removed'),
-				onSending: () => {},
+				onSending: () => report(null),
 				onCommitted: () => void invalidateAll(),
-				onFailed: () => {}
+				onFailed: (failed) => report(refusalOf(failed))
 			}
 		);
+	};
 
 	// The menu closes once the submit has read the form: closing on click unmounts it first.
 	const thenClose =

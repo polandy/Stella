@@ -80,6 +80,42 @@ async function refusal(promise: Promise<unknown>): Promise<string> {
 	throw new Error('expected a refusal');
 }
 
+describe('moveGift out of a surprise for several (§2.25.11)', () => {
+	const KEPT =
+		'This is a surprise for a member of the household. On their own, the other gifts would give it away.';
+
+	/** Two bought gifts of one surprise, for Julia's own person and for Hilde. */
+	async function surprise() {
+		own.set('julia-self', 'julia');
+		const hers = await bought({ contactId: 'julia-self' });
+		const theirs = await bought();
+		for (const id of [hers, theirs])
+			gifts.rows.set(id, { ...gifts.rows.get(id)!, groupId: 'gg', hiddenFromRecipient: true });
+		return { hers, theirs };
+	}
+
+	it('refuses to pass on the member’s gift, or a sibling to a third person', async () => {
+		const { hers, theirs } = await surprise();
+		expect(
+			await refusal(moveGift(deps, ANDY, { contactId: 'julia-self', giftId: hers, to: 'tomy' }))
+		).toBe(KEPT);
+		expect(
+			await refusal(moveGift(deps, ANDY, { contactId: HILDE, giftId: theirs, to: 'tomy' }))
+		).toBe(KEPT);
+		expect(gifts.rows.get(theirs)).toMatchObject({ contactId: HILDE, groupId: 'gg' });
+	});
+
+	it('passes a sibling to the member it is kept from, who still does not see it', async () => {
+		const { theirs } = await surprise();
+		await moveGift(deps, ANDY, { contactId: HILDE, giftId: theirs, to: 'julia-self' });
+		expect(gifts.rows.get(theirs)).toMatchObject({
+			contactId: 'julia-self',
+			hiddenFromRecipient: true,
+			groupId: null
+		});
+	});
+});
+
 describe('moveGift — Für jemand anderen… (D22)', () => {
 	it('hands a bought gift to another person, still bought, with its place, giver and value', async () => {
 		const giftId = await bought({ giver: { household: true }, value: 40 });

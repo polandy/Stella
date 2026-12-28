@@ -27,7 +27,7 @@ export interface HeldAnswer {
 	/** The answer went through: the row may leave for good. */
 	onCommitted: () => void;
 	/** The send failed. The row belongs back in the list; the store says why. */
-	onFailed: () => void;
+	onFailed: (error: unknown) => void;
 }
 
 /** `use:enhance={heldAnswer(deps, answer)}`: cancels the submit, holds the answer for the undo window and sends it when that closes. */
@@ -44,7 +44,7 @@ export function heldAnswer(deps: HeldAnswerDeps, answer: HeldAnswer): SubmitFunc
 				try {
 					await submitAction(deps.fetch, `${action.pathname}${action.search}`, formData);
 				} catch (error) {
-					answer.onFailed();
+					answer.onFailed(error);
 					throw error; // The store reports it; this only says where the row belongs.
 				}
 				answer.onCommitted();

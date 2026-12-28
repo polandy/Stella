@@ -415,6 +415,38 @@ describe('removeGift', () => {
 	});
 });
 
+describe('removeGift in a surprise for several (§2.25.11)', () => {
+	/** Mia's and Emma's gift of one surprise; Mia is Julia's own person. */
+	async function surprise() {
+		const own = new Map([['mia', 'julia']]);
+		deps = { ...deps, ownPeople: fakeOwnPeople(own) };
+		for (const [id, contactId] of [
+			['g-mia', 'mia'],
+			['g-emma', 'emma']
+		] as const) {
+			const { giftId } = await addGift(deps, ANDY, idea());
+			const added = gifts.rows.get(giftId)!;
+			gifts.rows.delete(giftId);
+			gifts.rows.set(id, { ...added, id, contactId, groupId: 'gg', hiddenFromRecipient: true });
+		}
+	}
+
+	it('refuses the member’s gift while a hidden sibling would stay', async () => {
+		await surprise();
+		expect(await refusal(removeGift(deps, ANDY, { contactId: 'mia', giftId: 'g-mia' }))).toBe(
+			'This is a surprise for a member of the household. On their own, the other gifts would give it away.'
+		);
+		expect(gifts.rows.size).toBe(2);
+	});
+
+	it('removes a sibling, and then the member’s gift as the last one', async () => {
+		await surprise();
+		await removeGift(deps, ANDY, { contactId: 'emma', giftId: 'g-emma' });
+		await removeGift(deps, ANDY, { contactId: 'mia', giftId: 'g-mia' });
+		expect(gifts.rows.size).toBe(0);
+	});
+});
+
 describe('listGiftsForContact', () => {
 	it('lists what the viewer may see', async () => {
 		await addGift(deps, ANDY, idea('Mine'));

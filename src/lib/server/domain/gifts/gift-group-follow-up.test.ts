@@ -406,4 +406,31 @@ describe('a surprise for a member stays in its group (§2.25.11)', () => {
 		await dissolve();
 		expect(gifts.get('g-mia')).toMatchObject({ groupId: null, hiddenFromRecipient: true });
 	});
+
+	const removeOpen = () => removeOpenOfGiftGroup(deps, ANDY, { groupId: 'gg' });
+
+	it('refuses to remove the open gifts where a given hidden one would stay without the member’s', async () => {
+		surpriseFor('mia', 'emma');
+		members.mia = 'julia';
+		gifts.set(
+			'g-emma',
+			giftFor('emma', { state: 'given', givenOn: '2026-05-10', hiddenFromRecipient: true })
+		);
+		expect(await refusal(removeOpen())).toBe(KEPT);
+		expect(writes).toEqual([]);
+	});
+
+	it('removes the open gifts where none stays behind, or the member’s own stays', async () => {
+		surpriseFor('mia', 'emma');
+		members.mia = 'julia';
+		gifts.set(
+			'g-mia',
+			giftFor('mia', { state: 'given', givenOn: '2026-01-20', hiddenFromRecipient: true })
+		);
+		await removeOpen();
+		expect([...gifts.keys()]).toEqual(['g-mia']);
+		surpriseFor('mia', 'emma');
+		await removeOpen();
+		expect(gifts.size).toBe(0);
+	});
 });

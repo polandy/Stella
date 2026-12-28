@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import type { Command, CommandType } from '../../../commands/commands';
 import { inEnglish } from '../../../i18n/phrase';
 import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { dispatchCommand } from '../commands/dispatch';
+import { seedMemberSurprise } from '../../testing/member-surprise';
 import { changeSetCommands, changeSetDb } from '../testing/change-set-db';
 import { undoChangeSet } from './change-sets';
 
@@ -66,6 +68,20 @@ describe.each(cases)('$what added by hand', ({ type, command, rows }) => {
 		expect(inEnglish(outcome.reason)).toBe('This can no longer be undone');
 		expect(rows()).toHaveLength(1);
 	});
+});
+
+it('an idea that joined a surprise since stays, so that its undo gives nothing away', async () => {
+	const ben = { id: 'ben', householdId: 'h1', createdBy: 'u1', displayName: 'Ben' };
+	world.db.insert(schema.contact).values(ben).run();
+	const { changeSetId } = await send(changeSetCommands.gift());
+	seedMemberSurprise(world.db, { householdId: 'h1', createdBy: 'u1' }, ['lea', 'ben']);
+	const { gift } = schema;
+	world.db.delete(gift).where(eq(gift.id, 'gift-lea')).run();
+	world.db.update(gift).set({ groupId: 'surprise' }).where(eq(gift.title, 'Fondue set')).run();
+
+	const outcome = await undoChangeSet(world.deps, actor, { id: changeSetId! });
+	expect(outcome).toMatchObject({ status: 'undone', kept: [{ index: 0, type: 'gift.add' }] });
+	expect(world.db.select().from(gift).all()).toHaveLength(2);
 });
 
 it('a gift noted as given already is no set', async () => {

@@ -3,7 +3,8 @@
 	import { INPUT } from '#lib/components/ui/inputs.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import WhenPicker from '#lib/components/ui/WhenPicker.svelte';
-	import { previewRows } from '#lib/gifts/group-form.js';
+	import { editPreviewRows } from '#lib/gifts/group-form.js';
+	import { onePerPerson } from '#lib/gifts/group-panel.js';
 	import { GIFT_WHEN_KINDS } from '#lib/gifts/idea-when.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
@@ -36,12 +37,7 @@
 	const birthOf = (id: string) => ideas.find((m) => m.contactId === id)?.birth ?? null;
 	const previews = $derived(
 		scope === 'all' && !sameWhen(when, group.when)
-			? previewRows(
-					when,
-					ideas.map((m) => ({ contactId: m.contactId, ticked: true })),
-					birthOf,
-					today
-				)
+			? editPreviewRows(when, ideas, birthOf, today)
 			: []
 	);
 	const nameOf = (id: string) => open.find((m) => m.contactId === id)?.name ?? '';
@@ -111,7 +107,7 @@
 				{t('gifts.group.scopeAll', { count: open.length })}<span
 					class="block text-xs text-fg-subtle"
 				>
-					{t('gifts.group.scopeAllHint', { names: list(open.map((m) => m.name)) })}
+					{t('gifts.group.scopeAllHint', { names: list(onePerPerson(open).map((m) => m.name)) })}
 				</span>
 			</span>
 			<input type="radio" name="scope" value="all" bind:group={scope} class="mt-1" />

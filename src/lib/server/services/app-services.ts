@@ -236,7 +236,8 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			ties: relationships.relationshipDeps.ties,
 			guardTakeBack: relationships.guardTakeBack,
 			stock: gifts.stockDeps.stock,
-			interactions: story.interactions
+			interactions: story.interactions,
+			ownPeople: gifts.giftDeps.ownPeople
 		}
 	});
 	const { receipts, commandDeps } = offline;

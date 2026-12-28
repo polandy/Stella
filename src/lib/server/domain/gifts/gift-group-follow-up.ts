@@ -16,6 +16,7 @@ import {
 	type SkippedRecipient,
 	type VisibleGiftGroup
 } from './gift-groups';
+import { givesSurpriseAway } from './surprise-group';
 import { orNull, viewerOf } from '../shared/idea-on-person';
 import {
 	GiftGoneError,
@@ -182,12 +183,16 @@ export async function markGiftGroupBought(
 
 /** Remove every gift of the group still open; the given ones stay in it. */
 export async function removeOpenOfGiftGroup(
-	deps: Pick<GiftGroupDeps, 'groups'>,
+	deps: Pick<GiftGroupDeps, 'groups' | 'ownPeople'>,
 	actor: GiftActor,
 	input: GiftGroupRef
 ): Promise<{ groupId: string; giftIds: string[] }> {
 	const found = await requireGroup(deps, actor, input.groupId);
 	const remove = found.gifts.filter(isOpen).map((g) => g.id);
+	const gone = new Map(remove.map((id) => [id, null]));
+	const sight = { recipients: deps.groups, ownPeople: deps.ownPeople };
+	if (await givesSurpriseAway(sight, actor.householdId, found.group.id, gone))
+		throw new InvalidGiftError(phrase('errors.giftGroup.surpriseStays'));
 	await deps.groups.write({ remove });
 	return { groupId: found.group.id, giftIds: remove };
 }
