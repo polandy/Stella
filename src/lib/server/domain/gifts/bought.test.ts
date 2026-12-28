@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { fakeKinship, fakeOwnPeople } from '../shared/idea-on-person.fixture';
 import { inEnglish } from '../../../i18n/phrase';
+import type { When } from '../../../when/when';
 import { giftPlaces, markGiftBought, readyGifts } from './bought';
 import { fakeGifts } from './gifts.fixture';
 import {
 	addGift,
 	countOpenIdeas,
+	editGift,
 	InvalidGiftError,
 	listOpenIdeas,
 	markGiftGiven,
@@ -385,5 +387,108 @@ describe('a bought gift leaves the list and the counts, and shows as ready', () 
 		await bought(giftId);
 		gifts.rows.set(giftId, { ...gifts.rows.get(giftId)!, giverLeftName: 'Old friend' });
 		expect(await readyGifts(deps, VIEWER, [HILDE])).toEqual(new Map());
+	});
+});
+
+describe('rewriting the when of a bought gift (§2.25.9)', () => {
+	const NEW_DAY = { kind: 'on_date', on: '2026-12-30' } as const;
+	const OLD_DAY = { kind: 'on_date', on: '2027-12-30' } as const;
+
+	async function boughtFor2027() {
+		const giftId = await noteIdea('Bike', OLD_DAY);
+		await markGiftBought(deps, JULIA, {
+			contactId: HILDE,
+			giftId,
+			bought: true,
+			storedAt: 'attic',
+			value: 45
+		});
+		await gifts.update('h1', {
+			...gifts.rows.get(giftId)!,
+			giverIsHousehold: true
+		});
+		return giftId;
+	}
+
+	const rewrite = (giftId: string, when?: When | null) =>
+		editGift(deps, ANDY, {
+			contactId: HILDE,
+			giftId,
+			title: 'Bike',
+			note: null,
+			url: null,
+			givenOn: null,
+			occasion: null,
+			visibility: 'shared',
+			...(when === undefined ? {} : { when })
+		});
+
+	it('stores the new day as an answer and leaves the rest of the purchase', async () => {
+		const giftId = await boughtFor2027();
+		await gifts.update('h1', { ...gifts.rows.get(giftId)!, stockItemId: 'stock-1' });
+		now = Date.UTC(2026, 9, 9, 9);
+		await rewrite(giftId, NEW_DAY);
+		expect(gifts.rows.get(giftId)).toMatchObject({
+			state: 'bought',
+			when: NEW_DAY,
+			whenCheckedOn: '2026-10-09',
+			storedAt: 'attic',
+			value: 45,
+			giverIsHousehold: true,
+			stockItemId: 'stock-1'
+		});
+		await rewrite(giftId, null);
+		expect(gifts.rows.get(giftId)?.when).toBeNull();
+	});
+
+	it('refuses a day gone by or a birthday already had, and keeps the old when', async () => {
+		const giftId = await boughtFor2027();
+		expect(await refusal(rewrite(giftId, { kind: 'on_date', on: '2026-10-07' }))).toBe(
+			'That day is over. Choose one still ahead.'
+		);
+		expect(await refusal(rewrite(giftId, { kind: 'at_age', age: 8 }))).toBe(
+			'That birthday is over. Choose a later one.'
+		);
+		expect(gifts.rows.get(giftId)?.when).toEqual(OLD_DAY);
+	});
+
+	it('keeps a when left as it was once its day is over, sent again or not at all', async () => {
+		const giftId = await boughtFor2027();
+		now = Date.UTC(2028, 0, 5, 9);
+		await rewrite(giftId, OLD_DAY);
+		await rewrite(giftId);
+		expect(gifts.rows.get(giftId)).toMatchObject({ when: OLD_DAY, whenCheckedOn: null });
+	});
+
+	it('is found again with the new day once it is not bought yet', async () => {
+		const giftId = await boughtFor2027();
+		await rewrite(giftId, NEW_DAY);
+		await bought(giftId, false);
+		expect(gifts.rows.get(giftId)).toMatchObject({ state: 'idea', when: NEW_DAY });
+	});
+
+	it.each(['given', 'received'] as const)('gives a %s gift no when', async (state) => {
+		const { giftId } = await addGift(deps, ANDY, {
+			contactId: HILDE,
+			state,
+			title: 'Bike',
+			note: null,
+			url: null,
+			givenOn: '2026-10-01',
+			occasion: null,
+			visibility: 'shared'
+		});
+		await editGift(deps, ANDY, {
+			contactId: HILDE,
+			giftId,
+			title: 'Bike',
+			note: null,
+			url: null,
+			givenOn: '2026-10-01',
+			occasion: null,
+			visibility: 'shared',
+			when: NEW_DAY
+		});
+		expect(gifts.rows.get(giftId)).toMatchObject({ when: null, whenCheckedOn: null });
 	});
 });
