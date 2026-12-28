@@ -23,6 +23,10 @@ describe('readProductCode', () => {
 		expect(readProductCode('0746775036744')).toEqual(takes('0746775036744'));
 	});
 
+	it('takes a check digit of 0', () => {
+		expect(readProductCode('4002051741990')).toEqual(takes('4002051741990'));
+	});
+
 	it('refuses a wrong check digit', () => {
 		expect(readProductCode('4002051741939')).toEqual(refuses('checkDigit'));
 		expect(readProductCode('96385075')).toEqual(refuses('checkDigit'));
@@ -30,6 +34,9 @@ describe('readProductCode', () => {
 
 	it('refuses what is no code', () => {
 		expect(readProductCode('12345')).toEqual(refuses('shape'));
+		expect(readProductCode('123456789')).toEqual(refuses('shape'));
+		expect(readProductCode('3551551677')).toEqual(refuses('shape'));
+		expect(readProductCode('12345678901')).toEqual(refuses('shape'));
 		expect(readProductCode('40020517419381')).toEqual(refuses('shape'));
 		expect(readProductCode('ABC4002051741938')).toEqual(refuses('shape'));
 		expect(readProductCode('4002051 74193x')).toEqual(refuses('shape'));
