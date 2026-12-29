@@ -105,12 +105,29 @@ test('one box after another is added without leaving the camera', async ({ page 
 	await save.click();
 	await expect(recent).toHaveText(`Just added · 3 · last: ${DUSTED.title}`);
 
+	// *Done* while the last add is still on its way: held back here until the sheet is gone.
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	const gate = Promise.withResolvers<void>();
+	await page.route('**/api/commands', async (route) => {
+		await gate.promise;
+		await route.continue();
+	});
+	await show(page, MAZE.code);
+	await expect(card).toHaveAttribute('data-kind', 'inStock');
+	await show(page, '');
+	const asked = page.waitForRequest('**/api/commands');
+	await save.click();
+	await asked;
 	await sheet.getByTestId('scan-done').click();
 	await expect(sheet).toHaveCount(0);
 	await expect(formOf(page)).toBeHidden();
+	gate.resolve();
+	await expect(cardOf(page, MAZE.title)).toContainText('2 bought');
 	await expect(cardOf(page, DUSTED.title)).toContainText('2 bought');
 	await expect(cardOf(page, DUSTED.title).getByTestId('stock-item-picture')).toBeVisible();
 	await expect(cardOf(page, MAZE.title).getByTestId('stock-item-picture')).toHaveCount(0);
+	expect(errors).toEqual([]);
 });
 
 test('an unknown code takes a name, and without a connection the code is kept', async ({
@@ -139,6 +156,8 @@ test('an unknown code takes a name, and without a connection the code is kept', 
 	await typeCode(UNKNOWN_CODE);
 	await expect(card).toHaveAttribute('data-kind', 'unknown');
 	await expect(card).toContainText('Nothing is known about this code.');
+	// The button pressed is gone; the keyboard stays at the card.
+	await expect(sheet.getByTestId('scan-result')).toBeFocused();
 	await sheet.getByTestId('scan-name').fill('Kite');
 	const chip = sheet.getByTestId('scan-places').getByRole('button', { name: PLACE });
 	await chip.click();

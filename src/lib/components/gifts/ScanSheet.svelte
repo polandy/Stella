@@ -48,8 +48,10 @@
 		then();
 	}
 	function take(code: string) {
-		if (series) card = code;
-		else leaveWith(() => oncode(code));
+		if (!series) return leaveWith(() => oncode(code));
+		card = code;
+		// The control that led here goes with the card's arrival; the keyboard stays at the card.
+		resultBox.focus();
 	}
 	const camera = new ScanCamera(
 		take,
@@ -89,8 +91,8 @@
 		refusal = null;
 		held = false;
 		camera.next(code);
-		// The button just pressed is gone; the keyboard stays where the next card comes.
-		resultBox.focus();
+		// As in `take`; an add answered after *Done* finds no sheet.
+		resultBox?.focus();
 	}
 </script>
 
