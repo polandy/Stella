@@ -211,7 +211,7 @@
 	"src/lib/server/domain/immich/links.ts": 1,
 	"src/lib/server/domain/immich/matching.test.ts": 4,
 	"src/lib/server/domain/immich/matching.ts": 1,
-	"src/lib/server/domain/immich/signed-media.ts": 4,
+	"src/lib/server/domain/immich/signed-media.ts": 3,
 	"src/lib/server/domain/immich/use-as-photo.test.ts": 1,
 	"src/lib/server/domain/import/api/api-import.test.ts": 7,
 	"src/lib/server/domain/import/api/plan-circle-changes.test.ts": 4,

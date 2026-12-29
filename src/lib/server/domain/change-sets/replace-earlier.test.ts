@@ -186,7 +186,8 @@ describe('a moment that replaces its earlier version', () => {
 		media.delete = async () => void inTransaction.push(world.db.$client.inTransaction);
 		const picture = new Uint8Array([0xff, 0xd8, 0xff, 0x00]);
 		await apply('moment.capture', 'day', moment('Breakfast'));
-		const joined = await apply('moment.capture', 'joined', moment('Lunch'));
+		await apply('moment.capture', 'joined', moment('Lunch'));
+		const joined = world.db.select().from(schema.changeSet).all().at(-1)!;
 		await apply('moment.photo', 'p', {
 			parentId: 'joined',
 			image: picture,
@@ -194,7 +195,7 @@ describe('a moment that replaces its earlier version', () => {
 			width: 4,
 			height: 3
 		});
-		await undoChangeSet(world.deps, actor, { id: joined.changeSetId! });
+		await undoChangeSet(world.deps, actor, { id: joined.id });
 		world.clock.advance(CHANGE_SET_RETENTION_MS + 1);
 		await apply('moment.capture', 'a', moment('Skated', { replaces: 'never' }));
 		expect(inTransaction).toEqual([false, false]);

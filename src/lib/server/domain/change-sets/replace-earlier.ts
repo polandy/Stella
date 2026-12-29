@@ -8,6 +8,7 @@ import type {
 	CommandReceiptRepository,
 	CommandResults
 } from '../commands/dispatch';
+import { afterCommit } from '../commands/partially-applied';
 import { removeInteraction, type InteractionDeps } from '../interactions/interactions';
 import type { NoteDeps } from '../notes/notes';
 import { removeNote } from '../notes/remove-note';
@@ -43,7 +44,8 @@ const WrittenMoment = v.object({
 	anchorContactId: v.string(),
 	createdContactIds: v.array(v.string()),
 	writtenDigest: v.optional(v.string()),
-	changeSetId: v.optional(v.string())
+	changeSetId: v.optional(v.string()),
+	immichAssetIds: v.optional(v.array(v.string()))
 });
 const WrittenNote = v.object({ noteId: v.string() });
 const WrittenCall = v.object({ interactionId: v.string() });
@@ -51,10 +53,8 @@ const WrittenCall = v.object({ interactionId: v.string() });
 const removerOf = (actor: CommandActor) => ({ ...viewerOf(actor), isAdmin: false });
 
 const takeMomentBack: TakeBack<'moment.capture'> = async (deps, actor, written) => {
-	const { changeSetId, entryId, anchorContactId, writtenDigest, createdContactIds } = v.parse(
-		WrittenMoment,
-		written
-	);
+	const moment = v.parse(WrittenMoment, written);
+	const { changeSetId, entryId, writtenDigest: digest, immichAssetIds } = moment;
 	if (changeSetId) {
 		const undone = await undoChangeSet(deps, actor, { id: changeSetId });
 		if (undone.status === 'undone') {
@@ -63,12 +63,12 @@ const takeMomentBack: TakeBack<'moment.capture'> = async (deps, actor, written) 
 		}
 	}
 	// Its set is a day old or undone: the receipt still tells the moment's own text.
-	if (writtenDigest === undefined) throw new EarlierVersionChangedError();
-	const moment = { entryId, digest: writtenDigest, contactId: anchorContactId };
-	if ((await deps.moments.removeUntouched(actor, moment)) === 'changed')
+	if (digest === undefined) throw new EarlierVersionChangedError();
+	const own = { entryId, digest, contactId: moment.anchorContactId, immichAssetIds };
+	if ((await deps.moments.removeUntouched(actor, own)) === 'changed')
 		throw new EarlierVersionChangedError();
 	// Writing the moment again would add them a second time.
-	for (const id of createdContactIds)
+	for (const id of moment.createdContactIds)
 		if (await deps.stores.contacts.findByIdVisibleTo(viewerOf(actor), id))
 			throw new EarlierVersionChangedError();
 };
@@ -92,23 +92,33 @@ const takeCallBack: TakeBack<'interaction.log'> = async (deps, actor, written, {
 	await removeInteraction(deps.interactions, removerOf(actor), interactionId);
 };
 
-/** `handlers` as the dispatcher calls them: one whose payload names an earlier version takes its place. */
-export function replacingHandlers(deps: ReplaceDeps, handlers: CommandHandlers): CommandHandlers {
+/** The handlers as the dispatcher calls them: one whose payload names an earlier version takes its place. `handlersWith` makes them with where files are deleted, as no file may be waited for inside the transaction: another request's write would join it. */
+export function replacingHandlers(
+	deps: ReplaceDeps,
+	handlersWith: (media: ReplaceDeps['media']) => CommandHandlers
+): CommandHandlers {
+	const handlers = handlersWith(deps.media);
 	const replacing =
 		<T extends ReplacingType>(type: T, takeBack: TakeBack<T>) =>
 		async (actor: CommandActor, payload: CommandPayloads[T]): Promise<CommandResults[T]> => {
 			const { replaces } = payload;
 			if (replaces === undefined) return handlers[type](actor, payload);
-			return deps.uow.run(async () => {
+			const files: string[] = [];
+			const media = { delete: async (path: string) => void files.push(path) };
+			const written = await deps.uow.run(async () => {
 				const earlier = await deps.receipts.find(replaces);
-				// Without a receipt Stella never applied it, and there is nothing to replace.
+				// Never applied, or so long ago that its receipt is pruned (ADR-146): the edit is added.
 				if (earlier) {
 					const isOwn = earlier.memberId === actor.userId && earlier.type === type;
 					if (!isOwn || earlier.status !== 'applied') throw new EarlierVersionChangedError();
-					await takeBack(deps, actor, earlier.result, payload);
+					await takeBack({ ...deps, media }, actor, earlier.result, payload);
 				}
-				return handlers[type](actor, payload);
+				return handlersWith(media)[type](actor, payload);
 			});
+			await afterCommit(async () => {
+				for (const path of files) await deps.media.delete(path);
+			});
+			return written;
 		};
 	return {
 		...handlers,

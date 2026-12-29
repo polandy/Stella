@@ -246,7 +246,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 	const recordDeps = { ...changeSets.changeSetDeps, receipts };
 	const recording = replacingHandlers(
 		{ ...recordDeps, notes: notes.noteDeps, interactions: story.interactionDeps },
-		recordingHandlers(recordDeps, commandDeps.handlers)
+		(media) => recordingHandlers({ ...recordDeps, media }, commandDeps.handlers)
 	);
 	const mcp = createMcpServices({
 		...wiring,
