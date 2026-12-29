@@ -134,6 +134,51 @@ test('ticking out of reach says the moment waits for Stella', async ({ page, con
 	await context.setOffline(false);
 });
 
+// Offline (docs/dev/02 §2.27.5): *Undo* answers as *Discard* does (§2.18.1).
+test('Undo of a kept tick drops it, or says it is already being sent', async ({
+	page,
+	context
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const letters = runLetters();
+	await addPerson(page, 'Ausflugine', `Zuspaet${letters}`);
+	const pool = `Outdoor pool ${letters}`;
+	await addIdea(page, pool);
+	const box = ideaRow(page, pool).getByRole('checkbox', { name: `Done: ${pool}` });
+	const toast = page.getByTestId('toast-undo').filter({ hasText: `Done: ${pool}` });
+	const tooLate = page.getByTestId('toast-notice').filter({
+		hasText: 'This is being sent right now and can no longer be discarded here.'
+	});
+
+	// Still on the device: the tick is dropped and there is nothing to say.
+	await context.setOffline(true);
+	await box.check();
+	await toast.getByRole('button', { name: 'Undo' }).click();
+	await expect(box).toBeEnabled();
+	await expect(box).not.toBeChecked();
+	await expect(tooLate).toHaveCount(0);
+
+	// Kept first, then held on the wire: it is on its way for as long as the test says.
+	await box.check();
+	// A hovered toast holds its window, so Undo cannot run out while the send is set up.
+	await toast.hover();
+	let letGo = () => {};
+	const held = new Promise<void>((resolve) => (letGo = resolve));
+	await page.route('**/api/commands', async (route) => {
+		await held;
+		await route.continue();
+	});
+	const sending = page.waitForRequest('**/api/commands');
+	await context.setOffline(false);
+	await sending;
+	await toast.getByRole('button', { name: 'Undo' }).click();
+	await expect(tooLate).toBeVisible();
+
+	letGo();
+	await expect(ideaRow(page, pool)).toHaveCount(0);
+});
+
 /** A second browser signed in as the household's other member, Nina. */
 async function signInAsNina(browser: Browser): Promise<Page> {
 	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
-	import { discardRefusal } from '#lib/pwa/discard-refusal.js';
+	import { discardOrSay } from '#lib/pwa/discard-refusal.js';
 	import type { MessageKey } from '#lib/i18n/translate.js';
 	import { recallable, type OutboxItem } from '#lib/pwa/outbox.js';
 	import { keptPhotoCount } from '#lib/pwa/outbox-photos.js';
@@ -31,7 +31,7 @@
 	const removals = useRemovals();
 	async function discard(): Promise<void> {
 		const { id } = item.command;
-		if (!(await outbox.discard(id))) removals.notify(t(discardRefusal(outbox.mine, id)));
+		await discardOrSay(outbox, id, (key) => removals.notify(t(key)));
 	}
 
 	const LABEL: Record<OutboxItem['state'], MessageKey> = {
