@@ -31,3 +31,13 @@ export function wholePersonOf(
 		? { action: 'gift_given', fields: { person: 'me', other: giver, text: thing } }
 		: null;
 }
+
+/** *Lea ist die Schwester von Ben*. */
+export const SISTER = /\b(?:ist die Schwester von|is the sister of)\s+(.+)/i;
+/** *Elias ist nicht der Onkel, sondern der Götti von Theo*. */
+export const GODFATHER =
+	/\b(?:ist nicht der Onkel, sondern der (?:Götti|Pate) von|is not the uncle but the godfather of)\s+(.+)/i;
+/** *Lea hat sich gestern von Ben getrennt*. */
+export const SPLIT_UP = /\bhat sich (?:(\p{L}+) )?von\s+(.+?)\s+getrennt$/iu;
+/** *Elias ist nicht der Onkel von Theo*. */
+export const NOT_UNCLE = /\b(?:ist nicht der Onkel von|is not the uncle of)\s+(.+)/i;

@@ -1,8 +1,8 @@
 import { OneAsk } from '#lib/assistant/one-ask.js';
+import { WaitClock } from '#lib/assistant/wait-clock.svelte.js';
 import type { MomentWritten, RemovalOutcome } from '#lib/stream/composer-state.js';
 import { reviewOf, type Review } from '#lib/assistant/review.js';
 import { routeOf, type Route } from '#lib/assistant/route.js';
-import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 import { removalOf, setAnswerOf } from '#lib/stream/composer-reading.js';
 import { type SetAnswer, type SetItems } from '#lib/stream/composer-send.js';
 import { postAction } from '#lib/undo/undo-change-set.svelte.js';
@@ -34,32 +34,6 @@ export async function postRemoveMoment(
 		return removalOf(await postAction(`/contacts/${contactId}/journal?/delete`, fields));
 	} catch {
 		return 'failed';
-	}
-}
-
-/** The status line's elapsed time moves on once a second. */
-const TICK_MS = 1000;
-
-/** How long the current wait has run, for the status line. */
-export class WaitClock {
-	#startedAt = 0;
-	#now = $state(0);
-	#ticker: ReturnType<typeof setInterval> | undefined;
-
-	get elapsed(): number {
-		return this.#now - this.#startedAt;
-	}
-
-	start(): void {
-		this.stop();
-		this.#startedAt = deviceClock.now();
-		this.#now = this.#startedAt;
-		this.#ticker = setInterval(() => (this.#now = deviceClock.now()), TICK_MS);
-	}
-
-	stop(): void {
-		clearInterval(this.#ticker);
-		this.#ticker = undefined;
 	}
 }
 

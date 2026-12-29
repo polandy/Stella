@@ -4,7 +4,7 @@ import {
 	type SuggestAbout,
 	type SuggestState
 } from '#lib/gifts/stock-suggest.js';
-import { WaitClock } from '#lib/components/stream/sort-it-out.svelte.js';
+import { WaitClock } from '#lib/assistant/wait-clock.svelte.js';
 
 /** One open section's question to the assistant (docs/dev/02 §2.28.18); closing it forgets the answer. */
 export class StockSuggester {
