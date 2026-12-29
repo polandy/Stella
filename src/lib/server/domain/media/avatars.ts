@@ -15,7 +15,8 @@ export type ImageMime = 'image/jpeg' | 'image/png' | 'image/webp';
 export const AVATAR_MAX_BYTES = 3_000_000; // generous cap for a ~512px processed avatar
 export const THUMB_MAX_BYTES = 400_000;
 
-const EXT: Record<ImageMime, string> = {
+/** The file ending each type is stored under. */
+export const IMAGE_EXT: Record<ImageMime, string> = {
 	'image/jpeg': 'jpg',
 	'image/png': 'png',
 	'image/webp': 'webp'
@@ -53,7 +54,7 @@ export function sniffImageMime(bytes: Uint8Array): ImageMime | null {
 
 /** Whether a stored type is one of the three we serve; the allowlist `sniffImageMime` writes. */
 export function isImageMime(mime: string): mime is ImageMime {
-	return Object.hasOwn(EXT, mime);
+	return Object.hasOwn(IMAGE_EXT, mime);
 }
 
 export class InvalidAvatarError extends TranslatableError {
@@ -238,7 +239,7 @@ export async function setContactAvatar(
 	const mime = validateAvatarUpload(upload);
 	const takenAt = storedTakenAt(upload.takenAt, deps.clock.now(), (m) => new InvalidAvatarError(m));
 	const id = deps.ids.next();
-	const ext = EXT[mime];
+	const ext = IMAGE_EXT[mime];
 
 	const filePath = await deps.media.put(`${id}.${ext}`, upload.image);
 	const thumbPath = await deps.media.put(`${id}_thumb.${ext}`, upload.thumb);

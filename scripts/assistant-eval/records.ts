@@ -63,7 +63,8 @@ const STOCK_ON_RECORD = {
 			},
 			hidden: 0,
 			assigned: 0,
-			given: 0
+			given: 0,
+			photoId: null
 		})),
 	piecesVisibleTo: async () => []
 };

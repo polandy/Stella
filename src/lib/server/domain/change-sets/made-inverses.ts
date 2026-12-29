@@ -7,6 +7,7 @@ import { removeStockItem } from '../gifts/stock';
 import { takeBackRaise } from '../gifts/stock-raise';
 import { givesSurpriseAway } from '../gifts/surprise-group';
 import type { OwnPersonReads } from '../shared/idea-on-person';
+import type { MediaStore } from '../media/avatars';
 import type { IdGenerator } from '../../id';
 import type { Clock } from '../../clock';
 import { removeInteraction, type InteractionRepository } from '../interactions/interactions';
@@ -40,6 +41,7 @@ export interface MadeStores {
 interface MadeDeps {
 	stores: MadeStores;
 	handlers: CommandHandlers;
+	media: Pick<MediaStore, 'delete'>;
 	clock: Clock;
 	ids: IdGenerator;
 }
@@ -205,7 +207,7 @@ async function takingAllGivesAway(
 
 /** Removes what the command made; false, with nothing removed, when any of it says something else since. */
 export async function madeBack(
-	{ stores, clock, ids }: MadeDeps,
+	{ stores, media, clock, ids }: MadeDeps,
 	actor: CommandActor,
 	contactId: string,
 	recordId: string,
@@ -225,7 +227,7 @@ export async function madeBack(
 		case 'stock': {
 			const found = await stockText(stores, actor, recordId);
 			if (!found || found.taken > 0 || !sameStock(found.written, made.written)) return false;
-			await removeStockItem(stores, actor, { stockItemId: recordId });
+			await removeStockItem({ ...stores, media }, actor, { stockItemId: recordId });
 			return true;
 		}
 		case 'stockRaise':

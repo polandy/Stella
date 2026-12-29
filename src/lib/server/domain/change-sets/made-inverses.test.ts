@@ -183,6 +183,13 @@ describe('what a set makes', () => {
 			expect(deleted).toEqual([picture!.filePath]);
 		});
 
+		it('stands when the file cannot be deleted, which is said', async () => {
+			world.services.media.store.delete = () => Promise.reject(new Error('read-only'));
+			await expect(undo()).rejects.toThrow('read-only');
+			expect([all().stock, pictures()]).toEqual([[], []]);
+			expect(world.db.select().from(schema.changeSet).get()?.undoneAt).toBe(world.clock.now());
+		});
+
 		it('keeps row and file when the undo fails after it', async () => {
 			const before = [all().stock, pictures()];
 			world.deps.changeSets.markUndone = () => Promise.reject(new Error('locked'));

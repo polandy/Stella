@@ -682,8 +682,9 @@ not a person's; a piece handed to a person is an ordinary `gift` of theirs namin
 *Free* (`count` less the gifts naming the item) and *used up* (nothing free, every piece given)
 are worked out on read, never stored, and counted per reader: a piece whose gift the reader may
 not see is not counted for them (§3.7). Indexed on `gift(stock_item_id)` for those counts.
-Removing an item unlinks its gifts first (no `ON DELETE`, as `group_id`). Exported as the
-archive's top-level `gift_stock`, each gift naming its `stock_item`; a restore brings a count
+Removing an item unlinks its gifts first (no `ON DELETE`, as `group_id`) and takes its picture
+(`photo.gift_stock_item_id`) with it. Exported as the
+archive's top-level `gift_stock`, with its picture as `photo`, each gift naming its `stock_item`; a restore brings a count
 into 1–99 and up to its gifts (never past 99), drops impossible ages or days and a code failing its check,
 cuts a description after 600 characters, and an older archive restores without it.
 Found by search through `gift_stock_fts` (title, note and description). A merge of people does not touch it.
@@ -832,6 +833,7 @@ FTS: `title` indexed (3.5).
 | journal_entry_id | text fk → journal_entry.id null | set = belongs to that entry (§2.20), not the gallery |
 | circle_id | text null | set = belongs to that circle's photos (docs/dev/02 §2.4.2), not to any person; no fk |
 | circle_role | text null | the circle role the photo shows, as picked; null = the circle as a whole |
+| gift_stock_item_id | text null | set = the one picture of that stock item (docs/dev/02 §2.25.17), not to any person; unique, no fk |
 | framing_of | text null | set = the avatar framing of that gallery photo, or a profile picture cut from that circle photo (docs/dev/02 §2.14); no fk |
 | cut_from | text null | set = a photo of its own that was cut from that circle photo (docs/dev/02 §2.14); no fk |
 | crop_x / crop_y / crop_size | real null | a framing's square, in its photo's full-size pixels |
@@ -895,6 +897,12 @@ longest edge so faces can be cut from it, and only the cropper loads it; `view_p
 view the strips and the lightbox load (`/media/<id>?view`); `thumb_path` the thumbnail, which
 the grid shows. A photo without a view — every person's
 and journal photo, and a circle photo no larger than the view — serves its full picture for it.
+
+**A stock item's picture is one file.** At most 320 px and 100 KB, `file_path` and `thumb_path` name the
+same key and `view_path` is null, so every size serves it. It is seen by whoever sees the item
+(`stockItemVisibleTo`, §3.7), whatever its own `visibility` says, which follows the item's. The
+repository replaces it in one transaction and removes it with its item, rows first, then the file;
+it is in no gallery and never on *On this day*.
 
 **`journal_entry_id` carries no cascade.** It was added by migration `0002` as a plain
 `REFERENCES`, and adding one now would mean rebuilding `photo` — which cannot be dropped
@@ -1383,7 +1391,7 @@ from the member whose own record that person is, unless they noted it (`canViewG
 is visible too (`giverNameVisibleTo`); otherwise the gift reads *vergeben*, without the id. A surprise **for several people at once** (a `gift_group`
 with `hidden_from_recipients`) hides every gift of the group from each member whose own record
 any of them is for — Mama does not see Papa's gift of the joint idea either (ADR-134); an **outing** kept from its person
-(`hidden_from_person`) likewise — both are a *surprise* (`canViewSurprise` / `surpriseVisibleTo`, docs/dev/02 §2.27.4). A **Christmas list entry** (`gift_occasion_person`) has no visibility of its own: it is read and written only for a person the viewer may see. A **stock item** (`gift_stock_item`) hangs off no contact: it is visible to its household when shared, to its author when private, and only while at least one of its pieces is not a gift hidden from the viewer by the gift rule above — a hidden piece is not counted for them either (`stockItemVisibleTo`, docs/dev/02 §2.25.17). Relationships require **both** endpoints visible. A **circle** follows the
+(`hidden_from_person`) likewise — both are a *surprise* (`canViewSurprise` / `surpriseVisibleTo`, docs/dev/02 §2.27.4). A **Christmas list entry** (`gift_occasion_person`) has no visibility of its own: it is read and written only for a person the viewer may see. A **stock item** (`gift_stock_item`) hangs off no contact: it is visible to its household when shared, to its author when private, and only while at least one of its pieces is not a gift hidden from the viewer by the gift rule above — a hidden piece is not counted for them either (`stockItemVisibleTo`, docs/dev/02 §2.25.17); its picture is served by the same rule. Relationships require **both** endpoints visible. A **circle** follows the
 same contact-like rule (shared to the household, or private to its owner); a
 **circle_membership** — and any derived shared-context link — is visible only when both
 its circle and the member contact are visible. A **circle photo** is visible when its circle

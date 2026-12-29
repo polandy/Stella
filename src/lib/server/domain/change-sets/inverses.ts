@@ -2,6 +2,7 @@ import type { Command, CommandPayloads } from '../../../commands/commands';
 export type { BirthValue, BirthValueStore } from './birth-values';
 import type { Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
+import type { MediaStore } from '../media/avatars';
 import type { CommandActor, CommandHandlers } from '../commands/dispatch';
 import type { AddedPersonStore } from '../contacts/remove-contact';
 import type { ImportantDateRepository } from '../dates/important-dates';
@@ -48,6 +49,8 @@ export interface InverseDeps {
 	stores: InverseStores;
 	/** Writes the command; a gift, a to-do and an outing are removed through theirs. */
 	handlers: CommandHandlers;
+	/** Where the files no row or set names any more are deleted. */
+	media: Pick<MediaStore, 'delete'>;
 	clock: Clock;
 }
 
@@ -218,8 +221,7 @@ export async function takeBack(
 	const { type, contactId, recordId, written, birth, change, related, record, made, own } = inverse;
 	if (own) return ownBack(deps, actor, contactId, own);
 	if (made) {
-		const { handlers } = deps;
-		return madeBack({ stores, handlers, clock, ids: stores.ids }, actor, contactId, recordId, made);
+		return madeBack({ ...deps, ids: stores.ids }, actor, contactId, recordId, made);
 	}
 	if (record) return recordBack(deps, actor, contactId, record);
 	if (change) return changeBack(deps, actor, contactId, change);

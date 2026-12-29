@@ -89,7 +89,7 @@ export type ServicesWiring = AuthWiring &
 	ReleaseWiring &
 	HealthWiring &
 	Omit<OfflineWiring, 'contexts'> &
-	Omit<GiftWiring, 'contacts' | 'currency'> & { config: GiftWiringConfig } & Omit<
+	Omit<GiftWiring, 'contacts' | 'media' | 'currency'> & { config: GiftWiringConfig } & Omit<
 		TodoWiring,
 		'contacts'
 	> &
@@ -115,6 +115,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 	const gifts = createGiftServices({
 		...wiring,
 		contacts: people.contacts,
+		media: media.store,
 		currency: wiring.config.giftCurrency
 	});
 	const todos = createTodoServices({ ...wiring, contacts: people.contacts });

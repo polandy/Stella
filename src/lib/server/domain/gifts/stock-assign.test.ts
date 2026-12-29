@@ -95,11 +95,14 @@ beforeEach(() => {
 					item,
 					hidden: all.length - visible.length,
 					assigned: visible.length,
-					given: visible.filter((g) => g.state === 'given').length
+					given: visible.filter((g) => g.state === 'given').length,
+					photoId: null
 				};
 			},
 			async update() {},
-			async remove() {},
+			async remove() {
+				return null;
+			},
 			async piecesVisibleTo(viewer, ids) {
 				const out: StockPiece[] = [];
 				for (const id of ids)

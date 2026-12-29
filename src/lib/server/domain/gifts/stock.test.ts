@@ -54,11 +54,9 @@ beforeEach(() => {
 			},
 			async piecesVisibleTo() {
 				return pieces;
-			},
-			setPicture: unexpected,
-			removePicture: unexpected
+			}
 		},
-		media: { put: unexpected, delete: unexpected },
+		media: { delete: unexpected },
 		ids: { next: () => `s${++counter}` },
 		clock: { now: () => NOW }
 	};

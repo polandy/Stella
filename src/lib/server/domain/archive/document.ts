@@ -139,6 +139,19 @@ export function buildArchiveDocument(
 		t('photo').filter((p) => text(p, 'circle_id') !== null),
 		'circle_id'
 	);
+	const stockPictures = new Map(t('photo').map((p) => [text(p, 'gift_stock_item_id'), p]));
+	const pictureOf = (stockItemId: string) => {
+		const row = stockPictures.get(stockItemId);
+		return row
+			? present({
+					id: id(row),
+					file: text(row, 'file_path'),
+					mime: text(row, 'mime'),
+					width: num(row, 'width'),
+					height: num(row, 'height')
+				})
+			: null;
+	};
 	const entryPhotos = groupBy(
 		t('photo').filter((p) => text(p, 'journal_entry_id') !== null),
 		'journal_entry_id'
@@ -488,6 +501,7 @@ export function buildArchiveDocument(
 				stored_at: text(s, 'stored_at'),
 				ean: text(s, 'ean'),
 				description: text(s, 'description'),
+				photo: pictureOf(id(s)),
 				visibility: text(s, 'visibility'),
 				author: text(s, 'created_by'),
 				created_at: moment(s, 'created_at')
