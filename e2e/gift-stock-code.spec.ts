@@ -218,3 +218,58 @@ test('without a connection the code is kept as the name and sent later', async (
 	expect((await sent).ok()).toBe(true);
 	await expect(cardOf(page, UNKNOWN_CODE)).toHaveCount(1);
 });
+
+test('an item saved by its code alone says so, and looking up an unknown one finds nothing', async ({
+	page
+}) => {
+	await takeOut(page, [UNKNOWN_CODE]);
+	const sheet = await openForm(page, UNKNOWN_CODE);
+	await expect(sheet.getByTestId('stock-code-line')).toHaveText(/^Nothing is known/);
+	await sheet.getByTestId('stock-save').click();
+	await expect(sheet).toBeHidden();
+
+	const card = cardOf(page, UNKNOWN_CODE);
+	await expect(card.getByTestId('stock-item-unnamed')).toHaveText('Name missing');
+	const line = page.getByTestId('stock-unnamed');
+	await expect(line).toContainText('1 without a name');
+	// Out of reach: said in a toast, the list stays. The request is held to see the button meanwhile.
+	const lookUp = line.getByRole('button', { name: 'Look up names' });
+	const held = Promise.withResolvers<void>();
+	await page.route('**/gifts/stock?/nameStock', async (route) => {
+		await held.promise;
+		await route.abort();
+	});
+	await lookUp.click();
+	await expect(lookUp).toBeDisabled();
+	held.resolve();
+	await expect(page.getByText('Could not save the item.')).toBeVisible();
+	await expect(lookUp).toBeEnabled();
+	await expect(card).toBeVisible();
+	await page.unroute('**/gifts/stock?/nameStock');
+	await lookUp.click();
+	await expect(page.getByText('0 named, 1 still without a name')).toBeVisible();
+	await expect(card.getByTestId('stock-item-unnamed')).toBeVisible();
+
+	await takeOut(page, [UNKNOWN_CODE]);
+	await expect(line).toHaveCount(0);
+});
+
+test('looking up names puts the found name on the card and takes the count away', async ({
+	page
+}) => {
+	await takeOut(page, [UNKNOWN_CODE, DUSTED.code, DUSTED.title]);
+	const sheet = await openForm(page, DUSTED.code);
+	await expect(sheet.getByTestId('stock-title')).toHaveValue(DUSTED.title);
+	// The code typed over the suggestion is what an item without a name looks like.
+	await sheet.getByTestId('stock-title').fill(DUSTED.code);
+	await sheet.getByTestId('stock-save').click();
+	await expect(sheet).toBeHidden();
+
+	const line = page.getByTestId('stock-unnamed');
+	await line.getByRole('button', { name: 'Look up names' }).click();
+	await expect(page.getByText('All named')).toBeVisible();
+	await expect(line).toHaveCount(0);
+	const card = cardOf(page, DUSTED.title);
+	await expect(card).toHaveCount(1);
+	await expect(card.getByTestId('stock-item-unnamed')).toHaveCount(0);
+});

@@ -31,7 +31,14 @@ export const giftsStockCode = {
 	'gifts.stock.code.dropPicture': 'Leave the picture out',
 	'gifts.stock.code.useSuggestion': 'Use the suggestion',
 	'gifts.stock.code.fromLookup': 'from the lookup',
-	'gifts.stock.code.emptied': 'suggestion emptied'
+	'gifts.stock.code.emptied': 'suggestion emptied',
+	'gifts.stock.name.missing': 'Name missing',
+	'gifts.stock.name.count': (p: { count: number }) => `${p.count} without a name`,
+	'gifts.stock.name.why': 'Scanned without a connection, or not found.',
+	'gifts.stock.name.lookUp': 'Look up names',
+	'gifts.stock.name.answer': (p: { named: number; left: number }) =>
+		`${p.named} named, ${p.left} still without a name`,
+	'gifts.stock.name.all': 'All named'
 };
 
 export type GiftsStockCodeMessages = typeof giftsStockCode;

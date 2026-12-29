@@ -32,5 +32,11 @@ export const giftsStockCode: GiftsStockCodeMessages = {
 	'gifts.stock.code.dropPicture': 'Bild weglassen',
 	'gifts.stock.code.useSuggestion': 'Vorschlag nehmen',
 	'gifts.stock.code.fromLookup': 'aus dem Nachschlagen',
-	'gifts.stock.code.emptied': 'Vorschlag geleert'
+	'gifts.stock.code.emptied': 'Vorschlag geleert',
+	'gifts.stock.name.missing': 'Name fehlt',
+	'gifts.stock.name.count': (p) => `${p.count} ohne Namen`,
+	'gifts.stock.name.why': 'Gescannt ohne Verbindung oder nicht gefunden.',
+	'gifts.stock.name.lookUp': 'Namen nachschlagen',
+	'gifts.stock.name.answer': (p) => `${p.named} benannt, ${p.left} noch ohne Namen`,
+	'gifts.stock.name.all': 'Alle benannt'
 };
