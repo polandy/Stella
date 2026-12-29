@@ -134,6 +134,7 @@ test('ticking out of reach says the moment waits for Stella', async ({ page, con
 	await context.setOffline(false);
 });
 
+// Offline (docs/dev/02 §2.27.5): *Undo* answers as *Discard* does (§2.18.1).
 test('Undo of a kept tick drops it, or says it is already being sent', async ({
 	page,
 	context
@@ -160,7 +161,8 @@ test('Undo of a kept tick drops it, or says it is already being sent', async ({
 
 	// Kept first, then held on the wire: it is on its way for as long as the test says.
 	await box.check();
-	await expect(toast).toBeVisible();
+	// A hovered toast holds its window, so Undo cannot run out while the send is set up.
+	await toast.hover();
 	let letGo = () => {};
 	const held = new Promise<void>((resolve) => (letGo = resolve));
 	await page.route('**/api/commands', async (route) => {

@@ -31,10 +31,8 @@ describe('discardOrSay', () => {
 	async function said(isDiscarded: boolean, mine: typeof sending): Promise<string[]> {
 		const keys: string[] = [];
 		const asked: string[] = [];
-		await discardOrSay(
-			{ mine, discard: async (id) => (asked.push(id), isDiscarded) },
-			'a',
-			(key) => keys.push(key)
+		await discardOrSay({ mine, discard: async (id) => (asked.push(id), isDiscarded) }, 'a', (key) =>
+			keys.push(key)
 		);
 		expect(asked).toEqual(['a']);
 		return keys;
