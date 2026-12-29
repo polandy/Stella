@@ -60,6 +60,8 @@ are what it holds today. The household-wide checks are their own page (§5.5.8).
 - **Try it out** (admin): a 101 px example field, a 48 px row with the note (three small lines
   at most) and *Try it*, and a 132 px result box that scrolls inside. A failure is said in the
   note, in `--danger`, and the box keeps its placeholder.
+- Below 360 px nothing is cut off: the count line takes two lines, *Back to the default* and
+  *Save* take a row each, and the note stands above *Try it*.
 
 #### What's new
 
