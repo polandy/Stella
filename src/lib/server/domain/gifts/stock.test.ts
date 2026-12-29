@@ -106,6 +106,8 @@ describe('addStockItem', () => {
 			boughtOn: '2026-11-18',
 			boughtAt: 'Toy shop',
 			storedAt: 'Attic',
+			ean: null,
+			description: null,
 			createdAt: NOW,
 			updatedAt: NOW
 		} satisfies StockItem);
@@ -308,5 +310,78 @@ describe('removeStockItem and listStock', () => {
 			['Lego fire station', ['l1']],
 			['Kite', ['k1', 'k2']]
 		]);
+	});
+});
+
+describe('the product code', () => {
+	const added = async (ean: string | null = null) => {
+		const { stockItemId } = await addStockItem(deps, ANDY, { ...lego, ean });
+		return items.get(stockItemId)!.item.ean;
+	};
+
+	it('is stored as its digits, a UPC-A as an EAN-13', async () => {
+		expect(await added(' 4 002051 741938 ')).toBe('4002051741938');
+		expect(await added('746775036744')).toBe('0746775036744');
+	});
+
+	it('is null when none is given or the field is empty', async () => {
+		const { stockItemId } = await addStockItem(deps, ANDY, lego);
+		expect(items.get(stockItemId)!.item.ean).toBeNull();
+		expect(await added(null)).toBeNull();
+		expect(await added('  ')).toBeNull();
+	});
+
+	it('is refused when the check digit does not fit or it is no code, and nothing is written', async () => {
+		for (const bad of ['4002051741939', 'lego', '123']) {
+			const refused = addStockItem(deps, ANDY, { ...lego, ean: bad });
+			await expect(refused).rejects.toBeInstanceOf(InvalidGiftError);
+			await expect(refused).rejects.toThrow(
+				'The last digit does not fit the others: a typo? Check the number or clear the field.'
+			);
+		}
+		expect(items.size).toBe(0);
+	});
+
+	it('is set and cleared by an edit', async () => {
+		const { stockItemId } = await addStockItem(deps, ANDY, lego);
+		await editStockItem(deps, ANDY, { ...lego, stockItemId, ean: '4002051741938' });
+		expect(items.get(stockItemId)!.item.ean).toBe('4002051741938');
+		await editStockItem(deps, ANDY, { ...lego, stockItemId, ean: null });
+		expect(items.get(stockItemId)!.item.ean).toBeNull();
+	});
+});
+
+describe('the description', () => {
+	const stored = async (description: string | null = null) => {
+		const { stockItemId } = await addStockItem(deps, ANDY, { ...lego, description });
+		return items.get(stockItemId)!.item.description;
+	};
+
+	it('is kept as typed up to 600 characters, line breaks and angle brackets too', async () => {
+		expect(await stored('a'.repeat(600))).toBe('a'.repeat(600));
+		expect(await stored(' a\nb <i> ')).toBe('a\nb <i>');
+		expect(await stored('a\r\n' + 'b'.repeat(598))).toBe('a\n' + 'b'.repeat(598));
+	});
+
+	it('is null when none is given or only blanks', async () => {
+		const { stockItemId } = await addStockItem(deps, ANDY, lego);
+		expect(items.get(stockItemId)!.item.description).toBeNull();
+		expect(await stored(null)).toBeNull();
+		expect(await stored('  ')).toBeNull();
+	});
+
+	it('is refused over 600 characters, naming the limit, and nothing is written', async () => {
+		const refused = addStockItem(deps, ANDY, { ...lego, description: 'a'.repeat(601) });
+		await expect(refused).rejects.toBeInstanceOf(InvalidGiftError);
+		await expect(refused).rejects.toThrow('A description takes at most 600 characters.');
+		expect(items.size).toBe(0);
+	});
+
+	it('is set and cleared by an edit', async () => {
+		const { stockItemId } = await addStockItem(deps, ANDY, lego);
+		await editStockItem(deps, ANDY, { ...lego, stockItemId, description: 'Ages 6+' });
+		expect(items.get(stockItemId)!.item.description).toBe('Ages 6+');
+		await editStockItem(deps, ANDY, { ...lego, stockItemId, description: '' });
+		expect(items.get(stockItemId)!.item.description).toBeNull();
 	});
 });

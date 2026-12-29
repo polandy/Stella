@@ -24,6 +24,8 @@ describe('stock.add', () => {
 			boughtOn: null,
 			boughtAt: null,
 			storedAt: null,
+			ean: null,
+			description: null,
 			visibility: 'shared'
 		});
 	});
@@ -31,6 +33,16 @@ describe('stock.add', () => {
 	it('empties blank texts', () => {
 		const parsed = v.parse(StockAddSchema, { ...added, storedAt: '  ', boughtAt: '' });
 		expect([parsed.storedAt, parsed.boughtAt]).toEqual([null, null]);
+	});
+
+	it('takes a code and a description, their bounds left to the use-case', () => {
+		const parsed = v.parse(StockEditSchema, {
+			...added,
+			stockItemId: 'st-1',
+			ean: 'no code',
+			description: 'a'.repeat(601)
+		});
+		expect([parsed.ean, parsed.description?.length]).toEqual(['no code', 601]);
 	});
 
 	it('refuses a blank title, a missing or fractional count, a fractional age and a bad value', () => {

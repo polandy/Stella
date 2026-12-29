@@ -41,6 +41,8 @@ const stockRow = {
 	bought_on: '2026-11-02',
 	bought_at: 'Toy shop',
 	stored_at: 'Attic',
+	ean: '4002051741938',
+	description: 'Ages 6+\nTwo players',
 	created_at: CREATED
 };
 
@@ -95,6 +97,8 @@ describe('the gift stock in an archive', () => {
 				bought_on: '2026-11-02',
 				bought_at: 'Toy shop',
 				stored_at: 'Attic',
+				ean: '4002051741938',
+				description: 'Ages 6+\nTwo players',
 				visibility: 'shared',
 				author: 'u-1',
 				created_at: new Date(CREATED).toISOString()
@@ -122,6 +126,8 @@ describe('the gift stock in an archive', () => {
 				bought_on: '2026-11-02',
 				bought_at: 'Toy shop',
 				stored_at: 'Attic',
+				ean: '4002051741938',
+				description: 'Ages 6+\nTwo players',
 				created_at: CREATED,
 				updated_at: CREATED
 			}
@@ -185,6 +191,56 @@ describe('the gift stock in an archive', () => {
 		).toEqual([
 			[99, null, null, null, null, null],
 			[1, null, 3, '2026-11-02', 'https://shop.example/lego', 30]
+		]);
+	});
+
+	it('drops a code that fails the check and cuts a description to 600 characters', () => {
+		const plan = roundTrip(
+			snapshotWith(
+				[{ ...stockRow, ean: '4002051741939', description: 'a'.repeat(600) + 'b'.repeat(100) }],
+				[]
+			)
+		);
+		const [restored] = tableOf(plan, 'gift_stock_item');
+		expect([restored?.ean, restored?.description]).toEqual([null, 'a'.repeat(600)]);
+	});
+
+	it('cleans a description as saving does: line breaks, blanks, no half character at the cut', () => {
+		const descriptions = [' a\r\nb ', '   ', 'a'.repeat(599) + '🎲'];
+		const plan = roundTrip(
+			snapshotWith(
+				descriptions.map((description, i) => ({ ...stockRow, id: `st-${i}`, description })),
+				[]
+			)
+		);
+		expect(tableOf(plan, 'gift_stock_item').map((s) => s.description)).toEqual([
+			'a\nb',
+			null,
+			'a'.repeat(599)
+		]);
+	});
+
+	it('restores an item written before the code and the description without them', () => {
+		const { ean: _ean, description: _description, ...older } = stockRow;
+		const [restored] = tableOf(roundTrip(snapshotWith([older], [])), 'gift_stock_item');
+		expect([restored?.ean, restored?.description, restored?.title]).toEqual([
+			null,
+			null,
+			'Lego fire station'
+		]);
+	});
+
+	it("keeps an item's capture instant, and dates one without it by the restore", () => {
+		const document = JSON.parse(
+			JSON.stringify(
+				buildArchiveDocument(snapshotWith([stockRow, { ...stockRow, id: 'st-2' }], []), clock.now())
+			)
+		);
+		delete document.gift_stock[1].created_at;
+		const plan = planRestore({ ids: counter(), clock }, document, target);
+		expect(tableOf(plan, 'gift_stock_item').map((s) => s.created_at)).toEqual([
+			CREATED,
+			clock.now()
 		]);
 	});
 

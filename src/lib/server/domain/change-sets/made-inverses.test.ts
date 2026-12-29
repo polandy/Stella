@@ -64,6 +64,8 @@ const stocked = commandWith('stock.add', {
 	boughtOn: null,
 	boughtAt: null,
 	storedAt: null,
+	ean: null,
+	description: null,
 	visibility: 'shared'
 });
 const group = commandWith('giftGroup.add', {

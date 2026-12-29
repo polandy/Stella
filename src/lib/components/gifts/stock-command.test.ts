@@ -21,6 +21,8 @@ describe('readStockForm', () => {
 				boughtOn: '2026-12-01',
 				boughtAt: 'Toy Corner',
 				storedAt: 'Attic',
+				ean: ' 4002051741938 ',
+				description: 'Ages 6+',
 				visibility: 'private'
 			})
 		);
@@ -37,6 +39,8 @@ describe('readStockForm', () => {
 				boughtOn: '2026-12-01',
 				boughtAt: 'Toy Corner',
 				storedAt: 'Attic',
+				ean: '4002051741938',
+				description: 'Ages 6+',
 				visibility: 'private'
 			}
 		});
@@ -104,6 +108,8 @@ describe('stockAddCommand', () => {
 					boughtOn: null,
 					boughtAt: null,
 					storedAt: 'Attic',
+					ean: null,
+					description: null,
 					visibility: 'shared'
 				}
 			}
