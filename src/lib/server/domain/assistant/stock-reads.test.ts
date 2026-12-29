@@ -17,6 +17,7 @@ const [u1, u2] = [
 
 let read: (viewer: typeof u1, name: string, args?: object) => Promise<unknown>;
 let addBlocks: () => void;
+let describeKite: (words: { ean: string; description: string }) => void;
 let leaIsBorn: (profile: Partial<typeof schema.contact.$inferInsert>, other?: string) => void;
 
 beforeEach(() => {
@@ -72,6 +73,12 @@ beforeEach(() => {
 	db.insert(schema.note)
 		.values([note('n1', 'Likes the wind', 'shared'), note('n2', 'Secret wish', 'private')])
 		.run();
+	describeKite = (words) =>
+		void db
+			.update(schema.giftStockItem)
+			.set({ ...words, createdAt: Date.UTC(2026, 10, 3, 12) })
+			.where(eq(schema.giftStockItem.id, 'kite'))
+			.run();
 	addBlocks = () =>
 		void db
 			.insert(schema.giftStockItem)
@@ -118,6 +125,41 @@ describe('list_stock', () => {
 
 	it('lists only what has a free piece when asked', async () => {
 		expect(titles(await read(u1, 'list_stock', { free: true }))).toEqual(['Kite']);
+	});
+});
+
+describe('the code, the capture day and the description', () => {
+	const long = 'x'.repeat(600);
+	beforeEach(() => describeKite({ ean: '4002051741938', description: long }));
+
+	type Seen = { title: string; ean: string; description: string; addedOn: string };
+	const listed = async (args: object = {}) =>
+		((await read(u1, 'list_stock', args)) as { items: Seen[] }).items;
+	const kite = async (args?: object) => (await listed(args)).find((one) => one.title === 'Kite');
+
+	it('lists them, the description cut to 200 characters', async () => {
+		expect(await kite()).toMatchObject({
+			ean: '4002051741938',
+			addedOn: '2026-11-03',
+			description: `${'x'.repeat(199)}…`
+		});
+	});
+
+	it('lists the whole description with full', async () => {
+		expect((await kite({ full: true }))?.description).toBe(long);
+	});
+
+	it('says null where there is none', async () => {
+		const tent = (await listed()).find((one) => one.title === 'Tent');
+		expect(tent).toMatchObject({ ean: null, description: null });
+	});
+
+	it('gives suggest_stock’s one item whole and the listed ones cut', async () => {
+		const one = await read(u1, 'suggest_stock', { stockId: 'kite' });
+		expect((one as { item: Seen }).item.description).toBe(long);
+		const many = await read(u1, 'suggest_stock', { personId: 'lea' });
+		const found = (many as { items: Seen[] }).items.find((item) => item.title === 'Kite');
+		expect(found?.description).toHaveLength(200);
 	});
 });
 

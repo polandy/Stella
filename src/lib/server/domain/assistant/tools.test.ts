@@ -189,6 +189,29 @@ describe('createAssistantTools — read', () => {
 		});
 	});
 
+	it('gives a stock record its id for stock_give, and no empty person', async () => {
+		const kite: AskRecord = { ...note, key: 'stock:s1', kind: 'stock', person: '', personId: '' };
+		const tools = createAssistantTools({
+			lookups: {
+				person: async () => [],
+				upcoming: async () => [],
+				search: async () => [{ ...kite, text: 'Kite — 1 free' }]
+			},
+			facts: {
+				recordedFacts: async () => ({ birthday: null, birthYear: null, school: null }),
+				recordedPerson: async () => null
+			},
+			related: relatedReads(),
+			standings: { standingsOf: async () => ({}) },
+			records: noRecords,
+			stock: NO_STOCK
+		});
+		const call = { name: 'search', arguments: { words: 'kite' } };
+		expect(await tools.read(viewer, call, today, { ids: true })).toStrictEqual({
+			records: [{ kind: 'stock', person: '', text: 'Kite — 1 free', day: '2026-03-02', id: 's1' }]
+		});
+	});
+
 	it('looks a month ahead when the model gives no number of days', async () => {
 		const { tools, asked } = toolsOver();
 		await tools.read(viewer, { name: 'upcoming', arguments: { days: null } }, today);
