@@ -1,3 +1,5 @@
+import { startsAsSurprise } from '../../../assistant/gift-surprise';
+import { giversOf } from '../../../assistant/givers';
 import { hasGiftDay } from '../../../gifts/gifts';
 import type { ProposedChange } from '../../../assistant/writes';
 import type { When } from '../../../when/when';
@@ -80,6 +82,21 @@ const planEdit = (
 	}
 });
 
+/** Whether a group somebody gives starts kept from the members it is for (§2.25.12, D4); never one the asker is among, who cannot keep it from themselves. */
+async function groupSurprise(
+	deps: ProposalDeps,
+	at: Context,
+	ids: readonly string[],
+	gift: { hasGiver: boolean; visibility: 'shared' | 'private' }
+): Promise<boolean> {
+	if (!ids.some((id) => at.keepFrom.includes(id))) return false;
+	for (const id of ids) {
+		const member = await deps.ownPeople.memberWhoseOwnPerson(at.viewer.householdId, id);
+		if (member === at.viewer.id) return false;
+	}
+	return startsAsSurprise({ ...gift, givenOn: null, today: at.today });
+}
+
 /** What a slice 14 change does; null for any other. */
 export async function buildAdded(
 	deps: ProposalDeps,
@@ -117,10 +134,29 @@ export async function buildAdded(
 		case 'gift_group': {
 			const ids = [...new Set(change.personIds)];
 			if (ids.length < 2) throw new Refused(change.key, 'a group is for two people or more');
+			if (change.otherId && ids.includes(change.otherId))
+				throw new Refused(change.key, 'a gift is not given by the one it is for');
+			const { giver, coGivers } = giversOf(
+				change.otherId ? { contactId: change.otherId } : null,
+				[...new Set(change.coGiverIds ?? [])]
+					.filter((id) => !ids.includes(id))
+					.map((contactId) => ({ contactId }))
+			);
+			const from = [giver, ...coGivers].flatMap((one) =>
+				one && 'contactId' in one ? [one.contactId] : []
+			);
+			const surprise = await groupSurprise(deps, at, ids, {
+				hasGiver: giver !== null,
+				visibility
+			});
 			return {
 				shown: {
-					fields: [...field('title', change.text), ...field('with', ids.slice(1).join(' '))],
-					effects: []
+					fields: [
+						...field('title', change.text),
+						...field('with', ids.slice(1).join(' ')),
+						...field('from', from.length > 0 ? from.join(' ') : undefined)
+					],
+					effects: surprise ? [{ type: 'surprise' }] : []
 				},
 				command: {
 					type: 'giftGroup.add',
@@ -131,7 +167,10 @@ export async function buildAdded(
 						occasion: null,
 						visibility,
 						when: null,
-						recipients: ids.map((contactId) => ({ contactId }))
+						recipients: ids.map((contactId) => ({ contactId })),
+						...(surprise && { hiddenFromRecipients: true }),
+						giver,
+						coGivers
 					}
 				}
 			};

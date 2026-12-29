@@ -24,6 +24,7 @@ const KINDS = {
 	'gift.remove': 'remove',
 	'giftGroup.addRecipients': 'change',
 	'giftGroup.edit': 'change',
+	'giftGroup.assignGiver': 'change',
 	'giftGroup.markBought': 'change',
 	'giftGroup.dissolve': 'change',
 	'giftGroup.detach': 'change',

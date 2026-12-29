@@ -49,7 +49,9 @@ describe('add, one idea for several', () => {
 				visibility: 'shared',
 				hiddenFromRecipients: false,
 				when: { kind: 'at_age', age: 5 },
-				recipients: [{ contactId: 'mia' }, { contactId: 'noah', birthYear: '2022' }]
+				recipients: [{ contactId: 'mia' }, { contactId: 'noah', birthYear: '2022' }],
+				giver: null,
+				coGivers: []
 			}
 		]);
 	});
@@ -79,8 +81,15 @@ describe('add, one idea for several', () => {
 });
 
 describe('load', () => {
+	// The other member's person is out of view, so it is not offered as a giver.
 	const gifts = (ownPeople: Map<string, string>) =>
-		({ ownPeople: fakeOwnPeople(ownPeople) }) as unknown as GiftDeps;
+		({
+			ownPeople: fakeOwnPeople(ownPeople),
+			contacts: {
+				findByIdVisibleTo: async (_viewer: unknown, id: string) =>
+					id === 'self-u1' ? { id, displayName: 'Anna' } : null
+			}
+		}) as unknown as GiftDeps;
 
 	it('names the people a surprise is kept from, and offers no shortcuts without a person', async () => {
 		const services: FakeServices = {
@@ -94,6 +103,11 @@ describe('load', () => {
 			}
 		};
 		const data = await load(routeEvent({ services, url: '/gifts/several' }));
-		expect(data).toMatchObject({ anchorId: null, shortcuts: [], keptFrom: ['self-u2'] });
+		expect(data).toMatchObject({
+			anchorId: null,
+			shortcuts: [],
+			keptFrom: ['self-u2'],
+			householdGivers: [{ id: 'self-u1', name: 'Anna', hint: null }]
+		});
 	});
 });

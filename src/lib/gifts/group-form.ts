@@ -1,3 +1,4 @@
+import { SURPRISE } from '../surprise/surprise';
 import { estimateFromAge } from '../dates/field';
 import { partialDateOfDay, type PartialDate } from '../dates/partial-date';
 import type { SelectablePerson } from '../people/select';
@@ -264,4 +265,15 @@ export function groupOccasion(when: When | null): string | null {
 	if (when?.kind === 'christmas_at_age') return 'christmas';
 	if (when?.kind === 'at_age') return 'birthday';
 	return null;
+}
+
+export type GroupVisibility = 'shared' | 'private' | typeof SURPRISE;
+
+/** The visibility the page stands at: what the member picked, else a surprise once somebody gives it to another member (§2.25.12, D4); never one that includes their own person (§2.25.10). */
+export function groupVisibility(
+	picked: GroupVisibility | null,
+	gift: { hasGiver: boolean; keptFrom: number; ownAmong: boolean }
+): GroupVisibility {
+	if (picked !== null && (picked !== SURPRISE || gift.keptFrom > 0)) return picked;
+	return gift.hasGiver && gift.keptFrom > 0 && !gift.ownAmong ? SURPRISE : 'shared';
 }

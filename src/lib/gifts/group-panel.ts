@@ -1,3 +1,4 @@
+import { isAssigned, type GiverView } from './giver';
 import type { PartialDate } from '../dates/partial-date';
 import { contactSectionPath } from '../people/sections';
 import { whenDay } from '../when/resolve';
@@ -60,3 +61,7 @@ export function giftGroupPanelPath(contactId: string, groupId: string): string {
 export function opensGiftGroup(url: URL): string | null {
 	return url.searchParams.get(GROUP_PARAM);
 }
+
+/** Whether *Assign…* for a whole group reaches this gift: an idea nobody gives yet, so no booking is replaced (§2.25.11). */
+export const awaitsGiver = (gift: { state: GiftState; giver: GiverView }): boolean =>
+	gift.state === 'idea' && !isAssigned(gift.giver);

@@ -239,6 +239,9 @@ export const gifts = {
 	'gifts.group.addIntro': (p: { rule: string }) =>
 		`Who else should get it? Stella applies “${p.rule}”; title, note and link come along.`,
 	'gifts.group.add': (p: { count: number }) => (p.count ? `Add (${p.count})` : 'Add'),
+	'gifts.group.assigned': (p: { count: number }) => `Assigned for ${p.count}`,
+	'gifts.group.giverLeft': (p: { names: string }) =>
+		`Left as they are (bought, given or taken): ${p.names}`,
 	'gifts.group.scope': 'Who does the change apply to?',
 	'gifts.group.scopeAll': (p: { count: number }) => `For all open (${p.count})`,
 	'gifts.group.scopeAllHint': (p: { names: string }) =>

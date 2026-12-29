@@ -1005,7 +1005,7 @@ describe('a gift for several with a giver (§2.25.11, §2.28.10)', () => {
 
 	it('refuses a giver who is one of those it is for, and one out of view', async () => {
 		expect(await refusal([{ ...several, otherId: 'tom' }])).toBe(
-			'g: a gift is not given by the one it is for'
+			'Change g: a gift is not given by the one it is for'
 		);
 		expect(await refusal([{ ...several, otherId: 'eva' }])).not.toBeNull();
 		expect(stored()).toEqual([]);

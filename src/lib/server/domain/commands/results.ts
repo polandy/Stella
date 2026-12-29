@@ -61,6 +61,7 @@ export interface CommandResults {
 	'giftGroup.addRecipients': { groupId: string; giftIds: string[]; skipped: SkippedRecipient[] };
 	/** `kept`: the people whose idea kept its own when, the new one no longer fitting them (D6). */
 	'giftGroup.edit': { groupId: string; giftIds: string[]; kept: string[] };
+	'giftGroup.assignGiver': { groupId: string; giftIds: string[] };
 	'giftGroup.markBought': { groupId: string; giftIds: string[] };
 	'giftGroup.dissolve': { groupId: string; giftIds: string[] };
 	'giftGroup.detach': { groupId: string; giftId: string };

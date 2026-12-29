@@ -8,7 +8,7 @@
 	import MenuButton from '#lib/components/ui/MenuButton.svelte';
 	import { syncModal } from '#lib/components/ui/modal.js';
 	import { isOpenGift } from '#lib/gifts/gifts.js';
-	import { panelOrder } from '#lib/gifts/group-panel.js';
+	import { awaitsGiver, panelOrder } from '#lib/gifts/group-panel.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { refusalOf } from '#lib/undo/refusal-reader.js';
@@ -19,30 +19,33 @@
 	import type { GiftGroupView } from '../../../routes/(app)/contacts/[id]/gift-group-view';
 	import GiftGroupAdd from './GiftGroupAdd.svelte';
 	import GiftGroupEdit from './GiftGroupEdit.svelte';
+	import GiftGroupGiver from './GiftGroupGiver.svelte';
 	import GiftGroupMember from './GiftGroupMember.svelte';
-	import type { SelectablePerson } from '#lib/people/select.js';
+	import type { PersonPageData } from '#lib/components/person/types.js';
 
 	// *Who has it?* (docs/dev/02 §2.25.11): a sheet on a phone, a dialog on a desktop (D7).
 	interface Props {
 		group: GiftGroupView;
 		/** The person whose card it opened on. */
 		contactId: string;
-		people: SelectablePerson[];
+		/** The card's people, and what *Assign…* needs of who gives. */
+		data: Pick<PersonPageData, 'people' | 'householdGivers' | 'keepFrom' | 'user'>;
 		today: string;
 		error: string | null;
 		open: boolean;
 		/** Why a held removal was refused, or null when one is sent; kept by the card, which outlives this sheet. */
 		onRefused: (reason: string | null) => void;
 	}
-	let { group, contactId, people, today, error, open = $bindable(), onRefused }: Props = $props();
+	let { group, contactId, data, today, error, open = $bindable(), onRefused }: Props = $props();
 
+	const people = $derived(data.people);
 	const i18n = useI18n();
 	const t = i18n.t;
 	const removals = useRemovals();
 	const uid = $props.id();
 	const titleId = `${uid}-group-title`;
 	let dialog = $state<HTMLDialogElement>();
-	let view = $state<'list' | 'add' | 'edit'>('list');
+	let view = $state<'list' | 'add' | 'edit' | 'giver'>('list');
 
 	$effect(() => {
 		syncModal(dialog, open, () => (view = 'list'));
@@ -197,6 +200,16 @@
 						open={openMembers}
 						onDone={() => (view = 'list')}
 					/>
+				{:else if view === 'giver'}
+					<GiftGroupGiver
+						{group}
+						{members}
+						{people}
+						household={data.householdGivers}
+						keepFrom={data.keepFrom}
+						selfContactId={data.user.selfContactId}
+						onDone={() => (view = 'list')}
+					/>
 				{:else}
 					<ul class="flex flex-col divide-y divide-border-subtle">
 						{#each members as member (member.giftId)}
@@ -227,6 +240,16 @@
 						onclick={() => (view = 'add')}
 					>
 						{t('gifts.group.addPerson')}
+					</Button>
+					<Button
+						variant="secondary"
+						size="sm"
+						type="button"
+						icon="gift"
+						disabled={!members.some(awaitsGiver)}
+						onclick={() => (view = 'giver')}
+					>
+						{t('gifts.assign.open')}
 					</Button>
 					<form
 						method="POST"

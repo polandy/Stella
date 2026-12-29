@@ -29,7 +29,9 @@ describe('giftGroupPayload', () => {
 			visibility: 'shared',
 			hiddenFromRecipients: true,
 			when: { kind: 'at_age', age: 5 },
-			recipients: [{ contactId: 'mia' }, { contactId: 'noah', birthYear: '2022' }]
+			recipients: [{ contactId: 'mia' }, { contactId: 'noah', birthYear: '2022' }],
+			giver: null,
+			coGivers: []
 		});
 	});
 
