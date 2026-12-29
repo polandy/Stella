@@ -9,13 +9,11 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 
 | PR | Section | e2e case owed |
 |---|---|---|
-| #863 | §2.25.17 | A stock item that has a code and a description is changed and saved in the sheet; both are still there (search still finds it by a word of the description) |
-| #882 | §2.28.9 | *Ask* finds a present in the stock: its source link shows the stock icon and no person, and opens *Gift stock* |
-| #892 | §2.22.1, §2.4.1 | A moment naming two people already linked brings no link hint; one naming a third, unlinked person asks about that one, and no longer after they are linked and the page is reloaded |
 
 The cases of #806, #808 and #819 (with #823) were written on the owner's sign-off of 2026-12-28,
-those of #821 and #856 on the owner's sign-off of 2026-12-29; neither had a hand test.
+those of #821, #856, #863, #882 and #892 on the owner's sign-off of 2026-12-29; none had a hand test.
 The owner signed off #853 (`e2e/journal-draft.spec.ts`) on 2026-12-29 without a hand test.
+The owner signed off #890 (`e2e/gift-stock-pick.spec.ts`) on 2026-12-29 without a hand test.
 
 ## Signed off after the spec landed
 
