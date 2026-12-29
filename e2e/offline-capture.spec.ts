@@ -264,8 +264,10 @@ test.describe('signed in', () => {
 		page,
 		context
 	}) => {
+		const first = `walked to the old mill, run ${test.info().repeatEachIndex}.`;
+		const last = first.replace('old mill', 'new bridge');
 		await context.setOffline(true);
-		await keepMoment(page, 'walked to the old mill');
+		await keepMoment(page, first);
 
 		// Stella applies the first version; the answer never reaches the page.
 		const applied = new Promise<void>((resolve) => {
@@ -287,21 +289,21 @@ test.describe('signed in', () => {
 		await expect(field).toHaveValue(/walked to the old mill/);
 		await field.fill((await field.inputValue()).replace('old mill', 'new bridge'));
 		await composerSave(page).click();
-		await expect(kept(page)).toContainText('walked to the new bridge');
+		await expect(kept(page)).toContainText(last);
 
 		// Sent again, recognised as already applied: the change did not arrive, and the page says so.
 		await context.setOffline(false);
 		await expect(kept(page)).toHaveAttribute('data-outbox-state', 'refused');
 		await expect(kept(page)).toContainText('Could not send');
 		await expect(kept(page)).toContainText('Stella already had this from before your change');
-		await expect(kept(page)).toContainText('walked to the new bridge');
+		await expect(kept(page)).toContainText(last);
 
 		// Edit and save puts the change in the place of the first version.
 		await kept(page).getByRole('button', { name: 'Edit' }).click();
 		await composerSave(page).click();
 		await expect(page.getByTestId('outbox')).toHaveCount(0);
-		await expect(inStream(page, 'walked to the new bridge')).toHaveCount(1);
-		await expect(inStream(page, 'walked to the old mill')).toHaveCount(0);
+		await expect(inStream(page, last)).toHaveCount(1);
+		await expect(inStream(page, first)).toHaveCount(0);
 	});
 
 	test.describe('when the device store does not open as Stella starts', () => {
