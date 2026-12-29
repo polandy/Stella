@@ -70,6 +70,17 @@ describe('stepsHome', () => {
 		expect(await hasSettled(settled)).toBe(true);
 	});
 
+	// A native hash link leaves the shallow address of an earlier jump standing beside the page's new one.
+	it('knows the page by either of its addresses, the one a shallow step left behind or its own', async () => {
+		for (const address of [`${PERSON}#content`, `${PERSON}#section-notes`]) {
+			const home = stepsHome();
+			home.started(`${PERSON}#content`, `${PERSON}#section-notes`);
+			expect(home.landed(PEOPLE)).toBe(false);
+			expect(home.landed(address)).toBe(true);
+			expect(await hasSettled(home.settled())).toBe(true);
+		}
+	});
+
 	it('takes a step to another page for the reader’s own and waits on', async () => {
 		const home = stepsHome();
 		home.started(PERSON);

@@ -41,8 +41,8 @@ export function repeatedSteps(): RepeatedSteps {
 
 /** The router answers a held back or forward step with one of its own; until that lands the address is the other page's. */
 export interface StepsHome {
-	/** The router has been told to step back to `href`. */
-	started(href: string): void;
+	/** The router has been told to step back to the page known by these addresses; a shallow one can be stale. */
+	started(...hrefs: string[]): void;
 	/** Told the address on every `popstate`: true once, when it is the router's step landing. */
 	landed(href: string): boolean;
 	/** Resolves once the step has landed; at once when none is under way. */
@@ -50,14 +50,14 @@ export interface StepsHome {
 }
 
 export function stepsHome(): StepsHome {
-	let underWay: { href: string; waiting: (() => void)[] } | null = null;
+	let underWay: { hrefs: string[]; waiting: (() => void)[] } | null = null;
 	return {
-		started(href) {
+		started(...hrefs) {
 			// Held again before the first step landed: whoever waits already goes with this one.
-			underWay = { href, waiting: underWay?.waiting ?? [] };
+			underWay = { hrefs, waiting: underWay?.waiting ?? [] };
 		},
 		landed(href) {
-			if (underWay?.href !== href) return false;
+			if (!underWay?.hrefs.includes(href)) return false;
 			const { waiting } = underWay;
 			underWay = null;
 			for (const go of waiting) go();
