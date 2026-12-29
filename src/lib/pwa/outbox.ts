@@ -173,10 +173,23 @@ export function unsend(items: readonly OutboxItem[]): OutboxItem[] {
 	);
 }
 
-/** Open an item for editing in `tab` so it is not sent; null when on its way or gone. */
-export function hold(items: readonly OutboxItem[], id: string, tab?: string): OutboxItem[] | null {
+/** The send that took `batch` leaves it out before posting: what is not held meanwhile waits again. */
+export function putBack(items: readonly OutboxItem[], batch: readonly JsonCommand[]): OutboxItem[] {
+	const ids = new Set(batch.map(({ id }) => id));
+	return items.map((item) =>
+		item.state === 'sending' && ids.has(item.command.id) ? { ...item, state: 'pending' } : item
+	);
+}
+
+/** Open an item for editing in `tab` so it is not sent; null when on its way or gone. One `unposted` was taken for a send that has not left yet. */
+export function hold(
+	items: readonly OutboxItem[],
+	id: string,
+	tab?: string,
+	unposted = false
+): OutboxItem[] | null {
 	const item = items.find((i) => i.command.id === id);
-	if (!item || item.state === 'sending' || item.delivered) return null;
+	if (!item || (item.state === 'sending' && !unposted) || item.delivered) return null;
 	return items.map((i) =>
 		i === item ? { ...i, state: 'held', ...(tab ? { heldBy: tab } : {}) } : i
 	);
