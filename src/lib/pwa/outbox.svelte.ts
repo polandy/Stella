@@ -4,6 +4,7 @@ import {
 	type CommandPayloads,
 	type JsonCommand
 } from '../commands/commands';
+import { EditFirst } from './edit-first';
 import {
 	discard,
 	discardAllOf,
@@ -121,6 +122,8 @@ async function attempt(step: (list: OutboxItem[]) => OutboxItem[] | null): Promi
 	return done;
 }
 
+const editFirst = new EditFirst();
+
 export const outbox = {
 	/** This member's items, oldest first. */
 	get mine(): OutboxItem[] {
@@ -200,15 +203,18 @@ export const outbox = {
 	},
 
 	/** Open an item for editing; false when it is already on its way. */
-	hold: (id: string): Promise<boolean> => attempt((list) => hold(list, id, TAB)),
+	hold: (id: string): Promise<boolean> =>
+		editFirst.open(id, (isUnposted) => attempt((list) => hold(list, id, TAB, isUnposted()))),
 
 	/** Close an edit without saving. */
 	release: (id: string): Promise<void> => apply((list) => release(list, id)),
 
 	/** An edit is left, for another page or another item: close it without saving, and send, as a chance may have passed meanwhile. */
 	async leave(id: string): Promise<void> {
-		await outbox.release(id);
+		// Shown only after the send this starts: in between, its *Edit* would vanish under the finger.
+		await updateOutbox((list) => release(list, id));
 		await outbox.send();
+		await outbox.refresh();
 	},
 
 	/** `opened` takes the form over from `before`, which is left; one reopened on itself stays open. */
@@ -262,11 +268,14 @@ async function sendCommands(member: string): Promise<boolean> {
 	for (;;) {
 		let batch: JsonCommand[] = [];
 		await apply((list) => {
-			const taken = takeBatch(list, member, MAX_COMMAND_BATCH);
+			const taken = takeBatch(list, member, MAX_COMMAND_BATCH, (id) => editFirst.isUnposted(id));
 			batch = taken.batch;
+			editFirst.took(batch);
 			return taken.items;
 		});
 		if (batch.length === 0) return true;
+		batch = editFirst.toPost(batch);
+		if (batch.length === 0) continue;
 
 		const answers = await postCommands(member, batch);
 		if (!answers) {

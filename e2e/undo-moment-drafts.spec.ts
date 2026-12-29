@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, FIXED_NOW, test, type Page } from './test';
-import { addPerson, appReady, pickPerson, signIn } from './app';
+import { addPerson, appReady, nextTurnedAway, pickPerson, signIn } from './app';
 import {
 	editor,
 	follow,
@@ -222,9 +222,12 @@ async function undoWhileEditingOnPerson(page: Page, letters: string): Promise<vo
 	for (const text of [`Harke ${letters}`, `Spaten ${letters}`]) {
 		await openStoryComposer(page);
 		await storyField(page).fill(text);
+		// Its *Edit* is away while the send is on its way.
+		const turnedAway = nextTurnedAway(page);
 		// From the keyboard: the card may still be gliding, and a press on *Save* would miss it.
 		await storyField(page).press('ControlOrMeta+Enter');
-		await expect(kept.filter({ hasText: text })).toHaveCount(1);
+		await turnedAway;
+		await expect(kept.filter({ hasText: text })).toHaveAttribute('data-outbox-state', 'pending');
 		await expect(composer(page)).toHaveCount(0);
 	}
 	await kept

@@ -98,18 +98,19 @@ export function isKept<T extends JsonCommand['type']>(
 	return item.command.type === type;
 }
 
-/** Take up to `max` pending items, oldest first as a later one may name an earlier one's creation; a newer build's item waits, as this server would drop its fields. */
+/** Take up to `max` pending items, oldest first as a later one may name an earlier one's creation; a newer build's item waits, as this server would drop its fields. One `isUnposted` was taken before but never posted. */
 export function takeBatch(
 	items: readonly OutboxItem[],
 	memberId: string,
-	max: number
+	max: number,
+	isUnposted: (id: string) => boolean = () => false
 ): { items: OutboxItem[]; batch: JsonCommand[] } {
 	const batch: JsonCommand[] = [];
 	const next = items.map((item) => {
 		if (
 			batch.length >= max ||
 			item.memberId !== memberId ||
-			item.state !== 'pending' ||
+			!(item.state === 'pending' || (item.state === 'sending' && isUnposted(item.command.id))) ||
 			item.delivered ||
 			item.schemaVersion > COMMAND_SCHEMA_VERSION
 		) {
@@ -173,10 +174,15 @@ export function unsend(items: readonly OutboxItem[]): OutboxItem[] {
 	);
 }
 
-/** Open an item for editing in `tab` so it is not sent; null when on its way or gone. */
-export function hold(items: readonly OutboxItem[], id: string, tab?: string): OutboxItem[] | null {
+/** Open an item for editing in `tab` so it is not sent; null when on its way or gone. One `unposted` was taken for a send that has not left yet. */
+export function hold(
+	items: readonly OutboxItem[],
+	id: string,
+	tab?: string,
+	unposted = false
+): OutboxItem[] | null {
 	const item = items.find((i) => i.command.id === id);
-	if (!item || item.state === 'sending' || item.delivered) return null;
+	if (!item || (item.state === 'sending' && !unposted) || item.delivered) return null;
 	return items.map((i) =>
 		i === item ? { ...i, state: 'held', ...(tab ? { heldBy: tab } : {}) } : i
 	);

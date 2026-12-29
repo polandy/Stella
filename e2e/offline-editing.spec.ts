@@ -1,5 +1,13 @@
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
-import { addPerson, appReady, mention, nextTurnedAway, openPerson, shutStella, signIn } from './app';
+import {
+	addPerson,
+	appReady,
+	mention,
+	nextTurnedAway,
+	openPerson,
+	shutStella,
+	signIn
+} from './app';
 import { LINK, seedHousehold } from './seed';
 import { expect, test, type BrowserContext, type Locator, type Page } from './test';
 import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';

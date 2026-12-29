@@ -34,6 +34,12 @@ const add = (items: OutboxItem[], id: string, memberId = 'u1') =>
 const states = (items: OutboxItem[]) => items.map((i) => [i.command.id, i.state]);
 
 describe('queue and takeBatch', () => {
+	it('takes an item again that was taken but never posted, not one on its way', () => {
+		const sent = takeBatch(add(add([], 'a'), 'b'), 'u1', 10).items;
+		expect(takeBatch(sent, 'u1', 10, (id) => id === 'a').batch.map(({ id }) => id)).toEqual(['a']);
+		expect(takeBatch(sent, 'u1', 10).batch).toEqual([]);
+	});
+
 	it('sends a member’s pending items in the order they were written, and marks them in flight', () => {
 		const items = add(add(add([], 'a'), 'b', 'u2'), 'c');
 		const { items: after, batch } = takeBatch(items, 'u1', 10);
