@@ -41,7 +41,7 @@ test('a birthday is entered, changed, hidden from Home, removed and put back in 
 }) => {
 	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
-	const name = `Lena Brunner${runLetters()}`;
+	const name = `Livia Arnet${runLetters()}`;
 	await seedHousehold(page, [name]);
 
 	const editor = await openDates(page, name);

@@ -1,14 +1,37 @@
 import type { EntryEdit } from '#lib/story/entry-edit.js';
 import type { JournalDraft } from '#lib/story/journal-draft.js';
+import type { UnsavedDrafts } from '#lib/story/unsaved-drafts.js';
 import { HandBack } from '#lib/undo/hand-back.js';
 
 // Module-wide as a toast outlives its page; both hold only the forms on screen, never a text (docs/dev/02 §2.20).
 
+/** What stood in a new moment's form when it was cancelled. */
+export interface PutAway {
+	draft: JournalDraft;
+	/** It had come back unsaved, photos it lost then included. */
+	isBack: boolean;
+	hadPhotos: boolean;
+	/** Still under the veil: it was never shown since it came back. */
+	isHidden: boolean;
+}
+
 /** New moments cancelled on a journal page, by the person's id. */
-export const discardedDrafts = new HandBack<JournalDraft>();
+export const discardedDrafts = new HandBack<PutAway>();
 
 /** Edits cancelled, by the id of the person on whose page or journal they were made. */
 export const discardedEdits = new HandBack<EntryEdit>();
+
+/** A save that did not go through after its form was left goes to the journal's form on screen, else is set aside on the device until one can take it. */
+export async function keepRefused(
+	drafts: UnsavedDrafts,
+	contactId: string,
+	refused: { draft: JournalDraft; hadPhotos: boolean; today: string }
+): Promise<void> {
+	const { draft, hadPhotos, today } = refused;
+	const left = { draft, isBack: true, hadPhotos, isHidden: false };
+	if (await discardedDrafts.give(contactId, left, async () => {})) return;
+	drafts.setAside(contactId, draft, { today, hadPhotos });
+}
 
 /** How a journal is reached: the pending removals and SvelteKit's navigation. */
 export interface JournalWay {

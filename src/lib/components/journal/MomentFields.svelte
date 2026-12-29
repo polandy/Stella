@@ -41,6 +41,7 @@
 		sameDay?: { shown: boolean; text: string };
 		/** Why the last save did not go through. */
 		error: string | null | undefined;
+		/** On its way: title and text hold still, as what is typed then would go with the form. */
 		saving: boolean;
 		saveLabel: string;
 		/** One filled button per view: false while another form was opened last (docs/dev/05 §5.1). */
@@ -149,6 +150,7 @@
 				<input
 					name="title"
 					bind:value={title}
+					readonly={saving}
 					placeholder={t('journal.titleOptional')}
 					aria-label={t('journal.titleOptional')}
 					class="{FIELD} min-w-0 flex-1 px-3 py-2"
@@ -177,6 +179,7 @@
 						label={t('journal.entry')}
 						rows={5}
 						required
+						readonly={saving}
 						bind:value={body}
 						bind:unclear
 						bind:questions
