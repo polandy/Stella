@@ -77,6 +77,8 @@ export type ShownEffect =
 	| { type: 'onRecord' }
 	/** People of that name are on record already. */
 	| { type: 'sameName'; personIds: string[] }
+	/** The code is in the stock already, so that item counts more and nothing else of it changes. */
+	| { type: 'raises'; sentence: string }
 	/** The change stands on the other person's page too. */
 	| { type: 'bothPages'; otherId: string }
 	/** Others the member sees live at the address that changes. */

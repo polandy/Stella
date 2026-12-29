@@ -230,6 +230,9 @@ export function createDrizzleSearchRepository(
 					title: giftStockItem.title,
 					free,
 					storedAt: giftStockItem.storedAt,
+					description: giftStockItem.description,
+					ageFrom: giftStockItem.ageFrom,
+					ageTo: giftStockItem.ageTo,
 					visibility: giftStockItem.visibility
 				})
 				.from(giftStockFts)

@@ -3,7 +3,16 @@
 import type { ImportantDateKind } from '../dates/kinds';
 
 /** What a record is, which is also the icon its source link carries. */
-export const RECORD_KINDS = ['person', 'note', 'gift', 'moment', 'todo', 'plan', 'date'] as const;
+export const RECORD_KINDS = [
+	'person',
+	'note',
+	'gift',
+	'moment',
+	'todo',
+	'plan',
+	'date',
+	'stock'
+] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
 /** One record a lookup found, read as the member may read it. */

@@ -85,9 +85,9 @@ Lookups (at most ${MAX_LOOKUPS_PER_ROUND} per round):
 - person: argument is a name; gives what is known about that person: who they are, notes, gift
   ideas, open to-dos, outing ideas, their dates and recent moments.
 - upcoming: argument is a number of days; gives the birthdays and other dates coming up.
-- search: argument is one or two words; finds people, notes, gifts, moments, to-dos and outings
-  whose own words hold it. It matches what a record says, not its kind: search "gift" finds no
-  gift ideas; for someone's gift ideas, look up the person.
+- search: argument is one or two words; finds people, notes, gifts, moments, to-dos,
+  outings and presents in the stock whose own words hold it. It matches what a record says,
+  not its kind: search "gift" finds no gift ideas; for someone's gift ideas, look up the person.
 
 Each round, either set lookups to what you still need and leave answer empty, or set lookups to
 [] and answer. Each record found has a ref like S3.

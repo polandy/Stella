@@ -144,7 +144,7 @@ export class StockItemGoneError extends TranslatableError {
 const wholeIn = (n: number, low: number, high: number) =>
 	Number.isInteger(n) && n >= low && n <= high;
 
-function countOf(count: number, least: number): number {
+export function countOf(count: number, least: number): number {
 	if (!wholeIn(count, 1, STOCK_MAX_COUNT))
 		throw new InvalidGiftError(phrase('errors.stock.badCount', { max: STOCK_MAX_COUNT }));
 	if (count < least)
@@ -173,7 +173,7 @@ function boughtOnOf(raw: string | null, today: string): string | null {
 	return day;
 }
 
-function eanOf(raw: string | null): string | null {
+export function eanOf(raw: string | null): string | null {
 	const reading = readProductCode(raw);
 	if (reading.ok) return reading.code;
 	if (reading.reason === 'empty') return null;
@@ -182,7 +182,7 @@ function eanOf(raw: string | null): string | null {
 	);
 }
 
-function descriptionOf(raw: string | null): string | null {
+export function descriptionOf(raw: string | null): string | null {
 	const text = descriptionText(raw);
 	if (text !== null && text.length > STOCK_DESCRIPTION_MAX)
 		throw new InvalidGiftError(

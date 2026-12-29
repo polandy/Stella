@@ -109,7 +109,14 @@ const UpcomingArgs = v.object({ days: v.optional(v.nullable(v.number()), null) }
 const SearchArgs = v.object({ words: Words });
 
 /** Kinds whose key is `<kind>:<id>`; a person's and a date's are not a record an edit names. */
-const KEYED_BY_ID: readonly AskRecord['kind'][] = ['note', 'gift', 'todo', 'plan', 'moment'];
+const KEYED_BY_ID: readonly AskRecord['kind'][] = [
+	'note',
+	'gift',
+	'todo',
+	'plan',
+	'moment',
+	'stock'
+];
 
 const idOf = (record: AskRecord) =>
 	KEYED_BY_ID.includes(record.kind) ? record.key.slice(record.key.indexOf(':') + 1) : null;
@@ -120,7 +127,8 @@ const recordOf = (record: AskRecord, options: ReadOptions): ToolRecord => ({
 	text: cut(record.text, TEXT_LIMIT),
 	day: record.day,
 	...(record.private ? { private: true as const } : {}),
-	...(options.ids ? { personId: record.personId, id: idOf(record) } : {})
+	...(options.ids && record.personId ? { personId: record.personId } : {}),
+	...(options.ids ? { id: idOf(record) } : {})
 });
 
 const NOT_FITTING = { error: ARGUMENTS_NOT_FITTING };

@@ -19,7 +19,8 @@
 		moment: 'journal',
 		todo: 'todo',
 		plan: 'explore',
-		date: 'calendar'
+		date: 'calendar',
+		stock: 'stored'
 	};
 	const lookedUp = $derived(
 		lookedUpParts(answer.lookedUp, {
@@ -65,7 +66,7 @@
 							{source.label ||
 								(source.occasion ? t(`assistant.ask.occasion.${source.occasion}`) : '')}
 						</span>
-						{#if source.kind !== 'person'}
+						{#if source.kind !== 'person' && source.person}
 							<span class="shrink-0 text-fg-subtle">· {source.person}</span>
 						{/if}
 						{#if source.private}<PrivateMark />{/if}

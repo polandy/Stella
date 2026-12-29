@@ -197,6 +197,13 @@ async function summaryOf(
 	];
 }
 
+/** The ages a box names, as a record says them; none without any. */
+function agesSaid({ ageFrom, ageTo }: { ageFrom: number | null; ageTo: number | null }) {
+	if (ageFrom !== null && ageTo !== null) return `ages ${ageFrom} to ${ageTo}`;
+	if (ageFrom !== null) return `from age ${ageFrom}`;
+	return ageTo === null ? null : `up to age ${ageTo}`;
+}
+
 export function createAskLookups(deps: AskLookupDeps): AskLookups {
 	async function namesFor(viewer: Viewer) {
 		const people = await deps.directory.listVisibleTo(viewer);
@@ -279,6 +286,23 @@ export function createAskLookups(deps: AskLookupDeps): AskLookups {
 					label: hit.title,
 					day: hit.doneOn,
 					href: contactSectionPath(hit.contactId, 'plans'),
+					private: isPrivate(hit)
+				})),
+				...found.stock.map((hit) => ({
+					key: `stock:${hit.stockItemId}`,
+					kind: 'stock' as const,
+					person: '',
+					personId: '',
+					text: joined(
+						hit.title,
+						agesSaid(hit),
+						`${hit.free} free`,
+						hit.storedAt && `kept in ${hit.storedAt}`,
+						hit.description
+					),
+					label: hit.title,
+					day: null,
+					href: '/gifts/stock',
 					private: isPrivate(hit)
 				}))
 			].slice(0, 30);

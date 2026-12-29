@@ -5,6 +5,7 @@ import {
 	type ProposedChange
 } from '../../../assistant/writes';
 import type { JsonCommand } from '../../../commands/commands';
+import { createTranslator } from '../../../i18n/translate';
 import { readCommand } from '../../commands/parse';
 import type { CommandActor } from '../commands/dispatch';
 import { type SetMoment } from './change-sets';
@@ -223,7 +224,8 @@ export async function weigh(
 	for (const [id, name] of added)
 		people.set(id, { name, private: privateNew.has(id), record: null });
 	const keepFrom = await peopleToKeepFrom(deps.ownPeople, viewer);
-	const at: Context = { viewer, today, people, added, keepFrom };
+	const t = createTranslator(actor.locale);
+	const at: Context = { viewer, today, t, people, added, keepFrom };
 	const shown: ShownChange[] = [];
 	const planned: Planned[] = [];
 	for (const change of changes) {
@@ -271,7 +273,8 @@ export async function weigh(
 				: type === 'contact.restore'
 					? expect === null
 					: // A free piece's title says it can be taken, not that it was.
-						type === 'contact.add' || type === 'stock.assign'
+						// A code the stock holds raises that item: an addition too.
+						type === 'contact.add' || type === 'stock.add' || type === 'stock.assign'
 						? false
 						: built.command !== undefined &&
 							!takesOff &&

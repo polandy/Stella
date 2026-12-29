@@ -3,6 +3,7 @@ import { startsAsSurprise } from '../../../assistant/gift-surprise';
 import { deathValue, type RecordedPerson } from '../../../assistant/person-facts';
 import { NEW_PERSON_PREFIX, readItem, type ProposedChange } from '../../../assistant/writes';
 import type { JsonCommand } from '../../../commands/commands';
+import type { Translate } from '../../../i18n/translate';
 import type { Viewer } from '../../access/visibility';
 import { type SetMoment } from './change-sets';
 import { buildAdded } from './proposal-added';
@@ -39,6 +40,8 @@ export interface Built {
 export interface Context {
 	viewer: Viewer;
 	today: string;
+	/** In the member’s language, for what the preview says in words. */
+	t: Translate;
 	people: Map<string, { name: string; private: boolean; record: RecordedPerson | null }>;
 	added: Map<string, string>;
 	/** The other members' own people, whom a gift somebody gives is kept from. */
