@@ -300,7 +300,7 @@
 
 {#if open && scanning}
 	<ScanSheet
-		series={item === null}
+		series={item === null && !lookup.isPrivate}
 		oncode={enterCode}
 		ontype={() => codeInput?.focus()}
 		onclose={(added) => {

@@ -5,6 +5,9 @@ import { titleToSave, type CodeAnswer } from './code-form';
 /** `later` keeps the code as the name: no connection, or a source out of reach. */
 export type CardKind = 'looking' | 'found' | 'inStock' | 'unknown' | 'byHand' | 'later';
 
+/** A card waits this long for its answer, then keeps the code. */
+export const CARD_LOOKUP_MS = 10_000;
+
 /** Which card a checked code gets for the connection and the answer so far. */
 export function cardKind(input: { answer: CodeAnswer | null; online: boolean }): CardKind {
 	const { answer, online } = input;

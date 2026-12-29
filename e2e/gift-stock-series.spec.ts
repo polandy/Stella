@@ -170,3 +170,38 @@ test('an unknown code takes a name, and without a connection the code is kept', 
 	await expect(cardOf(page, 'Kite')).toContainText(PLACE);
 	await expect(cardOf(page, MAZE.code)).toContainText(PLACE);
 });
+
+test('a refused add leaves the form, and a private one never goes by a card', async ({ page }) => {
+	await takeOut(page, [MAZE.title]);
+	await page.goto('/gifts/stock?add');
+	await appReady(page);
+	await formOf(page).getByTestId('stock-code').fill(MAZE.code);
+	await expect(formOf(page).getByTestId('stock-title')).toHaveValue(MAZE.title);
+	await formOf(page).getByTestId('stock-save').click();
+	await expect(formOf(page)).toBeHidden();
+
+	await putCamera(page, { bars: '' });
+	await openScanner(page);
+	const sheet = sheetOf(page);
+	const count = sheet.getByTestId('stock-count');
+	await show(page, MAZE.code);
+	await expect(sheet.getByTestId('scan-card')).toHaveAttribute('data-kind', 'inStock');
+	await show(page, '');
+	await count.fill('5');
+	await sheet.getByRole('button', { name: 'One more', exact: true }).click();
+	await expect(count).toHaveValue('6');
+	await count.fill('99');
+	await sheet.getByTestId('scan-save').click();
+	await expect(sheet.getByTestId('scan-refusal')).toBeVisible();
+	// Nothing was added, so the form is still there.
+	await sheet.getByTestId('scan-done').click();
+	await expect(sheet).toHaveCount(0);
+	await expect(formOf(page)).toBeVisible();
+
+	await formOf(page).getByTestId('stock-private').check();
+	await formOf(page).getByTestId('stock-scan').click();
+	await show(page, UNKNOWN_CODE);
+	await expect(sheet).toHaveCount(0);
+	await expect(formOf(page).getByTestId('stock-code')).toHaveValue(UNKNOWN_CODE);
+	await expect(formOf(page).getByTestId('stock-private')).toBeChecked();
+});

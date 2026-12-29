@@ -37,7 +37,9 @@
 	let added = $state(0);
 	let last = $state('');
 	let refusal = $state<string | null>(null);
-	let sent = false;
+	/** An add is on the device and not refused. */
+	let held = false;
+	let resultBox: HTMLDivElement;
 	let typing = false;
 
 	/** Closed by hand first: the browser then gives the focus back to the form. */
@@ -85,7 +87,10 @@
 		card = null;
 		typed = '';
 		refusal = null;
+		held = false;
 		camera.next(code);
+		// The button just pressed is gone; the keyboard stays where the next card comes.
+		resultBox.focus();
 	}
 </script>
 
@@ -95,7 +100,7 @@
 	bind:this={dialog}
 	{@attach (sheet) => sheet.showModal()}
 	aria-labelledby="{uid}-title"
-	onclose={() => onclose(sent && !typing)}
+	onclose={() => onclose((added > 0 || held) && !typing)}
 	onclick={(event) => event.target === event.currentTarget && dialog.close()}
 	class="mx-auto mt-auto mb-0 h-[min(88vh,720px)] w-full max-w-lg rounded-t-app border border-border bg-card p-0 text-fg shadow-pop backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-sm md:m-auto md:h-[min(88vh,700px)] md:rounded-app"
 	data-testid="scan-sheet"
@@ -154,6 +159,8 @@
 			{/if}
 
 			<div
+				bind:this={resultBox}
+				tabindex="-1"
 				class="flex h-63 shrink-0 flex-col gap-2 rounded-app border border-border-subtle p-3"
 				data-testid="scan-result"
 			>
@@ -164,7 +171,7 @@
 						{places}
 						bind:place
 						{before}
-						onsent={() => (sent = true)}
+						onheld={(value) => (held = value)}
 						ondone={(title) => cardDone(code, title)}
 						onrefused={(reason) => (refusal = reason)}
 					/>

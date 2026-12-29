@@ -9,7 +9,8 @@
 
 	const t = useTranslate();
 	const uid = $props.id();
-	const step = (by: number) => (count = Math.min(STOCK_MAX_COUNT, Math.max(1, count + by)));
+	const step = (by: number) =>
+		(count = Math.min(STOCK_MAX_COUNT, Math.max(1, (Number(count) || 0) + by)));
 </script>
 
 <div>

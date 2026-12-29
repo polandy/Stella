@@ -65,6 +65,7 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   known or there is no connection; none for a box already in the stock). Under the box, one line: *Just added
   · n · last: …* or the refusal. The footer has *Done* at the right; *Read from a picture* is disabled
   while a card is open.
+  With *Only you see it* ticked there is no card: one code goes into the form.
 - **Assign** is a second `dialog` (`StockAssignSheet`), sheet on a phone, centred on a desktop:
   *Assign “Lego fire station”* with *1 of 3 free · Attic* under it; *For whom?* — the multiple
   `PersonSearchSelect` (chips), at most as many as are free; anyone holding an open piece is

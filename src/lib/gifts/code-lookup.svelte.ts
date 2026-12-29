@@ -12,14 +12,14 @@ export class CodeLookup {
 	constructor(
 		before: (code: string) => Promise<void>,
 		onAnswer: (a: CodeAnswer | null) => void,
-		delayMs?: number
+		timing: { delayMs?: number; timeoutMs?: number } = {}
 	) {
 		this.#lookup = createCodeLookup(
 			{
 				scheduler: globalThis,
 				fetch: (url, init) => fetch(url, init),
 				before,
-				...(delayMs === undefined ? {} : { delayMs }),
+				...timing,
 				report: (error) => console.error('Could not look the code up:', error)
 			},
 			(answer, revisesFields) => {

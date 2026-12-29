@@ -7,7 +7,7 @@
 	import { enhance } from '#lib/forms/enhance.js';
 	import { shownPicture } from '#lib/gifts/code-form.js';
 	import { CodeLookup } from '#lib/gifts/code-lookup.svelte.js';
-	import { cardFields, cardKind, cardSaveLabel } from '#lib/gifts/scan-series.js';
+	import { CARD_LOOKUP_MS, cardFields, cardKind, cardSaveLabel } from '#lib/gifts/scan-series.js';
 	import { StockPicture } from '#lib/gifts/stock-picture.svelte.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { thumbnailUrl } from '#lib/media/urls.js';
@@ -23,20 +23,20 @@
 		places: readonly string[];
 		place: string | null;
 		before: (code: string) => Promise<void>;
-		/** The add is held, whatever Stella says to it. */
-		onsent: () => void;
+		/** The add is held on the device (true), or Stella refused it (false). */
+		onheld: (held: boolean) => void;
 		/** The add was taken or kept, under `title`. */
 		ondone: (title: string) => void;
 		onrefused: (reason: string) => void;
 	}
-	let { code, places, place = $bindable(), before, onsent, ondone, onrefused }: Props = $props();
+	let { code, places, place = $bindable(), before, onheld, ondone, onrefused }: Props = $props();
 
 	const t = useTranslate();
 	const picture = new StockPicture();
 	const lookup = new CodeLookup(
 		untrack(() => before),
 		(answer) => picture.answer(answer),
-		0
+		{ delayMs: 0, timeoutMs: CARD_LOOKUP_MS }
 	);
 	onMount(() => {
 		lookup.reset(code, false);
@@ -55,6 +55,7 @@
 
 	function refuse(reason: string) {
 		sending = false;
+		onheld(false);
 		onrefused(reason);
 	}
 
@@ -67,7 +68,7 @@
 				await before(code);
 				return picture.kept();
 			},
-			onQueued: () => onsent(),
+			onQueued: () => onheld(true),
 			onRefused: refuse,
 			onApplied: (_result, command) => done(command),
 			onKept: (command) => done(command)
