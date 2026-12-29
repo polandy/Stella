@@ -152,6 +152,7 @@ multi-tenancy possible later.
 |---|---|---|
 | id | text pk | |
 | name | text | display name of the family/household |
+| description_form | text null | the household's form for a stock item's description (§2.28.17), at most 1000 characters; null = the default of the catalogues. Not in the archive, like every setting. Migration `0063_rainy_lester` |
 | created_at / updated_at | int | |
 
 ### user

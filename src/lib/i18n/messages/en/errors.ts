@@ -18,6 +18,8 @@ export const errors = {
 	'errors.contact.couldNotCreate': 'Could not add the person.',
 	'errors.self.notFound': 'That person is not one you can pick as yourself.',
 	'errors.form.checkAndRetry': 'Please check the form and try again.',
+	'errors.form.empty': 'Write what the description should look like, or go back to the default.',
+	'errors.form.long': (p: { max: number }) => `The form takes at most ${p.max} characters.`,
 
 	'errors.relationship.toThemselves': 'A person cannot be in a relationship with themselves.',
 	'errors.relationship.duplicate': 'That relationship already exists.',
