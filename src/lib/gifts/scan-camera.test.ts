@@ -17,7 +17,9 @@ function camera() {
 type Camera = ReturnType<typeof camera>;
 
 /** `frames` are the codes each frame shows, in order; a frame past them shows none. */
-function harness(options: { frames?: (Pixels | null)[]; loads?: (Error | 'ok')[] } = {}) {
+function harness(
+	options: { frames?: (Pixels | null)[]; loads?: (Error | 'ok')[]; series?: boolean } = {}
+) {
 	const frames = [...(options.frames ?? [])];
 	const loads = [...(options.loads ?? [])];
 	const timers = new Map<number, { run: () => void; ms: number }>();
@@ -59,13 +61,16 @@ function harness(options: { frames?: (Pixels | null)[]; loads?: (Error | 'ok')[]
 			report: (error) => reports.push(error)
 		},
 		(view) => views.push(view),
-		(code) => codes.push(code)
+		(code) => codes.push(code),
+		options.series
 	);
 	const settle = async () => {
 		for (let turn = 0; turn < 12; turn++) await Promise.resolve();
 	};
 	return {
 		scanner,
+		/** Moves the clock without running a timer. */
+		wait: (ms: number) => void (now += ms),
 		asked,
 		opens,
 		codes,
@@ -339,6 +344,110 @@ describe('reading a picked picture', () => {
 		const h = harness();
 		await Promise.all([h.scanner.readPicture([CODE]), h.scanner.readPicture([OTHER])]);
 		expect(h.codes).toEqual([OTHER]);
+	});
+});
+
+describe('scanning several in a row', () => {
+	const same = (count: number) => Array.from({ length: count }, () => [CODE]);
+	/** A camera that has taken `CODE` and waits for its card to close. */
+	async function carded(more: (Pixels | null)[] = same(40)) {
+		const h = harness({ series: true, frames: [...same(2), ...more] });
+		const stream = await h.opened();
+		await h.tick();
+		return { h, stream };
+	}
+
+	it('keeps the camera open and reads no frame while a card is open', async () => {
+		const { h, stream } = await carded();
+		expect(h.codes).toEqual([CODE]);
+		expect(stream.stopped).toEqual([]);
+		expect(h.view()).toEqual({ camera: 'looking', picture: 'idle', stream });
+		expect(h.timers.size).toBe(0);
+		expect(h.looked()).toBe(2);
+		await h.scanner.readPicture([OTHER]);
+		expect(h.codes).toEqual([CODE]);
+	});
+
+	it('takes the same code again only once 3 seconds are over after the card closed', async () => {
+		const { h } = await carded();
+		h.wait(10_000);
+		h.scanner.next(CODE);
+		await h.settle();
+		// Reads at 0, 150, … 2850 ms after the close.
+		for (let frame = 1; frame < 20; frame++) await h.tick();
+		expect(h.codes).toEqual([CODE]);
+		await h.tick();
+		expect(h.codes).toEqual([CODE]);
+		await h.tick();
+		expect(h.codes).toEqual([CODE, CODE]);
+	});
+
+	it('takes another code at once', async () => {
+		const { h } = await carded([[OTHER], [OTHER]]);
+		h.scanner.next(CODE);
+		await h.settle();
+		await h.tick();
+		expect(h.codes).toEqual([CODE, OTHER]);
+	});
+
+	it('runs one loop however the card is closed', async () => {
+		const { h } = await carded();
+		h.scanner.next(CODE);
+		h.scanner.next(CODE);
+		await h.settle();
+		expect(h.timers.size).toBe(1);
+	});
+
+	it('holds a code that was typed in, not read', async () => {
+		const h = harness({ series: true, frames: same(10) });
+		h.scanner.start();
+		h.scanner.hold();
+		h.opens[0]!.resolve(camera());
+		await h.settle();
+		expect(h.looked()).toBe(0);
+		h.scanner.next(CODE);
+		await h.settle();
+		await h.tick();
+		expect(h.codes).toEqual([]);
+		expect(h.looked()).toBe(2);
+	});
+
+	it('still reads nothing after the page was hidden with a card open', async () => {
+		const { h, stream } = await carded();
+		h.scanner.pause();
+		expect(stream.stopped).toEqual(['first', 'second']);
+		h.scanner.resume();
+		const again = camera();
+		h.opens[1]!.resolve(again);
+		await h.settle();
+		expect(h.view().stream).toBe(again);
+		expect(h.looked()).toBe(2);
+		expect(h.timers.size).toBe(0);
+	});
+
+	it('keeps holding the last code when the page is hidden after its card closed', async () => {
+		const { h } = await carded();
+		h.scanner.next(CODE);
+		await h.settle();
+		h.scanner.pause();
+		h.scanner.resume();
+		h.opens[1]!.resolve(camera());
+		await h.settle();
+		await h.tick();
+		await h.tick();
+		expect(h.codes).toEqual([CODE]);
+	});
+
+	it('gives a picked picture’s code and stays open for the next', async () => {
+		const h = harness({ series: true });
+		const stream = await h.opened();
+		await h.scanner.readPicture([CODE]);
+		expect(h.codes).toEqual([CODE]);
+		expect(h.view()).toEqual({ camera: 'looking', picture: 'idle', stream });
+		expect(h.timers.size).toBe(0);
+		h.scanner.next(CODE);
+		await h.scanner.readPicture([CODE]);
+		expect(h.codes).toEqual([CODE, CODE]);
 	});
 });
 
