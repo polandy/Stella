@@ -46,8 +46,6 @@ import {
 	removeOpenOfGiftGroup
 } from '../domain/gifts/gift-group-follow-up';
 import { addGiftGroup } from '../domain/gifts/gift-groups';
-import { addStockItem, editStockItem, removeStockItem } from '../domain/gifts/stock';
-import { assignFromStock } from '../domain/gifts/stock-assign';
 import { logInteractionChecked } from '../domain/interactions/log-checked';
 import { writeJournalEntry } from '../domain/journal/write-entry';
 import { withNamesakeContext } from '../domain/mentions/namesake-context';
@@ -66,6 +64,7 @@ import { bookPlan, donePlan, reopenPlan, unbookPlan } from '../domain/plans/prog
 import { againPlan, linkPlanMoment } from '../domain/plans/afterwards';
 import { ownRecordHandlers } from '../domain/commands/own-record-handlers';
 import { dateHandlers } from '../domain/commands/date-handlers';
+import { stockHandlers } from '../domain/commands/stock-handlers';
 import type { AppServices } from '../services/app-services';
 
 // Which use-case applies each command (docs/dev/04 §4.11.2), wired once per process by `services/offline.ts`; the `CommandHandlers` type and `handlers.test.ts` catch one left out.
@@ -215,13 +214,7 @@ export function createCommandHandlers(
 			detachFromGiftGroup(gifts.giftGroupDeps, actor, payload),
 		'giftGroup.removeOpen': (actor, payload) =>
 			removeOpenOfGiftGroup(gifts.giftGroupDeps, actor, payload),
-		// Added on a phone or online (docs/dev/02 §2.25.17); a rewrite or a removal waits for Stella.
-		'stock.add': (actor, payload, issuedAt) =>
-			addStockItem(gifts.stockDeps, actor, payload, issuedAt),
-		'stock.edit': (actor, payload) => editStockItem(gifts.stockDeps, actor, payload),
-		'stock.remove': (actor, payload) => removeStockItem(gifts.stockDeps, actor, payload),
-		'stock.assign': (actor, payload) =>
-			assignFromStock({ ...gifts.stockDeps, ...gifts.giftDeps }, actor, payload),
+		...stockHandlers({ receipts, gifts }),
 		// Noted and ticked on a phone or online (docs/dev/02 §2.26); the rest wait for Stella.
 		'todo.add': (actor, payload) => addTodo(todos.todoDeps, actor, payload),
 		'todo.tick': (actor, payload) => tickTodo(todos.todoDeps, actor, payload),

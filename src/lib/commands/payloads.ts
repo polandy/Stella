@@ -24,6 +24,7 @@ import {
 	StockAddSchema,
 	StockAssignSchema,
 	StockEditSchema,
+	StockPictureSchema,
 	StockRemoveSchema
 } from './stock-payloads';
 import {
@@ -190,6 +191,9 @@ export const COMMAND_PAYLOAD_SCHEMAS = {
 	'stock.edit': StockEditSchema,
 	'stock.remove': StockRemoveSchema,
 	'stock.assign': StockAssignSchema,
+	'stock.pictureFor': StockPictureSchema,
+	'stock.photo': PhotoWireSchema,
+	'stock.photoRemove': StockPictureSchema,
 	'todo.add': TodoAddSchema,
 	'todo.tick': TodoRefSchema,
 	'todo.edit': TodoEditSchema,

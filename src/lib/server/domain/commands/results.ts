@@ -70,6 +70,10 @@ export interface CommandResults {
 	'stock.edit': { stockItemId: string };
 	'stock.remove': { stockItemId: string };
 	'stock.assign': { giftIds: string[] };
+	/** `raisedBy` is null, so the photo following it replaces the picture. */
+	'stock.pictureFor': { stockItemId: string; raisedBy: null };
+	'stock.photo': string;
+	'stock.photoRemove': { stockItemId: string };
 	'todo.add': { todoId: string; changeSetId?: string };
 	'todo.tick': { todoId: string };
 	'todo.edit': { todoId: string };

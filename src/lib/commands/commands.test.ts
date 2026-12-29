@@ -112,6 +112,18 @@ describe('the command vocabulary', () => {
 		}
 	});
 
+	it('keeps a stock picture on the device, but changes or removes one only with Stella in reach', () => {
+		expect([kindOf('stock.photo'), isQueueable('stock.photo')]).toEqual(['add', true]);
+		expect([kindOf('stock.pictureFor'), isQueueable('stock.pictureFor')]).toEqual([
+			'change',
+			false
+		]);
+		expect([kindOf('stock.photoRemove'), isQueueable('stock.photoRemove')]).toEqual([
+			'remove',
+			false
+		]);
+	});
+
 	it('lets a to-do be noted and ticked on a device, but nothing else done to it', () => {
 		expect(isQueueable('todo.add')).toBe(true);
 		expect(isQueueable('todo.tick')).toBe(true);
@@ -197,6 +209,13 @@ describe('photoCommandFor', () => {
 
 	it('sends a photo kept for a circle into that circle’s photos', () => {
 		expect(photoCommandFor('circleGallery.add')).toBe('circleGallery.photo');
+	});
+
+	it('sends a photo kept for a stock item, new or already there, onto that item', () => {
+		expect(photoCommandFor('stock.add')).toBe('stock.photo');
+		expect(photoCommandFor('stock.pictureFor')).toBe('stock.photo');
+		expect(photoCommandFor('stock.photoRemove')).toBeNull();
+		expect(photoCommandFor('stock.edit')).toBeNull();
 	});
 
 	it('names no photo command for what cannot carry photos', () => {

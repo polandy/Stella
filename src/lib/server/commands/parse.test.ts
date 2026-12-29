@@ -454,6 +454,18 @@ describe('parseCommand, for a circle photo upload', () => {
 	});
 });
 
+describe('the stock picture commands', () => {
+	for (const type of ['stock.pictureFor', 'stock.photoRemove'] as const) {
+		const command = { id: ID, type, payload: { stockItemId: 's1' }, issuedAt: 3 };
+
+		it(`reads ${type} for an item, and refuses it for none`, () => {
+			expect(parseCommand(command)).toEqual(command);
+			expect(parseCommand({ ...command, payload: { stockItemId: '' } })).toBeNull();
+			expect(parseCommand({ ...command, payload: {} })).toBeNull();
+		});
+	}
+});
+
 describe('parsePhotoCommand', () => {
 	const bytes = new Uint8Array([1, 2, 3]);
 	const photo = {
@@ -484,6 +496,10 @@ describe('parsePhotoCommand', () => {
 		expect(parsePhotoCommand({ ...photo, type: 'circleGallery.photo' })?.type).toBe(
 			'circleGallery.photo'
 		);
+	});
+
+	it('reads a picture for a stock item', () => {
+		expect(parsePhotoCommand({ ...photo, type: 'stock.photo' })?.type).toBe('stock.photo');
 	});
 
 	it('reads the 1600 px view a large circle photo is sent with', () => {
