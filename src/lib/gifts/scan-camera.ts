@@ -2,7 +2,7 @@
 
 import type { Scheduler } from '../undo/pending-removals';
 import { readProductCode } from './product-code';
-import { nextScan, OPEN_GATE } from './scan-gate';
+import { heldFrom, nextScan, OPEN_GATE } from './scan-gate';
 
 /** The pause between two frames. */
 export const FRAME_MS = 150;
@@ -69,11 +69,12 @@ export function canScan(env: {
 	return env.isSecureContext && env.navigator.mediaDevices !== undefined;
 }
 
-/** Tells `onView` what to show and `onCode` the one code it reads; after that, or `stop()`, it is done for good. */
+/** Tells `onView` what to show and `onCode` the code it reads. After one it is done for good, or with `series` rests until `next()`. */
 export function createScanCamera<Stream extends Tracks, Pixels, Picture>(
 	deps: ScanCameraDeps<Stream, Pixels, Picture>,
 	onView: (view: ScanView<Stream>) => void,
-	onCode: (code: string) => void
+	onCode: (code: string) => void,
+	series = false
 ) {
 	let view: ScanView<Stream> = { camera: 'starting', picture: 'idle', stream: null };
 	let closed = false;
@@ -84,6 +85,16 @@ export function createScanCamera<Stream extends Tracks, Pixels, Picture>(
 	let pick = 0;
 	let gate = OPEN_GATE;
 	let timer: unknown;
+	/** A card is open: no frame is read. */
+	let held = false;
+	let decoder: Decode<Pixels> | null = null;
+	/** Counts the frame loops, so a rested one never goes on beside its successor. */
+	let loop = 0;
+
+	function rest(): void {
+		loop++;
+		deps.scheduler.clearTimeout(timer);
+	}
 
 	const show = (change: Partial<ScanView<Stream>>) => onView((view = { ...view, ...change }));
 	const letGo = (stream: Stream | null) => stream?.getTracks().forEach((track) => track.stop());
@@ -91,7 +102,8 @@ export function createScanCamera<Stream extends Tracks, Pixels, Picture>(
 	function halt(camera: CameraState): void {
 		run++;
 		running = false;
-		deps.scheduler.clearTimeout(timer);
+		decoder = null;
+		rest();
 		letGo(view.stream);
 		show({ camera, stream: null });
 	}
@@ -102,8 +114,16 @@ export function createScanCamera<Stream extends Tracks, Pixels, Picture>(
 		halt(view.camera);
 	}
 
+	function hold(): void {
+		held = true;
+		pick++;
+		rest();
+		if (view.picture !== 'idle') show({ picture: 'idle' });
+	}
+
 	function take(code: string): void {
-		stop();
+		if (series) hold();
+		else stop();
 		onCode(code);
 	}
 
@@ -124,7 +144,7 @@ export function createScanCamera<Stream extends Tracks, Pixels, Picture>(
 	async function look(decode: Decode<Pixels>, mine: number): Promise<void> {
 		const frame = deps.frame();
 		const texts = frame === null ? [] : await decode(frame);
-		if (mine !== run) return;
+		if (mine !== loop) return;
 		const step = nextScan(gate, firstCode(texts), deps.now());
 		gate = step.gate;
 		if (step.taken !== null) return take(step.taken);
@@ -135,7 +155,7 @@ export function createScanCamera<Stream extends Tracks, Pixels, Picture>(
 		try {
 			await look(decode, mine);
 		} catch (error) {
-			if (mine === run) fail(error);
+			if (mine === loop) fail(error);
 		}
 	}
 
@@ -151,7 +171,8 @@ export function createScanCamera<Stream extends Tracks, Pixels, Picture>(
 		}
 		if (mine !== run) return letGo(stream);
 		show({ camera: 'looking', stream });
-		gate = OPEN_GATE;
+		// Reads in a row do not outlast the camera; the code held does.
+		gate = { ...gate, candidate: null, reads: 0 };
 		let decode: Decode<Pixels>;
 		try {
 			decode = await deps.loadDecoder();
@@ -159,7 +180,9 @@ export function createScanCamera<Stream extends Tracks, Pixels, Picture>(
 			if (mine === run) fail(error);
 			return;
 		}
-		if (mine === run) await lookOn(decode, mine);
+		if (mine !== run) return;
+		decoder = decode;
+		if (!held) await lookOn(decode, loop);
 	}
 
 	function start(): void {
@@ -172,6 +195,15 @@ export function createScanCamera<Stream extends Tracks, Pixels, Picture>(
 	return {
 		start,
 		stop,
+		/** A card opens for a code that was not read here. */
+		hold,
+		/** The card for `code` closed: reading goes on, `code` held off for a while. */
+		next(code: string): void {
+			held = false;
+			gate = heldFrom(code, deps.now());
+			rest();
+			if (decoder) void lookOn(decoder, loop);
+		},
 		/** The page is hidden: the camera goes until `resume()`. */
 		pause(): void {
 			if (!running) return;
@@ -184,6 +216,7 @@ export function createScanCamera<Stream extends Tracks, Pixels, Picture>(
 			start();
 		},
 		async readPicture(picture: Picture): Promise<void> {
+			if (held) return;
 			const mine = ++pick;
 			show({ picture: 'reading' });
 			const counts = () => !closed && mine === pick;

@@ -38,3 +38,40 @@ export async function photoOf(page: Page, bars: string) {
 		buffer: Buffer.from(url.split(',')[1]!, 'base64')
 	};
 }
+
+export type FakeCamera = { bars: string } | { refusal: string };
+declare global {
+	interface Window {
+		cameraTracks: MediaStreamTrack[];
+		/** What the drawn camera shows; a test may swap it. */
+		cameraBars: string;
+	}
+}
+
+/** Stands in for the device's camera: a drawn 640 × 480 picture, or a refusal. */
+export async function putCamera(page: Page, camera: FakeCamera): Promise<void> {
+	await page.addInitScript((fake) => {
+		window.cameraTracks = [];
+		window.cameraBars = 'bars' in fake ? fake.bars : '';
+		navigator.mediaDevices.getUserMedia = async () => {
+			if ('refusal' in fake) throw new DOMException('refused by the test', fake.refusal);
+			const canvas = document.createElement('canvas');
+			canvas.width = 640;
+			canvas.height = 480;
+			const context = canvas.getContext('2d')!;
+			const draw = () => {
+				context.fillStyle = 'white';
+				context.fillRect(0, 0, 640, 480);
+				context.fillStyle = 'black';
+				[...window.cameraBars].forEach((bar, at) => {
+					if (bar === '1') context.fillRect(130 + at * 4, 180, 4, 120);
+				});
+				requestAnimationFrame(draw);
+			};
+			const stream = canvas.captureStream();
+			draw();
+			window.cameraTracks.push(...stream.getTracks());
+			return stream;
+		};
+	}, camera);
+}

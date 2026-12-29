@@ -34,14 +34,14 @@ function pixelReader() {
 	};
 }
 
-/** One opening of the scan sheet; it reads one code. */
+/** One opening of the scan sheet. */
 export class ScanCamera {
 	view = $state.raw<ScanView<MediaStream>>({ camera: 'starting', picture: 'idle', stream: null });
 	/** Where the stream is shown and its frames are read. */
 	video: HTMLVideoElement | null = null;
 	#scanner: ReturnType<typeof createScanCamera<MediaStream, ImageData, Blob>>;
 
-	constructor(onCode: (code: string) => void) {
+	constructor(onCode: (code: string) => void, series: boolean) {
 		const pixels = pixelReader();
 		this.#scanner = createScanCamera<MediaStream, ImageData, Blob>(
 			{
@@ -65,12 +65,15 @@ export class ScanCamera {
 				report: (error) => console.error('Could not scan a code:', error)
 			},
 			(view) => (this.view = view),
-			onCode
+			onCode,
+			series
 		);
 	}
 
 	start = () => this.#scanner.start();
 	stop = () => this.#scanner.stop();
+	hold = () => this.#scanner.hold();
+	next = (code: string) => this.#scanner.next(code);
 	readPicture = (picture: Blob) => this.#scanner.readPicture(picture);
 	pageTurned = () => (document.hidden ? this.#scanner.pause() : this.#scanner.resume());
 }
