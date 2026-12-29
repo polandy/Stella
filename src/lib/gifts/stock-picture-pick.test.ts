@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import type { KeptPhoto } from '../pwa/outbox';
 import { saveKept } from '../pwa/kept-save';
-import { tapSlot } from './code-form';
-import { keptPictures, pickTurns, pictureChange, pictureSlot } from './stock-picture-pick';
+import { pictureAfterAnswer, tapSlot, type CodeAnswer } from './code-form';
+import {
+	keptPictures,
+	pickTurns,
+	pictureChange,
+	pictureSlot,
+	suggestedPictures
+} from './stock-picture-pick';
 
 const picked = {
 	photo: {
@@ -91,5 +97,42 @@ describe('a file still being shrunk', () => {
 		turns.close();
 		expect(pending()).toBe(false);
 		expect(turns.next()).toBeNull();
+	});
+});
+
+describe("the lookup's picture kept with a new item", () => {
+	const answer: CodeAnswer = {
+		status: 'found',
+		title: 'Kite',
+		source: 'demo',
+		picture: 'data:image/jpeg;base64,AQID',
+		description: null
+	};
+	const suggested = pictureAfterAnswer(pictureSlot(null), answer);
+	const rendered = async (file: Blob) => ({ image: file, thumb: file, width: 4, height: 3 });
+	const never = async () => {
+		throw new Error('must not render');
+	};
+
+	it('is the decoded suggestion, processed like a picked file', async () => {
+		const [photo, ...rest] = await suggestedPictures(suggested, 'p2', rendered);
+		expect(rest).toEqual([]);
+		expect(photo).toMatchObject({ id: 'p2', width: 4, height: 3 });
+		expect(photo!.image.type).toBe('image/jpeg');
+		expect([...new Uint8Array(await photo!.image.arrayBuffer())]).toEqual([1, 2, 3]);
+	});
+
+	it('is none when the suggestion was left out, an own picture stands, or nothing was suggested', async () => {
+		for (const slot of [tapSlot(suggested), { ...suggested, own: true }, pictureSlot(null)])
+			expect(await suggestedPictures(slot, 'p2', never)).toEqual([]);
+	});
+
+	it('is none, and does not stop the save, when it cannot be read', async () => {
+		const logged: unknown[] = [];
+		const report = (error: unknown) => logged.push(error);
+		expect(await suggestedPictures(suggested, 'p2', never, report)).toEqual([]);
+		const broken = { ...suggested, suggestion: 'data:image/jpeg;base64,%%%' };
+		expect(await suggestedPictures(broken, 'p2', rendered, report)).toEqual([]);
+		expect(logged).toHaveLength(2);
 	});
 });

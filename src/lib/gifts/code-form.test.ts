@@ -97,23 +97,21 @@ describe('titleToSave', () => {
 });
 
 describe('titleAfterAnswer', () => {
+	const after = (current: string, touched: boolean, answer: CodeAnswer | null) =>
+		titleAfterAnswer({ current, touched, answer });
+
 	it('fills an untouched field from a found answer', () => {
-		expect(titleAfterAnswer({ current: '', touched: false, answer: found })).toBe(
-			'Abgestaubt! (Kosmos)'
-		);
+		expect(after('', false, found)).toBe('Abgestaubt! (Kosmos)');
 	});
 
-	it('never overwrites a touched field', () => {
-		expect(titleAfterAnswer({ current: 'My own name', touched: true, answer: found })).toBe(
-			'My own name'
-		);
+	it("never overwrites or empties the member's own words", () => {
+		for (const answer of [found, stocked, unknown, unavailable, off, null])
+			expect(after('My own name', true, answer)).toBe('My own name');
 	});
 
-	it('leaves the field alone for any other answer', () => {
-		expect(titleAfterAnswer({ current: '', touched: false, answer: stocked })).toBe('');
-		for (const answer of [unknown, unavailable, off]) {
-			expect(titleAfterAnswer({ current: 'x', touched: false, answer })).toBe('x');
-		}
+	it('takes an untouched looked-up title away again for any other answer, or none yet', () => {
+		for (const answer of [stocked, unknown, unavailable, off, null])
+			expect(after('Abgestaubt! (Kosmos)', false, answer)).toBe('');
 	});
 });
 

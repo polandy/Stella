@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator, loadCatalog } from '#lib/i18n/translate.js';
-import { parseStockAdded, readStockForm, stockAddCommand, stockAddedText } from './stock-command';
+import {
+	fillFromCode,
+	parseStockAdded,
+	readStockForm,
+	stockAddCommand,
+	stockAddedText
+} from './stock-command';
 
 const formOf = (fields: Record<string, string>) => {
 	const data = new FormData();
@@ -133,6 +139,36 @@ describe('stockAddCommand', () => {
 		expect(stockAddCommand(formOf({ count: '2' }), 'c1')).toBeNull();
 		expect(stockAddCommand(formOf({ title: 'Kite', count: '0' }), 'c1')).toBeNull();
 		expect(stockAddCommand(formOf({ title: 'Kite', count: '1', value: 'a lot' }), 'c1')).toBeNull();
+	});
+});
+
+describe('fillFromCode', () => {
+	const sent = (fields: Record<string, string>, stored: string | null = null) => {
+		const data = formOf({ count: '1', ...fields });
+		fillFromCode(data, stored);
+		return stockAddCommand(data, 'c1')?.payload;
+	};
+
+	it('sends the code normalised, a UPC-A as EAN-13', () => {
+		expect(sent({ title: 'Kite', ean: '40020517 41938' })?.ean).toBe('4002051741938');
+		expect(sent({ title: 'Kite', ean: '036000291452' })?.ean).toBe('0036000291452');
+	});
+
+	it('names an item after its code when no title is typed', () => {
+		expect(sent({ title: '  ', ean: '4002051741938' })?.title).toBe('4002051741938');
+		expect(sent({ title: 'Kite', ean: '4002051741938' })?.title).toBe('Kite');
+	});
+
+	it('leaves a bad code and a missing title for the refusal', () => {
+		expect(sent({ title: '', ean: '' })).toBeUndefined();
+		const data = formOf({ title: '', ean: '4002051741939' });
+		fillFromCode(data, null);
+		expect([data.get('title'), data.get('ean')]).toEqual(['', '4002051741939']);
+	});
+
+	it('counts one more under the stored title, with no description', () => {
+		const payload = sent({ ean: '4002051741938', description: 'typed before' }, 'Abgestaubt!');
+		expect(payload).toMatchObject({ title: 'Abgestaubt!', description: null });
 	});
 });
 
