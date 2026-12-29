@@ -138,7 +138,7 @@ section 5.5 guarding its misreads; it is a real choice, and the owner said yes t
   download (gzip), since a new build starts from empty caches (`index.ts:46`).
 - **What a failing camera shows** (mockup *denied*), each with the code field right below, never a dead end:
   `NotAllowedError` *Stella may not use the camera. Allow it in the browser settings, or type the code.*;
-  `NotFoundError` / `OverconstrainedError` *This device has no camera Stella can use.*;
+  `NotFoundError` / `OverconstrainedError` *This device has no camera. Type the code.*;
   `OverconstrainedError`: ask once more without `facingMode`, then as `NotFoundError`;
   `NotReadableError` *Another app is using the camera.*
 - **Installed PWA on iOS** (a): camera access in a home-screen app works on current iOS but may ask again on each

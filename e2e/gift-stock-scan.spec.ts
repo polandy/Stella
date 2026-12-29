@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './test';
 import { appReady, signIn } from './app';
 import { barsOf, photoOf } from './barcode';
+import { LOOKUP_DELAY_MS } from '../src/lib/gifts/code-lookup';
 
 // Scanning a code into *Add to stock* (docs/dev/02 §2.25.17): the shipped decoder under Stella's own
 // policy reads a camera whose picture is drawn by the test, then a picked picture. A real camera is
@@ -185,6 +186,7 @@ test('in the background the camera is let go, and it opens again with the page',
 
 test('the changing form takes a scanned code and looks nothing up', async ({ page }) => {
 	const title = `Scan box ${crypto.randomUUID()}`;
+	await page.clock.install();
 	await putCamera(page, { bars: barsOf(OTHER_CODE) });
 	await page.goto('/gifts/stock?add');
 	await appReady(page);
@@ -204,10 +206,28 @@ test('the changing form takes a scanned code and looks nothing up', async ({ pag
 		'This item’s code. Changing it looks nothing up.'
 	);
 	await expect(formOf(page).getByTestId('stock-title')).toHaveValue(title);
-	// The save answers after any lookup the scan could have asked for.
+	// Past the moment a new item would be looked up; the save then answers after any such request.
+	await page.clock.runFor(LOOKUP_DELAY_MS);
 	await formOf(page).getByTestId('stock-save').click();
 	await expect(formOf(page)).toBeHidden();
 	expect(lookups).toEqual([]);
 	await card.getByTestId('stock-item-edit').click();
 	await expect(formOf(page).getByTestId('stock-code')).toHaveValue(OTHER_CODE);
+});
+
+test('a decoder that does not load is said, and the next picture tries it again', async ({
+	page
+}) => {
+	await putCamera(page, { bars: barsOf(DUSTED.code) });
+	await page.route('**/*.wasm', (route) => route.abort());
+	await openScanner(page);
+	const sheet = sheetOf(page);
+	await expect(sheet.getByTestId('scan-problem')).toContainText('The scanner could not be loaded.');
+	expect(await liveTracks(page)).toEqual(['ended']);
+	await expect(sheet.getByTestId('scan-code')).toBeVisible();
+
+	await page.unroute('**/*.wasm');
+	await sheet.getByTestId('scan-picture').setInputFiles(await photoOf(page, barsOf(DUSTED.code)));
+	await expect(sheet).toHaveCount(0);
+	await expect(formOf(page).getByTestId('stock-code')).toHaveValue(DUSTED.code);
 });
