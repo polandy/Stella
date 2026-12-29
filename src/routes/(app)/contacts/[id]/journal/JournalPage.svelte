@@ -15,6 +15,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey as buildKey } from '#lib/undo/keys.js';
 	import { removeThroughAction } from '#lib/undo/deferred-removal.js';
+	import { actionAt } from '#lib/undo/submit-action.js';
 	import type { ActionData, PageData } from './$types';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { onMount, tick, untrack } from 'svelte';
@@ -48,6 +49,7 @@
 		event.preventDefault();
 		const body = new FormData(event.currentTarget);
 		const onUndone = editing.setAside(entry.id);
+		const action = actionAt(location.href, '?/delete');
 		removals.remove({
 			key: removalKey(entry),
 			// A moment about several people goes from every page, so the toast names them all.
@@ -61,7 +63,7 @@
 					: t('journal.entryRemoved'),
 			onUndone,
 			commit: async () => {
-				await removeThroughAction(fetch, '?/delete', body);
+				await removeThroughAction(fetch, action, body);
 				await invalidateAll();
 			}
 		});

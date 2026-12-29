@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { claimTab, openTabs, tabClosed, type TabLocks } from './outbox-tabs';
+import { claimTab, openTabs, tabClosed, tabPresence, type TabLocks } from './outbox-tabs';
 
 /** The part of the browser's lock manager in use: one holder a name, the rest wait their turn. */
 function fakeLocks() {
@@ -53,5 +53,27 @@ describe('which tabs are open', () => {
 	it('knows of none in a browser without locks', async () => {
 		await claimTab(undefined, 'tab-a');
 		expect(await openTabs(undefined)).toEqual(new Set());
+	});
+});
+
+describe('tabPresence', () => {
+	it('claims the tab once and names it with the others', async () => {
+		const { locks } = fakeLocks();
+		await claimTab(locks, 'tab-b');
+		const openNow = tabPresence('tab-a', () => {});
+		await openNow(locks);
+		expect(await openNow(locks)).toEqual(new Set(['tab-a', 'tab-b']));
+	});
+
+	it('knows only itself, and reports why, when the browser refuses its locks', async () => {
+		const errors: unknown[] = [];
+		const refusing: TabLocks = {
+			request: () => Promise.reject(new Error('denied')),
+			query: async () => ({})
+		};
+		expect(await tabPresence('tab-a', (error) => errors.push(error))(refusing)).toEqual(
+			new Set(['tab-a'])
+		);
+		expect(errors).toEqual([new Error('denied')]);
 	});
 });

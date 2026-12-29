@@ -146,7 +146,7 @@
 				action: `/contacts/${encodeURIComponent(c.id)}?/ignoreImmichMatch`,
 				body: new FormData(formEl)
 			},
-			{ fetch, reload: invalidateAll }
+			{ address: location.href, fetch, reload: invalidateAll }
 		);
 		removals.remove({
 			...removal,

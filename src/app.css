@@ -203,6 +203,8 @@
 	/* Brand and state */
 	--primary-soft: color-mix(in srgb, var(--primary) 14%, transparent);
 	--success: var(--ctp-green);
+	/* The ground of the *free* chip; its words are in `--success-text`. */
+	--success-soft: color-mix(in srgb, var(--success) 10%, transparent);
 	--warning: var(--ctp-yellow);
 	/* The ground of the offline line: noticed at a glance, but not mistaken for an error. */
 	--warning-soft: color-mix(in srgb, var(--warning) 18%, transparent);
@@ -289,6 +291,7 @@
 	--color-primary-soft: var(--primary-soft);
 	--color-success: var(--success);
 	--color-success-text: var(--success-text);
+	--color-success-soft: var(--success-soft);
 	--color-warning: var(--warning);
 	--color-warning-soft: var(--warning-soft);
 	--color-danger: var(--danger);

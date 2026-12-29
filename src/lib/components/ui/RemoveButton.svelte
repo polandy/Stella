@@ -68,7 +68,7 @@
 		removals.remove(
 			deferredRemoval(
 				{ kind, id, label: removed, action, body },
-				{ fetch, reload: invalidateAll, pending }
+				{ address: location.href, fetch, reload: invalidateAll, pending }
 			)
 		);
 		onremove?.();

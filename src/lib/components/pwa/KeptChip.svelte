@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
+	import { discardRefusal } from '#lib/pwa/discard-refusal.js';
 	import type { MessageKey } from '#lib/i18n/translate.js';
 	import { recallable, type OutboxItem } from '#lib/pwa/outbox.js';
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
+	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import Icon from '../ui/Icon.svelte';
 
 	// A chip kept on this device (docs/dev/02 §2.18): only *Discard*, without asking twice, as a single word is quicker typed again; refused or stuck turns `--danger`.
@@ -14,6 +16,12 @@
 	let { item, label }: Props = $props();
 
 	const t = useTranslate();
+
+	const removals = useRemovals();
+	async function discard(): Promise<void> {
+		const { id } = item.command;
+		if (!(await outbox.discard(id))) removals.notify(t(discardRefusal(outbox.mine, id)));
+	}
 	const STATUS: Record<OutboxItem['state'], MessageKey> = {
 		pending: 'home.outbox.notSent',
 		held: 'home.outbox.editing',
@@ -40,7 +48,7 @@
 			type="button"
 			class="-my-1 grid size-6 shrink-0 place-items-center rounded-full hover:bg-bg-sunken"
 			aria-label={t('home.outbox.discardNamed', { name: label })}
-			onclick={() => void outbox.discard(item.command.id)}
+			onclick={() => void discard()}
 		>
 			<Icon name="remove" size={11} />
 		</button>

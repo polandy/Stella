@@ -15,11 +15,7 @@ PR 1, the giver on a gift, PR 2, the card by occasion with *Erledigt* / *Besorgt
 
 - **A giver on an idea for several** (`gift_group`): PR 1 sets it per gift only.
 
-## Kept entries: two silent failures (reviews of #861 and #867)
+## A refused *Undo* of a kept outing step says nothing
 
-Found by reading `src/lib/pwa/`; prove each with a failing test first (docs/dev/02 §2.18.1).
+`PlanStep` ignores `outbox.discard` answering false (found by reading, review of the kept-entry fixes).
 
-- **A refused *Discard* says nothing**: `outbox.discard` answers false when the entry is on its way,
-  and `KeptItem` and `KeptChip` ignore it. Say why, in the words and place the app already uses.
-- **A failed `putBack` write** leaves entries an *Edit* kept out of a send standing as *sending* until
-  Stella is opened again. They must wait again and be offered.
