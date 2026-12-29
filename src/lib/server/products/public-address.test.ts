@@ -49,11 +49,15 @@ describe('pictureAddress', () => {
 		}
 	});
 
-	it('refuses a single-word host, with a closing dot too', () => {
+	it('refuses a single-word host, however its dots are written', () => {
 		for (const raw of [
 			'https://localhost/a.jpg',
 			'https://localhost./a.jpg',
-			'https://nas./a.jpg'
+			'https://nas./a.jpg',
+			'https://localhost../a.jpg',
+			'https://.localhost/a.jpg',
+			'https://.nas/a.jpg',
+			'https://nas%2E%2E/a.jpg'
 		]) {
 			expect(pictureAddress(raw)).toBeNull();
 		}
