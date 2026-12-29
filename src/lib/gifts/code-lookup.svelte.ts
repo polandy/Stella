@@ -17,10 +17,9 @@ export class CodeLookup {
 				before,
 				report: (error) => console.error('Could not look the code up:', error)
 			},
-			(answer, newCode) => {
+			(answer, revisesFields) => {
 				this.answer = answer;
-				// What was suggested for this code stays, also what the member left out of it.
-				if (answer !== null || newCode) onAnswer(answer);
+				if (revisesFields) onAnswer(answer);
 			}
 		);
 	}

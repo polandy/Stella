@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
 import { appReady, signIn } from './app';
+import { LOOKUP_DELAY_MS } from '../src/lib/gifts/code-lookup';
 
 // A product code typed into *Add to stock* (docs/dev/02 §2.25.17), answered by the demo source.
 // The demo knows two codes, so each test first takes out what an earlier attempt left.
@@ -165,8 +166,37 @@ test('a corrected code takes its suggestions back; own words and a wrong digit a
 	await expect(sheet.getByTestId('stock-save')).toBeDisabled();
 	await code.press('Enter');
 	await expect(sheet).toBeVisible();
+	await code.fill('123');
+	await expect(sheet.getByTestId('stock-code-line')).toHaveText(/^A product code has 8, 12 or 13/);
+	await expect(sheet.getByTestId('stock-save')).toBeDisabled();
 	await openStock(page);
 	await expect(page.getByTestId('stock-item')).toHaveCount(before);
+});
+
+test('a box waiting out its Undo is removed before the same code is added again', async ({
+	page
+}) => {
+	// Once paused, only `runFor` moves the undo window.
+	await page.clock.install();
+	await takeOut(page, [MAZE.title]);
+	const first = await openForm(page, MAZE.code);
+	await expect(first.getByTestId('stock-title')).toHaveValue(MAZE.title);
+	await first.getByTestId('stock-save').click();
+	await expect(first).toBeHidden();
+	const card = cardOf(page, MAZE.title);
+	await expect(card).toHaveCount(1);
+	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+
+	await card.getByRole('button', { name: `Remove “${MAZE.title}” from the stock` }).click();
+	await expect(card).toHaveCount(0);
+	const sheet = await openForm(page, MAZE.code);
+	await page.clock.runFor(LOOKUP_DELAY_MS);
+	await expect(sheet.getByTestId('stock-code-line')).toHaveText(/^Found: Demo/);
+	await sheet.getByTestId('stock-save').click();
+	await expect(sheet).toBeHidden();
+	await openStock(page);
+	await expect(card).toHaveCount(1);
+	await expect(card).toContainText('1 bought');
 });
 
 test('without a connection the code is kept as the name and sent later', async ({

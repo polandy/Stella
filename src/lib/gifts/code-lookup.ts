@@ -15,10 +15,10 @@ export interface CodeLookupDeps {
 	report(error: unknown): void;
 }
 
-/** Tells `onAnswer` what Stella says about the typed code; null as soon as that answer no longer holds, with `newCode` false while the field still holds the same code. */
+/** Tells `onAnswer` what Stella says about the typed code, null as soon as that answer no longer holds; `revisesFields` is false where what was suggested for this code stays. */
 export function createCodeLookup(
 	deps: CodeLookupDeps,
-	onAnswer: (answer: CodeAnswer | null, newCode: boolean) => void
+	onAnswer: (answer: CodeAnswer | null, revisesFields: boolean) => void
 ) {
 	/** The question last put; null when it got no answer and is to be put again. */
 	let asked: string | null = '';
@@ -40,7 +40,7 @@ export function createCodeLookup(
 			const response = await deps.fetch(`/api/stock/lookup?${query}`, { signal });
 			if (!response.ok) throw new Error(`The code lookup answered ${response.status}`);
 			const answer: CodeAnswer = await response.json();
-			if (!signal.aborted) onAnswer(answer, false);
+			if (!signal.aborted) onAnswer(answer, true);
 		} catch (error) {
 			if (signal.aborted) return;
 			deps.report(error);
