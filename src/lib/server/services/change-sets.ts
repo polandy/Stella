@@ -36,7 +36,7 @@ export interface ChangeSetServices {
 }
 
 /** What the context is built from; the handlers are the offline context's. */
-export interface ChangeSetWiring extends Pick<ChangeSetDeps, 'handlers' | 'uow' | 'clock'> {
+export interface ChangeSetWiring extends Pick<ChangeSetDeps, 'handlers' | 'uow' | 'clock' | 'log'> {
 	db: BunSQLiteDatabase<typeof schema>;
 	ids: IdGenerator;
 	/** Where a set's moment is taken back through. */
@@ -67,7 +67,7 @@ export interface ChangeSetWiring extends Pick<ChangeSetDeps, 'handlers' | 'uow' 
 
 /** Wires the `changeSets` context. */
 export function createChangeSetServices(wiring: ChangeSetWiring): ChangeSetServices {
-	const { db, clock, ids, uow, handlers, reads, journal } = wiring;
+	const { db, clock, ids, uow, handlers, reads, journal, log } = wiring;
 	const proposals = createDrizzleProposalRepository(db);
 	const rows = createDrizzleRelatedRowStore(db);
 	return {
@@ -110,7 +110,8 @@ export function createChangeSetServices(wiring: ChangeSetWiring): ChangeSetServi
 				}
 			},
 			uow,
-			clock
+			clock,
+			log
 		}
 	};
 }
