@@ -113,6 +113,14 @@ describe('the picture', () => {
 		expect(Buffer.from(out!).includes('acTL')).toBe(false);
 	});
 
+	it('may come from a WebP, and is packed at quality 80', async () => {
+		const webp = await new Bun.Image(smallPng).webp().bytes();
+		const jpeg = spyOn(Bun.Image.prototype, 'jpeg');
+		const out = await setUp({ answer: () => picture(webp) }).load([SHOP]);
+		expect(await sizeOf(out)).toEqual({ width: 4, height: 2, format: 'jpeg' });
+		expect(jpeg.mock.calls).toEqual([[{ quality: 80 }]]);
+	});
+
 	it('may weigh 2 MB, and not one byte more', async () => {
 		const padded = (size: number) => Buffer.concat([camera, Buffer.alloc(size - camera.length)]);
 		const full = setUp({ answer: () => picture(padded(2_097_152)) });
@@ -376,18 +384,20 @@ describe('the clock', () => {
 		const never = new AbortController().signal;
 		const timeout = spyOn(AbortSignal, 'timeout').mockReturnValue(never);
 		const lookup = spyOn(dns, 'lookup').mockResolvedValue([
-			{ address: '10.0.0.5', family: 4 }
+			{ address: PUBLIC, family: 4 }
 		] as never);
-		const refuse = () => Promise.reject(new Error('must not be asked'));
+		const asked: string[] = [];
+		const answer = (input: string | URL | Request) => {
+			asked.push(String(input));
+			return Promise.resolve(picture());
+		};
 		const load = createPictureFetcher({
 			version: '1.2.3',
-			fetch: Object.assign(refuse, { preconnect: () => {} })
+			fetch: Object.assign(answer, { preconnect: () => {} })
 		});
-		expect(await load([SHOP, 'https://other.example/1.jpg'])).toBeNull();
-		expect(timeout.mock.calls).toEqual([[4000]]);
-		expect(lookup.mock.calls as unknown[]).toEqual([
-			['shop.example', { family: 4, all: true }],
-			['other.example', { family: 4, all: true }]
-		]);
+		expect((await sizeOf(await load([SHOP]))).format).toBe('jpeg');
+		expect(asked).toEqual([`https://${PUBLIC}/a/uno.jpg?size=l`]);
+		expect(timeout.mock.calls).toEqual([[4000], [2500]]);
+		expect(lookup.mock.calls as unknown[]).toEqual([['shop.example', { family: 4, all: true }]]);
 	});
 });
