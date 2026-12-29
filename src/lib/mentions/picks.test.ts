@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	asTyped,
 	newPeopleAsCandidates,
+	picksAfter,
 	shiftPicks,
 	toEditable,
 	toStored,
@@ -53,6 +54,27 @@ describe('shiftPicks', () => {
 	});
 });
 
+describe('picksAfter', () => {
+	const lena: MentionPick = { start: 0, end: 5, id: 'lena' };
+
+	it('puts a new pick in place of the one it overlaps, and of no other', () => {
+		const again: MentionPick = { start: 6, end: 13, id: 'thomas-lenk' };
+		const picks = [lena, { ...again, id: 'thomas-hut' }];
+		expect(picksAfter('@Lena @Thomas', '@Lena @Thomas ', picks, again)).toEqual([lena, again]);
+	});
+
+	it('keeps both neighbours a new pick only touches', () => {
+		const next: MentionPick = { start: 12, end: 17, id: 'nina' };
+		const picked: MentionPick = { start: 5, end: 12, id: 'thomas-hut' };
+		const text = '@Lena@Thomas@Nina';
+		expect(picksAfter(text, text, [lena, next], picked)).toEqual([lena, next, picked]);
+	});
+
+	it('only carries the picks along when none was made', () => {
+		expect(picksAfter('@Lena', 'Hi @Lena', [lena])).toEqual([{ start: 3, end: 8, id: 'lena' }]);
+	});
+});
+
 describe('toStored', () => {
 	it('writes a picked handle as the id token of the person picked', () => {
 		const picks: MentionPick[] = [
@@ -72,6 +94,28 @@ describe('toStored', () => {
 
 	it('ignores a pick whose range no longer holds a handle', () => {
 		expect(toStored('with Thomas', [thomasHut])).toBe('with Thomas');
+	});
+
+	it('writes one token for two picks of the same person on one handle', () => {
+		expect(toStored('with @Thomas today', [thomasHut, { ...thomasHut }])).toBe(
+			'with @{contact:thomas-hut} today'
+		);
+	});
+
+	it('writes the latest of two people picked on one handle, whichever id is longer', () => {
+		const lenk: MentionPick = { ...thomasHut, id: 'thomas-lenk-in-the-valley' };
+		expect(toStored('with @Thomas today', [thomasHut, lenk])).toBe(
+			'with @{contact:thomas-lenk-in-the-valley} today'
+		);
+		expect(toStored('with @Thomas today', [lenk, thomasHut])).toBe(
+			'with @{contact:thomas-hut} today'
+		);
+	});
+
+	it('keeps a good pick that a later one without a handle overlaps', () => {
+		expect(toStored('with @Thomas', [thomasHut, { start: 0, end: 7, id: 'lena' }])).toBe(
+			'with @{contact:thomas-hut}'
+		);
 	});
 });
 

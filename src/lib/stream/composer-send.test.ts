@@ -86,6 +86,12 @@ describe('submitting', () => {
 		expect(state.sending).toEqual({ ...payload, anchorId: 'bob' });
 	});
 
+	it('keeps a person picked twice at one place as one token, for Stella and the device', () => {
+		const once = opened();
+		const { state } = run({ ...once, picks: [...once.picks, ...once.picks] }, submitted);
+		expect(state.sending).toEqual(payload);
+	});
+
 	it('clears the last error', () => {
 		const failed = run(opened(), submitted, { type: 'settled', failed: true }).state;
 		expect(failed.error).toEqual({ kind: 'saveFailed' });

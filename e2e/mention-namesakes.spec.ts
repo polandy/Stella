@@ -180,6 +180,48 @@ test('keeps a namesake mentioned when a journal entry is edited and saved', asyn
 	await expect(chip).toBeVisible();
 });
 
+/** Picks the lake swimmer, then steps back onto the finished handle and picks the hut warden. */
+async function pickTwice(page: Page, field: Locator, name: string) {
+	await field.pressSequentially(`With @${name}`);
+	await page.getByRole('option').filter({ hasText: LAKE }).click();
+	await expect(field).toHaveValue(`With @${name} `);
+	await field.press('ArrowLeft');
+	await page.getByRole('option').filter({ hasText: HUT }).click();
+	await expect(field).toHaveValue(`With @${name}  `);
+	await field.press('End');
+	await field.pressSequentially('uphill');
+}
+
+test('names only the person picked last when a finished handle is picked again in a note', async ({
+	page
+}) => {
+	const { name, hut } = await twoNamesakes(page);
+	await addPerson(page, 'Anneliese', { last: `Gfeller${runLetters()}` });
+
+	await page.getByRole('button', { name: 'Add note' }).click();
+	await pickTwice(page, page.getByRole('textbox', { name: 'Note' }), name);
+	await page.getByRole('button', { name: 'Add note' }).click();
+
+	const body = page.locator('.note-body').filter({ hasText: 'uphill' });
+	await expect(body).toHaveText(new RegExp(`^\\s*With @${name}\\s+uphill\\s*$`));
+	await expect(body.locator('a.mention')).toHaveAttribute('href', `/contacts/${hut}`);
+});
+
+test('names only the person picked last when a finished handle is picked again in a moment', async ({
+	page
+}) => {
+	const { name, hut } = await twoNamesakes(page);
+	await page.goto('/');
+	await appReady(page);
+
+	await pickTwice(page, page.getByLabel('What happened?'), name);
+	await page.getByRole('button', { name: /^Save/ }).click();
+
+	const moment = page.locator('article').filter({ hasText: 'uphill' }).filter({ hasText: name });
+	await expect(moment.locator(`a.mention[href="/contacts/${hut}"]`)).toBeVisible();
+	await expect(moment).toHaveText(new RegExp(`With @${name}\\s+uphill`));
+});
+
 test('creates another namesake from a moment, only with something to know them by', async ({
 	page
 }) => {
