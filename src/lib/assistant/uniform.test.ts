@@ -59,6 +59,12 @@ describe('readUniform', () => {
 		);
 	});
 
+	it('turns control characters into spaces, trims lines and caps blank lines', () => {
+		expect(readUniform({ description: 'a\u{7}b\u{1b}c' }, '')).toEqual(ok('a b c'));
+		expect(readUniform({ description: 'a \n b' }, '')).toEqual(ok('a\nb'));
+		expect(readUniform({ description: 'a\n\n\nb' }, '')).toEqual(ok('a\n\nb'));
+	});
+
 	it('refuses what is no description string, and what plaining leaves empty', () => {
 		expect(readUniform(null, 'x')).toEqual(no('empty'));
 		expect(readUniform('text', 'x')).toEqual(no('empty'));
@@ -110,6 +116,18 @@ describe('readUniform', () => {
 			ok('33 Farben')
 		);
 		expect(readUniform({ description: '1 Stein' }, 'kleiner Stein')).toEqual(no('number'));
+	});
+
+	it('does not read the parts of an English compound number as numbers', () => {
+		for (const [description, source] of [
+			['20 cards', 'twenty-one cards'],
+			['1 card', 'twenty-one cards'],
+			['20 cards', 'Twenty one cards'],
+			['5 pieces', 'Thirty-five pieces']
+		]) {
+			expect(readUniform({ description }, source)).toEqual(no('number'));
+		}
+		expect(readUniform({ description: '2 players' }, 'a two-player game')).toEqual(ok('2 players'));
 	});
 
 	it('reads the number words of the source as whole words, German and English', () => {
