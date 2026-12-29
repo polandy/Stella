@@ -232,6 +232,12 @@ test('an item saved by its code alone says so, and looking up an unknown one fin
 	await expect(card.getByTestId('stock-item-unnamed')).toHaveText('Name missing');
 	const line = page.getByTestId('stock-unnamed');
 	await expect(line).toContainText('1 without a name');
+	// Out of reach: said in a toast, the list stays.
+	await page.route('**/gifts/stock?/nameStock', (route) => route.abort());
+	await line.getByRole('button', { name: 'Look up names' }).click();
+	await expect(page.getByText('Could not save the item.')).toBeVisible();
+	await expect(card).toBeVisible();
+	await page.unroute('**/gifts/stock?/nameStock');
 	await line.getByRole('button', { name: 'Look up names' }).click();
 	await expect(page.getByText('0 named, 1 still without a name')).toBeVisible();
 	await expect(card.getByTestId('stock-item-unnamed')).toBeVisible();

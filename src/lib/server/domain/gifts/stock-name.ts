@@ -4,12 +4,7 @@ import { sniffImageMime } from '../media/avatars';
 import { viewerOf } from '../shared/idea-on-person';
 import type { GiftActor } from './gifts';
 import { lookUpProduct, type ProductLookup, type ProductSource } from './product-lookup';
-import {
-	editStockItem,
-	requireVisibleStockItem,
-	StockItemGoneError,
-	type StockRead
-} from './stock';
+import { requireVisibleStockItem, StockItemGoneError, type StockRead } from './stock';
 import type { StockCodeDeps } from './stock-code';
 import { setStockPicture, type StockPictureDeps } from './stock-picture';
 
@@ -57,18 +52,18 @@ async function nameOne(
 	lookup: ProductLookup
 ): Promise<boolean> {
 	// Read again: the member may have named or removed it while the source was asked.
-	const { item, hidden, photoId } = await requireVisibleStockItem(deps, actor, stockItemId);
+	const { item, photoId } = await requireVisibleStockItem(deps, actor, stockItemId);
 	if (!withoutName(item)) return false;
+	const tried = { ...item, updatedAt: deps.clock.now() };
 	if (lookup.status !== 'found') {
-		await deps.stock.update(actor.householdId, { ...item, updatedAt: deps.clock.now() });
+		await deps.stock.update(actor.householdId, tried);
 		return false;
 	}
-	await editStockItem(deps, actor, {
-		...item,
-		stockItemId,
+	// Not through `editStockItem`: its count check would refuse a box with more handed out than it counts, on every press.
+	await deps.stock.update(actor.householdId, {
+		...tried,
 		title: lookup.title,
-		description: item.description ?? lookup.description,
-		count: item.count - hidden
+		description: item.description ?? lookup.description
 	});
 	if (photoId === null) await keepPicture(deps, actor, stockItemId, lookup.pictures);
 	return lookup.title !== item.ean;

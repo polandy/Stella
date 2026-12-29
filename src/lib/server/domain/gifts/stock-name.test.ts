@@ -153,6 +153,26 @@ describe('nameStockItems', () => {
 		expect(row(id)).toMatchObject({ title: 'Found', count: 3 });
 	});
 
+	it('names a box with more pieces handed out than it counts', async () => {
+		const id = await add(CODES[0]!);
+		for (const giftId of ['g1', 'g2'])
+			world.db
+				.insert(gift)
+				.values({
+					id: giftId,
+					contactId: 'lea',
+					createdBy: 'u1',
+					visibility: 'shared',
+					state: 'bought',
+					title: 'Piece',
+					stockItemId: id
+				})
+				.run();
+		known.set(CODES[0]!, {});
+		expect(await press()).toEqual({ named: 1, left: 0 });
+		expect(row(id)).toMatchObject({ title: 'Found', count: 1 });
+	});
+
 	it('gives a found item the description only where it has none', async () => {
 		const bare = await add(CODES[0]!);
 		const written = await add(CODES[1]!, { description: 'My own words' });
