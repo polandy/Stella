@@ -215,6 +215,13 @@ describe('what a present and a person are called', () => {
 });
 
 describe('a present only the member sees', () => {
+	it('leaves nothing to ask the model about for a person when it is all there is', async () => {
+		addPerson('Mia');
+		addItem('secret', { visibility: 'private' });
+		expect(await suggest({ personId: 'Mia' }, answering())).toEqual({ cards: [], leftOut: 0 });
+		expect(asked).toEqual([]);
+	});
+
 	it('is told when it is the one asked about, never beside others for a person', async () => {
 		addPerson('Mia');
 		addItem('kite');
