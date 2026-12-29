@@ -8,12 +8,13 @@ import type {
 	CommandReceiptRepository,
 	CommandResults
 } from '../commands/dispatch';
-import { afterCommit, PartiallyAppliedError } from '../commands/partially-applied';
+import { PartiallyAppliedError } from '../commands/partially-applied';
 import { removeInteraction, type InteractionDeps } from '../interactions/interactions';
 import type { NoteDeps } from '../notes/notes';
 import { removeNote } from '../notes/remove-note';
 import { viewerOf } from './change-inverses';
 import { undoChangeSet, type ChangeSetDeps } from './change-sets';
+import { deleteLeftFiles } from './left-files';
 
 // An entry edited on the device after a send whose answer was lost names the version Stella has; that one is taken back and the new one written, both or neither (docs/dev/02 §2.18.2).
 
@@ -119,9 +120,7 @@ export function replacingHandlers(
 			const written = await replace.catch((error: unknown) => {
 				throw error instanceof PartiallyAppliedError ? error.cause : error;
 			});
-			await afterCommit(async () => {
-				for (const path of files) await deps.media.delete(path);
-			});
+			await deleteLeftFiles(deps, files);
 			return written;
 		};
 	return {

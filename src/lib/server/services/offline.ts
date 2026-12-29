@@ -9,6 +9,7 @@ import type * as schema from '../db/schema';
 import { pruneChangeSets } from '../domain/change-sets/change-sets';
 import type { CommandDeps, CommandReceiptRepository } from '../domain/commands/dispatch';
 import type { EntryOwnership } from '../domain/commands/photos';
+import type { Logger } from '../log/logger';
 
 // The `offline` context (docs/dev/08 §8.3, docs/dev/04 §4.11.2): the command dispatcher every change goes through; its handlers call into the other contexts.
 export interface OfflineServices {
@@ -26,9 +27,15 @@ export interface OfflineWiring {
 	db: BunSQLiteDatabase<typeof schema>;
 	clock: Clock;
 	contexts: HandlerContexts;
+	log: Pick<Logger, 'error'>;
 }
 
-export function createOfflineServices({ db, clock, contexts }: OfflineWiring): OfflineServices {
+export function createOfflineServices({
+	db,
+	clock,
+	contexts,
+	log
+}: OfflineWiring): OfflineServices {
 	const receipts = createDrizzleCommandReceiptRepository(db);
 	const entries = createDrizzleEntryOwnership(db);
 	const changeSets = createDrizzleChangeSetRepository(db);
@@ -37,7 +44,7 @@ export function createOfflineServices({ db, clock, contexts }: OfflineWiring): O
 		receipts,
 		entries,
 		pruneReceipts: () => receipts.pruneBefore(clock.now() - RECEIPT_RETENTION_MS),
-		pruneChangeSets: () => pruneChangeSets({ changeSets, media, clock }),
+		pruneChangeSets: () => pruneChangeSets({ changeSets, media, clock, log }),
 		commandDeps: {
 			receipts,
 			clock,
