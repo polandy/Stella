@@ -12,6 +12,7 @@ import { attachStockPhoto } from './photos';
 
 // The commands for the presents bought ahead (docs/dev/02 §2.25.17).
 
+/** What the stock commands are applied with. */
 export interface StockContexts {
 	receipts: Pick<CommandReceiptRepository, 'find'>;
 	gifts: { stockDeps: StockPictureDeps; giftDeps: GiftDeps };
@@ -26,6 +27,7 @@ type StockType =
 	| 'stock.photo'
 	| 'stock.photoRemove';
 
+/** The handlers of the `stock.*` commands. */
 export function stockHandlers({
 	receipts,
 	gifts
