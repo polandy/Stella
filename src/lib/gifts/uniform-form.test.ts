@@ -7,7 +7,8 @@ import {
 	startUniform,
 	uniformRow,
 	type UniformRow,
-	type UniformState
+	type UniformState,
+	uniformLine
 } from './uniform-form';
 
 const O = 'Lustiges Spiel für 2 bis 4 ab 6!';
@@ -122,5 +123,22 @@ describe('uniformRow', () => {
 		expect(
 			uniformRow({ ...UNIFORM_IDLE, note: 'slow' }, { text: O, online: false, locked: false })
 		).toEqual(row('uniform', true, 'offline', false));
+	});
+});
+
+describe('uniformLine', () => {
+	it('says where the text goes at rest, and that it stays for the stand-in', () => {
+		expect(uniformLine(null, 'nas.home.arpa')).toEqual({ note: 'goesTo', host: 'nas.home.arpa' });
+		expect(uniformLine(null, 'demo')).toEqual({ note: 'staysHere' });
+	});
+
+	it('says the row’s own note whatever the host', () => {
+		expect(uniformLine('slow', 'nas.home.arpa')).toEqual({ note: 'slow' });
+		expect(uniformLine('offline', 'demo')).toEqual({ note: 'offline' });
+	});
+
+	it('is no row without an assistant', () => {
+		expect(uniformLine(null, null)).toBeNull();
+		expect(uniformLine('done', null)).toBeNull();
 	});
 });
