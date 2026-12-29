@@ -56,7 +56,7 @@
 	}
 
 	const PICK =
-		'h-9 cursor-pointer items-center gap-1.5 rounded-control border border-border bg-card px-3 text-[0.8125rem] font-semibold whitespace-nowrap text-fg shadow-card hover:bg-card-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring pointer-coarse:h-10';
+		'h-9 cursor-pointer items-center gap-1.5 rounded-control border border-border bg-card px-3 text-[0.8125rem] font-semibold whitespace-nowrap text-fg shadow-card hover:bg-card-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring pointer-coarse:h-11';
 </script>
 
 {#snippet field(camera: boolean)}

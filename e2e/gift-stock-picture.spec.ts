@@ -74,6 +74,11 @@ test.describe('on a touch phone', () => {
 			'environment'
 		);
 		await expect(sheet.getByText('Photo', { exact: true })).toBeVisible();
+		// Filled buttons are a finger high on a touch screen (docs/dev/05 §5.9).
+		for (const name of ['Photo', 'Choose a picture']) {
+			const button = sheet.locator('label').filter({ hasText: name });
+			expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+		}
 		await expect(sheet.getByTestId('stock-picture-empty')).toBeVisible();
 		const row = sheet.getByTestId('stock-picture-row');
 		const emptyHeight = (await row.boundingBox())!.height;
