@@ -20,7 +20,9 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   (both 56 px; a tap on a picture shows it at up to 320 px), the title and
   the *Private* mark on one's own private item, the free count as a chip (`bg-success-soft`
   while something is free, `bg-bg-sunken` at none) and *3 bought*, then the place, the ages
-  (*6+*, *3–5*, *up to 12*), the value, *bought 2 Dec at the toy shop*, the note and the link.
+  (*6+*, *3–5*, *up to 12*), the value, one day (*bought 2 December 2026 at the toy shop*, else
+  *added on …*, a shop then standing by itself), the note and the link. No description: the list
+  stays calm.
   Then one line per piece handed out (`stock-piece`): the avatar (22 px), the name linking to the
   person's Gifts card, and at the right in `text-xs` `--fg-subtle` what it is for (the when
   chip's words) or *given 14 Feb 2027*. At the foot the primary *Assign…* (gift icon) on the
@@ -32,10 +34,14 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
 - **The form** is one `dialog` (`StockSheet`) — a bottom sheet on a phone, centred on a desktop:
   *What?*, the picture row (72 px high in every state: slot, one line, *Photo* on touch devices and
   *Choose a picture*; the slot with a picture is its remove button), a stepper *How many?* (−, the number, +; 1–99), *Where is it kept?* as chips of the
-  places in use plus *Somewhere else…* for a new one, then *More* unfolding *Bought on* (today on
+  places in use plus *Somewhere else…* for a new one, *Description* (a field 101 px high in every
+  state, not resizable, scrolling inside; under it a 48 px row with *181 of 600 characters* or,
+  while empty, *Helps when searching.*, and *Empty it*, 10.5rem wide, disabled while empty), then
+  *More* unfolding *Bought on* (today on
   a new item), *Bought at*, *Value* per piece, the ages, *Note* and *Link*. At the foot the
   author's *Only you see it* box, or *Shared with the household* for anyone else; *Add 3 to
-  stock* (the count in the button) or *Save*. A refusal stands in the form with its reason.
+  stock* (the count in the button) or *Save*. The changing form ends, under the fold, with *Added
+  on {day}* in small muted text. A refusal stands in the form with its reason.
 - **Assign** is a second `dialog` (`StockAssignSheet`), sheet on a phone, centred on a desktop:
   *Assign “Lego fire station”* with *1 of 3 free · Attic* under it; *For whom?* — the multiple
   `PersonSearchSelect` (chips), at most as many as are free; anyone holding an open piece is

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { placeFilter, shelves, stockPlaces, wholeFromForm, withSomethingFree } from './stock';
+import {
+	cardDay,
+	placeFilter,
+	shelves,
+	stockPlaces,
+	wholeFromForm,
+	withSomethingFree
+} from './stock';
 
 const item = (storedAt: string | null, free: number, usedUp = false, id = storedAt ?? 'none') => ({
 	id,
@@ -76,5 +83,21 @@ describe('withSomethingFree', () => {
 	it('counts the items with at least one free piece', () => {
 		expect(withSomethingFree([item('A', 2), item('B', 0), item('C', 1)])).toBe(2);
 		expect(withSomethingFree([])).toBe(0);
+	});
+});
+
+describe('cardDay', () => {
+	it('is the purchase day when the item has one', () => {
+		expect(cardDay({ boughtOn: '2026-12-12', addedOn: '2026-12-28' })).toEqual({
+			kind: 'bought',
+			day: '2026-12-12'
+		});
+	});
+
+	it('is the capture day otherwise', () => {
+		expect(cardDay({ boughtOn: null, addedOn: '2026-12-28' })).toEqual({
+			kind: 'added',
+			day: '2026-12-28'
+		});
 	});
 });
