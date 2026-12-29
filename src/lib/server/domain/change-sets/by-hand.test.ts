@@ -22,9 +22,16 @@ const DAY = '2026-12-20';
 
 let world: ReturnType<typeof changeSetDb>;
 let deleted: string[];
+let logged: unknown[];
 let issued: number;
 beforeEach(() => {
-	world = changeSetDb(createServices);
+	logged = [];
+	const log = {
+		error: (...line: unknown[]) => void logged.push(line),
+		warn: () => {},
+		info: () => {}
+	};
+	world = changeSetDb((wiring) => createServices({ ...wiring, log }));
 	deleted = [];
 	issued = 0;
 	// The files are on no disk here: only which of them would go is asked.
@@ -122,6 +129,22 @@ describe('a moment saved by hand', () => {
 		world.deps.changeSets.markUndone = markUndone;
 		expect(await undo(setId)).toEqual({ status: 'undone', kept: [] });
 		expect(inTransaction).toEqual([false, false]);
+	});
+
+	it('its undo stands, and the logger is told, when the photo files cannot be deleted', async () => {
+		const { id, setId } = await capture();
+		await attach(id);
+		const [only] = everything().photos;
+		const cause = new Error('EIO');
+		world.deps.media.delete = () => Promise.reject(cause);
+		expect(await undo(setId)).toEqual({ status: 'undone', kept: [] });
+		expect(logged).toEqual(
+			[only!.filePath, only!.thumbPath].map((file) => [
+				'deleting a media file failed',
+				{ file },
+				cause
+			])
+		);
 	});
 
 	it('undoing it takes away the person it added', async () => {
@@ -310,9 +333,7 @@ describe('a moment edited by hand', () => {
 			if (file === gone!.filePath) throw cause;
 			deleted.push(file);
 		};
-		const logged: unknown[] = [];
-		world.deps.log.error = (...line) => void logged.push(line);
-		expect(await pruneChangeSets(world.deps)).toBe(2);
+		expect(await world.services.offline.pruneChangeSets()).toBe(2);
 		expect(deleted).toEqual([gone!.thumbPath]);
 		expect(logged).toEqual([['deleting a media file failed', { file: gone!.filePath }, cause]]);
 	});
