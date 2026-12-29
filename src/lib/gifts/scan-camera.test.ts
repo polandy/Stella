@@ -76,7 +76,7 @@ function harness(options: { frames?: (Pixels | null)[]; loads?: (Error | 'ok')[]
 		view: () => views.at(-1)!,
 		/** Lets the next frame come. */
 		tick: async () => {
-			const [[id, timer]] = timers;
+			const [id, timer] = [...timers][0]!;
 			timers.delete(id);
 			now += timer.ms;
 			timer.run();
@@ -104,7 +104,7 @@ describe('scanning with the camera', () => {
 		expect(h.view()).toEqual({ camera: 'starting', picture: 'idle', stream: null });
 		expect(h.asked).toEqual([{ video: { facingMode: 'environment' } }]);
 		const stream = camera();
-		h.opens[0].resolve(stream);
+		h.opens[0]!.resolve(stream);
 		await h.settle();
 		expect(h.view()).toEqual({ camera: 'looking', picture: 'idle', stream });
 		expect(h.codes).toEqual([]);
@@ -162,7 +162,7 @@ describe('scanning with the camera', () => {
 		h.scanner.start();
 		h.scanner.stop();
 		const late = camera();
-		h.opens[0].resolve(late);
+		h.opens[0]!.resolve(late);
 		await h.settle();
 		expect(late.stopped).toEqual(['first', 'second']);
 		expect(h.looked()).toBe(0);
@@ -171,8 +171,8 @@ describe('scanning with the camera', () => {
 	it('drops a read that ends after the close', async () => {
 		const h = harness({ frames: [[CODE], [CODE]] });
 		await h.opened();
-		const [[, timer]] = h.timers;
-		timer.run();
+		const [timer] = [...h.timers.values()];
+		timer!.run();
 		h.scanner.stop();
 		await h.settle();
 		expect(h.looked()).toBe(2);
@@ -190,7 +190,7 @@ describe('scanning with the camera', () => {
 
 		h.scanner.resume();
 		const second = camera();
-		h.opens[1].resolve(second);
+		h.opens[1]!.resolve(second);
 		await h.settle();
 		// The read before the pause does not count towards the two in a row.
 		expect(h.codes).toEqual([]);
