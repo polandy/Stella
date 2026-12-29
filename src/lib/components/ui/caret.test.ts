@@ -187,6 +187,14 @@ describe('keepCaretClear', () => {
 		expect(parent.scrolled).toEqual([{ top: 0, behavior: 'instant' }]);
 	});
 
+	it('scrolls a line out from below what sticks over the top', () => {
+		const parent = scroller();
+		const head = { getBoundingClientRect: () => ({ height: 100 }) };
+		keepCaretClear(field('one\ntwo', { parent, caret: 1 }), undefined, page, head);
+		// The line starts at 100; the head ends at 110.
+		expect(parent.scrolled).toEqual([{ top: -18, behavior: 'instant' }]);
+	});
+
 	it('goes by the end of the selection, not by the end of the text', () => {
 		const parent = scroller();
 		keepCaretClear(field('one\ntwo', { parent, caret: 1 }), bar, page);
@@ -213,6 +221,14 @@ describe('keepHeadClear', () => {
 
 	it('scrolls back to a block that starts above', () => {
 		expect(scrolledFor({ top: -200, bottom: 400 })).toEqual([{ top: -218, behavior: 'instant' }]);
+	});
+
+	it('keeps a block clear of what sticks over the top as well', () => {
+		const parent = box('auto', { top: 0, bottom: 210 });
+		const head = { getBoundingClientRect: () => ({ height: 30 }) };
+		keepHeadClear(box('visible', { top: 20, bottom: 40 }, parent), bar, page, head);
+		// The band starts at 10, the head ends at 40, and 8 are kept free: the block moves down 28.
+		expect(parent.scrolled).toEqual([{ top: -28, behavior: 'instant' }]);
 	});
 
 	it('leaves a block in view where it is', () => {

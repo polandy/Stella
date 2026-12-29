@@ -595,6 +595,45 @@ test.describe('in a phone’s sheet', () => {
 		await expect(field(page)).toHaveValue('Across the garden!');
 	});
 
+	test('the Tab key never leads under the bar or the row on top, either way', async ({ page }) => {
+		await page.setViewportSize({ width: 400, height: 600 });
+		await enter(page).click();
+		await field(page).fill('Sandra wünscht sich ein Klavier. Erinnern: Notenbuch schicken.');
+		await page.getByTestId('sort-it-out').click();
+		await expect(proposals(page)).toBeInViewport();
+		const back = full(page).getByRole('button', { name: 'Text', exact: true });
+		// The top row of the sheet, its text cut to one line.
+		const row = back.locator('..');
+		const inside = () => proposals(page).evaluate((el) => el.contains(document.activeElement));
+		await back.focus();
+		for (const key of ['Tab', 'Shift+Tab']) {
+			await page.keyboard.press(key);
+			await expect.poll(inside).toBe(true);
+			let stops = 0;
+			for (; await inside(); stops++) {
+				const focused = await box(page.locator(':focus'));
+				expect(focused.y, `${key} ${stops}`).toBeGreaterThanOrEqual((await box(row)).bottom);
+				expect(focused.bottom, `${key} ${stops}`).toBeLessThanOrEqual((await box(bar(page))).y);
+				await page.keyboard.press(key);
+			}
+			expect(stops).toBeGreaterThanOrEqual(3);
+		}
+	});
+
+	test('the line being written stays below the row on top', async ({ page }) => {
+		await field(page).fill(`${LONG}\nSandra wünscht sich ein Klavier.`);
+		await page.getByTestId('sort-it-out').click();
+		await sheet(page).getByRole('button', { name: 'Text', exact: true }).click();
+		await field(page).press('Control+End');
+		await field(page).press('Control+Home');
+		await field(page).press('ArrowRight');
+		const row = sheet(page).getByRole('button', { name: 'Suggestions (1)' }).locator('..');
+		// The cursor is in the first line, so the field's top edge is the line's.
+		await expect
+			.poll(async () => (await box(field(page))).y - (await box(row)).bottom)
+			.toBeGreaterThanOrEqual(0);
+	});
+
 	test('the suggestions take the text’s place in Focus, with the way back', async ({ page }) => {
 		await enter(page).click();
 		await field(page).fill('Sandra wünscht sich ein Klavier. Erinnern: Notenbuch schicken.');

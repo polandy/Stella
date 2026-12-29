@@ -328,6 +328,8 @@
 	let bar: HTMLElement | undefined = $state();
 	/** The suggestions, the saved list or an answer. */
 	let below: HTMLElement | undefined = $state();
+	/** The way between text and suggestions in a phone's sheet, which sticks to the top. */
+	let stepRow: HTMLElement | undefined = $state();
 	let focus: ReturnType<typeof FocusDialog> | undefined = $state();
 	let isFull = $state(false);
 
@@ -340,7 +342,8 @@
 
 	// In Focus the bar stands under what scrolls, else it sticks over it.
 	const stuckBar = () => (isFull ? undefined : bar);
-	const showCaret = () => textarea && showText && keepCaretClear(textarea, stuckBar(), browserPage);
+	const showCaret = () =>
+		textarea && showText && keepCaretClear(textarea, stuckBar(), browserPage, stepRow);
 	/** So little height in Focus, as on a phone on its side with its keyboard up, that the bar takes one row. */
 	const LOW_PX = 272;
 	let height = $state(0);
@@ -370,13 +373,14 @@
 	/** What *Continue* brought may start below a long text. */
 	async function showBelow() {
 		await tick();
-		if (below) keepHeadClear(below, stuckBar(), browserPage);
+		if (below) keepHeadClear(below, stuckBar(), browserPage, stepRow);
 	}
 
-	/** The Tab key may lead to a control under the bar, which the browser takes for visible. */
+	/** The Tab key may lead to a control under the bar or the row on top, which the browser takes for visible. */
 	function showFocused({ target }: FocusEvent) {
-		if (target instanceof HTMLElement && target !== textarea && target.matches(':focus-visible'))
-			keepHeadClear(target, stuckBar(), browserPage);
+		if (!(target instanceof HTMLElement) || target === textarea || stepRow?.contains(target))
+			return;
+		if (target.matches(':focus-visible')) keepHeadClear(target, stuckBar(), browserPage, stepRow);
 	}
 
 	/** A saved text takes its height with it: the page may stand far below the form then. */
@@ -964,6 +968,7 @@
 				{#if stepped && review}
 					<!-- A phone's sheet holds either the text or the proposals; this switches between them. -->
 					<div
+						bind:this={stepRow}
 						class="flex min-w-0 items-center gap-2 bg-card px-3 pt-2 text-sm [@media(min-height:36rem)]:sticky [@media(min-height:36rem)]:top-0 [@media(min-height:36rem)]:z-10"
 					>
 						{#if sorter.onSuggestions}
