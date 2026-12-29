@@ -1,8 +1,10 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
+import { STOCK_MARKER } from '../../assistant/stock-prompt';
 import { UNIFORM_MARKER } from '../../assistant/uniform';
 import { addedOf } from './demo-added';
 import { sentTextOf } from './demo-model.text';
 import { ownOf } from './demo-model.own';
+import { matchesOf } from './demo-model.stock';
 import { uniformOf } from './demo-model.uniform';
 import type { ActionWord, Intent, RawChange } from '../../assistant/reading';
 import type { CompletionRequest, LanguageModel } from '../domain/assistant/ports';
@@ -340,6 +342,7 @@ export function createDemoModel(): LanguageModel {
 	return {
 		async complete({ system, user, schema }: CompletionRequest) {
 			if (system.startsWith(UNIFORM_MARKER)) return uniformOf(sentTextOf(user));
+			if (system.startsWith(STOCK_MARKER)) return matchesOf(user);
 			return system.startsWith(ASK_MARKER)
 				? answerQuestion(user, JSON.stringify(schema).includes('"lookups"'))
 				: readingOf(user);

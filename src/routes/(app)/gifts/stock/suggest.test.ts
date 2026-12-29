@@ -40,6 +40,13 @@ beforeEach(() => {
 	db.insert(schema.contact)
 		.values({ id: 'mia', ...mine, displayName: 'Mia', firstName: 'Mia' })
 		.run();
+	// A gift of any "last three years", so she is offered whatever day the test runs on.
+	db.insert(schema.gift)
+		.values({
+			...{ id: 'scarf', contactId: 'mia', createdBy: MEMBER.id },
+			...{ state: 'given', title: 'Scarf', givenOn: '2999-01-01' }
+		})
+		.run();
 	db.insert(schema.giftStockItem)
 		.values({ id: 'kite', ...mine, title: 'Kite', count: 1 })
 		.run();
@@ -86,7 +93,7 @@ describe('suggest', () => {
 			kind: 'data',
 			data: { suggestions: { cards: [{ contactId: 'mia', stockItemId: 'kite' }] } }
 		});
-		expect(db.select().from(schema.gift).all()).toEqual([]);
+		expect(db.select({ id: schema.gift.id }).from(schema.gift).all()).toEqual([{ id: 'scarf' }]);
 	});
 
 	it('asks for reasons in the member’s own language', async () => {
@@ -101,8 +108,12 @@ describe('suggest', () => {
 	});
 
 	it('refuses neither, both and a person who is not there', async () => {
-		for (const fields of [{}, { stockItemId: 'kite', contactId: 'mia' }, { contactId: 'gone' }])
-			expect(await post(fields)).toMatchObject({ kind: 'error' });
+		const refused: Record<string, string>[] = [
+			{},
+			{ stockItemId: 'kite', contactId: 'mia' },
+			{ contactId: 'gone' }
+		];
+		for (const fields of refused) expect(await post(fields)).toMatchObject({ kind: 'error' });
 		expect(asked).toEqual([]);
 	});
 

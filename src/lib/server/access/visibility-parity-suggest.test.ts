@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
-import { eq } from 'drizzle-orm';
-import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
+import { eq, inArray } from 'drizzle-orm';
 import { mentionToken } from '../../mentions/mentions';
 import * as schema from '../db/schema';
 import type { CompletionRequest } from '../domain/assistant/ports';
@@ -12,13 +11,14 @@ import { createServices } from '../services/app-services';
 import { testConfig } from '../testing/test-config';
 import { H1, seedParityDb, U1, U2, VIEWERS } from './visibility-parity.fixture';
 
-// What *Who could this suit?* and *Ask the assistant* tell the model (docs/dev/02 §2.28.18), over the parity fixture: user 2 asks about everything there is, and nothing hidden from them, nor what is private to them alone, is in any prompt. Each case also runs against a read that leaks it, so a check that could not fail would.
+// What user 2 can make Stella tell the model (docs/dev/02 §2.28.18): nothing hidden from them or private to them alone.
+// Each case also runs against a read that leaks it, so a check that cannot fail would show.
 
 const TODAY = '2026-12-20';
 const AUTHOR = VIEWERS.u1!;
 const ASKING = VIEWERS.u2!;
 
-let db: BunSQLiteDatabase<typeof schema>;
+let db: ReturnType<typeof seedParityDb>;
 let deps: StockSuggestDeps;
 let asked: CompletionRequest[];
 
@@ -35,6 +35,7 @@ beforeEach(() => {
 	rename('c-shared', 'Lea', 'Muster');
 	rename('c-self-u2', 'Nina', 'Probst');
 	rename('c-priv-u1', 'Viktor', 'Geheim');
+	rename('c-priv-u2', 'Otto', 'Eigen');
 	db.insert(schema.note)
 		.values([
 			{
@@ -46,6 +47,10 @@ beforeEach(() => {
 			{ id: 'x2', ...secret, createdBy: U1, body: 'other-private-note' },
 			{ id: 'x3', ...secret, createdBy: U2, body: 'own-private-note' }
 		])
+		.run();
+	// Five ideas are told at most: the fixture's own would crowd out the ones looked for.
+	db.delete(schema.gift)
+		.where(inArray(schema.gift.id, ['g-shared', 'g-shared-u2']))
 		.run();
 	const given = { state: 'given', givenOn: '2026-02-01' } as const;
 	db.insert(schema.gift)
@@ -162,7 +167,9 @@ const leaks = {
 	}),
 	stockOfTheAuthor: (reads) => ({
 		stock: {
-			listVisibleTo: () => reads.stock.listVisibleTo(AUTHOR),
+			// The pieces kept from user 2 not counted, so the item looks free.
+			listVisibleTo: async () =>
+				(await reads.stock.listVisibleTo(AUTHOR)).map((read) => ({ ...read, assigned: 0 })),
 			findVisibleTo: (_, id) => reads.stock.findVisibleTo(AUTHOR, id),
 			piecesVisibleTo: (_, ids) => reads.stock.piecesVisibleTo(AUTHOR, ids)
 		}
@@ -202,7 +209,7 @@ describe('what the model is told', () => {
 		expect(told).toContain('friend of Nina');
 		expect(told).toContain('school: 2nd grade');
 		expect(told).toMatch(/^P\d+: Lea,/m);
-		expect(told).not.toMatch(/Muster|Probst|Geheim/);
+		expect(told).not.toMatch(/Muster|Probst|Geheim|Eigen/);
 		expect(told).not.toContain('044 555');
 		expect(told).not.toMatch(/c-shared|st-shared|c-priv|user-[12]/);
 	});

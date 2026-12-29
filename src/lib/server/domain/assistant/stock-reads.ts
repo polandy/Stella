@@ -52,7 +52,8 @@ const SuggestSchema = v.pipe(
 	v.check((args) => (args.stockId === undefined) !== (args.personId === undefined))
 );
 
-async function stockOf(deps: StockReadDeps, viewer: Viewer) {
+/** Every item the member sees, with the pieces they see. */
+export async function stockOf(deps: StockReadDeps, viewer: Viewer) {
 	const reads = await deps.stock.listVisibleTo(viewer);
 	const pieces = await deps.stock.piecesVisibleTo(
 		viewer,
@@ -93,8 +94,8 @@ export async function listStock(
 	return { items: shown.map((one) => itemView(one, whole)) };
 }
 
-/** Everyone who may be a candidate: not the reader's own person, not somebody departed. */
-async function candidates(deps: StockReadDeps, viewer: Viewer) {
+/** Everyone the member may give to: not the reader's own person, not somebody departed. */
+export async function candidates(deps: StockReadDeps, viewer: Viewer) {
 	const [directory, own] = await Promise.all([
 		deps.directory.listVisibleTo(viewer),
 		deps.ownPeople.membersOwnPeople(viewer.householdId)
@@ -114,10 +115,10 @@ async function candidates(deps: StockReadDeps, viewer: Viewer) {
 					: [];
 			})
 	);
-	return { people: found.flat(), names, own };
+	return { people: found.flat(), names, own, directory };
 }
-type Candidate = Awaited<ReturnType<typeof candidates>>['people'][number];
-type Known = Awaited<ReturnType<typeof candidates>>;
+export type Candidate = Awaited<ReturnType<typeof candidates>>['people'][number];
+export type Known = Awaited<ReturnType<typeof candidates>>;
 
 const givenLately = ({ gifts }: Candidate, today: string) => {
 	const since = `${Number(today.slice(0, 4)) - GIVEN_YEARS}${today.slice(4)}`;
@@ -162,7 +163,8 @@ async function kinshipOf(deps: StockReadDeps, viewer: Viewer, known: Known, id: 
 	return [...new Set(said.flat())];
 }
 
-async function factsFor(
+/** What a model is told of one person. */
+export async function factsFor(
 	deps: StockReadDeps,
 	viewer: Viewer,
 	known: Known,
@@ -200,14 +202,13 @@ export interface SuggestArgs {
 	occasion?: Occasion | undefined;
 }
 
-async function forItem(
-	deps: StockReadDeps,
-	viewer: Viewer,
-	known: Known,
+/** Whom an item is weighed for: its shortlist, then who was given something lately; nobody holding an open piece. */
+export function peopleOfferedFor(
+	known: Pick<Known, 'people'>,
 	entry: Entry,
 	today: string,
-	occasion: Occasion | undefined
-) {
+	occasion?: Occasion
+): Candidate[] {
 	const holders = holdersOf(entry.pieces);
 	const free = known.people.filter((one) => !holders.includes(one.id));
 	const fits = peopleFor(
@@ -227,7 +228,18 @@ async function forItem(
 	const more = free
 		.filter((one) => !fits.includes(one) && givenLately(one, today).length > 0)
 		.slice(0, MORE_MOST);
-	const chosen = [...fits, ...more].slice(0, PEOPLE_MOST);
+	return [...fits, ...more].slice(0, PEOPLE_MOST);
+}
+
+async function forItem(
+	deps: StockReadDeps,
+	viewer: Viewer,
+	known: Known,
+	entry: Entry,
+	today: string,
+	occasion: Occasion | undefined
+) {
+	const chosen = peopleOfferedFor(known, entry, today, occasion);
 	return {
 		item: itemView(entry, true),
 		candidates: await Promise.all(

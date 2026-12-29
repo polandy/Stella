@@ -38,8 +38,20 @@
 		error: string | null;
 		onEdit: () => void;
 		onAssign: () => void;
+		/** *Who could this suit?*; null without an assistant. */
+		onSuggest?: (() => void) | null;
+		/** Whether Stella can be reached, which a suggestion needs. */
+		online?: boolean;
 	}
-	let { item, viewerId, error, onEdit, onAssign }: Props = $props();
+	let {
+		item,
+		viewerId,
+		error,
+		onEdit,
+		onAssign,
+		onSuggest = null,
+		online = true
+	}: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -181,19 +193,33 @@
 		</ul>
 	{/if}
 	<FormError message={error} variant="inline" />
-	<div class="flex items-center justify-end gap-1">
+	<div class="flex flex-wrap items-center justify-end gap-1">
 		{#if item.free > 0}
 			<Button
 				variant="primary"
 				size="sm"
 				type="button"
 				icon="gift"
-				class="mr-auto"
+				class={onSuggest ? '' : 'mr-auto'}
 				onclick={onAssign}
 				data-testid="stock-item-assign"
 			>
 				{t('gifts.stock.assign.open')}
 			</Button>
+			{#if onSuggest}
+				<Button
+					variant="ghost"
+					size="sm"
+					type="button"
+					icon="sparkle"
+					class="mr-auto"
+					disabled={!online}
+					onclick={onSuggest}
+					data-testid="stock-item-suggest"
+				>
+					{online ? t('gifts.stock.suggest.open') : t('assistant.needsConnection')}
+				</Button>
+			{/if}
 		{/if}
 		<Button
 			variant="ghost"

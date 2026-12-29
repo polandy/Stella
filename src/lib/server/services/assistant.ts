@@ -16,6 +16,7 @@ import type { RelatedReads } from '../domain/assistant/weigh-links';
 import type { PersonStandingReads } from '../domain/contacts/remove-contact';
 import type { RecordReads } from '../domain/assistant/weigh-records';
 import type { StockReadDeps } from '../domain/assistant/stock-reads';
+import type { StockSuggestDeps } from '../domain/assistant/suggest-for-stock';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
 import type { GiftDeps } from '../domain/gifts/gifts';
 import type { ImportantDateRepository } from '../domain/dates/important-dates';
@@ -24,12 +25,14 @@ import type { OwnPersonReads } from '../domain/shared/idea-on-person';
 
 const MS_PER_SECOND = 1000;
 
-// The `assistant` context (docs/dev/08 §8.3): *Sort it out*, *Ask* and the form of a description (docs/dev/02 §2.28); null when this instance has no assistant, so the button appears nowhere.
+// The `assistant` context (docs/dev/08 §8.3): *Sort it out*, *Ask*, the form of a description, the gift stock (docs/dev/02 §2.28); null without a configured assistant, so no button appears.
 export interface AssistantServices {
 	sortItOutDeps: SortItOutDeps;
 	askDeps: AskDeps;
 	/** A description rewritten into the household's form (§2.28.17). */
 	uniformDeps: UniformDeps;
+	/** What from the gift stock suits whom (§2.28.18). */
+	suggestDeps: StockSuggestDeps;
 	/** What Settings shows of the configuration, the key masked (docs/dev/02 §2.28.7). */
 	summary: AssistantSummary;
 }
@@ -74,34 +77,37 @@ export function createAssistantToolLayer({
 	reads
 }: Pick<AssistantWiring, 'directory' | 'reads'>) {
 	const lookups = createAskLookups({ ...reads, directory });
+	const facts = createPersonFactReads({
+		contacts: reads.contacts,
+		fields: reads.fields,
+		homeReads: reads.homeReads,
+		ties: reads.ties
+	});
+	const stockReads: StockReadDeps = {
+		directory,
+		facts,
+		get stock() {
+			return reads.stock;
+		},
+		get ownPeople() {
+			return reads.gifts.ownPeople;
+		},
+		get gifts() {
+			return reads.gifts.gifts;
+		},
+		get notes() {
+			return reads.notes.notes;
+		},
+		get ties() {
+			return reads.ties;
+		}
+	};
 	const tools = createAssistantTools({
 		lookups,
-		facts: createPersonFactReads({
-			contacts: reads.contacts,
-			fields: reads.fields,
-			homeReads: reads.homeReads,
-			ties: reads.ties
-		}),
+		facts,
 		related: reads.related,
 		standings: reads.standings,
-		stock: {
-			directory,
-			get stock() {
-				return reads.stock;
-			},
-			get ownPeople() {
-				return reads.gifts.ownPeople;
-			},
-			get gifts() {
-				return reads.gifts.gifts;
-			},
-			get notes() {
-				return reads.notes.notes;
-			},
-			get ties() {
-				return reads.ties;
-			}
-		},
+		stock: stockReads,
 		// Read when a record is looked for, so a wiring that never weighs needs none.
 		records: {
 			get gifts() {
@@ -131,7 +137,7 @@ export function createAssistantToolLayer({
 			}
 		}
 	});
-	return { lookups, tools };
+	return { lookups, tools, stockReads };
 }
 
 /** The assistant group, or null when this instance has no model configured. */
@@ -160,11 +166,12 @@ export function createAssistantServices({
 		assistant.mode === 'demo' ? DEFAULT_ASSISTANT_TIMEOUT_SECONDS : assistant.timeoutSeconds;
 	const deadline = () => timeout(seconds * MS_PER_SECOND);
 	// One tool layer for both: *Ask* looks up through it, *Sort it out* weighs with it (docs/dev/02 §2.28.10).
-	const { lookups, tools } = createAssistantToolLayer({ directory, reads });
+	const { lookups, tools, stockReads } = createAssistantToolLayer({ directory, reads });
 	return {
 		sortItOutDeps: { directory, model, tools, contextReads, ownPeople, deadline },
 		askDeps: { model, lookups, deadline },
 		uniformDeps: { model, deadline },
+		suggestDeps: { model, reads: stockReads, deadline },
 		summary: assistantSummary(assistant)
 	};
 }

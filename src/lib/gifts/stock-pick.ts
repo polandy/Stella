@@ -1,8 +1,10 @@
 import { dayParts } from '../dates/calendar';
+import { addDays } from '../dates/month';
 import type { SelectablePerson } from '../people/select';
 import type { GiftState } from './gifts';
 import { holdersOf, stockWhenOf, type StockOccasion } from './stock-assign';
 import {
+	FIT_DAYS,
 	FIT_MOST,
 	fitsPerson,
 	peopleFor,
@@ -62,6 +64,12 @@ export interface StockPick<I> {
 
 const ANY_AGE = { ageFrom: null, ageTo: null };
 
+/** Their birthday or Christmas within 90 days, whichever is sooner. */
+function nextWithin(person: Omit<PickPerson, 'own'>, today: string): PickOccasion | null {
+	const [fit] = peopleFor(ANY_AGE, [{ ...person, own: false, holds: false }], today);
+	return fit ? { occasion: fit.occasion, on: fit.on } : null;
+}
+
 /** The free items for a person, out of those the reader sees; null for somebody who died or is archived. */
 export function stockPick<I extends PickableItem>(
 	items: readonly I[],
@@ -70,8 +78,7 @@ export function stockPick<I extends PickableItem>(
 	today: string
 ): StockPick<I> | null {
 	if (person.gone) return null;
-	const [fit] = peopleFor(ANY_AGE, [{ ...person, own: false, holds: false }], today);
-	const next = fit ? { occasion: fit.occasion, on: fit.on } : null;
+	const next = nextWithin(person, today);
 	const on = next?.on ?? today;
 
 	const free = items.filter((item) => item.free > 0);
@@ -109,6 +116,23 @@ export function presetOccasion(
 ): StockOccasion {
 	if (next) return next.occasion;
 	return stockWhenOf('birthday', { recordedBirth }, today) ? 'birthday' : 'now';
+}
+
+/** The occasion a suggestion is for: the one said while it lies within 90 days, else the one the sheet would start with. */
+export function suggestedOccasion(
+	person: Pick<PickPerson, 'id' | 'recordedBirth' | 'birthYearEstimate'>,
+	said: StockOccasion | null,
+	today: string
+): { occasion: StockOccasion; on: string | null } {
+	const on = said && stockWhenOf(said, person, today)?.on;
+	if (said === 'now' || (said && on && on <= addDays(today, FIT_DAYS)))
+		return { occasion: said, on: on ?? null };
+	const occasion = presetOccasion(
+		nextWithin({ ...person, gone: false }, today),
+		person.recordedBirth,
+		today
+	);
+	return { occasion, on: stockWhenOf(occasion, person, today)?.on ?? null };
 }
 
 /** The sheet's occasion after a tick: the first person ticked sets it, unless one was chosen by hand. */

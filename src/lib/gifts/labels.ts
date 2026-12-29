@@ -3,6 +3,7 @@ import type { Translate } from '../i18n/translate';
 import { isGiftOccasionPreset, type GiftState } from './gifts';
 import type { GiverView, SingleGiverView } from './giver';
 import type { NextOccasion } from './idea-list';
+import type { StockOccasion } from './stock-assign';
 import { whenChip } from '../when/labels';
 import type { When } from '../when/when';
 
@@ -199,6 +200,28 @@ export function storyGiftLabel(
 	const from =
 		state === 'given' && giver.kind !== 'household' ? giverLabel(t, giver, 'given') : null;
 	return from === null ? t(`gifts.story.${state}`) : t('gifts.story.receivedFrom', { from });
+}
+
+/** *Birthday · 14 Feb 2027*, *Christmas · 24 Dec 2026*: what a present from the stock would be for; null for *now*. */
+export function stockOccasionLabel(
+	lang: DateLanguage,
+	{ occasion, on }: { occasion: StockOccasion; on: string | null }
+): string | null {
+	if (occasion === 'now' || on === null) return null;
+	const day = { day: dayLabel(lang, on) };
+	return occasion === 'birthday'
+		? lang.t('gifts.stock.assign.birthdayOn', day)
+		: lang.t('gifts.stock.assign.christmasOn', day);
+}
+
+/** The line under somebody coming up: *Birthday · 14 Feb 2027 · turns 8*. */
+export function comingUpLabel(
+	lang: DateLanguage,
+	near: { occasion: StockOccasion; on: string; turns: number | null }
+): string {
+	const turns =
+		near.turns === null ? null : lang.t('gifts.stock.assign.turns', { age: near.turns });
+	return [stockOccasionLabel(lang, near), turns].filter(Boolean).join(' · ');
 }
 
 /** The ages printed on a box (*6+*, *3–5*); null where it says none. */

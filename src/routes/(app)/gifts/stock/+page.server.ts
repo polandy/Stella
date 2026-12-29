@@ -20,6 +20,7 @@ import { ANSWER_IN_PLACE, setIdOf } from '#lib/undo/saved-notice.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import { applyCommandFromForm, textOf, type CommandFormEdge } from '../../_shared/command-form';
 import { assignStockFromForm } from '../../_shared/stock-assign-action';
+import { suggestAction } from './suggest';
 import { uniformAction } from './uniform';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -87,6 +88,7 @@ const TARGET = { contactId: '', back: STOCK_PATH };
 
 export const actions = {
 	uniform: uniformAction,
+	suggest: suggestAction,
 
 	/** *Add to stock* when the outbox could not take it: the reason comes back to the form. */
 	addStock: async ({ request, locals }) => {

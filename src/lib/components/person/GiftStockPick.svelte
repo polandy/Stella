@@ -49,7 +49,14 @@
 
 {#if pick && picking}
 	<div bind:this={panel}>
-		<StockPickPanel {pick} onAssign={assign} onClose={() => (picking = false)} />
+		{#key c.id}
+			<StockPickPanel
+				{pick}
+				onAssign={assign}
+				onClose={() => (picking = false)}
+				askFor={data.assistant && data.user?.selfContactId !== c.id ? c.id : null}
+			/>
+		{/key}
 	</div>
 {:else if pick?.line}
 	<StockLine count={pick.count} occasion={pick.line.occasion} onPick={() => (picking = true)} />
