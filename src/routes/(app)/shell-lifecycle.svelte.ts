@@ -1,4 +1,5 @@
 import { afterNavigate, beforeNavigate, goto, invalidate, refreshAll } from '$app/navigation';
+import { page } from '$app/state';
 import { useTranslate } from '#lib/i18n/context.svelte.js';
 import { announceMember } from '#lib/pwa/member-binding.js';
 import { outbox } from '#lib/pwa/outbox.svelte.js';
@@ -6,7 +7,7 @@ import { reachability } from '#lib/pwa/reachability.svelte.js';
 import { loadsMorePages } from '#lib/stream/pages.js';
 import { refreshPeopleIfChanged, shellReloads } from '#lib/sync/people-freshness.js';
 import type { Removals } from '#lib/undo/context.svelte.js';
-import { navigationTurns, repeatedSteps } from '#lib/undo/navigation-turns.js';
+import { navigationTurns, repeatedSteps, stepsHome } from '#lib/undo/navigation-turns.js';
 import { onMount, untrack } from 'svelte';
 import { ACCOUNT_LINKED_NOTICE_MS, takeAccountLinked } from './account-linked';
 
@@ -53,9 +54,11 @@ export function keepShellCurrent({ data, removals, outboxPhrases, onStep }: Shel
 	// Leaving ends the undo window (docs/dev/04 §4.9): a navigation waits for the requests; an unload or native form post (never replayed as a GET) sends them with keepalive.
 	const turns = navigationTurns();
 	const steps = repeatedSteps();
+	const home = stepsHome();
 	// The window's own event, since SvelteKit's navigation hooks stay silent while another page is loading.
 	onMount(() => {
 		const onPopState = () => {
+			if (home.landed(location.href)) return;
 			if (!steps.wasRepeat()) onStep();
 		};
 		window.addEventListener('popstate', onPopState);
@@ -73,11 +76,16 @@ export function keepShellCurrent({ data, removals, outboxPhrases, onStep }: Shel
 		if (from && loadsMorePages(from.url, to.url)) return;
 		const delta = navigation.type === 'popstate' ? navigation.delta : 0;
 		navigation.cancel();
-		void removals.flush().then(() => {
+		if (delta) home.started(page);
+		void (async () => {
+			// Before the router is back, a relative form action would post to the other page, and a repeated step would overtake it.
+			await home.settled();
+			if (!stillLatest()) return;
+			await removals.flush();
 			if (!stillLatest()) return;
 			if (delta) steps.repeat(() => history.go(delta));
 			else void goto(to.url);
-		});
+		})();
 	});
 	onMount(() => {
 		const flush = () => void removals.flush();
