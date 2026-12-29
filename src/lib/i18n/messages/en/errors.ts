@@ -161,6 +161,8 @@ export const errors = {
 	'errors.gift.recipientGone': 'That person is no longer here — choose someone else.',
 	'errors.giftGroup.recipients': 'Choose who the idea is for — up to 50 people.',
 	'errors.giftGroup.nobody': 'Nobody can get this idea for that time. Choose another.',
+	'errors.giftGroup.noneToGive':
+		'Nobody is left to set: each idea has a giver or is already bought.',
 	'errors.giftGroup.surpriseStays':
 		'This is a surprise for a member of the household. On their own, the other gifts would give it away.',
 	'errors.gift.couldNotSave': 'Could not save the gift.',

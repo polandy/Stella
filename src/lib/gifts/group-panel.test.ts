@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PartialDate } from '../dates/partial-date';
 import {
 	alsoFor,
+	awaitsGiver,
 	giftGroupPanelPath,
 	panelOrder,
 	onePerPerson,
@@ -67,5 +68,24 @@ describe('giftGroupPanelPath', () => {
 		expect(path).toBe('/contacts/mia?group=gg%201#section-gifts');
 		expect(opensGiftGroup(new URL(path, 'https://stella.test'))).toBe('gg 1');
 		expect(opensGiftGroup(new URL('https://stella.test/contacts/mia#section-gifts'))).toBeNull();
+	});
+});
+
+describe('awaitsGiver', () => {
+	it('takes an idea nobody gives yet', () => {
+		expect(awaitsGiver({ state: 'idea', giver: { kind: 'none' } })).toBe(true);
+	});
+
+	it.each(['bought', 'given'] as const)('leaves a %s gift', (state) => {
+		expect(awaitsGiver({ state, giver: { kind: 'none' } })).toBe(false);
+	});
+
+	it.each([
+		{ kind: 'household' },
+		{ kind: 'unseen' },
+		{ kind: 'left', name: 'Ruth' },
+		{ kind: 'person', contactId: 'oma', name: 'Oma' }
+	] as const)('leaves an idea somebody gives ($kind)', (giver) => {
+		expect(awaitsGiver({ state: 'idea', giver })).toBe(false);
 	});
 });

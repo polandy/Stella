@@ -2,6 +2,7 @@
 	import { issueCommandOrNull } from '#lib/commands/issue.svelte.js';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { goto } from '$app/navigation';
+	import GiftGiversField from '#lib/components/person/GiftGiversField.svelte';
 	import { browser } from '$app/env';
 	import { giftGroupAddCommand, groupNotedOf } from '#lib/components/gifts/gift-group-command.js';
 	import GroupPreviewRow from '#lib/components/gifts/GroupPreviewRow.svelte';
@@ -17,12 +18,14 @@
 	import {
 		groupLanding,
 		groupSummary,
+		groupVisibility,
 		previewRows,
 		recipientsField,
 		shortcutPressed,
 		formBirths,
 		type GroupFormRow,
-		type GroupShortcut
+		type GroupShortcut,
+		type GroupVisibility
 	} from '#lib/gifts/group-form.js';
 	import { GIFT_GROUP_MAX_RECIPIENTS } from '#lib/gifts/group-plan.js';
 	import { GIFT_WHEN_KINDS } from '#lib/gifts/idea-when.js';
@@ -52,7 +55,8 @@
 	let when = $state<When | null>(null);
 	let title = $state('');
 	let showMore = $state(false);
-	let visibility = $state<'shared' | 'private' | typeof SURPRISE>('shared');
+	let pickedVisibility = $state<GroupVisibility | null>(null);
+	let givers = $state<string[]>([]);
 	let picked = $state<string[]>([]);
 
 	const previews = $derived(previewRows(when, rows, birthOf, today));
@@ -65,9 +69,17 @@
 	const keptFrom = $derived(
 		recipients.map((r) => r.contactId).filter((id) => data.keptFrom.includes(id))
 	);
-	$effect(() => {
-		if (visibility === SURPRISE && keptFrom.length === 0) visibility = 'shared';
-	});
+	const visibility = $derived(
+		groupVisibility(pickedVisibility, {
+			hasGiver: givers.length > 0,
+			keptFrom: keptFrom.length,
+			ownAmong: recipients.some((r) => r.contactId === data.user.selfContactId)
+		})
+	);
+	// Picking a giver makes a shared idea a surprise again, as on one person's card (D4).
+	function gave() {
+		if (pickedVisibility === 'shared') pickedVisibility = null;
+	}
 
 	const back = $derived(anchor ? contactSectionPath(anchor, 'gifts') : '/gifts');
 	const full = $derived(rows.length >= GIFT_GROUP_MAX_RECIPIENTS);
@@ -185,6 +197,17 @@
 					<span class="text-xs font-medium text-fg-muted">{t('gifts.form.link')}</span>
 					<input name="url" inputmode="url" placeholder="https://" class="{INPUT} w-full" />
 				</label>
+				<GiftGiversField
+					bind:values={givers}
+					label={t('gifts.giver.who')}
+					ties={[]}
+					household={data.householdGivers}
+					people={data.people}
+					recipientId=""
+					leftOut={recipients.map((r) => r.contactId)}
+					selfContactId={data.user.selfContactId}
+					onchange={gave}
+				/>
 			{:else}
 				<button
 					type="button"
@@ -268,22 +291,33 @@
 				<fieldset class="flex flex-wrap items-center gap-4">
 					<legend class="sr-only">{t('common.visibility')}</legend>
 					<label class="flex items-center gap-1.5">
-						<input type="radio" name="visibility" value="shared" bind:group={visibility} />{t(
-							'common.shared'
-						)}
+						<input
+							type="radio"
+							name="visibility"
+							value="shared"
+							checked={visibility === 'shared'}
+							onchange={() => (pickedVisibility = 'shared')}
+						/>{t('common.shared')}
 					</label>
 					{#if keptFrom.length}
 						<label class="flex items-center gap-1.5">
-							<input type="radio" name="visibility" value={SURPRISE} bind:group={visibility} />{t(
-								'gifts.surprise.choice',
-								{ name: names(keptFrom) }
-							)}
+							<input
+								type="radio"
+								name="visibility"
+								value={SURPRISE}
+								checked={visibility === SURPRISE}
+								onchange={() => (pickedVisibility = SURPRISE)}
+							/>{t('gifts.surprise.choice', { name: names(keptFrom) })}
 						</label>
 					{/if}
 					<label class="flex items-center gap-1.5">
-						<input type="radio" name="visibility" value="private" bind:group={visibility} />{t(
-							'common.private'
-						)}
+						<input
+							type="radio"
+							name="visibility"
+							value="private"
+							checked={visibility === 'private'}
+							onchange={() => (pickedVisibility = 'private')}
+						/>{t('common.private')}
 					</label>
 				</fieldset>
 				<span class="ml-auto flex gap-2">

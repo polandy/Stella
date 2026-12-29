@@ -19,6 +19,8 @@
 		people: SelectablePerson[];
 		/** The one person the search leaves out: whoever the gift is for. */
 		recipientId: string;
+		/** More the gift is for, where it is for several (§2.25.11); one already chosen stays, for Stella to refuse. */
+		leftOut?: readonly string[];
 		/** Own person of the viewer: alone as the giver, the line reads *From me*. */
 		selfContactId?: string | null;
 		/** Quiet by default: a line saying *From us* until someone opens it (a given gift's *Von*). */
@@ -34,6 +36,7 @@
 		household,
 		people,
 		recipientId,
+		leftOut = [],
 		selfContactId = null,
 		optional = false,
 		onchange
@@ -68,7 +71,10 @@
 	});
 	/** *Me*, then *Us*, then the suggestions in their order, then everyone else: the list's first entries. */
 	const options = $derived.by(() => {
-		const searchable = people.filter((person) => person.id !== recipientId);
+		const searchable = people.filter(
+			(person) =>
+				person.id !== recipientId && (!leftOut.includes(person.id) || values.includes(person.id))
+		);
 		const myself = searchable.find((person) => person.id === selfContactId);
 		const byId = new Map(searchable.map((person) => [person.id, person]));
 		const first = [...ties, ...household]

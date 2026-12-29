@@ -1,9 +1,11 @@
 import { todayFor } from '../../../dates/today';
 import { GIFT_GROUP_MAX_RECIPIENTS } from '../../../gifts/group-plan';
 import { hasGiftDay } from '../../../gifts/gifts';
+import { awaitsGiver } from '../../../gifts/group-panel';
 import { phrase } from '../../../i18n/phrase';
 import { checkWhen } from '../../../when/resolve';
 import { sameWhen, type When } from '../../../when/when';
+import { giverViewOf } from '../../../gifts/giver';
 import type { Viewer } from '../../access/visibility';
 import {
 	groupIdeaFor,
@@ -20,11 +22,13 @@ import { givesSurpriseAway } from './surprise-group';
 import { orNull, viewerOf } from '../shared/idea-on-person';
 import {
 	GiftGoneError,
+	giverOf,
 	InvalidGiftError,
 	titleOf,
 	urlOf,
 	type Gift,
-	type GiftActor
+	type GiftActor,
+	type GiverChoice
 } from './gifts';
 
 // Following a group up (docs/dev/02 §2.25.11): who has it, who is still to get it, and the rest.
@@ -164,6 +168,49 @@ export async function editGiftGroup(
 		update
 	});
 	return { groupId: found.group.id, giftIds: update.map((g) => g.id), kept };
+}
+
+export interface AssignGiftGroupGiverInput extends GiftGroupRef {
+	giver: GiverChoice;
+	coGivers?: GiverChoice[] | undefined;
+	/** Kept from the members the gifts are for; only their author decides, absent keeps each as it is. */
+	hiddenFromRecipient?: boolean | undefined;
+}
+
+/** Who gives every idea of the group nobody gives yet; a bought, given or taken one stays (§2.25.11). */
+export async function assignGiftGroupGiver(
+	deps: Pick<GiftGroupDeps, 'groups' | 'contacts' | 'ownPeople' | 'clock'>,
+	actor: GiftActor,
+	input: AssignGiftGroupGiverInput
+): Promise<{ groupId: string; giftIds: string[] }> {
+	const found = await requireGroup(deps, actor, input.groupId);
+	const waiting = found.gifts.filter((g) => awaitsGiver({ state: g.state, giver: giverViewOf(g) }));
+	if (waiting.length === 0) throw new InvalidGiftError(phrase('errors.giftGroup.noneToGive'));
+	const now = deps.clock.now();
+	// A surprise for one of them covers all that is set, or a sibling's card would tell (§2.25.11).
+	let surprises = false;
+	for (const { contactId } of waiting) {
+		const member = await deps.ownPeople.memberWhoseOwnPerson(actor.householdId, contactId);
+		if (member !== null && member !== actor.userId) surprises = true;
+	}
+	const update: Gift[] = [];
+	for (const gift of waiting) {
+		const givers = await giverOf(deps, actor, gift, input.giver, input.coGivers);
+		let hidden = gift.hiddenFromRecipient;
+		if (surprises && input.hiddenFromRecipient !== undefined && gift.createdBy === actor.userId) {
+			const member = await deps.ownPeople.memberWhoseOwnPerson(actor.householdId, gift.contactId);
+			// Nobody keeps their own from themselves (§2.25.10).
+			if (member !== actor.userId)
+				hidden = gift.visibility === 'shared' && input.hiddenFromRecipient;
+		}
+		update.push({ ...stored(gift), ...givers, hiddenFromRecipient: hidden, updatedAt: now });
+	}
+	// One added later is kept from them too, or that card would tell.
+	const keeps =
+		surprises && input.hiddenFromRecipient === true && update.some((g) => g.hiddenFromRecipient);
+	const group = keeps ? { ...found.group, hiddenFromRecipients: true, updatedAt: now } : undefined;
+	await deps.groups.write({ ...(group && { group }), update });
+	return { groupId: found.group.id, giftIds: update.map((g) => g.id) };
 }
 
 /** Every idea of the group bought at once (§2.25.9); a bought or given one stays as it is. */

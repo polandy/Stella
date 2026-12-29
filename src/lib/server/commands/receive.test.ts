@@ -90,6 +90,7 @@ function fakes() {
 			'giftGroup.add': async () => ({ groupId: 'gg', giftIds: [], skipped: [] }),
 			'giftGroup.addRecipients': async () => ({ groupId: 'gg', giftIds: [], skipped: [] }),
 			'giftGroup.edit': async () => ({ groupId: 'gg', giftIds: [], kept: [] }),
+			'giftGroup.assignGiver': async () => ({ groupId: 'gg', giftIds: [] }),
 			'giftGroup.markBought': async () => ({ groupId: 'gg', giftIds: [] }),
 			'giftGroup.dissolve': async () => ({ groupId: 'gg', giftIds: [] }),
 			'giftGroup.detach': async () => ({ groupId: 'gg', giftId: 'g' }),

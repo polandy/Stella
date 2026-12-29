@@ -85,4 +85,19 @@ describe('giftGroupView', () => {
 		]);
 		expect(view.members[2]).toMatchObject({ giftId: 'g-lea', givenOn: '2026-12-24' });
 	});
+
+	it('says who gives each and whose it is, an unseen giver without an id', () => {
+		const view = giftGroupView(
+			found([
+				gift('mia', { giverContactId: 'secret', giverName: null }),
+				gift('ben', { createdBy: 'user-1', giverIsHousehold: true })
+			]),
+			ctx
+		);
+		expect(view.members.map((m) => [m.giver, m.mine])).toEqual([
+			[{ kind: 'unseen' }, false],
+			[{ kind: 'household' }, true]
+		]);
+		expect(JSON.stringify(view)).not.toContain('secret');
+	});
 });

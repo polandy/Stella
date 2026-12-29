@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import type { PartialDate } from '../../../dates/partial-date';
-import { inEnglish } from '../../../i18n/phrase';
+import { inEnglish, phrase } from '../../../i18n/phrase';
 import {
 	addGiftGroup,
 	type AddGiftGroupInput,
@@ -61,6 +61,7 @@ beforeEach(() => {
 				const birth = BIRTHS[id];
 				return {
 					id,
+					displayName: id,
 					birthDate: birth?.value ?? null,
 					recordedBirth: birth?.value ?? null,
 					birthDatePrecision: birth?.precision ?? 'full'
@@ -245,5 +246,67 @@ describe('addGiftGroup', () => {
 			addGiftGroup(deps, ANDY, puzzle({ recipients: [{ contactId: 'noah', birthYear: '2999' }] }))
 		).rejects.toThrow();
 		expect(stored).toEqual([]);
+	});
+});
+
+describe('who gives an idea for several (§2.25.11, §2.25.12)', () => {
+	const note = (over: Partial<AddGiftGroupInput>) => addGiftGroup(deps, ANDY, puzzle(over));
+	const giversStored = () =>
+		stored[0]?.gifts.map((g) => [g.giverContactId, g.giverIsHousehold, g.coGivers]);
+
+	it('writes the giver on each gift, with those giving with them', async () => {
+		await note({ giver: { contactId: 'emma' }, coGivers: [{ contactId: 'andy' }] });
+		const beside = [{ contactId: 'andy', name: 'andy', leftName: null }];
+		expect(giversStored()).toEqual(Array(3).fill(['emma', false, beside]));
+	});
+
+	it('writes *us* said on purpose on each gift', async () => {
+		await note({ giver: { household: true } });
+		expect(giversStored()).toEqual(Array(3).fill([null, true, []]));
+	});
+
+	it('names nobody by default', async () => {
+		await note({});
+		expect(giversStored()).toEqual(Array(3).fill([null, false, []]));
+	});
+
+	it.each([
+		[
+			'a giver who is one of those it is for',
+			{ giver: { contactId: 'ben' } },
+			'the person it is for'
+		],
+		[
+			'a co-giver who is one of them',
+			{ giver: { contactId: 'emma' }, coGivers: [{ contactId: 'mia' }] },
+			'the person it is for'
+		],
+		['a giver out of view', { giver: { contactId: 'stranger' } }, 'errors.gift.giverGone']
+	])('notes nothing with %s', async (_, over, expected) => {
+		const error = await note(over).then(
+			() => null,
+			(e: unknown) => e
+		);
+		expect(error).toBeInstanceOf(InvalidGiftError);
+		const said = inEnglish((error as InvalidGiftError).phrase);
+		expect(said).toBe(
+			inEnglish(
+				phrase(
+					expected === 'errors.gift.giverGone'
+						? 'errors.gift.giverGone'
+						: 'errors.gift.giverIsRecipient'
+				)
+			)
+		);
+		expect(stored).toEqual([]);
+	});
+
+	it('lets someone left out of the idea give it to the others', async () => {
+		// Emma is past five: no gift of their own, so nothing to give to themselves.
+		await note({
+			recipients: [{ contactId: 'mia' }, { contactId: 'emma' }],
+			giver: { contactId: 'emma' }
+		});
+		expect(stored[0]?.gifts.map((g) => [g.contactId, g.giverContactId])).toEqual([['mia', 'emma']]);
 	});
 });

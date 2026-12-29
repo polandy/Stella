@@ -1,3 +1,4 @@
+import { giverViewOf } from '#lib/gifts/giver.js';
 import { firstName } from '#lib/story/author.js';
 import { hasGiftDay } from '#lib/gifts/gifts.js';
 import { sameWhen } from '#lib/when/when.js';
@@ -24,6 +25,9 @@ export function giftGroupView({ group, gifts }: VisibleGiftGroup, ctx: PersonVie
 			name: gift.contactName,
 			birth: gift.birth,
 			state: gift.state,
+			giver: giverViewOf(gift),
+			/** Only its author decides whom it is kept from (§2.25.10). */
+			mine: gift.createdBy === ctx.viewerId,
 			title: gift.title,
 			givenOn: gift.givenOn,
 			occasion: gift.occasion,

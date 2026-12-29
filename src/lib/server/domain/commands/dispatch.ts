@@ -181,6 +181,8 @@ function apply(
 			return handlers[command.type](actor, command.payload);
 		case 'giftGroup.edit':
 			return handlers[command.type](actor, command.payload);
+		case 'giftGroup.assignGiver':
+			return handlers[command.type](actor, command.payload);
 		case 'giftGroup.markBought':
 			return handlers[command.type](actor, command.payload);
 		case 'giftGroup.dissolve':

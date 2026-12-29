@@ -5,8 +5,10 @@ since: 0.1.36
 ## 0.1.38
 ### en
 - **Who could this present suit?** The assistant suggests people for a present in stock, or a present for a person. You assign. `Gifts > Stock`
+- **A giver for all at once.** Name who gives an idea for several when you note it, or later for each one nobody gives yet. `Gifts > For several`
 ### de
 - **Für wen passt das Geschenk?** Der Assistent schlägt Personen für ein Geschenk im Vorrat vor, oder eines für eine Person. Du vergibst. `Geschenke > Vorrat`
+- **Wer schenkt, für alle auf einmal.** Nenn beim Notieren für mehrere, wer schenkt, oder später für alle, die noch niemand schenkt. `Geschenke > Für mehrere`
 
 ## 0.1.37
 ### en

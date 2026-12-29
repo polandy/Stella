@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import type { CommandDraft } from '#lib/commands/commands.js';
 import { GiftGroupAddSchema } from '#lib/commands/gift-todo-payloads.js';
 import { groupOccasion } from '#lib/gifts/group-form.js';
-import { visibilityFromForm } from '#lib/gifts/gifts.js';
+import { giversFromForm, visibilityFromForm } from '#lib/gifts/gifts.js';
 import { GIFT_WHEN_KINDS } from '#lib/gifts/idea-when.js';
 import { parsedWhenFromForm } from '#lib/when/form.js';
 
@@ -37,7 +37,8 @@ export function giftGroupPayload(formData: FormData): GiftGroupPayload | null {
 		visibility,
 		hiddenFromRecipients: hiddenFromRecipient,
 		when,
-		recipients: json(text(formData, 'recipients'))
+		recipients: json(text(formData, 'recipients')),
+		...giversFromForm(formData.getAll('giver').map(String))
 	});
 	return payload.success ? payload.output : null;
 }

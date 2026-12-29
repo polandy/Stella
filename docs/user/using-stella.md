@@ -1025,12 +1025,14 @@ From Home, the **Gift idea** form under the write field notes one without openin
   to tick them all. Choose the time once, say *For a birthday* at 5: each person gets a line
   with their own day. Someone it does not fit is grey and says how to help — type their age
   today, enter their birthday, or give them the next birthday or *now* instead. *Save* notes an
-  idea on each person's card, and the toast says for how many.
+  idea on each person's card, and the toast says for how many. Under **Note or link**, **Who is
+  giving it?** names the giver once for all of them; you can still change it on any one gift.
 - **Who has it?** Such an idea reads *also for Ben and Lea ›* on each card; tap it for one list
   of everyone: who was given it and when, who still waits and for which day. **Mark as given…**
   on a row gives it to that one. **+ Person** adds someone at the same time, **Bought for
   everyone** ticks the lot, and **✎** changes title, note, link or time for all still open — or
-  only for the person whose card you came from. A row's **⋯** detaches that one gift or removes
+  only for the person whose card you came from. **Assign…** names who gives every idea that
+  nobody gives yet; bought, given and already taken ones stay, and Stella names them. A row's **⋯** detaches that one gift or removes
   it; the panel's **⋯** lets every gift go on alone or removes all still open. A surprise for someone
   in the household stays together: Stella does not detach or split it up, whoever asks, as the other
   gifts would give it away. For the same reason it refuses to remove that member's gift, or to pass

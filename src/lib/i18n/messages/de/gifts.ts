@@ -218,6 +218,9 @@ export const gifts: GiftsMessages = {
 	'gifts.group.addIntro': (p) =>
 		`Wer soll es auch bekommen? Stella wendet „${p.rule}“ an; Titel, Notiz und Link kommen mit.`,
 	'gifts.group.add': (p) => (p.count ? `Hinzufügen (${p.count})` : 'Hinzufügen'),
+	'gifts.group.assigned': (p: { count: number }) => `Vergeben für ${p.count}`,
+	'gifts.group.giverLeft': (p: { names: string }) =>
+		`Bleibt so (besorgt, verschenkt oder vergeben): ${p.names}`,
 	'gifts.group.scope': 'Für wen gilt die Änderung?',
 	'gifts.group.scopeAll': (p) => `Für alle offenen (${p.count})`,
 	'gifts.group.scopeAllHint': (p) => `${p.names} – Verschenktes bleibt, wie es verschenkt wurde`,

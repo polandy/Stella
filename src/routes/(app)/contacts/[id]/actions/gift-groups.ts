@@ -1,5 +1,6 @@
 import { fromFormData } from '#lib/commands/form-data.js';
 import {
+	GiftGroupAssignGiverSchema,
 	GiftGroupEditSchema,
 	GiftGroupGiftSchema,
 	GiftGroupRefSchema,
@@ -11,7 +12,9 @@ import type { RequestEvent } from '@sveltejs/kit';
 import {
 	applyGiftCommand,
 	boughtOf,
+	giversOf,
 	occasionOf,
+	surpriseOf,
 	textOf,
 	whenOf
 } from '../../../_shared/gift-commands';
@@ -70,6 +73,17 @@ export const giftGroupActions = {
 			},
 			'giftGroupError'
 		);
+	},
+
+	/** *Assign…* (§2.25.11): who gives every idea nobody gives yet. */
+	assignGroupGiver: async (event) => {
+		const form = await event.request.formData();
+		const payload = {
+			...fromFormData(GiftGroupAssignGiverSchema, form),
+			...giversOf(form),
+			hiddenFromRecipient: surpriseOf(form)
+		};
+		return onCard(event, form, 'giftGroup.assignGiver', payload, 'giftGroupError');
 	},
 
 	/** *Bought for everyone*: posted once its toast's undo window has closed (§2.25.9). */

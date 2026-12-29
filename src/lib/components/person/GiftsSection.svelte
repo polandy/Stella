@@ -296,7 +296,7 @@
 		<GiftGroupPanel
 			group={openGroup}
 			contactId={c.id}
-			people={data.people}
+			{data}
 			{today}
 			{...sheet.propsFor(openGroup.id, form?.giftGroupError)}
 			bind:open={() => sheet.openId !== null, sheet.setOpen}

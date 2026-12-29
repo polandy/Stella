@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import type { PartialDate } from '../../../dates/partial-date';
-import { inEnglish } from '../../../i18n/phrase';
+import { inEnglish, phrase } from '../../../i18n/phrase';
 import {
 	addToGiftGroup,
+	assignGiftGroupGiver,
 	detachFromGiftGroup,
 	dissolveGiftGroup,
 	editGiftGroup,
@@ -138,6 +139,7 @@ beforeEach(() => {
 				const birth = BIRTHS[id];
 				return {
 					id,
+					displayName: id,
 					birthDate: birth?.value ?? null,
 					recordedBirth: birth?.value ?? null,
 					birthDatePrecision: birth?.precision ?? 'full'
@@ -432,5 +434,139 @@ describe('a surprise for a member stays in its group (§2.25.11)', () => {
 		surpriseFor('mia', 'emma');
 		await removeOpen();
 		expect(gifts.size).toBe(0);
+	});
+});
+
+describe('setting who gives all open gifts of a group', () => {
+	const assign = (over: Partial<Parameters<typeof assignGiftGroupGiver>[2]> = {}) =>
+		assignGiftGroupGiver(deps, ANDY, {
+			groupId: 'gg',
+			giver: { contactId: 'emma' },
+			...over
+		});
+	const giverOfGift = (contactId: string) => gifts.get(`g-${contactId}`)?.giverContactId;
+	const set = (...more: Gift[]) => {
+		for (const g of more) gifts.set(g.id, g);
+	};
+
+	it('sets it on the open ideas, leaving the given, the bought and those somebody gives', async () => {
+		set(
+			giftFor('finn'),
+			giftFor('emma', { id: 'g-taken', giverContactId: 'andy', giverName: 'andy' }),
+			giftFor('noah', { giverIsHousehold: true }),
+			giftFor('andy', { giverLeftName: 'Ruth' })
+		);
+		const answer = await assign({ coGivers: [{ household: true }] });
+		expect(answer.giftIds.sort()).toEqual(['g-ben', 'g-finn']);
+		expect(gifts.get('g-ben')).toMatchObject({
+			giverContactId: null,
+			giverIsHousehold: true,
+			coGivers: [{ contactId: 'emma', name: 'emma', leftName: null }],
+			updatedAt: NOW
+		});
+		expect(gifts.get('g-mia')?.updatedAt).toBe(1);
+		expect(gifts.get('g-lea')?.updatedAt).toBe(1);
+		expect(giverOfGift('emma')).toBeUndefined();
+		expect(gifts.get('g-taken')?.giverContactId).toBe('andy');
+		expect(gifts.get('g-andy')?.giverContactId).toBeNull();
+		expect(writes).toHaveLength(1);
+	});
+
+	it('leaves a gift somebody the member cannot see is giving', async () => {
+		set(giftFor('finn', { giverContactId: 'secret', giverName: null }));
+		expect((await assign()).giftIds).toEqual(['g-ben']);
+		expect(giverOfGift('finn')).toBe('secret');
+	});
+
+	it('touches no gift out of the member’s view', async () => {
+		set(giftFor('finn'));
+		unseen.add('g-finn');
+		expect((await assign()).giftIds).toEqual(['g-ben']);
+		expect(gifts.get('g-finn')?.updatedAt).toBe(1);
+	});
+
+	it.each([
+		['one of those still open', { giver: { contactId: 'ben' } }],
+		['one of them beside another', { coGivers: [{ contactId: 'ben' }] }]
+	])('changes nothing where the giver is %s', async (_, over) => {
+		set(giftFor('finn'));
+		expect(await refusal(assign(over))).toBe(inEnglish(phrase('errors.gift.giverIsRecipient')));
+		expect(writes).toEqual([]);
+	});
+
+	it('lets one whose gift is not open give to the others', async () => {
+		await assign({ giver: { contactId: 'mia' } });
+		expect(giverOfGift('ben')).toBe('mia');
+	});
+
+	it('refuses a giver out of view', async () => {
+		expect(await refusal(assign({ giver: { contactId: 'stranger' } }))).toBe(
+			inEnglish(phrase('errors.gift.giverGone'))
+		);
+		expect(writes).toEqual([]);
+	});
+
+	it('refuses when no gift is waiting for a giver', async () => {
+		gifts.delete('g-ben');
+		expect(await refusal(assign())).toBe(inEnglish(phrase('errors.giftGroup.noneToGive')));
+		expect(writes).toEqual([]);
+	});
+
+	it('is gone for a member who sees none of it', async () => {
+		unseen = new Set(gifts.keys());
+		group = null;
+		await expect(assign()).rejects.toBeInstanceOf(GiftGoneError);
+	});
+
+	it('keeps every idea it sets from the members it is for, so no sibling’s card tells them', async () => {
+		members = { andy: 'andy', ben: 'mama' };
+		set(giftFor('finn'));
+		await assign({ hiddenFromRecipient: true });
+		expect(gifts.get('g-ben')?.hiddenFromRecipient).toBe(true);
+		expect(gifts.get('g-finn')?.hiddenFromRecipient).toBe(true);
+		expect(gifts.get('g-lea')?.hiddenFromRecipient).toBe(false);
+	});
+
+	it('keeps one added afterwards from them too, or that card would tell', async () => {
+		members = { andy: 'andy', ben: 'mama' };
+		await assign({ hiddenFromRecipient: true });
+		await addToGiftGroup(deps, ANDY, { groupId: 'gg', recipients: [{ contactId: 'mia' }] });
+		const added = [...gifts.values()].find((g) => g.contactId === 'mia' && g.state === 'idea');
+		expect(added?.hiddenFromRecipient).toBe(true);
+	});
+
+	it.each([
+		['the box is unticked', { ben: 'mama' }, { hiddenFromRecipient: false }],
+		['nobody asked', { ben: 'mama' }, {}],
+		['none of them is another member’s own', {}, { hiddenFromRecipient: true }]
+	])('leaves what the group notes where %s', async (_, own, over) => {
+		members = own;
+		await assign(over);
+		expect(group?.hiddenFromRecipients).toBe(false);
+	});
+
+	it('hides nothing where none of those set is another member’s own', async () => {
+		members = { andy: 'andy', lea: 'mama' };
+		set(giftFor('finn'));
+		await assign({ hiddenFromRecipient: true });
+		expect(gifts.get('g-ben')?.hiddenFromRecipient).toBe(false);
+		expect(gifts.get('g-finn')?.hiddenFromRecipient).toBe(false);
+	});
+
+	it('never keeps the member’s own gift from them', async () => {
+		members = { ben: 'andy' };
+		await assign({ hiddenFromRecipient: true });
+		expect(gifts.get('g-ben')?.hiddenFromRecipient).toBe(false);
+		expect(giverOfGift('ben')).toBe('emma');
+	});
+
+	it('leaves the surprise as it was when not asked, or asked by another than its author', async () => {
+		members = { ben: 'mama' };
+		set(giftFor('ben', { hiddenFromRecipient: true }));
+		await assign();
+		expect(gifts.get('g-ben')?.hiddenFromRecipient).toBe(true);
+		set(giftFor('ben', { createdBy: 'julia', hiddenFromRecipient: true }));
+		await assign({ hiddenFromRecipient: false });
+		expect(gifts.get('g-ben')?.hiddenFromRecipient).toBe(true);
 	});
 });

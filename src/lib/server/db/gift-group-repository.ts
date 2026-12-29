@@ -8,7 +8,7 @@ import { birthOf } from '../../when/resolve';
 import { whenColumns, whenOfColumns } from '../../when/when';
 import { columnsFor } from './gift-columns';
 import { giftOf, giftRow } from './gift-repository';
-import { withCoGivers } from './gift-co-givers';
+import { storeCoGivers, withCoGivers } from './gift-co-givers';
 import { birthColumns } from './recorded-birth';
 import type * as schema from './schema';
 import { contact, gift, giftGroup } from './schema';
@@ -76,6 +76,7 @@ export function createDrizzleGiftGroupRepository(
 			db.transaction((tx) => {
 				tx.insert(giftGroup).values(groupRow(group)).run();
 				if (gifts.length > 0) tx.insert(gift).values(gifts.map(giftRow)).run();
+				for (const g of gifts) storeCoGivers(tx, g);
 			});
 		},
 
@@ -123,6 +124,7 @@ export function createDrizzleGiftGroupRepository(
 				if (change.insert?.length) tx.insert(gift).values(change.insert.map(giftRow)).run();
 				for (const g of change.update ?? [])
 					tx.update(gift).set(giftRow(g)).where(eq(gift.id, g.id)).run();
+				for (const g of [...(change.insert ?? []), ...(change.update ?? [])]) storeCoGivers(tx, g);
 				if (change.remove?.length)
 					tx.delete(gift)
 						.where(inArray(gift.id, [...change.remove]))

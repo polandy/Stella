@@ -73,6 +73,31 @@ describe('the group as a whole', () => {
 		]);
 	});
 
+	it('sets who gives the open ones, with the surprise the box asked for', async () => {
+		const seen: unknown[] = [];
+		const services = recording('giftGroup.assignGiver', seen);
+		await post('assignGroupGiver', services, { groupId: 'gg', giver: 'oma', surprise: 'kept' });
+		await post('assignGroupGiver', services, { groupId: 'gg', giver: 'oma' });
+		expect(seen).toEqual([
+			{
+				groupId: 'gg',
+				giver: { contactId: 'oma' },
+				coGivers: [],
+				hiddenFromRecipient: true
+			},
+			{ groupId: 'gg', giver: { contactId: 'oma' }, coGivers: [] }
+		]);
+	});
+
+	it('sends nothing where no giver was chosen', async () => {
+		const seen: unknown[] = [];
+		const answer = await post('assignGroupGiver', recording('giftGroup.assignGiver', seen), {
+			groupId: 'gg'
+		});
+		expect(answer).toMatchObject({ kind: 'fail', status: 400 });
+		expect(seen).toEqual([]);
+	});
+
 	it('marks it bought, removes the open ones, lets them go on alone', async () => {
 		for (const [action, type] of [
 			['markGroupBought', 'giftGroup.markBought'],

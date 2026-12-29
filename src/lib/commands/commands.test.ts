@@ -100,6 +100,7 @@ describe('the command vocabulary', () => {
 			'gift.remove',
 			'giftGroup.addRecipients',
 			'giftGroup.edit',
+			'giftGroup.assignGiver',
 			'giftGroup.markBought',
 			'giftGroup.dissolve',
 			'giftGroup.detach',

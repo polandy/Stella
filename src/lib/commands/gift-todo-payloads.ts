@@ -86,7 +86,18 @@ export const GiftGroupAddSchema = v.object({
 	hiddenFromRecipients: v.optional(v.boolean()),
 	/** The shared when; null for *now*. */
 	when: v.nullable(whenSchemaOf(GIFT_WHEN_KINDS)),
-	recipients: v.pipe(v.array(GroupRecipientSchema), v.minLength(1))
+	recipients: v.pipe(v.array(GroupRecipientSchema), v.minLength(1)),
+	/** Written on each of the gifts (§2.25.12); absent on a command from before. */
+	giver: v.optional(giver),
+	coGivers
+});
+
+/** Who gives every idea of a group nobody gives yet (§2.25.11). */
+export const GiftGroupAssignGiverSchema = v.object({
+	groupId: nonEmpty,
+	giver: giverChoice,
+	coGivers,
+	hiddenFromRecipient: v.optional(v.boolean())
 });
 
 /** A group followed up as a whole (§2.25.11). */

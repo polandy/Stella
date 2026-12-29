@@ -122,7 +122,12 @@ export const CHANGE_FIELDS = {
 		text: opt(Text),
 		day: opt(Day)
 	},
-	gift_group: { personIds: v.pipe(v.array(Id), v.minLength(2)), text: Text },
+	gift_group: {
+		personIds: v.pipe(v.array(Id), v.minLength(2)),
+		text: Text,
+		otherId: opt(Id),
+		coGiverIds: opt(v.array(Id))
+	},
 	gift_assign: { personId: Id, recordId: Id, otherId: Id, coGiverIds: opt(v.array(Id)) },
 	stock_add: {
 		text: Text,

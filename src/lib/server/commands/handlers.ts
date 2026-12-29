@@ -39,6 +39,7 @@ import { assignGift } from '../domain/gifts/giver';
 import { moveGift } from '../domain/gifts/move';
 import {
 	addToGiftGroup,
+	assignGiftGroupGiver,
 	detachFromGiftGroup,
 	dissolveGiftGroup,
 	editGiftGroup,
@@ -206,6 +207,8 @@ export function createCommandHandlers(
 		'giftGroup.addRecipients': (actor, payload) =>
 			addToGiftGroup(gifts.giftGroupDeps, actor, payload),
 		'giftGroup.edit': (actor, payload) => editGiftGroup(gifts.giftGroupDeps, actor, payload),
+		'giftGroup.assignGiver': (actor, payload) =>
+			assignGiftGroupGiver(gifts.giftGroupDeps, actor, payload),
 		'giftGroup.markBought': (actor, payload) =>
 			markGiftGroupBought(gifts.giftGroupDeps, actor, payload),
 		'giftGroup.dissolve': (actor, payload) =>

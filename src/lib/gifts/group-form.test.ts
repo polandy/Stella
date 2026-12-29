@@ -10,7 +10,8 @@ import {
 	recipientsField,
 	shortcutPressed,
 	formBirths,
-	type GroupFormRow
+	type GroupFormRow,
+	groupVisibility
 } from './group-form';
 
 const TODAY = '2026-11-18';
@@ -244,5 +245,29 @@ describe('groupLanding', () => {
 		expect(groupLanding(chosen, 'mia')).toBe('mia');
 		expect(groupLanding(chosen, 'noah')).toBe('ben');
 		expect(groupLanding(chosen, null)).toBe('ben');
+	});
+});
+
+describe('groupVisibility', () => {
+	const gift = { hasGiver: true, keptFrom: 1, ownAmong: false };
+
+	it('starts as a surprise once somebody gives it to another member', () => {
+		expect(groupVisibility(null, gift)).toBe('surprise');
+	});
+
+	it.each([
+		['nobody gives it', { hasGiver: false }],
+		['nobody can be kept from it', { keptFrom: 0 }],
+		['the member’s own person is among them', { ownAmong: true }]
+	])('stays shared where %s', (_, over) => {
+		expect(groupVisibility(null, { ...gift, ...over })).toBe('shared');
+	});
+
+	it.each(['shared', 'private'] as const)('keeps a picked %s', (picked) => {
+		expect(groupVisibility(picked, gift)).toBe(picked);
+	});
+
+	it('drops a picked surprise once nobody is left to keep it from', () => {
+		expect(groupVisibility('surprise', { ...gift, keptFrom: 0 })).toBe('shared');
 	});
 });

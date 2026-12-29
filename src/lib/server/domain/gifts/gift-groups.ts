@@ -15,7 +15,16 @@ import type { IdGenerator } from '../../id';
 import { checkBirthEstimate } from '../contacts/birth-year';
 import type { ContactLookup } from '../contacts/contacts';
 import { orNull, viewerOf, type OwnPersonReads } from '../shared/idea-on-person';
-import { InvalidGiftError, NO_GIVER, titleOf, urlOf, type Gift, type GiftActor } from './gifts';
+import {
+	giverOf,
+	InvalidGiftError,
+	NO_GIVER,
+	titleOf,
+	urlOf,
+	type Gift,
+	type GiftActor,
+	type GiverChoice
+} from './gifts';
 
 // One idea for several people (docs/dev/02 §2.25.11, ADR-134): a gift each, bound by a group.
 
@@ -117,6 +126,9 @@ export interface AddGiftGroupInput {
 	hiddenFromRecipients?: boolean;
 	/** Who it is for, in the order named. */
 	recipients: readonly GroupRecipientInput[];
+	/** Who gives it, written on each gift (§2.25.12); null or absent, *us*. */
+	giver?: GiverChoice | null;
+	coGivers?: GiverChoice[];
 }
 
 /** A person named who got no idea: why the when does not fit them, or `gone` — not to be seen. */
@@ -157,7 +169,13 @@ export async function addGiftGroup(
 		createdAt: now,
 		updatedAt: now
 	};
-	const gifts = planned.fitting.map((plan) => groupIdeaFor(deps, author, group, plan, now));
+	// Each gift is checked as a single one is, so a giver it is for refuses the whole idea.
+	const gifts: Gift[] = [];
+	for (const plan of planned.fitting) {
+		const idea = groupIdeaFor(deps, author, group, plan, now);
+		const givers = await giverOf(deps, author, idea, input.giver, input.coGivers);
+		gifts.push({ ...idea, ...givers });
+	}
 	await deps.groups.insert(group, gifts);
 	await keepEstimates(deps, author, planned, now);
 	return { groupId: group.id, giftIds: gifts.map((g) => g.id), skipped: planned.skipped };

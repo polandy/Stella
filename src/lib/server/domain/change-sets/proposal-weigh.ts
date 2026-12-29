@@ -121,8 +121,13 @@ function namedIn(change: ProposedChange): string[] {
 		case 'circle_rename':
 			return [];
 		case 'moment_add':
-		case 'gift_group':
 			return change.personIds;
+		case 'gift_group':
+			return [
+				...change.personIds,
+				...(change.otherId ? [change.otherId] : []),
+				...(change.coGiverIds ?? [])
+			];
 		case 'gift_assign':
 		case 'gift_wish':
 		case 'gift_given':

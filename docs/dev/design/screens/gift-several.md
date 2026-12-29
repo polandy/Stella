@@ -10,7 +10,8 @@ birthday — notes it once and sees, before saving, what it comes to for each of
 
 - **`/gifts/several?for=<id>`**, a page rather than a sheet: the back arrow and *Cancel* return
   to the person's Gifts card (`/gifts` without one). Heading *Gift idea for several*.
-- One card holds *What?* (with *More…* for the note and the link as on the Gifts card), *For
+- One card holds *What?* (with *More…* for the note, the link and *Who is giving it?* as on the
+  Gifts card, the people who get it left out of its search), *For
   whom?* and the `WhenPicker` with `several`. Under *For whom?* the shortcuts are chips with
   their icon, `aria-pressed` while every person of the set is ticked; a press ticks the set, a
   second unticks it. The name search below adds one person and empties again; it goes once 50
