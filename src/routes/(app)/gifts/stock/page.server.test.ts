@@ -13,6 +13,7 @@ import {
 	type FakeServices
 } from '#lib/server/testing/index.js';
 import { actions, load } from './+page.server';
+import { giftStockItem } from '#lib/server/db/schema/index.js';
 import { createServices } from '#lib/server/services/app-services.js';
 import { changeSetDb } from '#lib/server/domain/testing/change-set-db.js';
 import type { StockCodeDeps } from '#lib/server/domain/gifts/stock-code.js';
@@ -180,6 +181,68 @@ describe('editStock', () => {
 			data: {
 				stockError: { stockItemId: 's1', message: t('errors.stock.belowAssigned', { count: 2 }) }
 			}
+		});
+	});
+});
+
+describe('editStock from a page still on 0.1.36', () => {
+	/** Every field that version's form posts. */
+	const OLD_FORM = {
+		stockItemId: 's1',
+		title: 'Puzzle',
+		count: '4',
+		storedAt: 'Attic',
+		boughtOn: '',
+		note: '',
+		url: '',
+		value: '',
+		ageFrom: '',
+		ageTo: '',
+		boughtAt: '',
+		visibility: 'shared'
+	};
+	const stored = async (fields: Record<string, string>) => {
+		const world = changeSetDb(createServices);
+		world.db
+			.insert(giftStockItem)
+			.values({
+				id: 's1',
+				householdId: 'h1',
+				createdBy: 'u1',
+				title: 'Puzzle',
+				count: 3,
+				ean: '4002051741938',
+				description: 'Ages 6+'
+			})
+			.run();
+		const answer = await answerOf(
+			actions.editStock(
+				routeEvent({
+					services: world.services,
+					user: { ...MEMBER, id: 'u1', householdId: 'h1' },
+					params: {},
+					form: formOf(fields)
+				})
+			)
+		);
+		expect(answer).toEqual(BACK);
+		const { count, ean, description } = world.db.select().from(giftStockItem).get()!;
+		return { count, ean, description };
+	};
+
+	it('changes the count and keeps the code and the description it does not know', async () => {
+		expect(await stored(OLD_FORM)).toEqual({
+			count: 4,
+			ean: '4002051741938',
+			description: 'Ages 6+'
+		});
+	});
+
+	it('clears both where the form sends them empty', async () => {
+		expect(await stored({ ...OLD_FORM, ean: '', description: '' })).toEqual({
+			count: 4,
+			ean: null,
+			description: null
 		});
 	});
 });

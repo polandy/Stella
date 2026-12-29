@@ -153,6 +153,29 @@ describe('what a set makes', () => {
 		expect(all().stock).toHaveLength(1);
 	});
 
+	describe('a stock item added on 0.1.36, whose set says nothing of code or description', () => {
+		beforeEach(async () => {
+			await apply(adding(stocked));
+			const { inverse } = world.db.select().from(schema.changeSet).get()!;
+			const old = inverse
+				.replace(String.raw`\"ean\":null,`, '')
+				.replace(String.raw`\"description\":null,`, '');
+			expect(old).not.toMatch(/ean\\|description\\/);
+			world.db.update(schema.changeSet).set({ inverse: old }).run();
+		});
+
+		it('is taken away again', async () => {
+			expect(await undo()).toEqual({ status: 'undone', kept: [] });
+			expect(all().stock).toEqual([]);
+		});
+
+		it('is kept once it was given a code', async () => {
+			world.db.update(stockItem).set({ ean: '4002051741938' }).run();
+			expect(await undo()).toMatchObject({ kept: [{ type: 'stock.add', title: 'Lego-Set' }] });
+			expect(all().stock).toHaveLength(1);
+		});
+	});
+
 	describe('a stock item with a picture', () => {
 		const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0x00]);
 		let deleted: string[];
