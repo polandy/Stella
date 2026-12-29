@@ -1146,7 +1146,8 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
   change or remove it; only whoever noted it changes who sees it.
 - Without a connection, noting, booking and ticking are kept on your device and sent later;
   changing or removing one needs Stella to be reachable. **Undo** on the message of a kept
-  booking or tick takes it back; once it is being sent, a second message says it is too late.
+  booking or tick takes it back; once it is being sent or has been sent, a second message says
+  why it cannot.
 - **On Home**, the next three ideas with a day appear in **Coming up**, among the birthdays:
   *Zoo — Outing with Mia · on Saturday*. When a person's birthday is coming up anyway, their
   line also says *booked: Zoo* and *1 idea together* for the ones without a day. Ideas without
