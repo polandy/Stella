@@ -7,7 +7,10 @@ const OTHER = '4005556264469';
 const UNKNOWN: CodeAnswer = { status: 'unknown' };
 
 /** A timer the test runs, and requests the test answers. */
-function harness(before: (code: string) => Promise<void> = async () => {}) {
+function harness(
+	before: (code: string) => Promise<void> = async () => {},
+	timing: { delayMs?: number; timeoutMs?: number } = {}
+) {
 	const timers = new Map<number, { run: () => void; ms: number }>();
 	const requests: { url: string; signal: AbortSignal; answer: (r: Response | Error) => void }[] =
 		[];
@@ -30,7 +33,8 @@ function harness(before: (code: string) => Promise<void> = async () => {}) {
 					});
 				}),
 			before,
-			report: (error) => failures.push(error)
+			report: (error) => failures.push(error),
+			...timing
 		},
 		(answer, revisesFields) => (answers.push(answer), revisions.push(revisesFields))
 	);
@@ -52,6 +56,37 @@ function harness(before: (code: string) => Promise<void> = async () => {}) {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 describe('createCodeLookup', () => {
+	it('waits as long as it is told to, not at all for a code already whole', () => {
+		const h = harness(undefined, { delayMs: 0 });
+		h.ask(CODE);
+		expect([...h.timers.values()].map((t) => t.ms)).toEqual([0]);
+	});
+
+	it('gives a request up after its time limit and says so', async () => {
+		const h = harness(undefined, { delayMs: 0, timeoutMs: 10_000 });
+		h.ask(CODE);
+		await h.fire();
+		expect([...h.timers.values()].map((t) => t.ms)).toEqual([10_000]);
+		await h.fire();
+		expect(h.requests[0]!.signal.aborted).toBe(true);
+		expect(h.answers.at(-1)).toEqual({ status: 'unavailable' });
+		expect(h.failures).toHaveLength(1);
+		// A late answer changes nothing.
+		h.requests[0]!.answer(json(UNKNOWN));
+		await h.settle();
+		expect(h.answers.at(-1)).toEqual({ status: 'unavailable' });
+	});
+
+	it('leaves no time limit behind an answer in time', async () => {
+		const h = harness(undefined, { delayMs: 0, timeoutMs: 10_000 });
+		h.ask(CODE);
+		await h.fire();
+		h.requests[0]!.answer(json(UNKNOWN));
+		await h.settle();
+		expect(h.timers.size).toBe(0);
+		expect(h.failures).toEqual([]);
+	});
+
 	it('asks once, after the delay from the last keystroke', async () => {
 		const h = harness();
 		h.ask('4002051741938');
