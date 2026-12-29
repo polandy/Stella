@@ -158,14 +158,15 @@ test('Undo of a kept tick drops it, or says it is already being sent', async ({
 	await expect(box).not.toBeChecked();
 	await expect(tooLate).toHaveCount(0);
 
-	// Held on the wire, so it is on its way for as long as the test says.
+	// Kept first, then held on the wire: it is on its way for as long as the test says.
+	await box.check();
+	await expect(toast).toBeVisible();
 	let letGo = () => {};
 	const held = new Promise<void>((resolve) => (letGo = resolve));
 	await page.route('**/api/commands', async (route) => {
 		await held;
 		await route.continue();
 	});
-	await box.check();
 	const sending = page.waitForRequest('**/api/commands');
 	await context.setOffline(false);
 	await sending;

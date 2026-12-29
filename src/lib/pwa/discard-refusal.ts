@@ -7,3 +7,12 @@ export function discardRefusal(items: readonly OutboxItem[], id: string): Messag
 		? 'home.outbox.discardTooLate'
 		: 'home.outbox.discardGone';
 }
+
+/** *Discard* or *Undo* of a kept item: drops it, or says why it cannot. */
+export async function discardOrSay(
+	box: { readonly mine: readonly OutboxItem[]; discard(id: string): Promise<boolean> },
+	id: string,
+	say: (key: MessageKey) => void
+): Promise<void> {
+	if (!(await box.discard(id))) say(discardRefusal(box.mine, id));
+}

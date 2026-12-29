@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import { discardOrSay } from '#lib/pwa/discard-refusal.js';
 	import { keepable } from '#lib/pwa/keepable.js';
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
@@ -76,7 +77,10 @@
 					removals.notify(toast, undo, action);
 				},
 				onKept: (command) => {
-					removals.notify(toast, () => void outbox.discard(command.id));
+					removals.notify(
+						toast,
+						() => void discardOrSay(outbox, command.id, (key) => removals.notify(t(key)))
+					);
 					// The link needs the idea done on Stella's side, so the moment waits for it.
 					if (step === 'done' && writeMoment) removals.notify(t('plans.momentOffline'));
 				}
