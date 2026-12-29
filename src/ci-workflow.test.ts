@@ -10,6 +10,7 @@ interface Job {
 	if?: string;
 	needs?: string | string[];
 	strategy?: { matrix?: { shard?: number[] } };
+	'timeout-minutes'?: number;
 	steps?: Array<{
 		id?: string;
 		if?: string;
@@ -118,6 +119,32 @@ describe('ci.yml', () => {
 	it('keeps the eight e2e shards', async () => {
 		const { jobs } = await workflow();
 		expect(jobOf(jobs, 'e2e').strategy?.matrix?.shard).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+	});
+
+	it('ends a hung e2e shard inside Playwright, with time left to upload its trace', async () => {
+		const e2e = jobOf((await workflow()).jobs, 'e2e');
+		const steps = e2e.steps ?? [];
+		const suite = steps.findIndex((step) => step.run?.startsWith('bunx playwright test '));
+		const limit = Number(/ --global-timeout=(\d+)$/.exec(steps[suite]?.run ?? '')?.[1]);
+		const jobLimit = (e2e['timeout-minutes'] ?? 0) * 60_000;
+		expect(limit).toBeGreaterThan(0);
+		// Set-up and post steps together took up to 66 s in 328 green shard jobs.
+		expect(jobLimit - limit).toBeGreaterThanOrEqual(120_000);
+		const upload = steps.findIndex((step) => step.uses?.startsWith('actions/upload-artifact@'));
+		expect(upload).toBeGreaterThan(suite);
+		expect(steps[upload]?.if).toBe('failure()');
+		// Playwright keeps the trace of an unfinished test in the hidden `.playwright-artifacts-*`.
+		expect(steps[upload]?.with).toMatchObject({
+			path: 'test-results',
+			'include-hidden-files': true
+		});
+	});
+
+	it('names the hanging test on CI', async () => {
+		const config = await Bun.file(join(repoRoot, 'playwright.config.ts')).text();
+		expect(config).toContain(
+			"process.env.CI ? [['list'], ['github'], ['./e2e/running-test-reporter.ts']]"
+		);
 	});
 
 	it('runs the quick jobs everywhere but on fanin/full', async () => {
