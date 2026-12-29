@@ -365,6 +365,10 @@ test may not race — not in `bun test`, not in Playwright.
   something else "intercepts pointer events" may be the app's: Playwright scrolls its target
   into view first, as keyboard focus does, and the jump bar's links once scrolled the page out
   from under themselves that way (`docs/dev/design/screens/person.md`).
+- **The service worker's claim can pass a page by.** `clients.claim()` misses a page still
+  navigating, which then never hears `controllerchange`. A `pwa` spec calls
+  `serviceWorkerControls` (`e2e/app.ts`), which reloads such a page, so before any state a
+  reload would lose.
 - **`context.setOffline` is not one switch.** Playwright lifts (and sets) it on the pages first
   and on the service worker after, so a page that hears `online` can have the worker probe a
   network it does not have yet — a race no phone has, where page and worker share one network.

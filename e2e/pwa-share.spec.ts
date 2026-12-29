@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from './test';
 import { COMMAND_PATIENCE_MS } from '../src/lib/pwa/outbox';
-import { addPerson, signIn } from './app';
+import { addPerson, serviceWorkerControls, signIn } from './app';
 import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // Sharing in from another app (docs/dev/02 §2.18.3): a same-shaped form posts to `/share` for the worker, only in the `pwa` project; its people are invented.
@@ -10,17 +10,6 @@ const DOT_PNG = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
 	'base64'
 );
-
-/** Waits until the service worker controls the page, so the share's post goes through it. */
-async function underWorker(page: Page): Promise<void> {
-	await page.evaluate(async () => {
-		await navigator.serviceWorker.ready;
-		if (navigator.serviceWorker.controller) return;
-		await new Promise((resolve) =>
-			navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })
-		);
-	});
-}
 
 /** The `share_target` form built and submitted, so the navigation is the system's POST. */
 async function share(
@@ -87,7 +76,8 @@ async function neverAnswer(context: BrowserContext): Promise<void> {
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
-	await underWorker(page);
+	// So the share's post goes through the worker.
+	await serviceWorkerControls(page);
 });
 
 test('saves shared words as a moment about the person picked', async ({ page }) => {
