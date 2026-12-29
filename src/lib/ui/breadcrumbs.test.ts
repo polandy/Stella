@@ -132,6 +132,7 @@ describe('breadcrumbs', () => {
 			['/(app)/settings/members', 'Members'],
 			['/(app)/settings/relationship-types', 'Relationship types'],
 			['/(app)/settings/calendar', 'Calendar'],
+			['/(app)/settings/description-form', 'Form of the description'],
 			['/(app)/settings/relationships', 'Check relationships'],
 			['/(app)/settings/api-tokens', 'API tokens'],
 			['/(app)/settings/import', 'Import people'],

@@ -314,7 +314,15 @@
 
 	<!-- Every member uses it, so every member sees how it is set up; the key only masked (§2.28.7). -->
 	{#if data.assistant}
-		<AssistantSettings summary={data.assistant} />
+		<div class="flex flex-col gap-3">
+			<AssistantSettings summary={data.assistant} />
+			<SettingsLink
+				href="/settings/description-form"
+				icon="write"
+				title={t('assistant.form.title')}
+				blurb={t('assistant.form.link')}
+			/>
+		</div>
 	{/if}
 
 	<InstallCard />

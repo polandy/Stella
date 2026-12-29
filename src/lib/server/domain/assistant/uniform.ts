@@ -1,4 +1,9 @@
-import { DESCRIPTION_FORM_MAX, readUniform, uniformPrompt } from '../../../assistant/uniform';
+import {
+	DESCRIPTION_FORM_MAX,
+	normalizedForm,
+	readUniform,
+	uniformPrompt
+} from '../../../assistant/uniform';
 import { descriptionText, STOCK_DESCRIPTION_MAX } from '../../../gifts/stock';
 import { phrase } from '../../../i18n/phrase';
 import { InvalidGiftError } from '../gifts/gifts';
@@ -31,8 +36,7 @@ export async function uniformDescription(
 			phrase('errors.stock.longDescription', { max: STOCK_DESCRIPTION_MAX })
 		);
 	}
-	// Counted as a saved form is: trimmed, a posted CRLF as one character.
-	const wished = form.replaceAll('\r\n', '\n').trim();
+	const wished = normalizedForm(form);
 	if (wished.length > DESCRIPTION_FORM_MAX) {
 		throw new InvalidDescriptionFormError(
 			phrase('errors.form.long', { max: DESCRIPTION_FORM_MAX })

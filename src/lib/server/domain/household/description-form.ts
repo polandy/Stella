@@ -1,4 +1,4 @@
-import { DESCRIPTION_FORM_MAX } from '../../../assistant/uniform';
+import { DESCRIPTION_FORM_MAX, normalizedForm } from '../../../assistant/uniform';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 import type { Remover, Viewer } from '../../access/visibility';
@@ -43,8 +43,7 @@ export async function setDescriptionForm(
 }
 
 function checked(text: string): string {
-	// A posted textarea breaks lines with CRLF; the page counts one character for each.
-	const form = text.replaceAll('\r\n', '\n').trim();
+	const form = normalizedForm(text);
 	if (form === '') throw new InvalidDescriptionFormError(phrase('errors.form.empty'));
 	if (form.length > DESCRIPTION_FORM_MAX) {
 		throw new InvalidDescriptionFormError(
