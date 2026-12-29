@@ -100,6 +100,15 @@ describe('readStockForm', () => {
 	});
 });
 
+describe('a rewritten description', () => {
+	it('reaches the payload as the description and brings nothing else along', () => {
+		const typed = { title: 'Kite', count: '1', description: 'Old. Words.' };
+		const before = stockAddCommand(formOf(typed), 'c1')!;
+		const after = stockAddCommand(formOf({ ...typed, description: 'Kite · ages 6+.' }), 'c1')!;
+		expect(after.payload).toEqual({ ...before.payload, description: 'Kite · ages 6+.' });
+	});
+});
+
 describe('stockAddCommand', () => {
 	const described = (description: string) =>
 		stockAddCommand(formOf({ title: 'Kite', count: '1', description }), 'c1')?.payload.description;

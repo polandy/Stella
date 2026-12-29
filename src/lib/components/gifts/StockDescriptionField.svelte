@@ -1,9 +1,15 @@
 <script lang="ts">
 	import Button from '#lib/components/ui/Button.svelte';
 	import { INPUT } from '#lib/components/ui/inputs.js';
+	import { uniformLine, uniformRow, UNIFORM_IDLE } from '#lib/gifts/uniform-form.js';
+	import { UniformRewrite } from '#lib/gifts/uniform.svelte.js';
 	import { descriptionButton, type DescriptionState } from '#lib/gifts/code-form.js';
 	import { STOCK_DESCRIPTION_MAX } from '#lib/gifts/stock.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import { onDestroy, onMount } from 'svelte';
+	import { deserialize } from '$app/forms';
+	import { page } from '$app/state';
+	import StockUniformRow from './StockUniformRow.svelte';
 
 	// What the article is, in the stock form (docs/dev/02 §2.25.17).
 	interface Props {
@@ -14,21 +20,50 @@
 	let { field = $bindable(), disabled }: Props = $props();
 
 	const t = useI18n().t;
+	/** Where *Use our form* sends the text, from the stock page's load; null without an assistant. */
+	const assistantHost = $derived<string | null>(page.data.assistantHost ?? null);
 	const value = $derived(disabled ? '' : field.text);
 	const button = $derived(disabled ? 'none' : descriptionButton(field));
-	const mark = $derived(
-		disabled || field.suggestion === null
-			? null
-			: field.text === field.suggestion
-				? t('gifts.stock.code.fromLookup')
-				: field.text.trim() === ''
-					? t('gifts.stock.code.emptied')
-					: null
+	// Lives as long as the open form does, so closing it gives a running call up.
+	const uniform = new UniformRewrite(
+		{
+			read: () => field.text,
+			write: (text) => {
+				if (text !== field.text) write(text);
+			}
+		},
+		deserialize
 	);
+	onMount(() => uniform.watch());
+	onDestroy(() => uniform.reset());
+	// The field of a box already in stock is closed, so nothing may be rewritten into it.
+	$effect(() => {
+		if (disabled) uniform.cancel();
+	});
+	const rewrite = $derived(
+		uniformRow(disabled ? UNIFORM_IDLE : uniform.state, {
+			text: field.text,
+			online: uniform.online,
+			locked: disabled
+		})
+	);
+
+	const line = $derived(uniformLine(rewrite.note, assistantHost));
+
+	function markOf(): string | null {
+		if (disabled) return null;
+		if (rewrite.fromAssistant) return t('gifts.stock.uniform.fromAssistant');
+		if (field.suggestion === null) return null;
+		if (field.text === field.suggestion) return t('gifts.stock.code.fromLookup');
+		return field.text.trim() === '' ? t('gifts.stock.code.emptied') : null;
+	}
+	const mark = $derived(markOf());
 	const write = (text: string) => (field = { ...field, text });
 
 	const uid = $props.id();
 </script>
+
+<svelte:window ononline={() => uniform.watch()} onoffline={() => uniform.watch()} />
 
 <div>
 	<div class="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
@@ -74,4 +109,13 @@
 				: t('gifts.stock.form.descriptionEmpty')}
 		</Button>
 	</div>
+	{#if line}
+		<StockUniformRow
+			row={rewrite}
+			{line}
+			onstart={() => uniform.start()}
+			oncancel={() => uniform.cancel()}
+			onback={() => uniform.back()}
+		/>
+	{/if}
 </div>

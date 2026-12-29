@@ -7,6 +7,7 @@ import {
 	stockPlaces,
 	withSomethingFree
 } from '#lib/gifts/stock.js';
+import { UNIFORM_DEMO_HOST } from '#lib/gifts/uniform-form.js';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { systemClock } from '#lib/server/clock.js';
 import { giftPlaces } from '#lib/server/domain/gifts/bought.js';
@@ -18,6 +19,7 @@ import { ANSWER_IN_PLACE, setIdOf } from '#lib/undo/saved-notice.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import { applyCommandFromForm, textOf, type CommandFormEdge } from '../../_shared/command-form';
 import { giversOf } from '../../_shared/gift-commands';
+import { uniformAction } from './uniform';
 import type { Actions, PageServerLoad } from './$types';
 
 // The household's stock of presents bought ahead (docs/dev/02 §2.25.17): the list, and adding, changing and removing an item.
@@ -50,10 +52,18 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		places: stockPlaces(items, places),
 		householdGivers,
 		canLookUp: locals.services.gifts.stockCodeDeps.productSources !== null,
+		assistantHost: assistantHost(locals),
 		// `/gifts/stock?add` (the command palette's *Add to stock*) opens the form straight away.
 		adding: url.searchParams.has('add')
 	};
 };
+
+/** Where *Use our form* sends a text: the configured host, `demo` for the stand-in, null without an assistant. */
+function assistantHost(locals: RequestEvent['locals']): string | null {
+	const summary = locals.services.assistant?.summary;
+	if (!summary) return null;
+	return summary.mode === 'demo' ? UNIFORM_DEMO_HOST : new URL(summary.url).host;
+}
 
 function mistakeMessage(locals: RequestEvent['locals'], mistake: StockFieldMistake): string {
 	if (mistake === 'count') return say(locals, 'errors.stock.badCount', { max: STOCK_MAX_COUNT });
@@ -83,6 +93,8 @@ const assignFailure = (stockItemId: string) => (message: string, status: number)
 const TARGET = { contactId: '', back: STOCK_PATH };
 
 export const actions = {
+	uniform: uniformAction,
+
 	/** *Add to stock* when the outbox could not take it: the reason comes back to the form. */
 	addStock: async ({ request, locals }) => {
 		const form = await request.formData();

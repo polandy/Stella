@@ -82,3 +82,17 @@ export function uniformRow(
 		fromAssistant: false
 	};
 }
+
+/** The host the stock page names for the demo stand-in. */
+export const UNIFORM_DEMO_HOST = 'demo';
+
+/** What the row's note says; `goesTo` names the host the text is sent to. */
+export type UniformLine =
+	{ note: NonNullable<UniformRow['note']> | 'staysHere' } | { note: 'goesTo'; host: string };
+
+/** The note beside the button; null without an assistant, where there is no row. */
+export function uniformLine(note: UniformRow['note'], host: string | null): UniformLine | null {
+	if (host === null) return null;
+	if (note !== null) return { note };
+	return host === UNIFORM_DEMO_HOST ? { note: 'staysHere' } : { note: 'goesTo', host };
+}

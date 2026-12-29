@@ -1081,7 +1081,10 @@ From Home, the **Gift idea** form under the write field notes one without openin
   already in the stock offers **Count one more** instead. A code nothing is known about, or one typed
   without a connection, can be saved as it is and named later: it is marked **Name missing**, and
   **Look up names** above the list asks for up to six of them at a time. You can write a **Description** of
-  what it is, which the search finds it by; **Empty it** clears the field. **More** adds when and where you
+  what it is, which the search finds it by; **Empty it** clears the field. If your household's
+  server is set up with a language model, **Use our form** has it rewrite that text the way your
+  household wants descriptions to read; the line beside the button says where the text is sent.
+  Check the result, or take **Back to original**. Nothing is stored until you save. **More** adds when and where you
   bought it, what one piece cost, the ages printed on the box, a note and a link. It works in the
   shop without a connection too: the item waits on your phone until Stella is reached. Each item
   shows *3 bought · 3 free*, where it is and the day it was bought, or added when no day of

@@ -45,7 +45,11 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   places in use plus *Somewhere else…* for a new one, *Description* (a field 101 px high in every
   state, not resizable, scrolling inside; under it a 48 px row with *181 of 600 characters* or,
   while empty, *Helps when searching.*, and *Empty it* or *Use the suggestion*, 10.5rem wide, disabled
-  with nothing to do; *from the lookup* or *suggestion emptied* at the right of its label), then
+  with nothing to do; *from the lookup*, *from the assistant* or *suggestion emptied* at the right of
+  its label), only with an assistant a second 48 px row in every state (the note, two lines at most,
+  `role="status"`, and one button 10.5rem wide: *Use our form* with `sparkle`, *Cancel*, or *Back to
+  original* with `restore`; a spinner while working, a check once rewritten, the crossed-out cloud in
+  `--danger` on a failure, both icons left out below 380 px so the note fits), then
   *More* unfolding *Bought on* (today on
   a new item), *Bought at*, *Value* per piece, the ages, *Note* and *Link*. At the foot the
   author's *Only you see it* box, or *Shared with the household* for anyone else; *Add 3 to
