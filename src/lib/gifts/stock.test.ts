@@ -5,6 +5,7 @@ import {
 	shelves,
 	stockPlaces,
 	wholeFromForm,
+	withoutName,
 	withSomethingFree
 } from './stock';
 
@@ -99,5 +100,16 @@ describe('cardDay', () => {
 			kind: 'added',
 			day: '2026-12-28'
 		});
+	});
+});
+
+describe('withoutName', () => {
+	it('is an item whose title is its code', () => {
+		expect(withoutName({ title: '4002051741938', ean: '4002051741938' })).toBe(true);
+	});
+
+	it('is not a number typed as a name without a code, nor a named item with one', () => {
+		expect(withoutName({ title: '4002051741938', ean: null })).toBe(false);
+		expect(withoutName({ title: 'Abgestaubt!', ean: '4002051741938' })).toBe(false);
 	});
 });

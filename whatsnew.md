@@ -8,13 +8,13 @@ since: 0.1.36
 - **Write any moment in Focus.** On Home and on a person’s page the field grows with your text, and Focus gives it the whole window. `Home > Focus`
 - **A picture for your stock.** Take or choose a small one for a present in the gift stock; it shows on the item and on the gift. `Gifts > Stock`
 - **Describe what is in stock.** Items carry a description and the day added; an admin can set the form the assistant rewrites it in. `Gifts > Stock`
-- **Type the number of a barcode.** In the gift stock Stella looks up the name; a code you already have counts one more. `Gifts > Stock`
+- **Type the number of a barcode.** Stella looks up the name, later too for what has none; a code you have counts one more. `Gifts > Stock`
 ### de
 - **Ein ungespeicherter Moment wartet.** Nach dem Neuladen oder beim nächsten Besuch steht dein Text wieder im Tagebuch. `Person > Tagebuch`
 - **Schreib jeden Moment im Fokus.** Auf Start und bei einer Person wächst das Feld mit deinem Text, und Fokus gibt ihm das ganze Fenster. `Start > Fokus`
 - **Ein Bild für den Vorrat.** Nimm oder wähle zu einem Geschenk im Vorrat ein kleines Bild; es steht beim Artikel und beim Geschenk. `Geschenke > Vorrat`
 - **Beschreib deinen Vorrat.** Artikel tragen Beschreibung und Erfassungstag; ein Admin legt fest, in welcher Form der Assistent sie neu schreibt. `Geschenke > Vorrat`
-- **Tipp die Nummer am Strichcode.** Im Vorrat schlägt Stella den Namen nach; ein Code, den du schon hast, zählt einen dazu. `Geschenke > Vorrat`
+- **Tipp die Nummer am Strichcode.** Stella schlägt den Namen nach, auch später, wenn er fehlt; ein bekannter Code zählt dazu. `Geschenke > Vorrat`
 
 ## 0.1.36
 ### en

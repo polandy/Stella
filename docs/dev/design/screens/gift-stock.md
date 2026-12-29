@@ -15,6 +15,10 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   Stock*, the last with the number of items with something free. Here every tab is a link
   (`Tabs` `href`): the views open `/gifts?view=…`, which also keeps the choice
   (`listViewPreference`); on `/gifts` the views stay buttons and *Stock* links here.
+- With items saved by their code alone, a `bg-warning-soft` box under the tabs: *2 without a name*,
+  *Scanned without a connection, or not found.* and the secondary *Look up names* (disabled while it
+  asks; absent with lookup off). Its answer is a toast. Such a card wears the *Name missing* chip
+  (`bg-warning-soft`) after its title.
 - With two places or more, a chip row *All places · Attic · Office cupboard* (`aria-pressed`)
   filters the cards; with one place or none it is not shown.
 - One card per item (`bg-card`, `shadow-card`), newest first: the item's picture or the box icon tile
