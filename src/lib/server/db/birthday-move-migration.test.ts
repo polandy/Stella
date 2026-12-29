@@ -1,15 +1,13 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { moveBirthdayRows, otherBirthdayName } from '../domain/dates/birthday-move';
 import { MOVE_CASES } from '../domain/dates/birthday-move.fixture';
 import { withoutBirthday } from './birthday-move';
 import { migrate } from './migrate';
 import { migrate as drizzleMigrate } from 'drizzle-orm/bun-sqlite/migrator';
 import * as schema from './schema';
+import { withMigrationsBefore } from '../testing/migrations-before';
 
 // Migration 0060 moves every birthday row into the profile by the one rule (ADR-152), all or nothing, and keeps new ones out.
 
@@ -17,22 +15,6 @@ const MIGRATIONS = './drizzle';
 const TAG = '0060_birthday_in_profile';
 const NOW = 5_000;
 const WRITTEN = 7;
-
-interface Journal {
-	entries: { tag: string }[];
-}
-
-function migrationsBefore(tag: string): string {
-	const folder = mkdtempSync(join(tmpdir(), 'stella-migrations-'));
-	cpSync(MIGRATIONS, folder, { recursive: true });
-	const journalPath = join(folder, 'meta', '_journal.json');
-	const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as Journal;
-	const at = journal.entries.findIndex((entry) => entry.tag === tag);
-	if (at < 0) throw new Error(`no migration ${tag}`);
-	journal.entries = journal.entries.slice(0, at);
-	writeFileSync(journalPath, JSON.stringify(journal));
-	return folder;
-}
 
 let sqlite: Database;
 let db: BunSQLiteDatabase<typeof schema>;
@@ -138,7 +120,7 @@ function fresh() {
 	sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: migrationsBefore(TAG) });
+	withMigrationsBefore(TAG, (migrationsFolder) => migrate(db, { migrationsFolder }));
 	run(`INSERT INTO household (id, name) VALUES ('h1', 'H')`);
 	run(
 		`INSERT INTO user (id, household_id, email, name, locale_pref) VALUES ('u1', 'h1', 'u1@x.test', 'U', 'en')`

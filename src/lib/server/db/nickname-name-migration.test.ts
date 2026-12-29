@@ -2,34 +2,15 @@ import { describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { migrate } from './migrate';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { nameWithNickname } from '../../people/display-name';
 import { ensureSearchIndex } from './search-index';
+import { withMigrationsBefore } from '../testing/migrations-before';
 
 // Names the old rule made get the nickname once, a chosen name stays; quotes follow the adder's language, else any member's, else English; held against `nameWithNickname` so SQL and TypeScript cannot drift.
 
 const MIGRATIONS = './drizzle';
 const TAG = '0020_nickname_in_shown_name';
 const H = 'household-1';
-
-interface Journal {
-	entries: { tag: string }[];
-}
-
-function migrationsBefore(tag: string): string {
-	const folder = mkdtempSync(join(tmpdir(), 'stella-migrations-'));
-	cpSync(MIGRATIONS, folder, { recursive: true });
-	const journalPath = join(folder, 'meta', '_journal.json');
-	const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as Journal;
-	journal.entries = journal.entries.slice(
-		0,
-		journal.entries.findIndex((entry) => entry.tag === tag)
-	);
-	writeFileSync(journalPath, JSON.stringify(journal));
-	return folder;
-}
 
 interface Row {
 	id: string;
@@ -74,7 +55,7 @@ const ROWS: Row[] = [
 function householdBefore(memberLocale: 'de' | null): Database {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
-	migrate(drizzle(sqlite), { migrationsFolder: migrationsBefore(TAG) });
+	withMigrationsBefore(TAG, (migrationsFolder) => migrate(drizzle(sqlite), { migrationsFolder }));
 	// A running installation has its search index and triggers before this migration runs.
 	ensureSearchIndex(sqlite);
 	sqlite.query('INSERT INTO household (id, name) VALUES (?, ?)').run(H, 'Home');

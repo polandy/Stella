@@ -1,42 +1,22 @@
 import { describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { migrate } from './migrate';
 import * as schema from './schema';
 import { createDrizzlePhotoFileReads } from './photo-file-reads';
+import { withMigrationsBefore } from '../testing/migrations-before';
 
 // A photo may belong to a stock item (docs/dev/03 §photo): every photo already there stays as it was, and is served as before.
 
 const MIGRATIONS = './drizzle';
-const TAG = '0062_';
-
-interface Journal {
-	entries: { tag: string }[];
-}
-
-function migrationsBefore(tag: string): string {
-	const folder = mkdtempSync(join(tmpdir(), 'stella-migrations-'));
-	cpSync(MIGRATIONS, folder, { recursive: true });
-	const journalPath = join(folder, 'meta', '_journal.json');
-	const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as Journal;
-	const at = journal.entries.findIndex((entry) => entry.tag.startsWith(tag));
-	if (at < 0) throw new Error(`no migration ${tag}`);
-	journal.entries = journal.entries.slice(0, at);
-	writeFileSync(journalPath, JSON.stringify(journal));
-	return folder;
-}
+const TAG = '0062_stock_picture';
 
 describe(TAG, () => {
 	it('keeps every photo row and serves it to whom it was served', async () => {
 		const sqlite = new Database(':memory:');
 		sqlite.exec('PRAGMA foreign_keys = ON;');
 		const db = drizzle(sqlite, { schema });
-		const before = migrationsBefore(TAG);
-		migrate(db, { migrationsFolder: before });
-		rmSync(before, { recursive: true });
+		withMigrationsBefore(TAG, (migrationsFolder) => migrate(db, { migrationsFolder }));
 		sqlite.exec(`
 			INSERT INTO household (id, name) VALUES ('h1', 'H');
 			INSERT INTO user (id, household_id, email, name)

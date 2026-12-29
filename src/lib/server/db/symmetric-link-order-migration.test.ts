@@ -2,12 +2,10 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { migrate } from './migrate';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { foldedLinkDetails } from '../../relationships/fold';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
+import { withMigrationsBefore } from '../testing/migrations-before';
 
 // The migration fixes links older merges left unsorted (docs/dev/03 §relationship): a sorted twin keeps its row and takes the copy's blanks, others are turned round; directed links never change.
 
@@ -15,23 +13,6 @@ const MIGRATIONS = './drizzle';
 const TAG = '0025_sort_symmetric_links';
 const H = 'household-1';
 const U = 'user-1';
-
-interface Journal {
-	entries: { tag: string }[];
-}
-
-function migrationsBefore(tag: string): string {
-	const folder = mkdtempSync(join(tmpdir(), 'stella-migrations-'));
-	cpSync(MIGRATIONS, folder, { recursive: true });
-	const journalPath = join(folder, 'meta', '_journal.json');
-	const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as Journal;
-	journal.entries = journal.entries.slice(
-		0,
-		journal.entries.findIndex((entry) => entry.tag === tag)
-	);
-	writeFileSync(journalPath, JSON.stringify(journal));
-	return folder;
-}
 
 let db: BunSQLiteDatabase<typeof schema>;
 
@@ -87,7 +68,7 @@ beforeEach(() => {
 	sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: migrationsBefore(TAG) });
+	withMigrationsBefore(TAG, (migrationsFolder) => migrate(db, { migrationsFolder }));
 	seedRelationshipTypes(db);
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	sqlite
