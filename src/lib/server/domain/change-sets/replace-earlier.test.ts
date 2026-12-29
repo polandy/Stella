@@ -201,6 +201,40 @@ describe('a moment that replaces its earlier version', () => {
 		expect(inTransaction).toEqual([false, false]);
 	});
 
+	it('keeps the files of the first version when the new text is refused', async () => {
+		const { media } = world.deps;
+		world.services.media.journalPhotoDeps.media.put = async (key) => key;
+		const inTransaction: boolean[] = [];
+		media.delete = async () => void inTransaction.push(world.db.$client.inTransaction);
+		const picture = new Uint8Array([0xff, 0xd8, 0xff, 0x00]);
+		const photo = { parentId: 'a', image: picture, thumb: picture, width: 4, height: 3 };
+		await apply('moment.capture', 'a', moment('Skated'));
+		await apply('moment.photo', 'p', photo);
+		const edit = moment('Skated far', { replaces: 'a', anchorId: 'nobody' });
+		await refusal(dispatch('moment.capture', 'b', edit));
+		expect(inTransaction).toEqual([]);
+		// Replaced for good, its image and thumbnail go once the new text is committed.
+		await apply('moment.capture', 'c', moment('Skated far', { replaces: 'a' }));
+		expect(inTransaction).toEqual([false, false]);
+	});
+
+	it('can be sent again when it failed after writing, as nothing of it stayed', async () => {
+		await apply('moment.capture', 'a', moment('Skated'));
+		const { inverses } = world.deps;
+		const keep = inverses.keepInverse;
+		inverses.keepInverse = async () => {
+			throw new Error('disk full');
+		};
+		const edit = moment('Skated far', { replaces: 'a' });
+		await expect(dispatch('moment.capture', 'b', edit)).rejects.toThrow(
+			'Command b (moment.capture) failed'
+		);
+		expect(bodies()).toEqual(['Skated']);
+		inverses.keepInverse = keep;
+		await apply('moment.capture', 'b', edit);
+		expect(bodies()).toEqual(['Skated far']);
+	});
+
 	it('keeps the first version when the new text is refused', async () => {
 		await apply('moment.capture', 'a', moment('Skated'));
 		const edit = moment('Skated far', { replaces: 'a', anchorId: 'nobody' });
