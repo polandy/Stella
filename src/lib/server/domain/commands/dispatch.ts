@@ -197,6 +197,12 @@ function apply(
 			return handlers[command.type](actor, command.payload);
 		case 'stock.assign':
 			return handlers[command.type](actor, command.payload);
+		case 'stock.pictureFor':
+			return handlers[command.type](actor, command.payload);
+		case 'stock.photo':
+			return handlers[command.type](actor, command.payload);
+		case 'stock.photoRemove':
+			return handlers[command.type](actor, command.payload);
 		case 'todo.add':
 			return handlers[command.type](actor, command.payload);
 		case 'todo.tick':

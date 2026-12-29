@@ -4,6 +4,7 @@ import { phrase } from '../../../i18n/phrase';
 import { addCirclePhoto, type CirclePhotoDeps } from '../circles/circle-photos';
 import type { CircleRepository } from '../circles/circles';
 import type { ContactLookup } from '../contacts/contacts';
+import { setStockPicture, type StockPictureDeps } from '../gifts/stock-picture';
 import { addGalleryPhoto, type GalleryUploadDeps } from '../media/gallery-upload';
 import { attachJournalPhoto, type JournalPhotoDeps } from '../media/journal-photos';
 import type {
@@ -133,5 +134,28 @@ export async function attachCirclePhoto(
 		upload: view
 			? { image, thumb, view, width, height, takenAt }
 			: { image, thumb, width, height, takenAt }
+	});
+}
+
+export interface StockPhotoDeps {
+	receipts: Pick<CommandReceiptRepository, 'find'>;
+	pictures: StockPictureDeps;
+}
+
+/** Give the item its upload was for the picture; an add that counted one more never replaces one. Returns the id of the picture the item has now. */
+export async function attachStockPhoto(
+	deps: StockPhotoDeps,
+	actor: CommandActor,
+	payload: PhotoPayload
+): Promise<string> {
+	const { stockItemId, raisedBy } = await appliedParent(deps.receipts, actor, payload.parentId, [
+		'stock.add',
+		'stock.pictureFor'
+	]);
+	const { image, thumb, width, height } = payload;
+	return setStockPicture(deps.pictures, actor, {
+		stockItemId,
+		upload: { image, thumb, width, height },
+		onlyIfNone: raisedBy !== null
 	});
 }
