@@ -300,6 +300,34 @@ describe('text on the offline tint', () => {
 	}
 });
 
+// The stock card's *free* chip writes `--success-text` on the green tint; the percentage mirrors `--success-soft` in app.css.
+describe('text on the success tint', () => {
+	const SUCCESS_SOFT_PERCENT = 10;
+
+	it('declares the tint and the utility the chip is painted with', () => {
+		expect(css).toContain(
+			`--success-soft: color-mix(in srgb, var(--success) ${SUCCESS_SOFT_PERCENT}%, transparent)`
+		);
+		expect(css).toContain('--color-success-soft: var(--success-soft)');
+	});
+
+	for (const theme of THEMES) {
+		const tokens = tokensFor(css, theme);
+
+		it(`reads --success-text on the success tint over --card in ${theme}`, () => {
+			const text = resolveColor(tokens, '--success-text');
+			const success = resolveColor(tokens, '--success');
+			const card = resolveColor(tokens, '--card');
+			if (text === null || success === null || card === null) {
+				throw new Error(`--success-text, --success or --card does not resolve in ${theme}`);
+			}
+			expect(
+				contrastRatio(text, mixHex(success, SUCCESS_SOFT_PERCENT, card))
+			).toBeGreaterThanOrEqual(AA_TEXT);
+		});
+	}
+});
+
 // Words on a state tint are in `--fg`, as the state colour drops below AA on its own tint in Latte; percentages mirror app.css and MenuButton.svelte.
 describe('text on a state tint', () => {
 	const DANGER_SOFT_PERCENT = 10;

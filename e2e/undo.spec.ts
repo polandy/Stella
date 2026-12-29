@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './test';
 import { addPerson, addTag, fillDate, openPerson, profileRow, signIn } from './app';
 
@@ -59,10 +60,9 @@ declare global {
 	}
 }
 
-test('a Back with the toast standing removes the thing and lands one page back, however late the router steps forward', async ({
-	page
-}, testInfo) => {
-	// The router answers a held Back with a step forward; it is kept back here until the test lets it go.
+/** Keeps the router's step forward back until the test lets it go. */
+async function holdForward(page: Page): Promise<void> {
+	// The router answers a held Back with a step forward.
 	await page.addInitScript(() => {
 		const go = history.go.bind(history);
 		const send = window.fetch.bind(window);
@@ -90,9 +90,12 @@ test('a Back with the toast standing removes the thing and lands one page back, 
 		};
 	});
 
+}
+
+/** A tag's removal pressed on an invented person's page, then *Back*, with the router not yet stepped forward. */
+async function backWithRemovalStanding(page: Page, last: string) {
 	await signIn(page);
 	// An invented person, so no other spec sees the tag come and go.
-	const last = `Backstep${testInfo.repeatEachIndex}`;
 	await addPerson(page, 'Ottilie', last);
 	await addTag(page, 'Zzz-back-undo');
 	await openPerson(page, new RegExp(`Ottilie ${last}`));
@@ -105,6 +108,15 @@ test('a Back with the toast standing removes the thing and lands one page back, 
 	await page.evaluate(() => history.back());
 	const held = await page.evaluateHandle(() => window.heldForward);
 	await expect.poll(() => held.evaluate(({ letGo }) => letGo !== null)).toBe(true);
+	return { person, sent, held };
+}
+
+test('a Back with the toast standing removes the thing and lands one page back, however late the router steps forward', async ({
+	page
+}, testInfo) => {
+	await holdForward(page);
+	const last = `Backstep${testInfo.repeatEachIndex}`;
+	const { person, sent, held } = await backWithRemovalStanding(page, last);
 	await held.evaluate(({ letGo }) => letGo?.());
 
 	// A form action is relative: sent from the other page's address, it would remove nothing.
@@ -114,4 +126,19 @@ test('a Back with the toast standing removes the thing and lands one page back, 
 	expect(await held.evaluate(({ order }) => order)).toEqual(['forward', 'sent', 'repeat']);
 	await openPerson(page, new RegExp(`Ottilie ${last}`));
 	await expect(page.getByText('Zzz-back-undo')).toHaveCount(0);
+});
+
+test('a removal sent while the router has yet to step forward still posts to its own page', async ({
+	page
+}, testInfo) => {
+	await holdForward(page);
+	const last = `Backclose${testInfo.repeatEachIndex}`;
+	const { person, sent, held } = await backWithRemovalStanding(page, last);
+	await expect(page).toHaveURL(/\/contacts$/);
+
+	// What a closing tab does; an undo window running out sends the same way.
+	await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')));
+
+	expect(new URL((await sent).url()).pathname).toBe(person);
+	expect(await held.evaluate(({ order }) => order)).toEqual(['sent']);
 });
