@@ -55,7 +55,7 @@ export function readUniform(answer: unknown, source: string): UniformReading {
 	if (text === '') return { ok: false, why: 'empty' };
 	if (text.length > STOCK_DESCRIPTION_MAX) return { ok: false, why: 'long' };
 	if (/https?:|www\./i.test(text)) return { ok: false, why: 'link' };
-	if (/not (?:stated|specified|given)|nicht (?:angegeben|genannt)|keine angabe/i.test(text)) {
+	if (/not\s+(?:stated|specified|given)|nicht\s+(?:angegeben|genannt)|keine\s+angabe/i.test(text)) {
 		return { ok: false, why: 'unstated' };
 	}
 	const known = new Set(source.match(/\d+/g) ?? []);
