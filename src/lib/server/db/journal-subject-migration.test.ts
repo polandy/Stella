@@ -2,9 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { migrate } from './migrate';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { withMigrationsBefore } from '../testing/migrations-before';
 
 // A stored entry must come through with `subject_key` = its `contact_id` (ADR-131), or the journals would not start; run on Drizzle's migrator as `db/index.ts` does.
 
@@ -13,23 +11,10 @@ const TAG = '0039_household_moment';
 const H = 'household-1';
 const U1 = 'user-1';
 
-function migrationsBefore(tag: string): string {
-	const folder = mkdtempSync(join(tmpdir(), 'stella-migrations-'));
-	cpSync(MIGRATIONS, folder, { recursive: true });
-	const journalPath = join(folder, 'meta', '_journal.json');
-	const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] };
-	journal.entries = journal.entries.slice(
-		0,
-		journal.entries.findIndex((entry) => entry.tag === tag)
-	);
-	writeFileSync(journalPath, JSON.stringify(journal));
-	return folder;
-}
-
 function journalBeforeTheMigration(): Database {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
-	migrate(drizzle(sqlite), { migrationsFolder: migrationsBefore(TAG) });
+	withMigrationsBefore(TAG, (migrationsFolder) => migrate(drizzle(sqlite), { migrationsFolder }));
 	sqlite.query('INSERT INTO household (id, name) VALUES (?, ?)').run(H, 'Home');
 	sqlite
 		.query('INSERT INTO user (id, household_id, email, name) VALUES (?, ?, ?, ?)')

@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import type { PartialDate } from '../../dates/partial-date';
 import { closeFamily } from '../../people/brief';
 import { buildArchiveDocument } from '../domain/archive/document';
@@ -23,6 +20,7 @@ import { readLinkedPeople } from './nextcloud-linked-people';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 import { createDrizzleTagListReads } from './tag-list-reads';
+import { withMigrationsBefore } from '../testing/migrations-before';
 
 // An estimated birth year moves to its own column (docs/dev/03 §3.4) and every read shows it as before; one failing row keeps the whole database as it was.
 
@@ -33,22 +31,6 @@ const TODAY = '2026-12-20';
 const WRITTEN = 7;
 const ESTIMATE = { birthDate: '2015', birthDatePrecision: 'age', recordedBirth: '2015' };
 const BIRTH: PartialDate = { value: '2015', precision: 'age' };
-
-interface Journal {
-	entries: { tag: string }[];
-}
-
-function migrationsBefore(tag: string): string {
-	const folder = mkdtempSync(join(tmpdir(), 'stella-migrations-'));
-	cpSync(MIGRATIONS, folder, { recursive: true });
-	const journalPath = join(folder, 'meta', '_journal.json');
-	const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as Journal;
-	const at = journal.entries.findIndex((entry) => entry.tag === tag);
-	if (at < 0) throw new Error(`no migration ${tag}`);
-	journal.entries = journal.entries.slice(0, at);
-	writeFileSync(journalPath, JSON.stringify(journal));
-	return folder;
-}
 
 let sqlite: Database;
 let db: BunSQLiteDatabase<typeof schema>;
@@ -86,7 +68,7 @@ beforeEach(() => {
 	sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: migrationsBefore(TAG) });
+	withMigrationsBefore(TAG, (migrationsFolder) => migrate(db, { migrationsFolder }));
 	seedRelationshipTypes(db);
 	run(`INSERT INTO household (id, name) VALUES ('h1', 'H')`);
 	run(`INSERT INTO user (id, household_id, email, name) VALUES ('u1', 'h1', 'u1@x.test', 'U')`);
