@@ -86,7 +86,7 @@ function plain(text: string): string {
 
 // "twenty-one" names 21, neither 20 nor 1.
 const ENGLISH_COMPOUND =
-	/(?<!\p{L})(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[- ](?:one|two|three|four|five|six|seven|eight|nine)(?!\p{L})/gu;
+	/(?<!\p{L})(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\u{2010}\u{2011}]|\s+)(?:one|two|three|four|five|six|seven|eight|nine)(?!\p{L})/gu;
 
 const NUMBER_WORDS = (
 	'ein|eine|einen|einem|einer|eins|one zwei|two drei|three vier|four fünf|five sechs|six ' +
