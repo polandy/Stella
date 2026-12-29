@@ -5,11 +5,11 @@ import {
 	recordAction,
 	releaseSelfClaim,
 	sayIAm,
+	sendHeld,
 	signIn,
 	signInAsNina
 } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
-import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
 // Nothing done to a surprise for several may give it away to the member it is for (docs/dev/02 §2.25.11, §2.2).
 
@@ -59,19 +59,6 @@ async function noteSurprise(page: Page, nina: Page, run: string) {
 	await expect(page).toHaveURL(new RegExp(`/contacts/${personIdOf(mia)}#section-gifts$`));
 	await expect(rowOf(page, drum).getByTestId('gift-surprise')).toBeVisible();
 	return { mia, ben, otto, drum };
-}
-
-/** Holds the clock, does `remove`, closes the undo window and returns once the server answered. */
-async function sendHeld(page: Page, action: string, remove: () => Promise<void>) {
-	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
-	await remove();
-	await expect(page.getByTestId('toast-undo')).toBeVisible();
-	const sent = page.waitForResponse(
-		(response) => response.request().method() === 'POST' && response.url().includes(action)
-	);
-	await page.clock.runFor(UNDO_WINDOW_MS + 1);
-	await sent;
-	await page.clock.resume();
 }
 
 const removeFromCard = (page: Page, title: string) =>

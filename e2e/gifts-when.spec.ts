@@ -1,6 +1,5 @@
 import { expect, FIXED_NOW, test, type Locator, type Page } from './test';
-import { addPerson, appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
-import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
+import { addPerson, appReady, fillDate, isoDaysAfter, sendHeld, serverToday, signIn } from './app';
 import { dayLabel, type DateLanguage } from '../src/lib/dates/labels';
 import { INTL_LOCALES } from '../src/lib/i18n/locales';
 import { createTranslator } from '../src/lib/i18n/translate';
@@ -289,18 +288,7 @@ test.describe('a bought gift', () => {
 		await appReady(page);
 		const card = giftsCard(page);
 		const row = card.locator('li', { hasText: 'Lantern' });
-		const held = async (action: string, press: () => Promise<void>) => {
-			await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
-			await press();
-			await expect(page.getByTestId('toast-undo')).toBeVisible();
-			const sent = page.waitForResponse(
-				(response) => response.request().method() === 'POST' && response.url().includes(action)
-			);
-			await page.clock.runFor(UNDO_WINDOW_MS + 1);
-			await sent;
-			await page.clock.resume();
-		};
-		await held('markGiftBought', async () => {
+		await sendHeld(page, 'markGiftBought', async () => {
 			await row.getByTestId('gift-buy-open').click();
 			await row.getByTestId('gift-buy-save').click();
 		});
@@ -319,7 +307,7 @@ test.describe('a bought gift', () => {
 		await expect(posted).toHaveValue(moved);
 		await edit.getByRole('button', { name: 'Cancel' }).click();
 
-		await held('markGiftBought', () => row.getByTestId('gift-not-bought').click());
+		await sendHeld(page, 'markGiftBought', () => row.getByTestId('gift-not-bought').click());
 		const idea = card.getByTestId('gift-ideas').locator('li', { hasText: 'Lantern' });
 		await expect(idea.getByTestId('when-chip')).toContainText(dayLabel(english, moved));
 	});
