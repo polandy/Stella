@@ -171,6 +171,12 @@ export const errors: ErrorsMessages = {
 		p.count === 1 ? '1 ist schon vergeben.' : `${p.count} sind schon vergeben.`,
 	'errors.stock.badAge': (p: { max: number }) => `Gib ein Alter von 1 bis ${p.max} an.`,
 	'errors.stock.agesReversed': 'Das zweite Alter darf nicht unter dem ersten liegen.',
+	'errors.stock.badCode':
+		'Die letzte Ziffer passt nicht zu den anderen: ein Tippfehler? Prüfe die Nummer oder leere das Feld.',
+	'errors.stock.badCodeShape':
+		'Ein Produktcode hat 8, 12 oder 13 Ziffern. Prüfe die Nummer oder leere das Feld.',
+	'errors.stock.longDescription': (p: { max: number }) =>
+		`Eine Beschreibung fasst höchstens ${p.max} Zeichen.`,
 	'errors.stock.boughtLater': 'Der Kauftag kann nicht in der Zukunft liegen.',
 	'errors.stock.couldNotSave': 'Das Stück konnte nicht gespeichert werden.',
 	'errors.stock.noOneChosen': 'Wähle, für wen es ist.',

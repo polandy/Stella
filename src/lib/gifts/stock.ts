@@ -6,6 +6,13 @@ export const STOCK_MAX_COUNT = 99;
 /** The oldest age a box may name. */
 export const STOCK_MAX_AGE = 150;
 
+/** The most characters an item's description holds, typed or looked up. */
+export const STOCK_DESCRIPTION_MAX = 600;
+
+/** A description as kept: trimmed, null when blank; a posted form's CRLF counts as one character. */
+export const descriptionText = (raw: string | null): string | null =>
+	raw?.replace(/\r\n?/g, '\n').trim() || null;
+
 /** A whole number as a form posted it: null when blank, `invalid` for anything else. */
 export function wholeFromForm(raw: string | null | undefined): number | null | 'invalid' {
 	const typed = (raw ?? '').trim();

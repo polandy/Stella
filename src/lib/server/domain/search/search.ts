@@ -95,7 +95,7 @@ export interface PlanHit {
 	contactName: string;
 }
 
-/** A stock item found by its title or note (docs/dev/02 §2.25.17), with what is left of it. */
+/** A stock item found by its title, note or description (docs/dev/02 §2.25.17), with what is left of it. */
 export interface StockHit {
 	stockItemId: string;
 	title: string;

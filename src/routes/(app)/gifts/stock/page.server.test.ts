@@ -61,6 +61,8 @@ describe('addStock', () => {
 				boughtOn: '2026-12-01',
 				boughtAt: null,
 				storedAt: 'Attic',
+				ean: null,
+				description: null,
 				visibility: 'shared'
 			}
 		]);

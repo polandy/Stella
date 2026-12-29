@@ -8,7 +8,7 @@ import { ensureSearchIndex } from './search-index';
 import { createDrizzleSearchRepository } from './search-repository';
 import { testDb } from '../testing/test-db';
 
-// The stock by title and note (docs/dev/02 §2.25.17): another household's never, a private item only for its author, a box of surprises never for the member they are kept from.
+// The stock by title, note and description (docs/dev/02 §2.25.17): another household's never, a private item only for its author, a box of surprises never for the member they are kept from.
 
 const H = 'household-1';
 const ANDY = 'user-andy';
@@ -72,6 +72,45 @@ describe('searchStock', () => {
 			['st-title', 2]
 		]);
 		expect(await found(andy, 'puzzle')).toEqual([]);
+	});
+
+	it('finds an item by a word only its description holds, until that is emptied', async () => {
+		db.insert(schema.giftStockItem)
+			.values(item('st-1', { description: 'a cooperative game' }))
+			.run();
+		expect(await found(andy, 'cooperative')).toEqual([['st-1', 2]]);
+		db.update(schema.giftStockItem)
+			.set({ description: null })
+			.where(eq(schema.giftStockItem.id, 'st-1'))
+			.run();
+		expect(await found(andy, 'cooperative')).toEqual([]);
+		expect(await found(andy, 'kite')).toEqual([['st-1', 2]]);
+	});
+
+	it('never finds a hidden item by a word of its description', async () => {
+		db.insert(schema.giftStockItem)
+			.values([
+				item('st-private', { visibility: 'private', description: 'cooperative' }),
+				item('st-surprise', { count: 1, description: 'cooperative' })
+			])
+			.run();
+		db.insert(schema.gift)
+			.values({
+				id: 'g-1',
+				contactId: 'c-julia',
+				createdBy: ANDY,
+				state: 'bought',
+				title: 'Kite',
+				hiddenFromRecipient: 1,
+				stockItemId: 'st-surprise'
+			})
+			.run();
+		expect(await found(julia, 'cooperative')).toEqual([]);
+		expect(await found(foreign, 'cooperative')).toEqual([]);
+		expect((await found(andy, 'cooperative')).map(([id]) => id).sort()).toEqual([
+			'st-private',
+			'st-surprise'
+		]);
 	});
 
 	it("never finds another household's item", async () => {

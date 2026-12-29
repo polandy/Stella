@@ -96,8 +96,9 @@ const todoContent = (t: string) => `coalesce(${t}.title,'')`;
 const planContent = (t: string) =>
 	`coalesce(${t}.title,'') || ' ' || coalesce(${t}.note,'') || ' ' || coalesce(${t}.url,'')`;
 
-// Title and note (docs/dev/02 §2.25.17).
-const stockContent = (t: string) => `coalesce(${t}.title,'') || ' ' || coalesce(${t}.note,'')`;
+// Title, note and description (docs/dev/02 §2.25.17).
+const stockContent = (t: string) =>
+	`coalesce(${t}.title,'') || ' ' || coalesce(${t}.note,'') || ' ' || coalesce(${t}.description,'')`;
 
 // Over a table only a part-migrated database (a migration test) may lack; left out and fingerprinted so, built at the start that has it.
 interface OptionalPart {
@@ -169,7 +170,7 @@ const OPTIONAL_PARTS: readonly OptionalPart[] = [
 			gift_stock_fts_ad: `AFTER DELETE ON gift_stock_item BEGIN
 			DELETE FROM gift_stock_fts WHERE stock_item_id = old.id;
 		END`,
-			gift_stock_fts_au: `AFTER UPDATE OF title, note ON gift_stock_item BEGIN
+			gift_stock_fts_au: `AFTER UPDATE OF title, note, description ON gift_stock_item BEGIN
 			DELETE FROM gift_stock_fts WHERE stock_item_id = old.id;
 			INSERT INTO gift_stock_fts(stock_item_id, content) VALUES (new.id, ${stockContent('new')});
 		END`

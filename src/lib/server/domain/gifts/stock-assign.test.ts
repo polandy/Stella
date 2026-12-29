@@ -47,6 +47,8 @@ const lego = (over: Partial<StockItem> = {}): StockItem => ({
 	boughtOn: '2026-11-02',
 	boughtAt: 'Toy shop',
 	storedAt: 'Attic',
+	ean: null,
+	description: null,
 	createdAt: 1,
 	updatedAt: 1,
 	...over

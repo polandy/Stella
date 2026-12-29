@@ -675,6 +675,8 @@ not a person's; a piece handed to a person is an ordinary `gift` of theirs namin
 | bought_on | text null | ISO `YYYY-MM-DD`, not after the household's today |
 | bought_at | text null | shop or website, free text |
 | stored_at | text null | where it is kept; offered from the stock's places, then the gifts' |
+| ean | text null | product code, digits only: EAN-13 (a UPC-A with a leading 0) or EAN-8 with a valid check digit; not unique, not indexed |
+| description | text null | what the article is, at most 600 characters, line breaks kept; apart from `note`, the household's own |
 | created_at / updated_at | int | |
 
 *Free* (`count` less the gifts naming the item) and *used up* (nothing free, every piece given)
@@ -682,8 +684,9 @@ are worked out on read, never stored, and counted per reader: a piece whose gift
 not see is not counted for them (§3.7). Indexed on `gift(stock_item_id)` for those counts.
 Removing an item unlinks its gifts first (no `ON DELETE`, as `group_id`). Exported as the
 archive's top-level `gift_stock`, each gift naming its `stock_item`; a restore brings a count
-into 1–99 and up to its gifts (never past 99), drops impossible ages or days, and an older archive restores without it.
-Found by search through `gift_stock_fts` (title and note). A merge of people does not touch it.
+into 1–99 and up to its gifts (never past 99), drops impossible ages or days and a code failing its check,
+cuts a description after 600 characters, and an older archive restores without it.
+Found by search through `gift_stock_fts` (title, note and description). A merge of people does not touch it.
 
 ### gift_occasion_person  [M3]
 Who the household put on an occasion's gift list by hand, or took off it (docs/dev/02 §2.25.18),

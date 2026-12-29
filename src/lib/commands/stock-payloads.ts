@@ -27,6 +27,9 @@ const stockContent = {
 	boughtOn: optionalText,
 	boughtAt: optionalText,
 	storedAt: optionalText,
+	/** The product code and the article's description; their bounds are the use-case's, as the count's. */
+	ean: optionalText,
+	description: optionalText,
 	visibility
 };
 

@@ -106,7 +106,12 @@
 			use:enhance={item ? saveEdit : keepAdd}
 			class="flex max-h-[88vh] flex-col"
 		>
-			{#if item}<input type="hidden" name="stockItemId" value={item.id} />{/if}
+			{#if item}
+				<input type="hidden" name="stockItemId" value={item.id} />
+				<!-- No field shows these yet; without them a save would empty them. -->
+				<input type="hidden" name="ean" value={item.ean ?? ''} />
+				<input type="hidden" name="description" value={item.description ?? ''} />
+			{/if}
 			<header class="flex items-start gap-1 px-4 pt-4">
 				<h2 id={titleId} class="min-w-0 flex-1 text-lg font-semibold break-words">
 					{item ? t('gifts.stock.form.edit', { title: item.title }) : t('gifts.stock.add')}

@@ -34,6 +34,8 @@ const item = (over: Partial<StockItem> = {}): StockItem => ({
 	boughtOn: '2026-11-02',
 	boughtAt: 'Toy shop',
 	storedAt: 'Attic',
+	ean: null,
+	description: null,
 	createdAt: 1,
 	updatedAt: 1,
 	...over
@@ -87,6 +89,14 @@ describe('reads', () => {
 			assigned: 0,
 			given: 0
 		});
+	});
+
+	it('stores a code and a description, and empties them again', async () => {
+		const worded = item({ ean: '0746775036744', description: 'Ages 6+\nTwo players' });
+		await repo.insert(worded);
+		expect((await repo.findVisibleTo(andy, 'st-1'))?.item).toEqual(worded);
+		await repo.update(H, item());
+		expect((await repo.findVisibleTo(andy, 'st-1'))?.item).toEqual(item());
 	});
 
 	it('never shows an item to another household, by list or by id', async () => {

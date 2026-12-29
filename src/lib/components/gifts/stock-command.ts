@@ -49,6 +49,8 @@ export function readStockForm(data: FormData): StockFormReading {
 			boughtOn: text(data, 'boughtOn'),
 			boughtAt: text(data, 'boughtAt'),
 			storedAt: text(data, 'storedAt'),
+			ean: text(data, 'ean'),
+			description: text(data, 'description'),
 			visibility: text(data, 'visibility') === 'private' ? 'private' : 'shared'
 		}
 	};
@@ -69,6 +71,8 @@ export interface StockFormItem {
 	boughtOn: string | null;
 	boughtAt: string | null;
 	storedAt: string | null;
+	ean: string | null;
+	description: string | null;
 }
 
 /** The add form as a command, or null when a field is not right yet: the form then posts, and the action says why. */
