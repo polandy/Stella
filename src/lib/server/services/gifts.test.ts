@@ -1,5 +1,5 @@
 import { unexpectedLog } from '../domain/testing';
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { registerFirstAdmin, type AuthUser } from '../auth/accounts';
@@ -12,7 +12,9 @@ import { createContact } from '../domain/contacts/create-contact';
 import { addGiftGroup } from '../domain/gifts/gift-groups';
 import { listOccasionEntries, putOnOccasionList } from '../domain/gifts/occasion-list';
 import { addGift, listGiftsForContact, markGiftGiven } from '../domain/gifts/gifts';
+import { lookUpProduct } from '../domain/gifts/product-lookup';
 import { listStoryPage } from '../domain/story/story';
+import { demoPicture, demoSource } from '../products/demo';
 import type { IdGenerator } from '../id';
 import { createServices } from './app-services';
 import type { AuthConfig } from './auth';
@@ -45,7 +47,8 @@ beforeEach(async () => {
 	);
 	const contacts = createDrizzleContactRepository(db);
 	const media = { put: async (key: string) => key, delete: async () => {} };
-	wiring = { log: unexpectedLog, db, clock, ids, contacts, currency: 'CHF', media };
+	const off = { productLookup: false, demo: false, version: '1.2.3' };
+	wiring = { log: unexpectedLog, db, clock, ids, contacts, currency: 'CHF', media, ...off };
 });
 
 const viewerOf = (user: AuthUser) => ({ id: user.id, householdId: user.householdId });
@@ -105,6 +108,60 @@ describe('createGiftServices', () => {
 		expect(createGiftServices({ ...wiring, currency: 'EUR' }).currency).toBe('EUR');
 	});
 
+	it('looks nothing up when the switch is off', () => {
+		const { stockCodeDeps, stockDeps } = createGiftServices(wiring);
+		expect(stockCodeDeps).toEqual({
+			stock: stockDeps.stock,
+			productSources: null,
+			productPicture: null
+		});
+	});
+
+	it.each([true, false])(
+		'stands the demo in, sending nothing, with the switch at %p',
+		async (productLookup) => {
+			const sent = spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network in tests'));
+			try {
+				const { stockCodeDeps } = createGiftServices({ ...wiring, productLookup, demo: true });
+				expect(stockCodeDeps.productSources).toEqual([demoSource]);
+				expect(stockCodeDeps.productPicture).toBe(demoPicture);
+				expect(sent).not.toHaveBeenCalled();
+			} finally {
+				sent.mockRestore();
+			}
+		}
+	);
+
+	it('asks the library, then UPCitemdb, as this version, and logs a refusal without the code', async () => {
+		const requests: [string, string | null][] = [];
+		const sent = spyOn(globalThis, 'fetch').mockImplementation((async (
+			input: RequestInfo | URL,
+			init?: RequestInit
+		) => {
+			requests.push([new URL(String(input)).host, new Headers(init?.headers).get('user-agent')]);
+			return new Response('', { status: 429 });
+		}) as typeof fetch);
+		const warned = spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			const { stockCodeDeps } = createGiftServices({ ...wiring, productLookup: true });
+			expect(stockCodeDeps.productPicture).not.toBeNull();
+			expect(await lookUpProduct(stockCodeDeps.productSources ?? [], '4002051741938')).toEqual({
+				status: 'unavailable'
+			});
+			expect(requests).toEqual([
+				['services.dnb.de', 'Stella/1.2.3'],
+				['api.upcitemdb.com', 'Stella/1.2.3']
+			]);
+			expect(warned.mock.calls).toEqual([
+				['product lookup failed: dnb answered 429'],
+				['product lookup failed: upcitemdb answered 429']
+			]);
+		} finally {
+			sent.mockRestore();
+			warned.mockRestore();
+		}
+	});
+
 	it('wires the injected clock and ids', () => {
 		const gifts = createGiftServices(wiring);
 		expect(gifts.giftDeps.clock).toBe(clock);
@@ -146,7 +203,7 @@ describe('createGiftServices', () => {
 });
 
 describe('createServices', () => {
-	function services() {
+	function services(lookup: { productLookup?: boolean; seedDemo?: boolean } = {}) {
 		return createServices({
 			// Nothing here touches a file: the media store is lazy on disk.
 			config: {
@@ -157,6 +214,9 @@ describe('createServices', () => {
 				sessionSecret: 'a-session-secret',
 				updateCheck: false,
 				giftCurrency: 'CHF',
+				productLookup: false,
+				seedDemo: false,
+				...lookup,
 				updateFeedUrl: '',
 				mediaDir: '/nonexistent/stella-media'
 			},
@@ -172,6 +232,14 @@ describe('createServices', () => {
 		const all = services();
 		expect(all.gifts.giftDeps.gifts).toBe(all.gifts.gifts);
 		expect(all.gifts.giftDeps.contacts).toBe(all.people.contacts);
+	});
+
+	it('wires the lookup from `PRODUCT_LOOKUP` and `SEED_DEMO`', () => {
+		const sourcesOf = (lookup?: Parameters<typeof services>[0]) =>
+			services(lookup).gifts.stockCodeDeps.productSources;
+		expect(sourcesOf()).toBeNull();
+		expect(sourcesOf({ productLookup: true })).toHaveLength(2);
+		expect(sourcesOf({ seedDemo: true })).toEqual([demoSource]);
 	});
 
 	it('reads a given gift into the story from the gifts context’s repository', async () => {

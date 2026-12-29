@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { describe, expect, it } from 'bun:test';
 import { ORPHAN_GRACE_MS, reconcileMedia, type StoredFile } from './reconcile';
 
@@ -10,7 +11,7 @@ function run(files: StoredFile[], referenced: string[]) {
 		files: async () => files,
 		referencedKeys: async () => referenced,
 		remove: async (key) => void removed.push(key),
-		log: { error: () => {} }
+		log: unexpectedLog
 	});
 	return report.then((r) => ({ ...r, deleted: removed }));
 }

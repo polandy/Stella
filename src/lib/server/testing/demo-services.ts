@@ -43,6 +43,8 @@ export function demoServicesWiring(adjust?: (sqlite: Database) => void): Service
 			sessionSecret: 'a-session-secret',
 			updateCheck: false,
 			giftCurrency: 'CHF',
+			productLookup: false,
+			seedDemo: false,
 			updateFeedUrl: '',
 			mediaDir: '/nonexistent/stella-media'
 		},

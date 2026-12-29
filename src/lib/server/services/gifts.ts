@@ -15,11 +15,17 @@ import { createDrizzleOccasionListStore } from '../db/occasion-list-repository';
 import { createDrizzleOwnPersonReads } from '../db/own-person-reads';
 import { createDrizzleStockPictureStore } from '../db/stock-picture-repository';
 import { createDrizzleStockRepository } from '../db/stock-repository';
+import { demoPicture, demoSource } from '../products/demo';
+import { createDnbSource } from '../products/dnb';
+import { logged } from '../products/logged';
+import { createPictureFetcher } from '../products/picture';
+import { createUpcitemdbSource } from '../products/upcitemdb';
 import type * as schema from '../db/schema';
 import type { GiftGroupDeps } from '../domain/gifts/gift-groups';
 import type { GiftDeps, GiftRepository } from '../domain/gifts/gifts';
 import type { GroupShortcutDeps } from '../domain/gifts/group-shortcuts';
 import type { OccasionListDeps } from '../domain/gifts/occasion-list';
+import type { StockCodeDeps } from '../domain/gifts/stock-code';
 import type { StockPictureDeps } from '../domain/gifts/stock-picture';
 import type { MediaStore } from '../domain/media/avatars';
 import { convertHeldGifts, type HeldGiftsReport } from '../domain/gifts/held-gifts';
@@ -36,6 +42,8 @@ export interface GiftServices {
 	giftGroupShortcutDeps: GroupShortcutDeps;
 	/** The household's presents bought ahead (docs/dev/02 §2.25.17), on `/gifts/stock`, and their pictures. */
 	stockDeps: StockPictureDeps;
+	/** A code looked up for the stock form, at `/api/stock/lookup`. */
+	stockCodeDeps: StockCodeDeps;
 	/** Who was put on or taken off the household's Christmas list by hand (docs/dev/02 §2.25.18). */
 	occasionListDeps: OccasionListDeps;
 	/** What a gift's value is counted in (docs/dev/02 §2.25.16); empty, the number alone. */
@@ -45,7 +53,7 @@ export interface GiftServices {
 }
 
 /** What the gifts context reads of the configuration. */
-export type GiftWiringConfig = Pick<Config, 'giftCurrency'>;
+export type GiftWiringConfig = Pick<Config, 'giftCurrency' | 'productLookup' | 'seedDemo'>;
 
 export interface GiftWiring {
 	db: BunSQLiteDatabase<typeof schema>;
@@ -58,6 +66,29 @@ export interface GiftWiring {
 	log: Pick<Logger, 'error'>;
 	/** From `GIFT_CURRENCY` (docs/dev/02 §2.25.16). */
 	currency: string;
+	/** From `PRODUCT_LOOKUP`. */
+	productLookup: boolean;
+	/** From `SEED_DEMO`: an in-memory source instead of the catalogues. */
+	demo: boolean;
+	/** So the lookup's requests identify themselves. */
+	version: string;
+}
+
+/** The demo stands in whatever the switch says, as it sends nothing out. */
+function productLookupDeps({
+	productLookup,
+	demo,
+	version
+}: Pick<GiftWiring, 'productLookup' | 'demo' | 'version'>): Omit<StockCodeDeps, 'stock'> {
+	if (demo) return { productSources: [demoSource], productPicture: demoPicture };
+	if (!productLookup) return { productSources: null, productPicture: null };
+	return {
+		productSources: [
+			logged('dnb', createDnbSource({ version })),
+			logged('upcitemdb', createUpcitemdbSource({ version }))
+		],
+		productPicture: createPictureFetcher({ version })
+	};
 }
 
 export function createGiftServices({
@@ -67,11 +98,15 @@ export function createGiftServices({
 	contacts,
 	media,
 	log,
-	currency
+	currency,
+	productLookup,
+	demo,
+	version
 }: GiftWiring): GiftServices {
 	const gifts = createDrizzleGiftRepository(db);
 	const ownPeople = createDrizzleOwnPersonReads(db);
 	const kinship = createDrizzleKinshipGraphReads(db);
+	const stock = createDrizzleStockRepository(db);
 	return {
 		gifts,
 		currency,
@@ -85,13 +120,14 @@ export function createGiftServices({
 			clock
 		},
 		stockDeps: {
-			stock: createDrizzleStockRepository(db),
+			stock,
 			pictures: createDrizzleStockPictureStore(db),
 			media,
 			log,
 			ids,
 			clock
 		},
+		stockCodeDeps: { stock, ...productLookupDeps({ productLookup, demo, version }) },
 		occasionListDeps: { occasionList: createDrizzleOccasionListStore(db), contacts, clock },
 		giftGroupShortcutDeps: {
 			kinship,
