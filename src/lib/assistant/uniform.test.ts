@@ -124,7 +124,7 @@ describe('readUniform', () => {
 			['1 card', 'twenty-one cards'],
 			['20 cards', 'Twenty one cards'],
 			['5 pieces', 'Thirty-five pieces']
-		]) {
+		] as const) {
 			expect(readUniform({ description }, source)).toEqual(no('number'));
 		}
 		expect(readUniform({ description: '2 players' }, 'a two-player game')).toEqual(ok('2 players'));
