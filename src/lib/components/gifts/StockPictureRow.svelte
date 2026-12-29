@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { shownPicture } from '#lib/gifts/code-form.js';
 	import { pickTurns } from '#lib/gifts/stock-picture-pick.js';
 	import type { StockPicture } from '#lib/gifts/stock-picture.svelte.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
@@ -10,7 +11,12 @@
 	import { onDestroy } from 'svelte';
 
 	// The picture row of the stock form (docs/dev/02 §2.25.17): a 72 px slot and two buttons that never change, so nothing moves.
-	let { picture }: { picture: StockPicture } = $props();
+	interface Props {
+		picture: StockPicture;
+		/** The picture of the stored item one more is counted on; it cannot be changed here. */
+		storedPhotoId: string | null;
+	}
+	let { picture, storedPhotoId }: Props = $props();
 
 	const t = useTranslate();
 	let failed = $state(false);
@@ -28,14 +34,18 @@
 		};
 	});
 
+	const kind = $derived(shownPicture(picture.slot));
+	const leftOut = $derived(kind === 'none' && picture.slot.dropped);
 	const shown = $derived(
-		!picture.slot.own
-			? null
-			: picture.picked
-				? preview
-				: picture.storedId
-					? thumbnailUrl(picture.storedId)
-					: null
+		kind === 'suggestion'
+			? picture.slot.suggestion
+			: kind === 'none'
+				? null
+				: picture.picked
+					? preview
+					: picture.storedId
+						? thumbnailUrl(picture.storedId)
+						: null
 	);
 
 	async function pick(field: HTMLInputElement) {
@@ -56,7 +66,7 @@
 	}
 
 	const PICK =
-		'h-9 cursor-pointer items-center gap-1.5 rounded-control border border-border bg-card px-3 text-[0.8125rem] font-semibold whitespace-nowrap text-fg shadow-card hover:bg-card-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring pointer-coarse:h-11';
+		'h-9 cursor-pointer items-center gap-1.5 rounded-control border border-border bg-card px-3 text-[0.8125rem] font-semibold whitespace-nowrap text-fg shadow-card hover:bg-card-hover has-disabled:cursor-default has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring pointer-coarse:h-11';
 </script>
 
 {#snippet field(camera: boolean)}
@@ -65,6 +75,7 @@
 		accept="image/*"
 		capture={camera ? 'environment' : undefined}
 		class="sr-only"
+		disabled={storedPhotoId !== null}
 		onchange={(event) => pick(event.currentTarget)}
 		data-testid={camera ? 'stock-picture-camera' : 'stock-picture-file'}
 	/>
@@ -80,12 +91,21 @@
 		{t('gifts.stock.picture.label')}
 	</span>
 	<div class="flex h-18 items-center gap-3" data-testid="stock-picture-row">
-		{#if shown}
+		{#if storedPhotoId !== null}
+			<img
+				src={thumbnailUrl(storedPhotoId)}
+				alt=""
+				class="size-18 shrink-0 rounded-control object-cover"
+				data-testid="stock-picture-stored"
+			/>
+		{:else if shown}
 			<button
 				type="button"
 				class="relative size-18 shrink-0 cursor-pointer rounded-control"
-				aria-label={t('gifts.stock.picture.remove')}
-				onclick={() => picture.remove()}
+				aria-label={kind === 'suggestion'
+					? t('gifts.stock.code.dropPicture')
+					: t('gifts.stock.picture.remove')}
+				onclick={() => picture.tap()}
 				data-testid="stock-picture-remove"
 			>
 				<img src={shown} alt="" class="size-18 rounded-control object-cover" />
@@ -94,6 +114,16 @@
 				>
 					<Icon name="remove" size={14} />
 				</span>
+			</button>
+		{:else if leftOut}
+			<button
+				type="button"
+				class="grid size-18 shrink-0 cursor-pointer place-items-center rounded-control border border-dashed border-border bg-bg text-fg-muted"
+				aria-label={t('gifts.stock.code.useSuggestion')}
+				onclick={() => picture.tap()}
+				data-testid="stock-picture-restore"
+			>
+				<Icon name="restore" size={22} />
 			</button>
 		{:else}
 			<span
@@ -112,9 +142,15 @@
 			>
 				{failed
 					? t('errors.stock.badPicture')
-					: picture.slot.own && picture.picked
-						? t('gifts.stock.picture.own')
-						: t('gifts.stock.picture.hint')}
+					: storedPhotoId !== null
+						? t('gifts.stock.picture.hint')
+						: picture.slot.own && picture.picked
+							? t('gifts.stock.picture.own')
+							: kind === 'suggestion'
+								? t('gifts.stock.code.suggested')
+								: leftOut
+									? t('gifts.stock.code.leftOut')
+									: t('gifts.stock.picture.hint')}
 			</p>
 			<div class="flex gap-2">
 				<label class="{PICK} hidden pointer-coarse:inline-flex">

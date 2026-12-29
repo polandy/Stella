@@ -207,7 +207,7 @@
 </main>
 
 <!-- On a phone the add button floats above the tab bar, where a thumb reaches it. -->
-<div class="fixed right-4 bottom-20 z-30 md:hidden">
+<div class="fixed right-4 bottom-20 z-30 md:hidden" data-toasts-above>
 	<Button
 		variant="primary"
 		type="button"

@@ -1,0 +1,80 @@
+// When the stock form asks Stella about a code (docs/dev/02 §2.25.17); the timer and the request are injected.
+
+import type { Scheduler } from '../undo/pending-removals';
+import type { CodeAnswer } from './code-form';
+import { readProductCode } from './product-code';
+
+/** How long after the last keystroke the code is asked about. */
+export const LOOKUP_DELAY_MS = 400;
+
+export interface CodeLookupDeps {
+	scheduler: Scheduler;
+	fetch(url: string, init: { signal: AbortSignal }): Promise<Response>;
+	/** What must be done before the stock may be asked about `code`. */
+	before(code: string): Promise<void>;
+	report(error: unknown): void;
+}
+
+/** Tells `onAnswer` what Stella says about the typed code; null as soon as that answer no longer holds. */
+export function createCodeLookup(
+	deps: CodeLookupDeps,
+	onAnswer: (answer: CodeAnswer | null) => void
+) {
+	let asked = '';
+	let timer: unknown;
+	let request: AbortController | null = null;
+
+	const cancel = () => {
+		deps.scheduler.clearTimeout(timer);
+		request?.abort();
+		request = null;
+	};
+
+	async function send(code: string, isPrivate: boolean, signal: AbortSignal) {
+		try {
+			await deps.before(code);
+			if (signal.aborted) return;
+			const query = `code=${code}${isPrivate ? '&private=1' : ''}`;
+			const response = await deps.fetch(`/api/stock/lookup?${query}`, { signal });
+			if (!response.ok) throw new Error(`The code lookup answered ${response.status}`);
+			const answer = (await response.json()) as CodeAnswer;
+			if (!signal.aborted) onAnswer(answer);
+		} catch (error) {
+			if (signal.aborted) return;
+			deps.report(error);
+			onAnswer({ status: 'unavailable' });
+		}
+	}
+
+	return {
+		ask(input: { text: string; isPrivate: boolean; online: boolean }): void {
+			const reading = readProductCode(input.text);
+			const code = reading.ok && input.online ? reading.code : null;
+			const key = code === null ? '' : `${code} ${input.isPrivate}`;
+			if (key === asked) return;
+			asked = key;
+			cancel();
+			onAnswer(null);
+			if (code === null) return;
+			request = new AbortController();
+			const { signal } = request;
+			timer = deps.scheduler.setTimeout(
+				() => void send(code, input.isPrivate, signal),
+				LOOKUP_DELAY_MS
+			);
+		},
+		stop(): void {
+			asked = '';
+			cancel();
+		}
+	};
+}
+
+/** Whether a box with `code` is on its way out: a raise would add to it and go with it. */
+export function removalHolds(
+	items: readonly { id: string; ean: string | null }[],
+	code: string,
+	isLeaving: (id: string) => boolean
+): boolean {
+	return items.some((item) => item.ean === code && isLeaving(item.id));
+}

@@ -1064,7 +1064,11 @@ From Home, the **Gift idea** form under the write field notes one without openin
   picture books? The third tab of the gift list, **Stock** (or *Gift stock* in the `⌘K` /
   `Ctrl-K` palette), keeps them. **Add to stock** — the **+ Stock** button on a phone, or
   *Add to stock* in the palette — asks what it is, how many (the − and + buttons), and where it
-  is kept (tap a place you used before, or *Somewhere else…*). You can write a **Description** of
+  is kept (tap a place you used before, or *Somewhere else…*). You can type the number under the
+  barcode into **Code (EAN)**: with `4002051741938` Stella fills in *Abgestaubt! (Kosmos)*, and where
+  the catalogue has them a picture and a description, each of which you can leave out. A code that is
+  already in the stock offers **Count one more** instead. A code nothing is known about, or one typed
+  without a connection, can be saved as it is and named later. You can write a **Description** of
   what it is, which the search finds it by; **Empty it** clears the field. **More** adds when and where you
   bought it, what one piece cost, the ages printed on the box, a note and a link. It works in the
   shop without a connection too: the item waits on your phone until Stella is reached. Each item

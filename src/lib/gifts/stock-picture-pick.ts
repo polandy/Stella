@@ -1,7 +1,8 @@
 // The picture slot of the stock form, and what saving does with it (docs/dev/02 §2.25.17); pure.
 
+import { decodeDataUrl } from '../media/data-url';
 import type { KeptPhoto } from '../pwa/outbox';
-import { NO_PICTURE, type PictureState } from './code-form';
+import { NO_PICTURE, shownPicture, type PictureState } from './code-form';
 
 /** A picture picked in the form; `parentId` is the `stock.pictureFor` it follows on an existing item. */
 export interface PickedPicture {
@@ -21,6 +22,23 @@ export const pictureSlot = (id: string | null): PictureState => ({
 /** The photos that follow a new item's add. */
 export function keptPictures(slot: PictureState, picked: PickedPicture | null): KeptPhoto[] {
 	return slot.own && picked ? [picked.photo] : [];
+}
+
+/** The suggestion on show, processed like a picked file; one that cannot be read never stops the save. */
+export async function suggestedPictures(
+	slot: PictureState,
+	id: string,
+	render: (file: Blob) => Promise<Omit<KeptPhoto, 'id'>>,
+	report = (error: unknown) => console.error('Could not keep the suggested picture:', error)
+): Promise<KeptPhoto[]> {
+	if (shownPicture(slot) !== 'suggestion') return [];
+	try {
+		const { bytes, mime } = decodeDataUrl(slot.suggestion!);
+		return [{ id, ...(await render(new Blob([bytes], { type: mime }))) }];
+	} catch (error) {
+		report(error);
+		return [];
+	}
 }
 
 /** What saving an existing item sends about its picture. */

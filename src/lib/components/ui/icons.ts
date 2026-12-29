@@ -63,6 +63,7 @@ import {
 	Route,
 	Search,
 	RefreshCw,
+	RotateCcw,
 	RotateCcwSquare,
 	RotateCwSquare,
 	Settings,
@@ -206,6 +207,8 @@ export const ICONS = {
 	print: Printer,
 	turnLeft: RotateCcwSquare,
 	turnRight: RotateCwSquare,
+	// Take a left-out suggestion again (docs/dev/02 §2.25.17).
+	restore: RotateCcw,
 	// What an update brought (docs/dev/09).
 	whatsNew: Megaphone,
 	// *Sort it out* (docs/dev/02 §2.28), and the fact it files as a note on a person.
