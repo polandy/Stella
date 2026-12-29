@@ -31,6 +31,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey as buildKey } from '#lib/undo/keys.js';
 	import { removeThroughAction } from '#lib/undo/deferred-removal.js';
+	import { actionAt } from '#lib/undo/submit-action.js';
 	import { submitAction } from '#lib/undo/submit-action.js';
 	import { onMount, untrack, type ComponentProps } from 'svelte';
 
@@ -189,12 +190,13 @@
 		event.preventDefault();
 		const body = new FormData(event.currentTarget as HTMLFormElement);
 		const key = removalKey(item);
+		const action = actionAt(location.href, removeAction(item));
 		removals.remove({
 			key,
 			label: removedLabel(item),
 			...(item.kind === 'journal' && { onUndone: moments.setAside(item.id) }),
 			commit: async () => {
-				await removeThroughAction(fetch, removeAction(item), body);
+				await removeThroughAction(fetch, action, body);
 				items = items.filter((other) => removalKey(other) !== key);
 				// the hero's "last contact" and the tab counts are the page's, not ours
 				await invalidateAll();

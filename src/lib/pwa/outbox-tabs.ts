@@ -33,3 +33,17 @@ export async function openTabs(locks: TabLocks | undefined): Promise<Set<string>
 export async function tabClosed(locks: TabLocks | undefined, tab: string): Promise<void> {
 	await locks?.request(PREFIX + tab, () => {});
 }
+
+/** Tells the tabs open now, claiming `tab` the first time; it alone is known if the browser refuses its locks. */
+export function tabPresence(tab: string, failed: (error: unknown) => void) {
+	let claimed: Promise<void> | null = null;
+	return async (locks: TabLocks | undefined): Promise<Set<string>> => {
+		try {
+			await (claimed ??= claimTab(locks, tab));
+			return (await openTabs(locks)).add(tab);
+		} catch (error) {
+			failed(error);
+			return new Set([tab]);
+		}
+	};
+}

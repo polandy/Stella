@@ -60,6 +60,8 @@ function store() {
 	return { removals, failures };
 }
 
+const address = 'http://stella.test/contacts/c1';
+
 const request = (body = new FormData()) => ({
 	kind: 'date' as const,
 	id: 'date-1',
@@ -71,7 +73,7 @@ const request = (body = new FormData()) => ({
 describe('deferredRemoval', () => {
 	it('names the item the way the list around it does, and says what the toast says', () => {
 		const { fetch, reload } = trail();
-		const removal = deferredRemoval(request(), { fetch, reload });
+		const removal = deferredRemoval(request(), { address, fetch, reload });
 
 		expect(removal.key).toBe('date:date-1');
 		expect(removal.label).toBe('Date removed');
@@ -79,7 +81,7 @@ describe('deferredRemoval', () => {
 
 	it('reports nothing while the undo window is open', async () => {
 		const { calls, sink, fetch, reload } = trail();
-		const removal = deferredRemoval(request(), { fetch, reload, pending: sink });
+		const removal = deferredRemoval(request(), { address, fetch, reload, pending: sink });
 
 		// Built, held, and offered as Undo — the server has not been told anything yet.
 		expect(calls).toEqual([]);
@@ -92,9 +94,18 @@ describe('deferredRemoval', () => {
 	it('counts the removal from the request until the screen behind it has caught up', async () => {
 		const { calls, sink, fetch, reload } = trail();
 
-		await deferredRemoval(request(), { fetch, reload, pending: sink }).commit();
+		await deferredRemoval(request(), { address, fetch, reload, pending: sink }).commit();
 
-		expect(calls).toEqual(['begin', 'post ?/removeDate', 'reload', 'end']);
+		expect(calls).toEqual(['begin', 'post /contacts/c1?/removeDate', 'reload', 'end']);
+	});
+
+	it('posts to the page it was pressed on, however late the send comes', async () => {
+		const { calls, fetch, reload } = trail();
+		const pressedAt = 'http://stella.test/contacts/c1?tab=gifts';
+
+		await deferredRemoval(request(), { address: pressedAt, fetch, reload }).commit();
+
+		expect(calls[0]).toBe('post /contacts/c1?/removeDate');
 	});
 
 	it('sends the form data the button carried', async () => {
@@ -108,7 +119,7 @@ describe('deferredRemoval', () => {
 			});
 		};
 
-		await deferredRemoval(request(body), { fetch, reload: async () => {} }).commit();
+		await deferredRemoval(request(body), { address, fetch, reload: async () => {} }).commit();
 
 		expect(sent).toEqual([body]);
 	});
@@ -116,9 +127,9 @@ describe('deferredRemoval', () => {
 	it('removes without counting when no section asked to be told', async () => {
 		const { calls, fetch, reload } = trail();
 
-		await deferredRemoval(request(), { fetch, reload }).commit();
+		await deferredRemoval(request(), { address, fetch, reload }).commit();
 
-		expect(calls).toEqual(['post ?/removeDate', 'reload']);
+		expect(calls).toEqual(['post /contacts/c1?/removeDate', 'reload']);
 	});
 
 	it('stops counting when the removal fails, and lets the failure through', async () => {
@@ -128,7 +139,7 @@ describe('deferredRemoval', () => {
 			return new Response('nope', { status: 500 });
 		};
 
-		const commit = deferredRemoval(request(), { fetch, reload, pending: sink }).commit();
+		const commit = deferredRemoval(request(), { address, fetch, reload, pending: sink }).commit();
 
 		await expect(commit).rejects.toThrow();
 		// The failure reaches the store, which brings the row back, and the count must not stay standing.
@@ -140,7 +151,11 @@ describe('deferredRemoval', () => {
 			const calls: string[] = [];
 			const { removals, failures } = store();
 			removals.remove(
-				deferredRemoval(request(), { fetch, reload: async () => void calls.push('reload') })
+				deferredRemoval(request(), {
+					address,
+					fetch,
+					reload: async () => void calls.push('reload')
+				})
 			);
 
 			await removals.flush();
@@ -162,7 +177,11 @@ describe('deferredRemoval', () => {
 		for (const fetch of [broken.fetch, offline]) {
 			const { removals, failures } = store();
 			removals.remove(
-				deferredRemoval(request(), { fetch, reload: async () => void reloads.push('reload') })
+				deferredRemoval(request(), {
+					address,
+					fetch,
+					reload: async () => void reloads.push('reload')
+				})
 			);
 			await removals.flush();
 			expect(failures).toEqual(['date:date-1']);
@@ -180,6 +199,7 @@ describe('deferredRemoval', () => {
 		});
 		removals.remove(
 			deferredRemoval(request(), {
+				address,
 				fetch: refused.fetch,
 				reload: async () => void reloads.push('reload')
 			})
@@ -201,6 +221,7 @@ describe('deferredRemoval', () => {
 		});
 		removals.remove(
 			deferredRemoval(request(), {
+				address,
 				fetch: signedOut.fetch,
 				reload: async () => void reloads.push('reload')
 			})
@@ -215,7 +236,7 @@ describe('deferredRemoval', () => {
 	it('sends nothing for a removal taken back before its window closed', async () => {
 		const { posts, fetch } = thrownNotFound();
 		const { removals, failures } = store();
-		removals.remove(deferredRemoval(request(), { fetch, reload: async () => {} }));
+		removals.remove(deferredRemoval(request(), { address, fetch, reload: async () => {} }));
 
 		removals.undo('date:date-1');
 		await removals.flush();

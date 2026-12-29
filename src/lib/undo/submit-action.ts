@@ -37,6 +37,12 @@ export function readActionAnswer<T extends { type?: string; location?: string }>
 	return path === SIGN_IN_PATH ? { type: 'failure', status: 401, data: undefined } : result;
 }
 
+/** `action` as the page at `address` means it, so a send that comes late still posts there. */
+export function actionAt(address: string, action: string): string {
+	const { pathname, search } = new URL(action, address);
+	return pathname + search;
+}
+
 /** `keepalive` lets the request outlive the page, when removals are usually sent; browsers refuse it over 64 KB, so a picture turns it off. */
 export async function submitAction(
 	fetch: ActionFetch,

@@ -152,7 +152,7 @@
 						action: '?/removeMember',
 						body
 					},
-					{ fetch, reload: invalidateAll }
+					{ address: location.href, fetch, reload: invalidateAll }
 				)
 			);
 		}

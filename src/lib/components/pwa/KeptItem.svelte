@@ -1,10 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
+	import { discardRefusal } from '#lib/pwa/discard-refusal.js';
 	import type { MessageKey } from '#lib/i18n/translate.js';
 	import { recallable, type OutboxItem } from '#lib/pwa/outbox.js';
 	import { keptPhotoCount } from '#lib/pwa/outbox-photos.js';
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
+	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import Button from '../ui/Button.svelte';
 	import Icon from '../ui/Icon.svelte';
 
@@ -25,6 +27,12 @@
 
 	const t = useTranslate();
 	let confirming = $state(false);
+
+	const removals = useRemovals();
+	async function discard(): Promise<void> {
+		const { id } = item.command;
+		if (!(await outbox.discard(id))) removals.notify(t(discardRefusal(outbox.mine, id)));
+	}
 
 	const LABEL: Record<OutboxItem['state'], MessageKey> = {
 		pending: 'home.outbox.notSent',
@@ -99,7 +107,7 @@
 						size="sm"
 						onclick={() => {
 							confirming = false;
-							void outbox.discard(item.command.id);
+							void discard();
 						}}
 					>
 						{t('home.outbox.discardConfirm')}
