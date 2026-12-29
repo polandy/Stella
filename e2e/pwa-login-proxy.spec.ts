@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test';
-import { appReady, mention } from './app';
+import { appReady, mention, serviceWorkerControls } from './app';
 import { startLoginProxy, type LoginProxy, type TurnsAway } from './login-proxy';
 import { FITTED_SIZES, SCHEMES, expectFitsWidth } from './width';
 
@@ -26,22 +26,11 @@ const homeTab = (page: Page) => page.locator('a[href="/"]:visible').last();
 /** The sheet the capture field opens in on a phone. */
 const composer = (page: Page) => page.getByTestId('compose-sheet');
 
-/** Waits until the worker controls the page; a session that ends before then turns its install away. */
-async function workerReady(page: Page): Promise<void> {
-	await page.evaluate(async () => {
-		await navigator.serviceWorker.ready;
-		if (navigator.serviceWorker.controller) return;
-		await new Promise((resolve) =>
-			navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })
-		);
-	});
-}
-
-/** Opens `path` through the proxy and waits until the worker controls the page. */
+/** Opens `path` through the proxy under the worker's control; a session that ends before then turns its install away. */
 async function open(page: Page, stella: LoginProxy, path = '/'): Promise<void> {
 	await page.goto(stella.url + path);
 	await appReady(page);
-	await workerReady(page);
+	await serviceWorkerControls(page);
 }
 
 /** Types a moment about Lena, as every moment names somebody. */
@@ -227,6 +216,7 @@ test('says so when the photo of a saved entry is what the proxy turns away, and 
 
 test('keeps text typed into a field that had the focus before the page was ready', async ({
 	page,
+	context,
 	baseURL
 }) => {
 	const stella = (proxy = await startLoginProxy(baseURL!, 'redirect'));
@@ -245,7 +235,11 @@ test('keeps text typed into a field that had the focus before the page was ready
 	await expect(field).toBeFocused();
 	await page.keyboard.type('typed without another tap');
 
-	await workerReady(page);
+	// A reload would lose the text; a second page under the worker means its claim is over, and that reached this one.
+	const other = await context.newPage();
+	await open(other, stella);
+	await other.close();
+	await serviceWorkerControls(page);
 	stella.endSession();
 	await lookAgain(page);
 	const button = signInBanner(page).getByRole('button', { name: 'Sign in again' });

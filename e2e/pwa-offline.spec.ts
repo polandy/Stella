@@ -7,24 +7,13 @@ import {
 	announceMember
 } from '../src/lib/pwa/member-binding';
 import { ASK_REACHABILITY, REPORT_REACHABILITY, checkMessage } from '../src/lib/pwa/reachability';
-import { addPerson, signIn } from './app';
+import { addPerson, serviceWorkerControls, signIn } from './app';
 import { linkCardFace, photoTab, unlinkFace, uploadPhotos } from './photo-card';
 
 // Offline with the service worker running (docs/dev/02 §2.18), only in the `pwa` project; `neverAnswer` is the flight-mode-behind-VPN hang of 0.0.19-rc.1, beside `setOffline`.
 
 /** Stella's own refusal of a session, mark included. */
 const REFUSAL = { status: 401, headers: { [SESSION_REFUSED_HEADER]: SESSION_REFUSED }, body: '' };
-
-/** Waits until the service worker controls the page, so its fetches go through the worker. */
-async function underWorker(page: Page): Promise<void> {
-	await page.evaluate(async () => {
-		await navigator.serviceWorker.ready;
-		if (navigator.serviceWorker.controller) return;
-		await new Promise((resolve) =>
-			navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })
-		);
-	});
-}
 
 /** Whether the worker says Stella answers, asked the way a page that has just opened asks. */
 function workerSays(page: Page): Promise<boolean> {
@@ -149,7 +138,7 @@ async function tapToLena(page: Page): Promise<void> {
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
-	await underWorker(page);
+	await serviceWorkerControls(page);
 });
 
 test('opens Settings offline without it ever having been read', async ({ page, context }) => {
@@ -346,7 +335,7 @@ test.describe('after signing out', () => {
 		await page.getByRole('button', { name: 'Sign out' }).click();
 		await expect(page).toHaveURL(/login/);
 		await signIn(page);
-		await underWorker(page);
+		await serviceWorkerControls(page);
 
 		// The offline screen belongs to the shell and stays until the next build.
 		await expect.poll(() => isKept(page, '/settings')).toBe(true);

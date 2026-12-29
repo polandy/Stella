@@ -55,6 +55,19 @@ export async function appReady(page: Page): Promise<void> {
 	await expect(page.locator('#stella-welcome')).toHaveCount(0);
 }
 
+/** Returns once the worker controls the page. Its `clients.claim()` can pass by a page still navigating, so no event is waited for: a reload under the active worker is controlled from the start. */
+export async function serviceWorkerControls(page: Page): Promise<void> {
+	const controlled = () => page.evaluate(() => navigator.serviceWorker.controller !== null);
+	await page.evaluate(async () => {
+		await navigator.serviceWorker.ready;
+	});
+	if (!(await controlled())) {
+		await page.reload();
+		await appReady(page);
+	}
+	expect(await controlled()).toBe(true);
+}
+
 /** Through the header lock: a member's own private text is blurred until asked for (docs/dev/02 §2.10.1). */
 export async function showPrivate(page: Page): Promise<void> {
 	await page
