@@ -245,7 +245,10 @@ export const removeEntryIf = (
 	onlyIf: (held: HeldEntry) => boolean
 ): Promise<Removed> => remove(deps, remover, id, onlyIf);
 
-export type RemovalDeps = Pick<JournalDeps, 'journal' | 'media' | 'ids' | 'clock'>;
+export type RemovalDeps = Pick<JournalDeps, 'journal' | 'ids' | 'clock'> & {
+	/** Removing only ever deletes files. */
+	media: Pick<JournalDeps['media'], 'delete'>;
+};
 export type Removed = 'removed' | 'changed' | 'gone';
 
 async function remove(

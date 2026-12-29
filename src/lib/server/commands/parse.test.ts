@@ -53,6 +53,25 @@ describe('parseCommand', () => {
 		).toBeNull();
 	});
 
+	it('reads which earlier version a moment, a note or a call replaces (ADR-155)', () => {
+		const about = { contactId: 'julia' };
+		const kinds = [
+			good,
+			{ ...good, type: 'note.add', payload: { ...about, body: 'Plays the cello' } },
+			{
+				...good,
+				type: 'interaction.log',
+				payload: { ...about, kind: 'call', happenedAt: '2026-09-27' }
+			}
+		];
+		for (const one of kinds) {
+			const naming = (replaces: string) =>
+				parseCommand({ ...one, payload: { ...one.payload, replaces } });
+			expect(naming(ID)?.payload).toMatchObject({ replaces: ID });
+			expect(naming('not-a-command-id')).toBeNull();
+		}
+	});
+
 	it('reads the Immich photos a moment refers to (ADR-132)', () => {
 		const parsed = parseCommand({ ...good, payload: { ...good.payload, immichTokens: ['a.b'] } });
 		expect(parsed?.payload).toMatchObject({ immichTokens: ['a.b'] });

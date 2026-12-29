@@ -102,9 +102,9 @@ async function recordCapture(
 	actor: CommandActor,
 	that: readonly State[],
 	captured: Captured
-): Promise<SetId> {
+): Promise<Pick<Captured, 'changeSetId' | 'immichAssetIds'>> {
 	const { entryId, writtenDigest: digest, anchorContactId, createdContactIds } = captured;
-	if (digest === undefined) return null;
+	if (digest === undefined) return {};
 	const viewer = viewerOf(actor);
 	const people = [];
 	for (const id of createdContactIds)
@@ -114,11 +114,11 @@ async function recordCapture(
 		const { immich } = await deps.stores.own.picturesOf(entryId);
 		const immichAssetIds = immich.map((one) => one.assetId);
 		const moment = { entryId, digest, contactId: anchorContactId, photos: [], immichAssetIds };
-		return keepSet(deps, actor, people, moment);
+		return { changeSetId: await keepSet(deps, actor, people, moment), immichAssetIds };
 	}
 	const now = await stateOf(deps, viewer, was.before.contactId, entryId);
-	if (!now || !onlyJoined(was, now, digest, now.before.subjectIds)) return null;
-	return keepSet(deps, actor, [...people, changeOf(was, now)], null);
+	if (!now || !onlyJoined(was, now, digest, now.before.subjectIds)) return {};
+	return { changeSetId: await keepSet(deps, actor, [...people, changeOf(was, now)], null) };
 }
 
 /** A photo that followed its moment belongs to the same save, so the same undo takes it. */
@@ -188,8 +188,8 @@ export function recordingHandlers(
 		'moment.capture': async (actor, payload) => {
 			const that = await sameDay(actor, payload);
 			const captured = await handlers['moment.capture'](actor, payload);
-			const changeSetId = await afterCommit(() => recordCapture(deps, actor, that, captured));
-			return changeSetId ? { ...captured, changeSetId } : captured;
+			const kept = await afterCommit(() => recordCapture(deps, actor, that, captured));
+			return { ...captured, ...kept };
 		},
 		'gift.add': async (actor, payload) => {
 			const added = await handlers['gift.add'](actor, payload);

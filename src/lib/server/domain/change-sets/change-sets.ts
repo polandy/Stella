@@ -85,7 +85,12 @@ export interface InverseKeeper {
 
 /** Takes a set's moment back while it holds only what the set wrote. */
 export interface MomentTakeBack {
-	removeUntouched(actor: CommandActor, moment: KeptMoment): Promise<'removed' | 'changed' | 'gone'>;
+	/** `media` takes the photos' files: collected while a transaction is open, deleted after it. */
+	removeUntouched(
+		actor: CommandActor,
+		moment: KeptMoment,
+		media: ChangeSetDeps['media']
+	): Promise<'removed' | 'changed' | 'gone'>;
 }
 
 /** What `applyChangeSet` and `undoChangeSet` need, injected by the composition root. */
@@ -320,7 +325,7 @@ export async function undoChangeSet(
 		const inverses = readInverses(set.inverse);
 		// Written last, so taken back first.
 		const moment = await deps.inverses.momentOf(actor.householdId, id);
-		if (moment && (await deps.moments.removeUntouched(actor, moment)) === 'changed') {
+		if (moment && (await deps.moments.removeUntouched(actor, moment, later.media)) === 'changed') {
 			const { contactId } = moment;
 			kept.push({ index: inverses.length, type: 'moment.capture', contactId, title: '' });
 		}

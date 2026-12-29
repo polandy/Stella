@@ -1,9 +1,4 @@
-import {
-	MAX_COMMAND_BATCH,
-	type CommandAnswer,
-	type CommandPayloads,
-	type JsonCommand
-} from '../commands/commands';
+import { MAX_COMMAND_BATCH, type CommandPayloads, type JsonCommand } from '../commands/commands';
 import { EditFirst } from './edit-first';
 import {
 	discard,
@@ -21,13 +16,15 @@ import {
 	takeBatch,
 	unsend,
 	type KeptPhoto,
-	type OutboxItem
+	type OutboxItem,
+	type SettledAnswer
 } from './outbox';
 import { deliveryFor, deliveryLeftOver, type Delivery } from './outbox-delivery';
 import { settlePhoto, takePhoto, type PhotoUpload } from './outbox-photos';
 import { readOutbox, updateOutbox } from './outbox-store';
 import { claimTab, openTabs, tabClosed } from './outbox-tabs';
 import { postCommands, postPhoto } from './outbox-wire';
+import { pickUpOnce } from './pick-up';
 import { checkStanding } from './reachability.svelte';
 import { sendRounds } from './send-rounds';
 import { ulid } from 'ulid';
@@ -52,20 +49,26 @@ let reasons: OutboxReasons = { photoTooLarge: '', earlierVersion: '' };
 /** This tab, as the items it has open for editing name it. */
 const TAB = ulid();
 let claimed: Promise<void> | null = null;
-/** Whether `start` has sorted out what a closed app left; sending waits for it, or it would take back what is on its way. */
-let recovered = false;
 
-/** The other tabs open now; this one has nothing open for editing when it starts. None are known if the browser refuses its locks. */
-async function otherTabs(): Promise<Set<string>> {
+/** The tabs open now, this one among them; it alone is known if the browser refuses its locks. */
+async function tabsOpenNow(): Promise<Set<string>> {
 	try {
 		await (claimed ??= claimTab(navigator.locks, TAB));
-		const open = await openTabs(navigator.locks);
-		open.delete(TAB);
-		return open;
+		return (await openTabs(navigator.locks)).add(TAB);
 	} catch (error) {
 		console.error('Could not tell the open tabs:', error);
-		return new Set();
+		return new Set([TAB]);
 	}
+}
+
+/** Sorts out what a closed app left, before anything is sent, or it would take back what is on its way; a store that did not open is asked again at the next send, refresh or page opened. */
+let pickUp = pickUpOnce(sortOutLeftovers);
+let isPickedUp = false;
+async function sortOutLeftovers(): Promise<void> {
+	const open = await tabsOpenNow();
+	await apply((list) => recover(list, open));
+	isPickedUp = true;
+	awaitHolders();
 }
 
 /** The tabs whose closing is waited for. */
@@ -136,19 +139,20 @@ export const outbox = {
 		memberId = member;
 		whenApplied = onApplied;
 		reasons = refusals;
-		recovered = false;
-		const others = await otherTabs();
-		try {
-			await apply((list) => recover(list, others));
-		} finally {
-			recovered = true;
-		}
-		awaitHolders();
+		isPickedUp = false;
+		pickUp = pickUpOnce(sortOutLeftovers);
+		await pickUp();
 		await outbox.send();
+	},
+
+	/** Another page was opened: a store that did not open so far is asked again, and what it holds shows and is sent. */
+	async pageOpened(): Promise<void> {
+		if (!isPickedUp) await outbox.send();
 	},
 
 	/** Read the list again — another tab on this device may have changed it. */
 	async refresh(): Promise<void> {
+		await pickUp();
 		items = await readOutbox();
 		awaitHolders();
 	},
@@ -245,7 +249,7 @@ export const outbox = {
 
 	/** Send batch by batch, then photos of items Stella has, until nothing waits or Stella stops answering. */
 	async send(): Promise<void> {
-		if (memberId && recovered) await sendInRounds();
+		if (memberId) await sendInRounds();
 	}
 };
 
@@ -253,6 +257,7 @@ const sendInRounds = sendRounds({
 	async round() {
 		const member = memberId;
 		if (!member) return;
+		await pickUp();
 		const isAnswered = await sendCommands(member).finally(() => editFirst.roundOver());
 		if (isAnswered) await sendPhotos(member);
 	},
@@ -288,7 +293,7 @@ async function sendCommands(member: string): Promise<boolean> {
 			checkStanding();
 			return false;
 		}
-		let answered: CommandAnswer[] = answers;
+		let answered: SettledAnswer[] = answers;
 		await apply((list) => {
 			answered = refuseLostEdits(list, answered, reasons.earlierVersion);
 			return settle(list, answered, Date.now());
@@ -333,7 +338,7 @@ async function sendPhotos(member: string): Promise<void> {
 }
 
 /** Tell a watched save Stella's answer; a refused one leaves the device, as the form still holds the text. */
-async function report(answer: CommandAnswer): Promise<void> {
+async function report(answer: SettledAnswer): Promise<void> {
 	const watcher = watchers.get(answer.id);
 	if (!watcher) return;
 	if (answer.status === 'applied') watcher.applied = { result: answer.result };
