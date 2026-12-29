@@ -51,3 +51,6 @@ export const StockAssignSchema = v.object({
 
 /** An item taken out of the stock; its gifts stay with their people. */
 export const StockRemoveSchema = v.object({ stockItemId: nonEmpty });
+
+/** An item whose picture is about to be sent, or taken off. */
+export const StockPictureSchema = v.object({ stockItemId: nonEmpty });

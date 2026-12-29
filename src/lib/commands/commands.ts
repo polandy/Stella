@@ -34,6 +34,10 @@ const KINDS = {
 	'stock.remove': 'remove',
 	// Someone may have taken the last piece meanwhile, so it needs Stella (§2.25.17).
 	'stock.assign': 'change',
+	// The picture follows an add or a `stock.pictureFor`; only an add may wait on a device.
+	'stock.pictureFor': 'change',
+	'stock.photo': 'add',
+	'stock.photoRemove': 'remove',
 	'todo.add': 'add',
 	// A tick only moves towards done and a replay changes nothing, so it may wait like an addition (docs/dev/02 §2.26); rewriting, reopening and removing may not.
 	'todo.tick': 'add',
@@ -128,7 +132,8 @@ export interface PhotoPayload {
 export const PHOTO_COMMAND_TYPES = [
 	'moment.photo',
 	'gallery.photo',
-	'circleGallery.photo'
+	'circleGallery.photo',
+	'stock.photo'
 ] as const satisfies readonly CommandType[];
 
 /** A command that carries a photo's bytes. */
@@ -239,6 +244,9 @@ export function photoCommandFor(type: JsonCommand['type']): PhotoCommandType | n
 			return 'gallery.photo';
 		case 'circleGallery.add':
 			return 'circleGallery.photo';
+		case 'stock.add':
+		case 'stock.pictureFor':
+			return 'stock.photo';
 		default:
 			return null;
 	}
