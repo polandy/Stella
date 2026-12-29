@@ -3,6 +3,7 @@ import type { CommandDraft } from '#lib/commands/commands.js';
 import { StockAddSchema } from '#lib/commands/stock-payloads.js';
 import { STOCK_MAX_AGE, STOCK_MAX_COUNT, wholeFromForm } from '#lib/gifts/stock.js';
 import { valueFromForm } from '#lib/gifts/value.js';
+import type { Translate } from '#lib/i18n/translate.js';
 
 // The stock form as the `stock.add` command the outbox keeps (docs/dev/02 §2.25.17, §2.18); the form action reads it the same way.
 
@@ -84,4 +85,27 @@ export function stockAddCommand(
 	if (!reading.ok) return null;
 	const parsed = v.safeParse(StockAddSchema, reading.content);
 	return parsed.success ? { id, type: 'stock.add', payload: parsed.output } : null;
+}
+
+// Without `raisedBy` for an add applied before a code could raise an item.
+const StockAddedSchema = v.object({
+	stockItemId: v.string(),
+	raisedBy: v.optional(v.nullable(v.number()), null)
+});
+export type StockAdded = v.InferOutput<typeof StockAddedSchema>;
+
+/** What `stock.add` answered. */
+export const parseStockAdded = (result: unknown): StockAdded => v.parse(StockAddedSchema, result);
+
+/** What the toast says of an add: a new item as typed, a raised one by its stored title and place. */
+export function stockAddedText(
+	t: Translate,
+	{ stockItemId, raisedBy }: StockAdded,
+	typedTitle: string,
+	items: readonly Pick<StockFormItem, 'id' | 'title' | 'storedAt'>[]
+): string {
+	if (raisedBy === null) return t('gifts.stock.added', { title: typedTitle });
+	const raised = items.find((item) => item.id === stockItemId);
+	if (!raised) return t('components.saved');
+	return t('gifts.stock.raised', { count: raisedBy, title: raised.title, place: raised.storedAt });
 }

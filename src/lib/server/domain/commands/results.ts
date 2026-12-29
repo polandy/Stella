@@ -65,7 +65,8 @@ export interface CommandResults {
 	'giftGroup.dissolve': { groupId: string; giftIds: string[] };
 	'giftGroup.detach': { groupId: string; giftId: string };
 	'giftGroup.removeOpen': { groupId: string; giftIds: string[] };
-	'stock.add': { stockItemId: string };
+	/** `raisedBy`: how many more of an item already there; null for a new one. */
+	'stock.add': { stockItemId: string; raisedBy: number | null };
 	'stock.edit': { stockItemId: string };
 	'stock.remove': { stockItemId: string };
 	'stock.assign': { giftIds: string[] };

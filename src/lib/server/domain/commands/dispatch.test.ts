@@ -109,7 +109,7 @@ function fakes(handler: () => Promise<CapturedMoment> = async () => captured) {
 			'giftGroup.dissolve': async () => ({ groupId: 'gg', giftIds: [] }),
 			'giftGroup.detach': async () => ({ groupId: 'gg', giftId: 'g' }),
 			'giftGroup.removeOpen': async () => ({ groupId: 'gg', giftIds: [] }),
-			'stock.add': async () => ({ stockItemId: 's' }),
+			'stock.add': async () => ({ stockItemId: 's', raisedBy: null }),
 			'stock.edit': async () => ({ stockItemId: 's' }),
 			'stock.remove': async () => ({ stockItemId: 's' }),
 			'stock.assign': async () => ({ giftIds: ['g'] }),
@@ -385,6 +385,48 @@ describe('dispatchCommand, when the receipt book fails', () => {
 
 		expect(await dispatchCommand(f.deps, actor, moment())).toEqual({ status: 'busy' });
 		expect(f.applied()).toBe(0);
+	});
+});
+
+describe('dispatchCommand, and when a command was issued', () => {
+	const stock: Command = {
+		id: 'cmd3',
+		type: 'stock.add',
+		payload: {
+			title: 'Kite',
+			note: null,
+			url: null,
+			value: null,
+			count: 1,
+			ageFrom: null,
+			ageTo: null,
+			boughtOn: null,
+			boughtAt: null,
+			storedAt: null,
+			ean: null,
+			description: null,
+			visibility: 'shared'
+		},
+		issuedAt: 700
+	};
+
+	it('tells the handler of a stock add, and no other', async () => {
+		const f = fakes();
+		const told: unknown[][] = [];
+		f.deps.handlers['stock.add'] = async (...args) => {
+			told.push(args);
+			return { stockItemId: 's', raisedBy: null };
+		};
+		f.deps.handlers['moment.capture'] = async (...args) => {
+			told.push(args);
+			return result;
+		};
+		await dispatchCommand(f.deps, actor, stock);
+		await dispatchCommand(f.deps, actor, moment());
+		expect(told).toEqual([
+			[actor, stock.payload, 700],
+			[actor, moment().payload]
+		]);
 	});
 });
 

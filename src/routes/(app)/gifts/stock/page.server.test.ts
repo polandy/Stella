@@ -20,7 +20,7 @@ const nothingSent = () => {
 	const sent: unknown[] = [];
 	const record = async (_actor: unknown, payload: unknown) => {
 		sent.push(payload);
-		return { stockItemId: 's1' };
+		return { stockItemId: 's1', raisedBy: null };
 	};
 	return {
 		sent,

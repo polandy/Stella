@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
 import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
@@ -226,6 +227,64 @@ describe('currentValue of a change to a record', () => {
 			{ ...actor, userId: 'u2' }
 		);
 		expect(await read(commandWith('todo.remove', { ...onLea, todoId: other.todoId }))).toBeNull();
+	});
+});
+
+describe('currentValue of a present for the stock', () => {
+	const present = (over: Partial<CommandPayloads['stock.add']> = {}) =>
+		commandWith('stock.add', {
+			title: 'Kite',
+			note: null,
+			url: null,
+			value: null,
+			count: 2,
+			ageFrom: null,
+			ageTo: null,
+			boughtOn: null,
+			boughtAt: null,
+			storedAt: null,
+			ean: '4002051741938',
+			description: null,
+			visibility: 'shared',
+			...over
+		});
+
+	it('is the count of the item it would raise, null for a new one', async () => {
+		expect(await read(present())).toBeNull();
+		await store(present());
+		expect(await read(present())).toBe('2');
+		expect(await read(present({ visibility: 'private' }))).toBeNull();
+		expect(await read(present({ ean: null }))).toBeNull();
+		// Refused by the handler, with its reason.
+		expect(await read(present({ ean: '4002051741939' }))).toBeNull();
+	});
+
+	it('does not tell another member’s private item', async () => {
+		await store(present({ visibility: 'private' }), { ...actor, userId: 'u2' });
+		expect(await read(present())).toBeNull();
+		expect(await read(present({ visibility: 'private' }))).toBeNull();
+	});
+
+	it('counts only the pieces the member is shown', async () => {
+		const { stockItemId } = await store(present(), { ...actor, userId: 'u2' });
+		world.db
+			.update(schema.user)
+			.set({ selfContactId: 'lea' })
+			.where(eq(schema.user.id, 'u1'))
+			.run();
+		world.db
+			.insert(schema.gift)
+			.values({
+				id: 'g9',
+				contactId: 'lea',
+				createdBy: 'u2',
+				state: 'bought',
+				title: 'Kite',
+				hiddenFromRecipient: 1,
+				stockItemId
+			})
+			.run();
+		expect(await read(present())).toBe('1');
 	});
 });
 

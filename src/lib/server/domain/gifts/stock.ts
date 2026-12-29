@@ -1,5 +1,6 @@
 import { FULL_DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
-import { todayFor } from '../../../dates/today';
+import { dayOfInstant, todayFor } from '../../../dates/today';
+import { RECEIPT_RETENTION_MS } from '../../../commands/retention';
 import { readProductCode } from '../../../gifts/product-code';
 import {
 	descriptionText,
@@ -77,6 +78,8 @@ export type StockEntry = Omit<StockItem, 'householdId' | 'count'> & {
 	given: number;
 	/** Nothing free and every piece given: folded under *Given away*. */
 	usedUp: boolean;
+	/** The calendar day it was first added, `YYYY-MM-DD`. */
+	addedOn: string;
 	/** The pieces the member may see, open ones first. */
 	pieces: StockPiece[];
 };
@@ -210,6 +213,7 @@ export function entryOf(
 		assigned,
 		given,
 		usedUp: free === 0 && given === assigned,
+		addedOn: dayOfInstant(item.createdAt),
 		pieces: pieces.filter((piece) => piece.stockItemId === item.id)
 	};
 }
@@ -224,24 +228,53 @@ export async function requireVisibleStockItem(
 	return read;
 }
 
-/** Note presents bought ahead for nobody yet. */
+/** The item an add with this code raises: the newest the viewer is shown with the same code and visibility; none without a code that reads. */
+export async function stockItemToRaise(
+	stock: Pick<StockRepository, 'listVisibleTo'>,
+	viewer: Viewer,
+	{ ean, visibility }: Pick<StockContent, 'ean' | 'visibility'>
+): Promise<StockRead | null> {
+	const reading = readProductCode(ean);
+	if (!reading.ok) return null;
+	const reads = await stock.listVisibleTo(viewer);
+	return (
+		reads.find(({ item }) => item.ean === reading.code && item.visibility === visibility) ?? null
+	);
+}
+
+/** When the member added it: a kept add's own time, unless its device's clock runs ahead or it is older than any receipt. */
+const capturedAt = (now: number, issuedAt: number | undefined): number =>
+	issuedAt !== undefined && issuedAt <= now && issuedAt >= now - RECEIPT_RETENTION_MS
+		? issuedAt
+		: now;
+
+/** Note presents bought ahead for nobody yet; a code the stock already shows the author raises that item's count by `raisedBy` and changes nothing else of it. */
 export async function addStockItem(
 	deps: StockDeps,
 	author: GiftActor,
-	input: StockContent
-): Promise<{ stockItemId: string }> {
+	input: StockContent,
+	issuedAt?: number
+): Promise<{ stockItemId: string; raisedBy: number | null }> {
 	const now = deps.clock.now();
+	const content = checked(input, 1, todayFor(deps.clock));
+	const match = await stockItemToRaise(deps.stock, viewerOf(author), input);
+	if (match) {
+		const { item } = match;
+		const count = countOf(item.count + content.count, 1);
+		await deps.stock.update(author.householdId, { ...item, count, updatedAt: now });
+		return { stockItemId: item.id, raisedBy: content.count };
+	}
 	const item: StockItem = {
 		id: deps.ids.next(),
 		householdId: author.householdId,
 		createdBy: author.userId,
 		visibility: input.visibility,
-		...checked(input, 1, todayFor(deps.clock)),
-		createdAt: now,
+		...content,
+		createdAt: capturedAt(now, issuedAt),
 		updatedAt: now
 	};
 	await deps.stock.insert(item);
-	return { stockItemId: item.id };
+	return { stockItemId: item.id, raisedBy: null };
 }
 
 /** Rewrite an item the member can see; only its author may change who sees it. The count is the one they are shown: pieces hidden from them stay counted on top, and it never drops below the pieces they see handed out nor stores more than STOCK_MAX_COUNT. */

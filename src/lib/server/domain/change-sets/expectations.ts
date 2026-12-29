@@ -20,7 +20,7 @@ import { ContactGoneError } from '../contacts/require-visible';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import type { ImportantDateRepository } from '../dates/important-dates';
 import type { GiftRepository } from '../gifts/gifts';
-import { entryOf, type StockRepository } from '../gifts/stock';
+import { entryOf, stockItemToRaise, type StockRepository } from '../gifts/stock';
 import { AmbiguousMentionError, resolveForAudience } from '../mentions/resolve-for-audience';
 import type { JournalRepository } from '../journal/journal';
 import type { NoteRepository } from '../notes/notes';
@@ -43,7 +43,7 @@ export interface ExpectationReads {
 	todos: Pick<TodoRepository, 'listOpenForContactVisibleTo' | 'findVisibleTo'>;
 	plans: Pick<PlanRepository, 'listForContactVisibleTo'>;
 	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
-	stock: Pick<StockRepository, 'findVisibleTo'>;
+	stock: Pick<StockRepository, 'findVisibleTo' | 'listVisibleTo'>;
 	/** Links, circles and tags, as the preview weighs them. */
 	related: RelatedReads;
 }
@@ -217,9 +217,13 @@ export async function currentValue(
 		}
 		// Always new records.
 		case 'interaction.log':
-		case 'stock.add':
 		case 'giftGroup.add':
 			return { current: null };
+		// How many the item it would raise holds, as the member is shown it.
+		case 'stock.add': {
+			const found = await stockItemToRaise(reads.stock, viewer, command.payload);
+			return { current: found ? String(entryOf(found).count) : null };
+		}
 		case 'stock.assign': {
 			const found = await reads.stock.findVisibleTo(viewer, command.payload.stockItemId);
 			return { current: found && entryOf(found).free > 0 ? found.item.title : null };

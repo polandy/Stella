@@ -15,6 +15,7 @@ import { dates } from './dates';
 import { errors } from './errors';
 import { gifts } from './gifts';
 import { giftsChristmas } from './gifts-christmas';
+import { giftsStockCode } from './gifts-stock-code';
 import { home } from './home';
 import { immich } from './immich';
 import { importer } from './import';
@@ -55,6 +56,7 @@ export const en = {
 	...errors,
 	...gifts,
 	...giftsChristmas,
+	...giftsStockCode,
 	...home,
 	...immich,
 	...importer,
