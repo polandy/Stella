@@ -19,17 +19,19 @@ export const nonEmpty = v.pipe(v.string(), v.minLength(1));
 /** Text that must say something: trimmed, and refused when nothing is left. */
 export const requiredText = v.pipe(v.string(), v.trim(), v.minLength(1));
 
-/** An optional text field: trimmed, and empty meaning absent. */
-export const optionalText = v.optional(
-	v.nullable(
-		v.pipe(
-			v.string(),
-			v.trim(),
-			v.transform((text) => text || null)
-		)
-	),
-	null
+const textOrNull = v.nullable(
+	v.pipe(
+		v.string(),
+		v.trim(),
+		v.transform((text) => text || null)
+	)
 );
+
+/** An optional text field: trimmed, and empty meaning absent. */
+export const optionalText = v.optional(textOrNull, null);
+
+/** A text field an older page does not know: left out it stays out, so the edit keeps what is stored; empty is null. */
+export const textIfSent = v.optional(textOrNull);
 
 /** Immich photos a new entry refers to, as the picker's signed tokens (docs/dev/04 ADR-132). */
 export const immichTokens = v.optional(
