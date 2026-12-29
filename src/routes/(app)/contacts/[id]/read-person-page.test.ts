@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import type { LinkedPhrase } from '#lib/i18n/linked.js';
 import { createTranslator } from '#lib/i18n/translate.js';
-import { lastNameChips } from './read-person-page';
+import * as schema from '#lib/server/db/schema/index.js';
+import { changeSetDb } from '#lib/server/domain/testing/change-set-db.js';
+import { createServices } from '#lib/server/services/app-services.js';
+import { lastNameChips, readPersonPage } from './read-person-page';
 
 const t = createTranslator('en');
 const because =
@@ -39,5 +42,35 @@ describe('lastNameChips', () => {
 
 	test('no proposal, no chips', () => {
 		expect(lastNameChips({ kind: 'none' }, t)).toEqual([]);
+	});
+});
+
+describe('readPersonPage', () => {
+	test('reads the stock as the viewer is shown it, another member’s private item left out', async () => {
+		const { db, services } = changeSetDb(createServices);
+		db.insert(schema.giftStockItem)
+			.values(
+				(['shared', 'private'] as const).map((visibility) => ({
+					id: visibility,
+					householdId: 'h1',
+					createdBy: 'u1',
+					visibility,
+					title: visibility,
+					count: 1,
+					createdAt: 1,
+					updatedAt: 1
+				}))
+			)
+			.run();
+		const stockFor = async (id: string) => {
+			const viewer = { id, householdId: 'h1' };
+			const read = await readPersonPage(services, viewer, 'lea', {
+				reviewOpen: false,
+				proposeFor: []
+			});
+			return read.stock.map((item) => item.id).sort();
+		};
+		expect(await stockFor('u1')).toEqual(['private', 'shared']);
+		expect(await stockFor('u2')).toEqual(['shared']);
 	});
 });
