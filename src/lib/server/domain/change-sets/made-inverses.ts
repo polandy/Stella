@@ -100,11 +100,11 @@ const stockText = async ({ stock }: MadeStores, actor: CommandActor, id: string)
 		: null;
 };
 
-/** Whether both say the same item; its change time alone moves when a raise since is taken back. */
+/** Whether both say the same item: its change time alone moves when a raise since is taken back, and a set from before a column was added lacks what now reads null. */
 const sameStock = (a: string, b: string): boolean => {
 	const timeless = (written: string) =>
 		JSON.stringify(JSON.parse(written), (key, value: unknown) =>
-			key === 'updatedAt' ? undefined : value
+			key === 'updatedAt' ? undefined : (value ?? undefined)
 		);
 	return timeless(a) === timeless(b);
 };

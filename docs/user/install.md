@@ -154,6 +154,11 @@ asks it whether you need to sign in again.
 [07 — Deployment §7.5 and §7.6](../dev/07-deployment.md#75-docker-composeyml) has ready-made
 compose and Traefik snippets.
 
+**The barcode scanner.** Browsers hand the camera out over HTTPS only (or on `localhost`). A proxy
+that adds security headers must not send `Permissions-Policy: camera=()` (use `camera=(self)`, or
+leave it out), nor its own `Content-Security-Policy` without `'wasm-unsafe-eval'` in `script-src`:
+the scanner needs it to load.
+
 ## Signing in with your existing single sign-on
 
 If your household already logs into things through **Authelia**, Stella can use it: one
