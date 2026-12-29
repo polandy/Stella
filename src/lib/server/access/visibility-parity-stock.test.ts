@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { giftStockItem } from '../db/schema';
+import { createDrizzlePhotoFileReads } from '../db/photo-file-reads';
 import { createDrizzleStockRepository } from '../db/stock-repository';
 import { addStockItem } from '../domain/gifts/stock';
 import { fixedClock } from '../domain/testing/clock';
@@ -43,4 +44,36 @@ describe('a raise never matches a hidden item', () => {
 			new Map([...before, raised ? [raised, (before.get(raised) ?? 0) + 1] : ['new', 1]])
 		);
 	});
+});
+
+describe('a stock picture follows its item', () => {
+	const SEEN: Record<string, string[]> = {
+		u1: [
+			'st-mixed',
+			'st-on-priv-u1',
+			'st-partly-surprise-u2',
+			'st-priv-u1',
+			'st-shared',
+			'st-shared-u2',
+			'st-surprise-u2'
+		],
+		u2: ['st-mixed', 'st-partly-surprise-u2', 'st-shared', 'st-shared-u2'],
+		u3: ['st-foreign'],
+		u4: ['st-foreign']
+	};
+
+	it.each(Object.entries(VIEWERS))(
+		'%s gets the file of the items they see',
+		async (name, viewer) => {
+			const db = seedParityDb();
+			const files = createDrizzlePhotoFileReads(db);
+			const served: string[] = [];
+			for (const { id } of db.select().from(giftStockItem).all())
+				if (await files.getVisiblePhotoFile(viewer, `sp-${id}`, 'full')) served.push(id);
+			const listed = await createDrizzleStockRepository(db).listVisibleTo(viewer);
+			expect(served.toSorted()).toEqual(SEEN[name]!);
+			expect(listed.map((read) => read.item.id).toSorted()).toEqual(SEEN[name]!);
+			for (const { item, photoId } of listed) expect(photoId).toBe(`sp-${item.id}`);
+		}
+	);
 });

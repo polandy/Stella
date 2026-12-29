@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
+import { setStockPicture } from '../gifts/stock-picture';
 import { changeSetDb, commandWith } from '../testing/change-set-db';
 import { applyChangeSet, undoChangeSet, type ChangeSetItem } from './change-sets';
 
@@ -150,6 +151,45 @@ describe('what a set makes', () => {
 			.run();
 		expect(await undo()).toMatchObject({ kept: [{ type: 'stock.add', title: 'Lego-Set' }] });
 		expect(all().stock).toHaveLength(1);
+	});
+
+	describe('a stock item with a picture', () => {
+		const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0x00]);
+		let deleted: string[];
+		const pictures = () => world.db.select().from(schema.photo).all();
+
+		beforeEach(async () => {
+			deleted = [];
+			const { store } = world.services.media;
+			store.put = async (key) => key;
+			store.delete = async (file) => {
+				// Gone only once the undo stands, or a rolled-back one would keep a row without its file.
+				expect(pictures()).toEqual([]);
+				deleted.push(file);
+			};
+			await apply(adding(stocked));
+			await setStockPicture(world.services.gifts.stockDeps, actor, {
+				stockItemId: all().stock[0]!.id,
+				upload: { image: JPEG, thumb: JPEG, width: 4, height: 3 },
+				onlyIfNone: false
+			});
+		});
+
+		it('is taken back with its picture, row and file', async () => {
+			const [picture] = pictures();
+			expect(await undo()).toEqual({ status: 'undone', kept: [] });
+			expect(all().stock).toEqual([]);
+			expect(pictures()).toEqual([]);
+			expect(deleted).toEqual([picture!.filePath]);
+		});
+
+		it('keeps row and file when the undo fails after it', async () => {
+			const before = [all().stock, pictures()];
+			world.deps.changeSets.markUndone = () => Promise.reject(new Error('locked'));
+			await expect(undo()).rejects.toThrow('locked');
+			expect([all().stock, pictures()]).toEqual(before);
+			expect(deleted).toEqual([]);
+		});
 	});
 
 	describe('a code the stock already carries', () => {

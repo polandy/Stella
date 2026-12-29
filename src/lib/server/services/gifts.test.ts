@@ -42,7 +42,9 @@ beforeEach(async () => {
 			locale: 'en'
 		}
 	);
-	wiring = { db, clock, ids, contacts: createDrizzleContactRepository(db), currency: 'CHF' };
+	const contacts = createDrizzleContactRepository(db);
+	const media = { put: async (key: string) => key, delete: async () => {} };
+	wiring = { db, clock, ids, contacts, currency: 'CHF', media };
 });
 
 const viewerOf = (user: AuthUser) => ({ id: user.id, householdId: user.householdId });

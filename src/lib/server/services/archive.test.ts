@@ -17,6 +17,8 @@ import { addGift } from '../domain/gifts/gifts';
 import { createContact } from '../domain/contacts/create-contact';
 import type { IdGenerator } from '../id';
 import { createFileMediaStore } from '../media/file-store';
+import { addStockItem, removeStockItem } from '../domain/gifts/stock';
+import { setStockPicture } from '../domain/gifts/stock-picture';
 import { createServices } from './app-services';
 import { createArchiveServices, type ArchiveWiring } from './archive';
 import { createGiftServices } from './gifts';
@@ -49,18 +51,20 @@ beforeEach(async () => {
 			locale: 'en'
 		}
 	);
+	const media = createFileMediaStore(mediaDir);
 	wiring = {
 		db,
 		sqlite,
 		clock,
 		ids,
-		media: createFileMediaStore(mediaDir),
+		media,
 		convertHeldGifts: createGiftServices({
 			db,
 			clock,
 			ids,
 			contacts: createDrizzleContactRepository(db),
-			currency: 'CHF'
+			currency: 'CHF',
+			media
 		}).convertHeldGifts
 	};
 });
@@ -119,7 +123,8 @@ describe('createArchiveServices', () => {
 			clock,
 			ids,
 			contacts: createDrizzleContactRepository(db),
-			currency: 'CHF'
+			currency: 'CHF',
+			media: wiring.media
 		});
 		const recipients = [await addPerson('Mia'), await addPerson('Ben')].map((contactId) => ({
 			contactId
@@ -161,7 +166,8 @@ describe('createArchiveServices', () => {
 			clock,
 			ids,
 			contacts: createDrizzleContactRepository(db),
-			currency: 'CHF'
+			currency: 'CHF',
+			media: wiring.media
 		});
 		const contactId = await addPerson('Mia');
 		const gift = (title: string, value: number | null) =>
@@ -195,6 +201,64 @@ describe('createArchiveServices', () => {
 			['Flowers', null],
 			['Puzzle', 45]
 		]);
+	});
+});
+
+describe('the picture of a stock item in an archive (§2.25.17)', () => {
+	const bytes = (last: number) => new Uint8Array([0xff, 0xd8, 0xff, last]);
+	let deps: ReturnType<typeof createGiftServices>['stockDeps'];
+	let stockItemId: string;
+	const set = (last: number) =>
+		setStockPicture(deps, actorOf(admin), {
+			stockItemId,
+			upload: { image: bytes(last), thumb: bytes(last), width: 4, height: 3 },
+			onlyIfNone: false
+		});
+	const restore = (documentText: string, photoId: string) =>
+		importArchive(
+			createArchiveServices(wiring).importArchiveDeps,
+			actorOf(admin),
+			{ documentText, media: new Map([[`${photoId}.jpg`, bytes(1)]]) },
+			'en'
+		);
+	const shown = async () =>
+		(await deps.stock.findVisibleTo({ id: admin.id, householdId: admin.householdId }, stockItemId))
+			?.photoId;
+
+	beforeEach(async () => {
+		const contacts = createDrizzleContactRepository(db);
+		const { media } = wiring;
+		deps = createGiftServices({ db, clock, ids, contacts, currency: 'CHF', media }).stockDeps;
+		const lego = { title: 'Lego', note: null, url: null, count: 1, visibility: 'shared' as const };
+		({ stockItemId } = await addStockItem(deps, actorOf(admin), lego));
+	});
+
+	it('comes back on its item, with its file', async () => {
+		const photoId = await set(1);
+		const exported = await exportHousehold(
+			createArchiveServices(wiring).archiveDeps,
+			actorOf(admin)
+		);
+		await removeStockItem(deps, actorOf(admin), { stockItemId });
+		expect(await wiring.media.read(`${photoId}.jpg`)).toBeNull();
+
+		const report = await restore(serialiseDocument(exported.document), photoId);
+		expect(report.added).toMatchObject({ gift_stock_item: 1, photo: 1 });
+		expect(await shown()).toBe(photoId);
+		expect(await wiring.media.read(`${photoId}.jpg`)).toEqual(bytes(1));
+	});
+
+	it('never puts a second one on an item that has got another since', async () => {
+		const old = await set(1);
+		const exported = await exportHousehold(
+			createArchiveServices(wiring).archiveDeps,
+			actorOf(admin)
+		);
+		const now = await set(2);
+		const report = await restore(serialiseDocument(exported.document), old);
+		expect(report.skipped.photo).toBe(1);
+		expect(db.select({ id: schema.photo.id }).from(schema.photo).all()).toEqual([{ id: now }]);
+		expect(await shown()).toBe(now);
 	});
 });
 
