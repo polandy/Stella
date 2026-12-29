@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	nearPeople,
 	occasionOnTick,
+	presetOccasion,
 	stockPick,
 	type PickableItem,
 	type PickPerson
@@ -149,6 +150,18 @@ describe('occasionOnTick', () => {
 		['a choice by hand stands', 0, true, 'birthday']
 	])('%s', (_, picked, chosenByHand, expected) => {
 		expect(occasionOnTick('birthday', { picked, chosenByHand }, 'christmas')).toBe(expected);
+	});
+});
+
+describe('presetOccasion of a sheet opened on a person', () => {
+	it.each([
+		['the coming occasion', { occasion: 'christmas', on: '2026-12-24' }, '2019-01-12', 'christmas'],
+		['their birthday with none coming', null, '2019-07-01', 'birthday'],
+		['their birthday without a year', null, '--07-01', 'birthday'],
+		['now without any birth date', null, null, 'now'],
+		['now with an estimated year only', null, '2019', 'now']
+	] as const)('is %s', (_, next, recordedBirth, expected) => {
+		expect(presetOccasion(next, recordedBirth, TODAY)).toBe(expected);
 	});
 });
 
