@@ -114,9 +114,11 @@ test('no birthday, no line: the menu still opens the picker on an empty card, an
 	const title = `Puzzle ${letters}`;
 	const mira = `Aaa Mira${letters} ${'Longname'.repeat(3)}`;
 	const born = `${Number(today.slice(0, 4)) - 5}${today.slice(4)}`;
-	await seedHousehold(page, [lea, noah, mira], [], {}, [], [], [], {
+	const dora = `Aaa Dora${letters}`;
+	await seedHousehold(page, [lea, noah, mira, dora], [], {}, [], [], [dora], {
 		[noah]: born,
-		[mira]: born
+		[mira]: born,
+		[dora]: born
 	});
 	await addToStock(page, title, undefined, 3);
 
@@ -143,6 +145,8 @@ test('no birthday, no line: the menu still opens the picker on an empty card, an
 	const rows = sheet.getByTestId('stock-assign-coming').locator('li');
 	const coming = rows.filter({ hasText: noah });
 	await expect(coming).toContainText('turns 5');
+	// Born the same day as the two listed, and left out for having died.
+	await expect(rows.filter({ hasText: dora })).toHaveCount(0);
 	await rows.filter({ hasText: mira }).getByRole('checkbox').check();
 	await coming.scrollIntoViewIfNeeded();
 	const before = (await coming.boundingBox())!.y;

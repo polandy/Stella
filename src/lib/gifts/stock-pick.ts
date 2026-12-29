@@ -1,7 +1,7 @@
 import { dayParts } from '../dates/calendar';
 import type { SelectablePerson } from '../people/select';
 import type { GiftState } from './gifts';
-import { holdersOf } from './stock-assign';
+import { holdersOf, stockWhenOf, type StockOccasion } from './stock-assign';
 import {
 	FIT_MOST,
 	fitsPerson,
@@ -99,6 +99,16 @@ export function stockPick<I extends PickableItem>(
 		held,
 		empty: count > 0 ? null : nothing
 	};
+}
+
+/** The occasion a sheet opened on a person starts with: the coming one, else their birthday where one is on record (a bare estimated year is none), else now. */
+export function presetOccasion(
+	next: PickOccasion | null,
+	recordedBirth: string | null,
+	today: string
+): StockOccasion {
+	if (next) return next.occasion;
+	return stockWhenOf('birthday', { recordedBirth }, today) ? 'birthday' : 'now';
 }
 
 /** The sheet's occasion after a tick: the first person ticked sets it, unless one was chosen by hand. */

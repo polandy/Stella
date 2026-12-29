@@ -2,6 +2,7 @@
 	import StockAssignSheet from '#lib/components/gifts/StockAssignSheet.svelte';
 	import StockLine from '#lib/components/gifts/StockLine.svelte';
 	import StockPickPanel from '#lib/components/gifts/StockPickPanel.svelte';
+	import { presetOccasion } from '#lib/gifts/stock-pick.js';
 	import type { OpenableCardProps } from './QuickActions.svelte';
 
 	// The stock on the Gifts card (docs/dev/02 §2.25.17): the quiet line or the picker it opens, and *Assign…* with this person picked.
@@ -34,7 +35,7 @@
 	}
 	const preset = $derived({
 		contactId: c.id,
-		occasion: pick?.next?.occasion ?? (c.recordedBirth ? 'birthday' : ('now' as const))
+		occasion: presetOccasion(pick?.next ?? null, c.recordedBirth, data.today)
 	});
 	const assignError = $derived(
 		form && 'stockAssignError' in form && form.stockAssignError?.stockItemId === assigningId
