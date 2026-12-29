@@ -93,6 +93,18 @@ describe('readStockForm', () => {
 });
 
 describe('stockAddCommand', () => {
+	const described = (description: string) =>
+		stockAddCommand(formOf({ title: 'Kite', count: '1', description }), 'c1')?.payload.description;
+
+	it('carries the typed description, its line breaks kept', () => {
+		expect(described('For two.\nAges 6+')).toBe('For two.\nAges 6+');
+	});
+
+	it('sends a blank description, spaces or line breaks only, as none', () => {
+		expect(described('  ')).toBeNull();
+		expect(described('\n\r\n')).toBeNull();
+	});
+
 	it('wraps the item as the command the outbox keeps', () => {
 		expect(stockAddCommand(formOf({ title: 'Kite', count: '2', storedAt: 'Attic' }), 'c1')).toEqual(
 			{
