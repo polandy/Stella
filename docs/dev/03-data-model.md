@@ -104,6 +104,7 @@ contact   1───* gift            (ideas, given and received)  [M3]
 contact   1───* gift_occasion_person (put on or taken off the Christmas list)  [M3]
 household 1───* gift_group 1───* gift   (one idea for several people)  [M3]
 household 1───* gift_stock_item 1───* gift   (presents bought ahead)  [M3]
+gift_stock_item 1───0..1 photo  (its picture)  [M3]
 contact   1───* todo            (open or done)
 contact   1───* activity_idea   (outings: open, booked or done)
 contact   1───* photo
@@ -866,7 +867,7 @@ the gallery can show favourites first, the latest pin leading, and the rest newe
 household's rather than one member's (docs/dev/04 §4.9).
 
 **A photo has at most one owner:** a contact (its gallery), a journal entry (which also names
-the entry's contact), or a circle. A circle photo has `contact_id` null and is read through its
+the entry's contact), a circle, or a stock item (`gift_stock_item_id`, below). A circle photo has `contact_id` null and is read through its
 circle: visible when the circle is, and shared or the viewer's own (§3.7). Its `circle_role` is
 stored as it was picked from the circle's roles and matched to the members' roles by the
 members list's folding (trimmed, case-folded), so a role nobody has any more keeps its photos.
