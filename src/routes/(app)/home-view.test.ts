@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { mentionToken } from '#lib/mentions/mentions.js';
-import { composerFor, linkSuggestionAmong, peopleNamedBy, photosPosted } from './home-view';
+import { composerFor, peopleNamedBy, photosPosted } from './home-view';
 
 // People are kept only when the viewer may still act on them; photo fields are read in step (docs/dev/02 §2.22).
 
@@ -22,24 +22,6 @@ describe('peopleNamedBy', () => {
 	it('reads only the first two of a longer pair, and nothing of an empty one', () => {
 		expect(peopleNamedBy(params('link=anna,ben,cleo')).ids).toEqual(['anna', 'ben']);
 		expect(peopleNamedBy(params('link=,&about=')).ids).toEqual([]);
-	});
-});
-
-describe('linkSuggestionAmong', () => {
-	it('offers to link the pair when the viewer may act on both', () => {
-		expect(linkSuggestionAmong(peopleNamedBy(params('link=anna,ben')), onList)).toEqual({
-			a: { id: 'anna', name: 'Anna' },
-			b: { id: 'ben', name: 'Ben' }
-		});
-	});
-
-	it('drops the hint silently when either one is out of sight or archived', () => {
-		expect(linkSuggestionAmong(peopleNamedBy(params('link=anna,cleo')), onList)).toBeNull();
-		expect(linkSuggestionAmong(peopleNamedBy(params('link=cleo,ben')), onList)).toBeNull();
-	});
-
-	it('offers nothing for half a pair', () => {
-		expect(linkSuggestionAmong(peopleNamedBy(params('link=anna')), onList)).toBeNull();
 	});
 });
 

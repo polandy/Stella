@@ -9,6 +9,7 @@ import { createDrizzleAccountRepository } from '../db/account-repository';
 import { createDrizzleContactDirectoryReads } from '../db/contact-directory-reads';
 import { createDrizzleContactRepository } from '../db/contact-repository';
 import { createDrizzleGiftRepository } from '../db/gift-repository';
+import { createDrizzleKinshipGraphReads } from '../db/kinship-graph-read';
 import { createDrizzlePlanRepository } from '../db/plan-repository';
 import { createDrizzleTodoRepository } from '../db/todo-repository';
 import * as schema from '../db/schema';
@@ -62,6 +63,7 @@ beforeEach(async () => {
 		uow: passThroughUnitOfWork,
 		contacts: createDrizzleContactRepository(db),
 		directory: createDrizzleContactDirectoryReads(db),
+		kinship: createDrizzleKinshipGraphReads(db),
 		media,
 		gifts: createDrizzleGiftRepository(db),
 		todos: createDrizzleTodoRepository(db),

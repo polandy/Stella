@@ -228,7 +228,6 @@
 	"src/lib/server/domain/memories/immich.ts": 2,
 	"src/lib/server/domain/mentions/resolve-for-audience.test.ts": 2,
 	"src/lib/server/domain/moments/moments.test.ts": 15,
-	"src/lib/server/domain/moments/moments.ts": 1,
 	"src/lib/server/domain/notes/markdown-hashtags.ts": 1,
 	"src/lib/server/domain/notes/write-note.test.ts": 2,
 	"src/lib/server/domain/relationships/add-many.test.ts": 4,

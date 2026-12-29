@@ -74,7 +74,7 @@ export type ServicesWiring = AuthWiring &
 	Omit<CircleWiring, 'contacts' | 'media' | 'log'> &
 	Omit<
 		StoryWiring,
-		'contacts' | 'directory' | 'media' | 'gifts' | 'todos' | 'plans' | 'uow' | 'log'
+		'contacts' | 'directory' | 'kinship' | 'media' | 'gifts' | 'todos' | 'plans' | 'uow' | 'log'
 	> &
 	Omit<NoteWiring, 'uow'> &
 	Omit<RecordWiring, 'contacts' | 'todos' | 'gifts' | 'plans'> &
@@ -141,6 +141,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		uow,
 		contacts: people.contacts,
 		directory: people.directory,
+		kinship: relationships.kinship,
 		media: media.store,
 		gifts: gifts.gifts,
 		todos: todos.todoDeps.todos,

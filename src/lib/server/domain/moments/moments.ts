@@ -26,6 +26,8 @@ import {
 	type JournalRepository
 } from '../journal/journal';
 import { subjectsForAudience } from '../journal/subjects';
+import type { KinshipGraphReads } from '../relationships/suggestion-review';
+import { firstWithoutTie } from '../relationships/tie-between';
 
 // A moment is a journal entry (docs/dev/02 §2.22.1, §2.20.3): it lands on the anchor (the page's person, else the first mention) and each chip subject; other `@`s are mentions, naming an anchor or subject is none.
 
@@ -48,6 +50,8 @@ export interface CaptureMomentDeps {
 	/** Whom a handle can name — read again after the moment's new people are created. */
 	directory: Pick<ContactDirectoryReads, 'listVisibleTo'>;
 	journal: JournalRepository;
+	/** Who is linked already, so only a new pair is offered for linking. */
+	kinship: KinshipGraphReads;
 	uow: UnitOfWork;
 	ids: IdGenerator;
 	clock: Clock;
@@ -66,7 +70,7 @@ export interface CapturedMoment {
 	immichAssetIds?: string[];
 	/** The change set that takes this save back (docs/dev/02 §2.23); absent without one. */
 	changeSetId?: string;
-	/** The first two people in the moment, offered for linking afterwards (§2.22.1), or null. */
+	/** The anchor and the first person mentioned the writer sees no tie between, offered for linking (§2.22.1), or null. */
 	linkSuggestion: [string, string] | null;
 }
 
@@ -172,14 +176,19 @@ async function captureInOne(
 		}
 	);
 
+	const unlinkedId = await firstWithoutTie(
+		deps.kinship,
+		viewer,
+		anchorContactId,
+		mentionedContactIds
+	);
 	return {
 		entryId,
 		anchorContactId,
 		mentionedContactIds,
 		createdContactIds,
 		writtenDigest: entryDigest(resolved.body.trim(), [anchorContactId, ...furtherSubjectIds]),
-		linkSuggestion:
-			mentionedContactIds.length > 0 ? [anchorContactId, mentionedContactIds[0]] : null
+		linkSuggestion: unlinkedId ? [anchorContactId, unlinkedId] : null
 	};
 }
 

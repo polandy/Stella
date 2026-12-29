@@ -435,8 +435,8 @@ Don't want the blur at all? Turn off *Blur my private entries* in **Settings →
 
 ### "Link these two?"
 
-When a moment brings two people together for the first time, Stella asks afterwards
-whether they are related — and lets you say how. It never guesses a relationship on your
+When a moment names somebody not linked yet with the person it is filed under, Stella asks
+afterwards whether the two are related — and lets you say how. It never guesses a relationship on your
 behalf. If it isn't the moment for that, dismiss it; nothing is lost.
 
 ## People

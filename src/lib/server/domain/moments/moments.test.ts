@@ -9,7 +9,7 @@ import { ContactGoneError } from '../contacts/require-visible';
 import { MomentNeedsPersonError, captureMoment, type CaptureMomentDeps } from './moments';
 import { InvalidJournalDayError } from '../journal/journal';
 import { JournalSubjectNotAllowedError } from '../journal/subjects';
-import { contactRepositoryWith, passThroughUnitOfWork } from '../testing';
+import { contactRepositoryWith, inMemoryKinshipGraph, passThroughUnitOfWork } from '../testing';
 
 const author: JournalAuthor & { locale: 'en' } = {
 	userId: 'u1',
@@ -132,6 +132,7 @@ function fakes(seedContacts: Partial<NewContact>[] = []) {
 				return mentions.get(id) ?? [];
 			}
 		},
+		kinship: inMemoryKinshipGraph(),
 		ids: { next: () => `id${++n}` },
 		clock: { now: () => 1_000 }
 	};
@@ -377,6 +378,60 @@ describe('captureMoment', () => {
 		const result = await captureMoment(f.deps, author, { ...base, body: 'Coffee with @Marco' });
 		expect(result.linkSuggestion).toBeNull();
 		expect(f.mentions.get(result.entryId)).toEqual([]);
+	});
+});
+
+describe('captureMoment and the link it offers', () => {
+	const family = () =>
+		fakes([
+			{ id: 'lena', displayName: 'Lena' },
+			{ id: 'noah', displayName: 'Noah' },
+			{ id: 'mia', displayName: 'Mia' }
+		]);
+	const linked = (...pairs: [string, string][]) =>
+		inMemoryKinshipGraph({ storedPairs: pairs.map(([a, b]) => ({ a, b })) });
+	const trio = { ...base, body: '@Lena, @Noah and @Mia baked' };
+
+	it('offers the anchor and the first person mentioned while nobody is linked', async () => {
+		const result = await captureMoment(family().deps, author, trio);
+		expect(result.linkSuggestion).toEqual(['lena', 'noah']);
+	});
+
+	it('offers the second person mentioned when the first is linked already', async () => {
+		const deps = { ...family().deps, kinship: linked(['noah', 'lena']) };
+		const result = await captureMoment(deps, author, trio);
+		expect(result.linkSuggestion).toEqual(['lena', 'mia']);
+		expect(result.mentionedContactIds).toEqual(['noah', 'mia']);
+	});
+
+	it('offers nothing when the anchor is linked with everybody mentioned', async () => {
+		const deps = { ...family().deps, kinship: linked(['lena', 'noah'], ['mia', 'lena']) };
+		expect((await captureMoment(deps, author, trio)).linkSuggestion).toBeNull();
+	});
+
+	it('weighs the links from the page’s person, not from the first one mentioned', async () => {
+		const deps = { ...family().deps, kinship: linked(['lena', 'noah']) };
+		const result = await captureMoment(deps, author, {
+			...base,
+			body: '@Lena and @Noah baked',
+			anchorId: 'mia'
+		});
+		expect(result.linkSuggestion).toEqual(['mia', 'lena']);
+	});
+
+	it('asks for the links the writer may see', async () => {
+		const asked: Viewer[] = [];
+		const deps: CaptureMomentDeps = {
+			...family().deps,
+			kinship: {
+				loadKinshipGraphVisibleTo: async (viewer) => {
+					asked.push(viewer);
+					return linked().loadKinshipGraphVisibleTo(viewer);
+				}
+			}
+		};
+		await captureMoment(deps, author, trio);
+		expect(asked).toEqual([{ id: 'u1', householdId: 'h1' }]);
 	});
 });
 

@@ -12,6 +12,7 @@ import type { NoteRepository } from '../domain/notes/notes';
 import type { UnitOfWork } from '../domain/unit-of-work';
 import { createDrizzleContactDirectoryReads } from './contact-directory-reads';
 import { createDrizzleContactRepository } from './contact-repository';
+import { createDrizzleKinshipGraphReads } from './kinship-graph-read';
 import { createDrizzleJournalRepository } from './journal-repository';
 import { createDrizzleNoteRepository } from './note-repository';
 import * as schema from './schema';
@@ -139,6 +140,7 @@ describe('one transaction per use case', () => {
 		const deps = {
 			contacts: createDrizzleContactRepository(db),
 			directory: createDrizzleContactDirectoryReads(db),
+			kinship: createDrizzleKinshipGraphReads(db),
 			journal: journalFailingIn('replaceMentions'),
 			uow,
 			ids: sequentialIds('p1', 'e1', 'e2', 'e3'),

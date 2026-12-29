@@ -23,7 +23,8 @@ import { linkHintHref } from '#lib/stream/link-hint.js';
 import { welcomeSteps } from '#lib/stream/welcome.js';
 import { todayFor } from '#lib/dates/today.js';
 import { datesForHome } from './home-dates';
-import { composerFor, linkSuggestionAmong, peopleNamedBy, photosPosted } from './home-view';
+import { composerFor, peopleNamedBy, photosPosted } from './home-view';
+import { linkSuggestionAmong } from './home-link-hint';
 import { assistantFor } from './home-assistant';
 import { householdTodoActions, readHouseholdTodos } from './_shared/household-todos';
 import { householdPlanActions, readHomePlans } from './_shared/household-plans';
@@ -133,7 +134,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		week: { dates, outings: plans.every, christmas },
 		todos,
 		memories: memoryBandForView(memories),
-		linkSuggestion: linkSuggestionAmong(named, onList),
+		linkSuggestion: await linkSuggestionAmong(
+			locals.services.relationships.kinship,
+			viewer,
+			named,
+			onList
+		),
 		welcome,
 		// Only asked while blur is on: with it off the hint cannot show (docs/dev/02 §2.10.1).
 		hasPrivateEntry: user.blurPrivate

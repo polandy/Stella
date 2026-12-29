@@ -7,7 +7,7 @@ import { LINK_PARAM } from '#lib/stream/link-hint.js';
 const ABOUT_PARAM = 'about';
 
 /** A person the viewer may still act on, by the name they are shown under. */
-interface OnList {
+export interface OnList {
 	id: string;
 	displayName: string;
 }
@@ -25,14 +25,6 @@ export function peopleNamedBy(params: URLSearchParams): NamedPeople {
 	const [a = '', b = ''] = (params.get(LINK_PARAM) ?? '').split(',');
 	const about = params.get(ABOUT_PARAM) ?? '';
 	return { pair: [a, b], about, ids: [a, b, about].filter(Boolean) };
-}
-
-/** The hint only names people the viewer may see; anything else is silently dropped. */
-export function linkSuggestionAmong(named: NamedPeople, onList: readonly OnList[]) {
-	const nameOnList = new Map(onList.map((c) => [c.id, c.displayName]));
-	const [a, b] = named.pair;
-	const [nameA, nameB] = [nameOnList.get(a), nameOnList.get(b)];
-	return a && b && nameA && nameB ? { a: { id: a, name: nameA }, b: { id: b, name: nameB } } : null;
 }
 
 /** `?compose=tag`: the Tags page's empty state, whose moment starts with a tag. */
