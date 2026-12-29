@@ -2,6 +2,7 @@
 
 import { archive } from './archive';
 import { assistant } from './assistant';
+import { assistantForm } from './assistant-form';
 import { assistantOwn } from './assistant-own';
 import { auth } from './auth';
 import { brief } from './brief';
@@ -44,6 +45,7 @@ import { when } from './when';
 export const en = {
 	...archive,
 	...assistant,
+	...assistantForm,
 	...assistantOwn,
 	...auth,
 	...brief,

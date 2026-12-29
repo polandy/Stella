@@ -1,12 +1,14 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import { createDrizzleAttentionRepository } from '../db/attention-repository';
+import { createDrizzleHouseholdRepository } from '../db/household-repository';
 import { createDrizzleMemberAccountRepository } from '../db/member-account-repository';
 import { createDrizzleMemberRepository } from '../db/member-repository';
 import { createDrizzlePrivateEntryReads } from '../db/private-entry-reads';
 import type * as schema from '../db/schema';
 import { createDrizzleSearchRepository } from '../db/search-repository';
 import type { AttentionRepository } from '../domain/attention/last-touched';
+import type { DescriptionFormDeps } from '../domain/household/description-form';
 import type { MemberDeps, MemberRepository } from '../domain/household/members';
 import type { MemberAccountDeps } from '../domain/household/remove-member';
 import type { PrivateEntryReads } from '../domain/household/private-entries';
@@ -27,6 +29,8 @@ export interface HouseholdServices {
 	/** The Members page in Settings: the accounts, and removing one (docs/dev/02 §2.1). */
 	memberAccountDeps: MemberAccountDeps;
 	searchDeps: SearchDeps;
+	/** The household's form for a description (docs/dev/02 §2.28.17). */
+	descriptionFormDeps: DescriptionFormDeps;
 }
 
 export interface HouseholdWiring {
@@ -47,6 +51,7 @@ export function createHouseholdServices({ db, ids, clock }: HouseholdWiring): Ho
 		privateEntries: createDrizzlePrivateEntryReads(db),
 		memberDeps: { members },
 		memberAccountDeps: { accounts: createDrizzleMemberAccountRepository(db), ids, clock },
-		searchDeps: { search }
+		searchDeps: { search },
+		descriptionFormDeps: { households: createDrizzleHouseholdRepository(db) }
 	};
 }

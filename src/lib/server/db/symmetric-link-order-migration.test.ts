@@ -70,7 +70,7 @@ beforeEach(() => {
 	db = drizzle(sqlite, { schema });
 	withMigrationsBefore(TAG, (migrationsFolder) => migrate(db, { migrationsFolder }));
 	seedRelationshipTypes(db);
-	db.insert(schema.household).values({ id: H, name: 'H' }).run();
+	sqlite.query(`INSERT INTO household (id, name) VALUES (?, 'H')`).run(H);
 	sqlite
 		.query(`INSERT INTO user (id, household_id, email, name) VALUES (?, ?, 'u@x.test', 'U')`)
 		.run(U, H);
