@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	asTyped,
 	newPeopleAsCandidates,
+	picksAfter,
 	shiftPicks,
 	toEditable,
 	toStored,
@@ -50,6 +51,27 @@ describe('shiftPicks', () => {
 			{ start: 3, end: 10, id: 'thomas-hut' },
 			{ start: 15, end: 22, id: 'thomas-lenk' }
 		]);
+	});
+});
+
+describe('picksAfter', () => {
+	const lena: MentionPick = { start: 0, end: 5, id: 'lena' };
+
+	it('puts a new pick in place of the one it overlaps, and of no other', () => {
+		const again: MentionPick = { start: 6, end: 13, id: 'thomas-lenk' };
+		const picks = [lena, { ...again, id: 'thomas-hut' }];
+		expect(picksAfter('@Lena @Thomas', '@Lena @Thomas ', picks, again)).toEqual([lena, again]);
+	});
+
+	it('keeps both neighbours a new pick only touches', () => {
+		const next: MentionPick = { start: 12, end: 17, id: 'nina' };
+		const picked: MentionPick = { start: 5, end: 12, id: 'thomas-hut' };
+		const text = '@Lena@Thomas@Nina';
+		expect(picksAfter(text, text, [lena, next], picked)).toEqual([lena, next, picked]);
+	});
+
+	it('only carries the picks along when none was made', () => {
+		expect(picksAfter('@Lena', 'Hi @Lena', [lena])).toEqual([{ start: 3, end: 8, id: 'lena' }]);
 	});
 });
 

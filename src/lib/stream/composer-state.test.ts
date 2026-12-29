@@ -133,7 +133,7 @@ describe('typing a mention', () => {
 
 	it('counts a person once when the list opens again on their finished handle', () => {
 		const picked = choose(run(opened(), typed('@Ann')).state, 0).state;
-		const end = handleFor(anna).length;
+		const end = '@AnnaMuster'.length;
 		const reopened = run(picked, { type: 'caretMoved', caret: end }).state;
 		const { state } = choose(reopened, 0, end);
 		expect(state.picks).toEqual([{ start: 0, end, id: 'anna' }]);
@@ -148,7 +148,7 @@ describe('typing a mention', () => {
 		expect(state.picks.at(-1)).toEqual({ start, end, id: 't1' });
 		state = choose(run(state, { type: 'caretMoved', caret: end }).state, 1, end).state;
 		expect(state.picks).toEqual([
-			{ start: 0, end: handleFor(anna).length, id: 'anna' },
+			{ start: 0, end: '@AnnaMuster'.length, id: 'anna' },
 			{ start, end, id: 't2' }
 		]);
 		expect(draftOf(state).body).toBe('@{contact:anna} @{contact:t2}  ');

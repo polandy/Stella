@@ -14,7 +14,7 @@
 		suggest,
 		type ActiveHandle
 	} from '#lib/mentions/picker.js';
-	import { shiftPicks, toEditable, toStored, type MentionPick } from '#lib/mentions/picks.js';
+	import { picksAfter, toEditable, toStored, type MentionPick } from '#lib/mentions/picks.js';
 	import { unclearHandles, type UnclearHandle } from '#lib/mentions/unclear.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { tellApart } from '#lib/people/namesakes.js';
@@ -111,8 +111,7 @@
 
 	/** Take the field's new text, carrying the picks across the change. */
 	function changeText(next: string, picked?: MentionPick) {
-		picks = shiftPicks(text, next, picks);
-		if (picked) picks = [...picks, picked];
+		picks = picksAfter(text, next, picks, picked);
 		text = next;
 		handedOut = toStored(text, picks);
 		value = handedOut;

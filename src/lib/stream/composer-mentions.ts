@@ -4,7 +4,7 @@ import { activeHandle, handleFor, insertHandle, type ActiveHandle } from '#lib/m
 import {
 	isQueuedName,
 	newPeopleAsCandidates,
-	shiftPicks,
+	picksAfter,
 	type MentionPick
 } from '#lib/mentions/picks.js';
 import {
@@ -27,8 +27,7 @@ export const only = (state: ComposerState, commands: ComposerCommand[] = []): Co
 
 /** The field's new text, carrying the picks across the change. */
 export function withText(state: ComposerState, next: string, picked?: MentionPick): ComposerState {
-	const picks = shiftPicks(state.body, next, state.picks);
-	return { ...state, body: next, picks: picked ? [...picks, picked] : picks };
+	return { ...state, body: next, picks: picksAfter(state.body, next, state.picks, picked) };
 }
 
 /** Ask the list again for the handle under the caret, from its first row. */

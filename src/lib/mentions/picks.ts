@@ -43,16 +43,36 @@ export function shiftPicks(
 	});
 }
 
-/** Handles nobody picked stay as typed, for the server to look up by name. */
+/** `picks` with `picked` in place of every pick it overlaps: one place names one person, the latest. */
+function withPick(picks: readonly MentionPick[], picked: MentionPick): MentionPick[] {
+	return [...picks.filter((p) => p.end <= picked.start || p.start >= picked.end), picked];
+}
+
+/** The picks once `before` reads `after`, with the one just made there, if any. */
+export function picksAfter(
+	before: string,
+	after: string,
+	picks: readonly MentionPick[],
+	picked?: MentionPick
+): MentionPick[] {
+	const shifted = shiftPicks(before, after, picks);
+	return picked ? withPick(shifted, picked) : shifted;
+}
+
+function holdsHandle(text: string, { start, end }: MentionPick): boolean {
+	return (
+		WHOLE_HANDLE.test(text.slice(start, end)) &&
+		!NAME_CHAR.test(text[end] ?? '') &&
+		!/[\p{L}\p{N}@\\]/u.test(text[start - 1] ?? '')
+	);
+}
+
+/** Handles nobody picked stay as typed, for the server to look up by name; of overlapping picks the latest counts. */
 export function toStored(text: string, picks: readonly MentionPick[]): string {
+	const standing = picks.filter((pick) => holdsHandle(text, pick)).reduce(withPick, []);
 	let out = text;
-	for (const pick of [...picks].sort((a, b) => b.start - a.start)) {
-		const holdsHandle =
-			WHOLE_HANDLE.test(text.slice(pick.start, pick.end)) &&
-			!NAME_CHAR.test(text[pick.end] ?? '') &&
-			!/[\p{L}\p{N}@\\]/u.test(text[pick.start - 1] ?? '');
-		if (holdsHandle) out = out.slice(0, pick.start) + mentionToken(pick.id) + out.slice(pick.end);
-	}
+	for (const pick of standing.sort((a, b) => b.start - a.start))
+		out = out.slice(0, pick.start) + mentionToken(pick.id) + out.slice(pick.end);
 	return out;
 }
 
