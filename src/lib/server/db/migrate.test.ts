@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { migrate as drizzleMigrate } from 'drizzle-orm/bun-sqlite/migrator';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { moveBirthdayRowsOnce } from './birthday-move';
@@ -11,6 +11,17 @@ import { migrate } from './migrate';
 // Some SQLite builds (the one macOS ships) start with `legacy_alter_table` on, others with it off; each test sets it, so both are covered on every machine.
 
 const migrationsFolder = './drizzle';
+
+const folders: string[] = [];
+afterEach(() => {
+	for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
+});
+
+function databasePath(): string {
+	const folder = mkdtempSync(join(tmpdir(), 'stella-migrate-'));
+	folders.push(folder);
+	return join(folder, 'stella.db');
+}
 
 function connection(legacyAlterTable: 'ON' | 'OFF', path = ':memory:'): Database {
 	const sqlite = new Database(path);
@@ -68,7 +79,7 @@ describe('migrate', () => {
 	});
 
 	it('runs nothing again on a database an earlier release migrated', () => {
-		const path = join(mkdtempSync(join(tmpdir(), 'stella-migrate-')), 'stella.db');
+		const path = databasePath();
 		const before = migratedBefore(path);
 		before.query(`INSERT INTO household (id, name) VALUES ('h', 'H')`).run();
 		const schema = schemaOf(before);
@@ -120,7 +131,7 @@ describe('migrate', () => {
 	});
 
 	it('finishes the move at the next start when a stop came between the migrator and the step', () => {
-		const path = join(mkdtempSync(join(tmpdir(), 'stella-migrate-')), 'stella.db');
+		const path = databasePath();
 		const stopped = migratedBefore(path);
 		stopped.query(`INSERT INTO household (id, name) VALUES ('h', 'H')`).run();
 		stopped

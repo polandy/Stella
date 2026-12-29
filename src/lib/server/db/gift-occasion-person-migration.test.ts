@@ -1,11 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { migrate } from './migrate';
 import * as schema from './schema';
+import { withMigrationsBefore } from '../testing/migrations-before';
 
 // The migration only adds the Christmas list (docs/dev/03 §gift_occasion_person); what was there stays.
 
@@ -14,22 +12,6 @@ const TAG = '0056_gift_occasion_person';
 const H = 'household-1';
 const U = 'user-1';
 const C = 'contact-1';
-
-interface Journal {
-	entries: { tag: string }[];
-}
-
-function migrationsBefore(tag: string): string {
-	const folder = mkdtempSync(join(tmpdir(), 'stella-migrations-'));
-	cpSync(MIGRATIONS, folder, { recursive: true });
-	const journalPath = join(folder, 'meta', '_journal.json');
-	const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as Journal;
-	const at = journal.entries.findIndex((entry) => entry.tag === tag);
-	if (at < 0) throw new Error(`no migration ${tag}`);
-	journal.entries = journal.entries.slice(0, at);
-	writeFileSync(journalPath, JSON.stringify(journal));
-	return folder;
-}
 
 let sqlite: Database;
 let db: BunSQLiteDatabase<typeof schema>;
@@ -48,7 +30,7 @@ beforeEach(() => {
 	sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: migrationsBefore(TAG) });
+	withMigrationsBefore(TAG, (migrationsFolder) => migrate(db, { migrationsFolder }));
 	sqlite.query(`INSERT INTO household (id, name) VALUES (?, 'H')`).run(H);
 	sqlite
 		.query(`INSERT INTO user (id, household_id, email, name) VALUES (?, ?, 'u@x.test', 'U')`)

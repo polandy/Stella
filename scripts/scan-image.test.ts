@@ -1,6 +1,6 @@
 // scripts/scan-image.sh against a fake `docker` that records its calls and answers from env.
-import { beforeAll, describe, expect, it } from 'bun:test';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -33,6 +33,7 @@ beforeAll(() => {
 	writeFileSync(join(dir, 'docker'), FAKE);
 	chmodSync(join(dir, 'docker'), 0o755);
 });
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 let n = 0;
 const run = (env: Record<string, string>) => {

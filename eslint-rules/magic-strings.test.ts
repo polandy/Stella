@@ -1,5 +1,5 @@
-import { describe, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { afterAll, describe, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RuleTester } from 'eslint';
@@ -29,6 +29,7 @@ export function label(kind: Kind): string {
 	'testing/fake.ts': "export const fake = () => 'test-only-literal';"
 };
 const ROOT = mkdtempSync(join(tmpdir(), 'magic-strings-'));
+afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 mkdirSync(join(ROOT, 'testing'));
 for (const [name, code] of Object.entries(FIXTURES)) writeFileSync(join(ROOT, name), code);
 const options = [{ root: ROOT, ignore: ['/testing/'] }];

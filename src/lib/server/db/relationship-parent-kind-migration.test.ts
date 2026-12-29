@@ -2,11 +2,9 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { migrate } from './migrate';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
+import { withMigrationsBefore } from '../testing/migrations-before';
 
 // Every parent link stored before reads as biological; afterwards the database holds the rule: a kind on a parent link only, one of the four (docs/dev/03 §relationship).
 
@@ -14,23 +12,6 @@ const MIGRATIONS = './drizzle';
 const TAG = '0048_relationship_parent_kind';
 const H = 'household-1';
 const U = 'user-1';
-
-interface Journal {
-	entries: { tag: string }[];
-}
-
-function migrationsBefore(tag: string): string {
-	const folder = mkdtempSync(join(tmpdir(), 'stella-migrations-'));
-	cpSync(MIGRATIONS, folder, { recursive: true });
-	const journalPath = join(folder, 'meta', '_journal.json');
-	const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as Journal;
-	journal.entries = journal.entries.slice(
-		0,
-		journal.entries.findIndex((entry) => entry.tag === tag)
-	);
-	writeFileSync(journalPath, JSON.stringify(journal));
-	return folder;
-}
 
 let sqlite: Database;
 let db: BunSQLiteDatabase<typeof schema>;
@@ -63,7 +44,7 @@ beforeEach(() => {
 	sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: migrationsBefore(TAG) });
+	withMigrationsBefore(TAG, (migrationsFolder) => migrate(db, { migrationsFolder }));
 	seedRelationshipTypes(db);
 	sqlite.query(`INSERT INTO household (id, name) VALUES (?, 'H')`).run(H);
 	sqlite

@@ -8,12 +8,14 @@
 	import { syncModal } from '#lib/components/ui/modal.js';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { useGiftCurrency } from '#lib/gifts/currency.svelte.js';
+	import { dayLabel } from '#lib/dates/labels.js';
 	import { STOCK_MAX_AGE, STOCK_MAX_COUNT } from '#lib/gifts/stock.js';
 	import { StockPicture } from '#lib/gifts/stock-picture.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { keepable } from '#lib/pwa/keepable.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
+	import StockDescriptionField from './StockDescriptionField.svelte';
 	import StockPictureRow from './StockPictureRow.svelte';
 	import type { SubmitFunction } from '$app/forms';
 	import {
@@ -50,6 +52,7 @@
 	let place = $state<string | null>(null);
 	let elsewhere = $state(false);
 	let moreOpen = $state(false);
+	let description = $state('');
 	const picture = new StockPicture();
 
 	/** Only the author decides who sees an item; a new one is the viewer's own. */
@@ -63,6 +66,7 @@
 			count = item?.count ?? 1;
 			place = item?.storedAt ?? null;
 			elsewhere = false;
+			description = item?.description ?? '';
 			picture.reset(item?.photoId ?? null);
 			moreOpen =
 				item !== null &&
@@ -124,9 +128,8 @@
 		>
 			{#if item}
 				<input type="hidden" name="stockItemId" value={item.id} />
-				<!-- No field shows these yet; without them a save would empty them. -->
+				<!-- No field shows this yet; without it a save would empty it. -->
 				<input type="hidden" name="ean" value={item.ean ?? ''} />
-				<input type="hidden" name="description" value={item.description ?? ''} />
 			{/if}
 			<header class="flex items-start gap-1 px-4 pt-4">
 				<h2 id={titleId} class="min-w-0 flex-1 text-lg font-semibold break-words">
@@ -234,6 +237,7 @@
 						<input type="hidden" name="storedAt" value={place} />
 					{/if}
 				</fieldset>
+				<StockDescriptionField bind:value={description} />
 
 				<button
 					type="button"
@@ -315,6 +319,11 @@
 						<input name="url" type="url" class={INPUT} value={item?.url ?? ''} />
 					</label>
 				</div>
+				{#if item}
+					<p class="text-xs text-fg-subtle" data-testid="stock-added-on">
+						{t('gifts.stock.form.addedOn', { day: dayLabel(i18n, item.addedOn) })}
+					</p>
+				{/if}
 			</div>
 
 			<footer class="flex flex-wrap items-center gap-2 border-t border-border-subtle px-4 py-3">

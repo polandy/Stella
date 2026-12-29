@@ -75,6 +75,8 @@ export interface StockFormItem {
 	ean: string | null;
 	description: string | null;
 	photoId: string | null;
+	/** The day it was captured, in the household's calendar. */
+	addedOn: string;
 }
 
 /** The add form as a command, or null when a field is not right yet: the form then posts, and the action says why. */
