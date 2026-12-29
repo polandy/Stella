@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { expect, test, type Page, type Route } from './test';
 import { appReady, signIn } from './app';
 import { expectFitsWidth } from './width';
@@ -11,9 +12,7 @@ const BOTH = `${FIRST} Everybody will love it!`;
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
-	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
-		String.fromCharCode(97 + (byte % 26))
-	).join('');
+	return Array.from({ length: 6 }, () => String.fromCharCode(97 + randomInt(26))).join('');
 }
 
 const cardOf = (page: Page, title: string) =>
@@ -156,7 +155,7 @@ test('a running call can be cancelled, and saving does not wait for it', async (
 
 /** A valid EAN-13 no other attempt shares, which the demo source does not know. */
 function runCode(): string {
-	const digits = [2, 9, ...crypto.getRandomValues(new Uint8Array(10))].map((n) => n % 10);
+	const digits = [2, 9, ...Array.from({ length: 10 }, () => randomInt(10))];
 	const sum = digits.reduce((total, digit, i) => total + digit * (i % 2 === 0 ? 1 : 3), 0);
 	return `${digits.join('')}${(10 - (sum % 10)) % 10}`;
 }
