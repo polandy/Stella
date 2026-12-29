@@ -205,7 +205,11 @@ export async function assignGiftGroupGiver(
 		}
 		update.push({ ...stored(gift), ...givers, hiddenFromRecipient: hidden, updatedAt: now });
 	}
-	await deps.groups.write({ update });
+	// One added later is kept from them too, or that card would tell.
+	const keeps =
+		surprises && input.hiddenFromRecipient === true && update.some((g) => g.hiddenFromRecipient);
+	const group = keeps ? { ...found.group, hiddenFromRecipients: true, updatedAt: now } : undefined;
+	await deps.groups.write({ ...(group && { group }), update });
 	return { groupId: found.group.id, giftIds: update.map((g) => g.id) };
 }
 

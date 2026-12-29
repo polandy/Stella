@@ -527,6 +527,24 @@ describe('setting who gives all open gifts of a group', () => {
 		expect(gifts.get('g-lea')?.hiddenFromRecipient).toBe(false);
 	});
 
+	it('keeps one added afterwards from them too, or that card would tell', async () => {
+		members = { andy: 'andy', ben: 'mama' };
+		await assign({ hiddenFromRecipient: true });
+		await addToGiftGroup(deps, ANDY, { groupId: 'gg', recipients: [{ contactId: 'mia' }] });
+		const added = [...gifts.values()].find((g) => g.contactId === 'mia' && g.state === 'idea');
+		expect(added?.hiddenFromRecipient).toBe(true);
+	});
+
+	it.each([
+		['the box is unticked', { ben: 'mama' }, { hiddenFromRecipient: false }],
+		['nobody asked', { ben: 'mama' }, {}],
+		['none of them is another member’s own', {}, { hiddenFromRecipient: true }]
+	])('leaves what the group notes where %s', async (_, own, over) => {
+		members = own;
+		await assign(over);
+		expect(group?.hiddenFromRecipients).toBe(false);
+	});
+
 	it('hides nothing where none of those set is another member’s own', async () => {
 		members = { andy: 'andy', lea: 'mama' };
 		set(giftFor('finn'));
