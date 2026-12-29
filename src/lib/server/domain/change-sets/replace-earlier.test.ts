@@ -6,6 +6,7 @@ import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { dispatchCommand } from '../commands/dispatch';
 import { changeSetDb } from '../testing/change-set-db';
+import { undoChangeSet } from './change-sets';
 import { CHANGE_SET_RETENTION_MS } from './store';
 
 // An edit of an entry Stella already had takes that version's place (docs/dev/02 §2.18.2).
@@ -176,6 +177,27 @@ describe('a moment that replaces its earlier version', () => {
 		const edit = moment('Skated far', { replaces: 'a' });
 		expect(await refusal(dispatch('moment.capture', 'b', edit))).toMatch(CHANGED);
 		expect(bodies()).toEqual(['Corrected in Stella']);
+	});
+
+	it('deletes the files an old undo kept only once the new text is written', async () => {
+		const { media } = world.deps;
+		world.services.media.journalPhotoDeps.media.put = async (key) => key;
+		const inTransaction: boolean[] = [];
+		media.delete = async () => void inTransaction.push(world.db.$client.inTransaction);
+		const picture = new Uint8Array([0xff, 0xd8, 0xff, 0x00]);
+		await apply('moment.capture', 'day', moment('Breakfast'));
+		const joined = await apply('moment.capture', 'joined', moment('Lunch'));
+		await apply('moment.photo', 'p', {
+			parentId: 'joined',
+			image: picture,
+			thumb: picture,
+			width: 4,
+			height: 3
+		});
+		await undoChangeSet(world.deps, actor, { id: joined.changeSetId! });
+		world.clock.advance(CHANGE_SET_RETENTION_MS + 1);
+		await apply('moment.capture', 'a', moment('Skated', { replaces: 'never' }));
+		expect(inTransaction).toEqual([false, false]);
 	});
 
 	it('keeps the first version when the new text is refused', async () => {
