@@ -727,6 +727,13 @@ the bottom of the screen. If you cancel, *Moment discarded* offers **Undo** for 
 brings everything back, photos included. Writing on a day that already has your moment adds to it rather than replacing it, and a line under the text tells you so; to
 change what is there, use *Edit moment*.
 
+**Not saved yet? It waits for you.** If you reload the journal or leave it while writing a new moment,
+the form is open again with your text, title, day and who sees it the next time you open that journal
+on this device. A line above says *Brought back, not saved yet.* Go on writing, or tap *Discard*. Photos you
+had picked are not kept; the line tells you to pick them again. A private moment comes back blurred
+until you tap it. Nobody else who signs in on the device sees it, it is not sent to Stella before
+you save, and signing out removes it.
+
 **Focus** gives a moment the whole window. Tap *Focus* above the text, or press ⌘/Ctrl+Shift+Enter,
 while you write or edit in the journal, or edit a moment in Activity. The form is the same: your
 text and your place in it stay as they are. *Leave* and *Save* are at the top; the bar below has
@@ -2131,7 +2138,7 @@ You can have Stella open in a second tab meanwhile. Should the first version hav
 Stella says that the change was not saved: add it as a new note or call, or cancel.
 
 Signing out clears the pages your phone was keeping, so handing a device on does not hand on
-the household with it. If moments you wrote are still waiting, Stella asks first whether to keep
+the household with it. A moment you had not saved in a journal goes too. If moments you wrote are still waiting, Stella asks first whether to keep
 them or throw them away. Kept, they are yours: they are sent the next time you sign in, and
 nobody else signing in on that phone sees them. A tab you left open
 does not send them as somebody else's either.

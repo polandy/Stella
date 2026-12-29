@@ -27,7 +27,8 @@
 		textClass?: string;
 		/** A stand-in of the caller's own, when the shape is more than one block of text. */
 		standIn?: Snippet;
-		children: Snippet;
+		/** Left out where the caller shows the entry itself once it is unveiled. */
+		children?: Snippet;
 	}
 	let {
 		id,
@@ -62,7 +63,7 @@
 			class="pointer-events-none select-none {photo ? 'blur-xl' : 'blur-[7px]'}"
 		>
 			{#if photo}
-				{@render children()}
+				{@render children?.()}
 			{:else if standIn}
 				{@render standIn()}
 			{:else}
@@ -91,7 +92,7 @@
 		{/if}
 	</div>
 {:else if isPrivate && veil.enabled}
-	<div class={className} in:unveil>{@render children()}</div>
+	<div class={className} in:unveil>{@render children?.()}</div>
 {:else}
-	<div class={className}>{@render children()}</div>
+	<div class={className}>{@render children?.()}</div>
 {/if}

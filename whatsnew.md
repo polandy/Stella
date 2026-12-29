@@ -4,8 +4,10 @@ since: 0.1.36
 
 ## 0.1.37
 ### en
+- **Unsaved moments wait for you.** What you typed in a journal is there again after a reload or on your next visit. `Person > Journal`
 - **Write any moment in Focus.** On Home and on a person’s page the field grows with your text, and Focus gives it the whole window. `Home > Focus`
 ### de
+- **Ein ungespeicherter Moment wartet.** Nach dem Neuladen oder beim nächsten Besuch steht dein Text wieder im Tagebuch. `Person > Tagebuch`
 - **Schreib jeden Moment im Fokus.** Auf Start und bei einer Person wächst das Feld mit deinem Text, und Fokus gibt ihm das ganze Fenster. `Start > Fokus`
 
 ## 0.1.36

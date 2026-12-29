@@ -2,35 +2,23 @@ import { applyAction } from '$app/forms';
 import { invalidateAll } from '$app/navigation';
 import type { SubmitFunction } from '$app/forms';
 import { ulid } from 'ulid';
-import type { JsonCommand } from '../commands/commands';
-import { whilePending } from '../sync/pending';
-import type { PendingSink } from '../sync/pending-work';
-import type { KeptPhoto } from './outbox';
+import { saveKept, type Keepable, type SaveDeps } from './kept-save'; // untested: Bun cannot load $app, and e2e drives this wiring
 import { outbox } from './outbox.svelte';
 import { reachability } from './reachability.svelte';
 
 // An adding form saved as an outbox command (docs/dev/04 ADR-076): in reach it waits for applied or refused, an unanswered one stays kept, and the id makes a resend safe; incomplete fields post to the action.
 
-export interface Keepable {
-	/** The form's fields as the command they stand for, or null when they are not one. */
-	toCommand(data: FormData, id: string): JsonCommand | null;
-	/** Who it is about, for showing it away from this page — fixed, or read off the form. */
-	about: string | ((data: FormData) => string);
-	/** The key the form's action returns its error under; a refusal's reason is shown there. */
-	errorKey: string;
-	/** The photos going with it, processed in the browser; none if omitted, null when they could not be processed and nothing is saved. */
-	photos?(data: FormData): Promise<KeptPhoto[] | null>;
-	/** Stella refused `command`, with `reason`: the form already shows it; say more or read the page again. */
-	onRefused?(reason: string): void | Promise<void>;
-	/** Stella took `command` (the page is already read again): close the form, act on `result`. */
-	onApplied(result: unknown, command: JsonCommand): void | Promise<void>;
-	/** `command` was kept rather than sent: close the form, say so. */
-	onKept(command: JsonCommand): void;
-	/** Counts the save while it is on its way, for the shell's activity indicator. */
-	pending?: PendingSink;
-}
-
-const NOTHING_PENDING: PendingSink = { begin() {}, end() {} };
+// untested: Bun cannot load $app; what is done with each outcome is in kept-save.ts
+const browserDeps: SaveDeps = {
+	reachable: () => reachability.reachable,
+	outbox,
+	showFailure: (data) =>
+		applyAction({ type: 'failure', status: 400, location: location.href, data }),
+	async showSaved() {
+		await applyAction({ type: 'success', status: 200, location: location.href });
+		await invalidateAll();
+	}
+};
 
 /** The form saving through the outbox; `invalid` handles fields that are not a command. */
 export function keepable(keep: Keepable, invalid: SubmitFunction): SubmitFunction {
@@ -38,35 +26,7 @@ export function keepable(keep: Keepable, invalid: SubmitFunction): SubmitFunctio
 		const command = keep.toCommand(input.formData, ulid());
 		if (!command) return invalid(input);
 		input.cancel();
-
-		const photos = keep.photos ? await keep.photos(input.formData) : [];
-		if (!photos) return;
-		const about = typeof keep.about === 'string' ? keep.about : keep.about(input.formData);
-		if (!reachability.reachable) {
-			await outbox.add(command, photos, about);
-			keep.onKept(command);
-			return;
-		}
-		await whilePending(keep.pending ?? NOTHING_PENDING, async () => {
-			const delivery = await outbox.submit(command, photos, about);
-			if (delivery.status === 'refused') {
-				// A refused batch also names each refused person, for the form to mark (docs/dev/02 §2.4).
-				const refusals = delivery.refusals ? { refusals: delivery.refusals } : {};
-				await applyAction({
-					type: 'failure',
-					status: 400,
-					location: location.href,
-					data: { [keep.errorKey]: delivery.reason, ...refusals }
-				});
-				await keep.onRefused?.(delivery.reason);
-			} else if (delivery.status === 'kept') {
-				keep.onKept(command);
-			} else {
-				// Clears an error an earlier try left on the form, as a successful action would.
-				await applyAction({ type: 'success', status: 200, location: location.href });
-				await invalidateAll();
-				await keep.onApplied(delivery.result, command);
-			}
-		});
+		// untested: as above
+		await saveKept(keep, command, input.formData, browserDeps);
 	};
 }

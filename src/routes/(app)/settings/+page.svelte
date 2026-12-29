@@ -321,7 +321,7 @@
 
 	<section class="flex flex-col gap-3">
 		<h2 class="text-sm font-medium text-fg-muted">{t('settings.account.heading')}</h2>
-		<SignOutForm class="contents">
+		<SignOutForm memberId={data.user.id} class="contents">
 			<button
 				type="submit"
 				class="flex w-full items-center gap-4 rounded-app bg-card p-4 text-left shadow-card transition-colors hover:bg-card-hover"

@@ -467,8 +467,7 @@ test('a person added in the middle of a long text leads back to that line', asyn
 });
 
 test('a tag chosen at the end of a long text leaves its line above the bar', async ({ page }) => {
-	// So long a tag that choosing it wraps the last line once more.
-	const tag = `Fest${runLetters()}${'e'.repeat(24)}`;
+	const tag = `Fest${runLetters()}mmmmmm`;
 	const { first } = await ownPerson(page);
 	await page.goto('/');
 	await appReady(page);
@@ -476,11 +475,19 @@ test('a tag chosen at the end of a long text leaves its line above the bar', asy
 	await field(page).pressSequentially(` #${tag} `);
 	await save(page).click();
 	await expect(field(page)).toHaveValue('');
-	const words = `${LONG}\n${'word '.repeat(9)}`;
+	// The last line has room for the typed start of the tag, not for all of it: choosing it wraps the line.
+	const heightOf = async (count: number) => {
+		await field(page).fill('word '.repeat(count));
+		return (await box(field(page))).height;
+	};
+	const twoLines = await heightOf(1);
+	let fits = 1;
+	while ((await heightOf(fits + 1)) === twoLines) fits++;
+	const words = `${LONG}\n${'word '.repeat(Math.floor(fits / 2) - 2)}`;
 	await field(page).fill(words);
 	await field(page).press('Control+End');
-	await field(page).pressSequentially(`#${tag.slice(0, 8)}`);
-	await page.getByTestId('tag-picker').getByRole('option').first().click();
+	await field(page).pressSequentially(`#${tag.slice(0, 6)}`);
+	await page.getByTestId('tag-picker').getByRole('option', { name: tag }).click();
 	await expect(field(page)).toHaveValue(`${words}#${tag} `);
 	await expect
 		.poll(async () => (await box(field(page))).bottom - (await box(bar(page))).y)
