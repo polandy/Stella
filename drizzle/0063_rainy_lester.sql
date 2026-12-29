@@ -1,0 +1,1 @@
+ALTER TABLE `household` ADD `description_form` text;

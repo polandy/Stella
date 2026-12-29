@@ -22,6 +22,8 @@ export const errors: ErrorsMessages = {
 	'errors.contact.couldNotCreate': 'Die Person konnte nicht angelegt werden.',
 	'errors.self.notFound': 'Diese Person kannst du nicht als dich selbst wählen.',
 	'errors.form.checkAndRetry': 'Bitte prüfe das Formular und versuche es erneut.',
+	'errors.form.empty': 'Schreib, wie die Beschreibung aussehen soll, oder geh zurück zum Standard.',
+	'errors.form.long': (p) => `Die Form fasst höchstens ${p.max} Zeichen.`,
 
 	'errors.relationship.toThemselves': 'Niemand kann mit sich selbst in Beziehung stehen.',
 	'errors.relationship.duplicate': 'Diese Beziehung gibt es schon.',

@@ -6,6 +6,8 @@ import { now } from './columns';
 export const household = sqliteTable('household', {
 	id: text('id').primaryKey(),
 	name: text('name').notNull(),
+	// Null while the household keeps the default form (docs/dev/02 §2.28.17).
+	descriptionForm: text('description_form'),
 	createdAt: integer('created_at').notNull().default(now),
 	updatedAt: integer('updated_at').notNull().default(now)
 });

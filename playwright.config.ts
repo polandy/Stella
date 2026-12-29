@@ -57,7 +57,7 @@ export default defineConfig<ClockOptions>({
 	forbidOnly: !!process.env.CI,
 	// On CI the `github` reporter also turns each failure into a check annotation, so a red
 	// run can be read as a short list (`scripts/ci-failures.sh`) instead of the full log.
-	reporter: process.env.CI ? [['list'], ['github']] : 'list',
+	reporter: process.env.CI ? [['list'], ['github'], ['./e2e/running-test-reporter.ts']] : 'list',
 	use: {
 		baseURL: BASE_URL,
 		trace: 'retain-on-failure',
