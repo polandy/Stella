@@ -61,6 +61,12 @@ describe('answerUniform', () => {
 			});
 		}
 	});
+	it('says the text changed even when the call failed', () => {
+		expect(answerUniform(working, O + ' x', { status: 'unreachable' })).toEqual({
+			state: { ...UNIFORM_IDLE, note: 'changed' },
+			text: O + ' x'
+		});
+	});
 	it('says when nothing changed', () => {
 		expect(answerUniform(working, O, { status: 'ok', text: O })).toEqual({
 			state: { ...UNIFORM_IDLE, note: 'same' },
@@ -82,6 +88,9 @@ describe('backToOriginal', () => {
 	});
 	it('goes back after an edit too', () => {
 		expect(backToOriginal(done, U + ' Schön.')).toEqual({ state: back, text: O });
+	});
+	it('does nothing while a call runs', () => {
+		expect(backToOriginal(working, O)).toEqual({ state: working, text: O });
 	});
 	it('back without a result', () => {
 		expect(backToOriginal(UNIFORM_IDLE, O)).toEqual({ state: UNIFORM_IDLE, text: O });
@@ -110,5 +119,8 @@ describe('uniformRow', () => {
 		expect(uniformRow({ ...UNIFORM_IDLE, note: 'slow' }, { text: O, ...on })).toEqual(
 			row('uniform', false, 'slow', false)
 		);
+		expect(
+			uniformRow({ ...UNIFORM_IDLE, note: 'slow' }, { text: O, online: false, locked: false })
+		).toEqual(row('uniform', true, 'offline', false));
 	});
 });
