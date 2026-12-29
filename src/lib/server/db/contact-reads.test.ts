@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { inArray } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import type { NewContact } from '../domain/contacts/contacts';
@@ -298,6 +299,18 @@ describe('reading a few people by id', () => {
 		expect(await directory.countArchivedVisibleTo(viewerU2)).toBe(
 			(await directory.listArchivedVisibleTo(viewerU2)).length
 		);
+	});
+
+	it('names who of the browsable people died, within the viewer’s reach only', async () => {
+		db.update(schema.contact)
+			.set({ isDeceased: 1 })
+			.where(inArray(schema.contact.id, ['c-anna', 'c-theirs']))
+			.run();
+		expect(await directory.listDepartedIdsVisibleTo(viewerU1)).toEqual(['c-anna']);
+		expect((await directory.listDepartedIdsVisibleTo(viewerU2)).sort()).toEqual([
+			'c-anna',
+			'c-theirs'
+		]);
 	});
 
 	it('reads what tells the browsable people apart, and nothing else', async () => {
