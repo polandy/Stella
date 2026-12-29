@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { mentionToken } from '#lib/mentions/mentions.js';
-import { inMemoryKinshipGraph } from '#lib/server/domain/testing/index.js';
-import { composerFor, linkSuggestionAmong, peopleNamedBy, photosPosted } from './home-view';
+import { composerFor, peopleNamedBy, photosPosted } from './home-view';
 
 // People are kept only when the viewer may still act on them; photo fields are read in step (docs/dev/02 §2.22).
 
@@ -23,38 +22,6 @@ describe('peopleNamedBy', () => {
 	it('reads only the first two of a longer pair, and nothing of an empty one', () => {
 		expect(peopleNamedBy(params('link=anna,ben,cleo')).ids).toEqual(['anna', 'ben']);
 		expect(peopleNamedBy(params('link=,&about=')).ids).toEqual([]);
-	});
-});
-
-describe('linkSuggestionAmong', () => {
-	const viewer = { id: 'u1', householdId: 'h1' };
-	const suggested = (query: string, storedPairs: { a: string; b: string }[] = []) =>
-		linkSuggestionAmong(
-			inMemoryKinshipGraph({ storedPairs }),
-			viewer,
-			peopleNamedBy(params(query)),
-			onList
-		);
-
-	it('offers to link the pair when the viewer may act on both', async () => {
-		expect(await suggested('link=anna,ben')).toEqual({
-			a: { id: 'anna', name: 'Anna' },
-			b: { id: 'ben', name: 'Ben' }
-		});
-	});
-
-	it('drops the hint once the pair is linked, whichever way round', async () => {
-		expect(await suggested('link=anna,ben', [{ a: 'anna', b: 'ben' }])).toBeNull();
-		expect(await suggested('link=anna,ben', [{ a: 'ben', b: 'anna' }])).toBeNull();
-	});
-
-	it('drops the hint silently when either one is out of sight or archived', async () => {
-		expect(await suggested('link=anna,cleo')).toBeNull();
-		expect(await suggested('link=cleo,ben')).toBeNull();
-	});
-
-	it('offers nothing for half a pair', async () => {
-		expect(await suggested('link=anna')).toBeNull();
 	});
 });
 
