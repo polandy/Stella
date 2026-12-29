@@ -190,6 +190,43 @@ describe('for an item', () => {
 	});
 });
 
+describe('what a present and a person are called', () => {
+	it('takes last names out of an item’s note, and goes by the first word where no first name is stored', async () => {
+		addPerson('Mia');
+		db.update(schema.contact)
+			.set({ firstName: null, displayName: 'Rosa Winter' })
+			.where(eq(schema.contact.id, 'Mia'))
+			.run();
+		addPerson('Nina');
+		db.update(schema.contact)
+			.set({ lastName: 'Probst', displayName: 'Nina Probst' })
+			.where(eq(schema.contact.id, 'Nina'))
+			.run();
+		addItem('kite', { note: 'Seen with Nina Probst' });
+		await suggest({ stockId: 'kite' }, answering());
+		expect(linesOf('presents')).toEqual(['S1: kite, note: Seen with Nina']);
+		expect(
+			linesOf('people')
+				.map((line) => line.split(',')[0])
+				.sort()
+		).toEqual(['P1: Nina', 'P2: Rosa']);
+		expect(asked[0]!.user).not.toMatch(/Winter|Probst/);
+	});
+});
+
+describe('a present only the member sees', () => {
+	it('is told when it is the one asked about, never beside others for a person', async () => {
+		addPerson('Mia');
+		addItem('kite');
+		addItem('secret', { visibility: 'private', note: 'hush' });
+		await suggest({ personId: 'Mia' }, answering());
+		expect(linesOf('presents')).toEqual(['S1: kite']);
+		expect(asked[0]!.user).not.toMatch(/secret|hush/);
+		await suggest({ stockId: 'secret' }, answering());
+		expect(linesOf('presents')).toEqual(['S1: secret, note: hush']);
+	});
+});
+
 describe('for a person', () => {
 	it('offers the picker’s items in its order, and keeps to the picker’s occasion', async () => {
 		addPerson('Mia', '2019-02-14');

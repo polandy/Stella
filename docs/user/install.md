@@ -333,7 +333,8 @@ rewriting a description, that description and the household's form go there, and
 An admin sets and tries that form in Settings, *Form of the description*.
 For *Who could this suit?* and *Ask the assistant* in the gift stock, the presents asked about go there
 with what helps to match them: people's first names, ages, next occasion, kinship, school, gift ideas,
-earlier gifts and notes. Private notes and private gifts are left out, your own included.
+earlier gifts and notes. Private notes and private gifts are left out, your own included; a private
+present in the stock goes there only when its owner asks about it.
 Stella logs neither the text nor the answer. With a hosted provider all of that leaves the house and is subject to the provider's terms: choose one
 only if the household agrees.
 

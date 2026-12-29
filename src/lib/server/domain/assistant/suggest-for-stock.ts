@@ -136,9 +136,9 @@ async function offerOf(
 	}
 	const person = known.people.find((one) => one.id === personId);
 	if (!person) return null;
-	// The picker's own list and occasion, so a suggestion agrees with the rows above it; only an earlier gift private to the member is not told.
+	// The picker's own list and occasion, so a suggestion agrees with the rows above it; only what is private to the member is not told.
 	const pick = stockPick(
-		entries,
+		entries.filter((one) => one.visibility === 'shared'),
 		{ ...person, own: false, gone: false },
 		person.gifts.filter((gift) => gift.state === 'given'),
 		today
