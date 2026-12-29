@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
+import { relationshipPair } from '#lib/relationships/endpoints.js';
 import { mentionToken } from '#lib/mentions/mentions.js';
 import { COMMAND_SCHEMA_VERSION } from '#lib/commands/commands.js';
 import { cid as id } from '#lib/server/db/demo-story.js';
@@ -135,10 +136,9 @@ describe('Home at the hint’s address', () => {
 			.from(schema.relationship)
 			.where(eq(schema.relationship.id, 'demo-rel-lena-mia-friend'))
 			.get()!;
-		const [fromContactId, toContactId] = [id('lena'), id('jan')].toSorted();
 		wiring.db
 			.insert(schema.relationship)
-			.values({ ...friends, id: 'rel-lena-jan', fromContactId, toContactId })
+			.values({ ...friends, id: 'rel-lena-jan', ...relationshipPair(id('lena'), id('jan'), true) })
 			.run();
 		expect(await hintAt(address)).toBeNull();
 	});

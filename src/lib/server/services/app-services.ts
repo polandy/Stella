@@ -74,7 +74,7 @@ export type ServicesWiring = AuthWiring &
 	Omit<CircleWiring, 'contacts' | 'media' | 'log'> &
 	Omit<
 		StoryWiring,
-		'contacts' | 'directory' | 'media' | 'gifts' | 'todos' | 'plans' | 'uow' | 'log'
+		'contacts' | 'directory' | 'kinship' | 'media' | 'gifts' | 'todos' | 'plans' | 'uow' | 'log'
 	> &
 	Omit<NoteWiring, 'uow'> &
 	Omit<RecordWiring, 'contacts' | 'todos' | 'gifts' | 'plans'> &
