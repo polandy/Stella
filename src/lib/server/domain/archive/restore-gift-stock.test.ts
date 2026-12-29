@@ -166,7 +166,14 @@ describe('the gift stock in an archive', () => {
 			const snapshot = snapshotWith([secret, { ...stockRow, id: 'st-2' }], [], [picture]);
 			const { gift_stock } = buildArchiveDocument(snapshot, clock.now());
 			expect(gift_stock.map((item) => item.photo)).toEqual([
-				{ id: 'p-1', file: 'p-1.jpg', mime: 'image/jpeg', width: 320, height: 200 },
+				{
+					id: 'p-1',
+					file: 'p-1.jpg',
+					mime: 'image/jpeg',
+					width: 320,
+					height: 200,
+					bytes: 25_000
+				},
 				undefined
 			]);
 
@@ -187,6 +194,7 @@ describe('the gift stock in an archive', () => {
 					mime: 'image/jpeg',
 					width: 320,
 					height: 200,
+					size_bytes: 25_000,
 					created_at: CREATED
 				})
 			]);

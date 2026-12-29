@@ -148,7 +148,8 @@ export function buildArchiveDocument(
 					file: text(row, 'file_path'),
 					mime: text(row, 'mime'),
 					width: num(row, 'width'),
-					height: num(row, 'height')
+					height: num(row, 'height'),
+					bytes: num(row, 'size_bytes')
 				})
 			: null;
 	};
