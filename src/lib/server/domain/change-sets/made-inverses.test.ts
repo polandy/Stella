@@ -183,9 +183,13 @@ describe('what a set makes', () => {
 			expect(deleted).toEqual([picture!.filePath]);
 		});
 
-		it('stands when the file cannot be deleted, which is said', async () => {
-			world.services.media.store.delete = () => Promise.reject(new Error('read-only'));
-			await expect(undo()).rejects.toThrow('read-only');
+		it('is undone, and the failure logged, when the file cannot be deleted', async () => {
+			const cause = new Error('read-only');
+			world.services.media.store.delete = () => Promise.reject(cause);
+			const causes: unknown[] = [];
+			world.deps.log.error = (_msg, _fields, error) => void causes.push(error);
+			expect(await undo()).toEqual({ status: 'undone', kept: [] });
+			expect(causes).toEqual([cause]);
 			expect([all().stock, pictures()]).toEqual([[], []]);
 			expect(world.db.select().from(schema.changeSet).get()?.undoneAt).toBe(world.clock.now());
 		});

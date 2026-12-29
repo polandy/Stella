@@ -525,6 +525,9 @@ server leaves behind is an orphan like any other. So a failed or killed write ne
 photo under its real name. The one exception to the order is the archive import (docs/dev/02 §2.15),
 which writes its rows first and the images after; a failed image write leaves rows without a file,
 which the reconcile reports.
+When a change set's file cannot be deleted after its commit (an undo, a replaced entry, a pruned
+set), the failure is logged with the file and its cause, the change stands, and the file is left to
+the reconcile.
 
 **Reconcile** (`src/lib/server/domain/media/reconcile.ts`) runs at every start and as the admin
 button **Settings → Data → Tidy the photo files**. It deletes files under `MEDIA_DIR` that no

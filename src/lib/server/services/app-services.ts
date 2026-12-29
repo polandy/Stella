@@ -15,6 +15,7 @@ import { createImmichServices, type ImmichServices, type ImmichWiring } from './
 import { createMediaServices, type MediaServices, type MediaWiring } from './media';
 import { createNextcloudServices, type NextcloudServices, type NextcloudWiring } from './nextcloud';
 import { createSqliteUnitOfWork } from '../db/unit-of-work';
+import { consoleOutput, createLogger, type Logger } from '../log/logger';
 import { createNoteServices, type NoteServices, type NoteWiring } from './notes';
 import { createMcpServices, type McpServices } from './mcp';
 import { recordingHandlers } from '../domain/change-sets/by-hand';
@@ -89,8 +90,12 @@ export type ServicesWiring = AuthWiring &
 	Omit<AssistantWiring, 'directory' | 'contextReads' | 'ownPeople' | 'reads'> &
 	ReleaseWiring &
 	HealthWiring &
-	Omit<OfflineWiring, 'contexts'> &
-	Omit<GiftWiring, 'contacts' | 'media' | 'currency' | 'productLookup' | 'demo'> & {
+	Omit<OfflineWiring, 'contexts' | 'log'> &
+	/** Absent, errors still go to the console. */
+	{ log?: Logger } & Omit<
+		GiftWiring,
+		'contacts' | 'media' | 'currency' | 'productLookup' | 'demo'
+	> & {
 		config: GiftWiringConfig;
 	} & Omit<TodoWiring, 'contacts'> &
 	Omit<PlanWiring, 'contacts'>;
@@ -199,8 +204,10 @@ export function createServices(wiring: ServicesWiring): AppServices {
 	});
 	const release = createReleaseServices(wiring);
 	const health = createHealthServices(wiring);
+	const log = wiring.log ?? createLogger({ format: 'text', level: 'error' }, consoleOutput);
 	const offline = createOfflineServices({
 		...wiring,
+		log,
 		contexts: {
 			auth,
 			people,
@@ -218,6 +225,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 	});
 	const changeSets = createChangeSetServices({
 		...wiring,
+		log,
 		uow,
 		handlers: offline.commandDeps.handlers,
 		journal: story.journalDeps,

@@ -201,6 +201,24 @@ describe('a moment that replaces its earlier version', () => {
 		expect(inTransaction).toEqual([false, false]);
 	});
 
+	it('stays applied, and logged, when a replaced file cannot be deleted', async () => {
+		world.services.media.journalPhotoDeps.media.put = async (key) => key;
+		const picture = new Uint8Array([0xff, 0xd8, 0xff, 0x00]);
+		const photo = { parentId: 'a', image: picture, thumb: picture, width: 4, height: 3 };
+		await apply('moment.capture', 'a', moment('Skated'));
+		await apply('moment.photo', 'p', photo);
+		const cause = new Error('EACCES');
+		world.deps.media.delete = () => Promise.reject(cause);
+		const causes: unknown[] = [];
+		world.deps.log.error = (_msg, _fields, error) => void causes.push(error);
+		const edit = moment('Skated far', { replaces: 'a' });
+		const written = await apply('moment.capture', 'b', edit);
+		expect(causes).toEqual([cause, cause]);
+		world.clock.advance(60_001);
+		expect(await dispatch('moment.capture', 'b', edit)).toMatchObject({ result: written });
+		expect(bodies()).toEqual(['Skated far']);
+	});
+
 	it('keeps the files of the first version when the new text is refused', async () => {
 		const { media } = world.deps;
 		world.services.media.journalPhotoDeps.media.put = async (key) => key;

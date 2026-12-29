@@ -91,13 +91,23 @@ const addAnna: Command = {
 
 describe('createOfflineServices', () => {
 	it('hands the dispatcher the one receipt book the group holds, and the injected clock', () => {
-		const offline = createOfflineServices({ db, clock, contexts: services });
+		const offline = createOfflineServices({
+			db,
+			clock,
+			contexts: services,
+			log: { error: () => {} }
+		});
 		expect(offline.commandDeps.receipts).toBe(offline.receipts);
 		expect(offline.commandDeps.clock).toBe(clock);
 	});
 
 	it('knows no entry the member did not write', async () => {
-		const offline = createOfflineServices({ db, clock, contexts: services });
+		const offline = createOfflineServices({
+			db,
+			clock,
+			contexts: services,
+			log: { error: () => {} }
+		});
 		expect(await offline.entries.ownsEntry(admin.id, 'no-such-entry')).toBe(false);
 	});
 });
