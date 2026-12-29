@@ -71,6 +71,8 @@ export function queue(
 		savedAt: number;
 		photos?: KeptPhoto[];
 		about?: string | null;
+		/** Stella applied the command already; only its photos are to be sent. */
+		delivered?: boolean;
 	}
 ): OutboxItem[] {
 	return [
@@ -82,7 +84,7 @@ export function queue(
 			about: added.about ?? null,
 			state: 'pending',
 			reason: null,
-			delivered: false
+			delivered: added.delivered ?? false
 		}
 	];
 }

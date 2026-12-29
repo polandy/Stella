@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { groupPhotoRenditions, photoRenditions } from './renditions';
+import { groupPhotoRenditions, photoRenditions, stockPictureRenditions } from './renditions';
 
 // A person's photo at 1600 px, a group photo up to 4096 px with a 1600 px view; nothing is ever enlarged.
 
@@ -35,5 +35,24 @@ describe('a group photo', () => {
 			width: 2400,
 			height: 1800
 		});
+	});
+});
+
+describe("a stock item's picture", () => {
+	it.each([
+		[
+			{ width: 4000, height: 3000 },
+			{ width: 320, height: 240 }
+		],
+		[
+			{ width: 200, height: 100 },
+			{ width: 200, height: 100 }
+		],
+		[
+			{ width: 1, height: 1 },
+			{ width: 1, height: 1 }
+		]
+	])('keeps %o as %o, one size for both, and no view', (original, kept) => {
+		expect(stockPictureRenditions(original)).toEqual({ full: kept, view: null, thumb: kept });
 	});
 });

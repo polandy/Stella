@@ -3,7 +3,8 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { giftBrowsableBy } from '../access/query-scoping';
 import type { GiftRepository } from '../domain/gifts/gifts';
 import { withCoGivers } from './gift-co-givers';
-import { columnsFor, giftOf } from './gift-repository';
+import { columnsFor } from './gift-columns';
+import { giftOf } from './gift-repository';
 import type * as schema from './schema';
 import { contact, gift } from './schema';
 

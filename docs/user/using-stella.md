@@ -1068,7 +1068,10 @@ From Home, the **Gift idea** form under the write field notes one without openin
   bought it, what one piece cost, the ages printed on the box, a note and a link. It works in the
   shop without a connection too: the item waits on your phone until Stella is reached. Each item
   shows *3 bought · 3 free* and where it is; the pencil changes it, the cross removes it (with
-  *Undo*). With two places or more, the chips at the top show only what is in one of them. An
+  *Undo*). An item can have one small picture, to recognise it by: **Photo** takes one with the
+  phone's camera, **Choose a picture** picks one you have, and the ✕ on it takes it away; it is
+  saved with the item. Tap a picture in the list to see it larger; a present taken from the stock
+  shows it on the person's card. With two places or more, the chips at the top show only what is in one of them. An
   item is shared with the household unless you tick *Only you see it*.
 - **Assign… a present from the stock.** On an item with something free, **Assign…** asks *For
   whom?* (one person or several, as many as are free), *For which occasion?* — their next

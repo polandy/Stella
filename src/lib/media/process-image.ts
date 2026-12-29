@@ -3,6 +3,7 @@ import { readExifCaptureDate } from './exif-date';
 import {
 	groupPhotoRenditions,
 	photoRenditions,
+	stockPictureRenditions,
 	type Renditions,
 	type PixelSize
 } from './renditions';
@@ -71,6 +72,12 @@ async function render(
 /** Takes any `Blob`: a Monica import fetches its pictures back from the server (docs/dev/02 §2.16). */
 export function processImage(file: Blob): Promise<ProcessedImage> {
 	return render(file, photoRenditions);
+}
+
+/** A stock item's small picture; no capture date goes with it. */
+// untested: Bun has no canvas; e2e/gift-stock-picture.spec.ts drives it
+export async function processStockPicture(file: Blob): Promise<ProcessedImage> {
+	return { ...(await render(file, stockPictureRenditions)), takenAt: null };
 }
 
 /** A circle's group photo: kept up to 4096 px so faces can be cut from it, with a 1600 px view. */

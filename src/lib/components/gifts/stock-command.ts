@@ -74,6 +74,7 @@ export interface StockFormItem {
 	storedAt: string | null;
 	ean: string | null;
 	description: string | null;
+	photoId: string | null;
 }
 
 /** The add form as a command, or null when a field is not right yet: the form then posts, and the action says why. */

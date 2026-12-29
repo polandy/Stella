@@ -7,6 +7,7 @@
 	import { addedLabel, giverSegments, occasionLabel } from '#lib/gifts/labels.js';
 	import { useGiftCurrency } from '#lib/gifts/currency.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import { thumbnailUrl } from '#lib/media/urls.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import { isOpenGift } from '#lib/gifts/gifts.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
@@ -135,6 +136,14 @@
 	class:hidden={away}
 >
 	<GiftStateMark state={gift.state} />
+	{#if gift.stockPhotoId && mode === 'view'}
+		<img
+			src={thumbnailUrl(gift.stockPhotoId)}
+			alt={t('gifts.stock.picture.alt', { title: gift.title })}
+			class="size-11 shrink-0 rounded-control object-cover"
+			data-testid="gift-stock-picture"
+		/>
+	{/if}
 
 	<div class="min-w-0 flex-1">
 		{#if mode === 'edit'}

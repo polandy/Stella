@@ -22,6 +22,28 @@ describe('photos kept with a moment', () => {
 	const withPhotos = (id: string, ...photoIds: string[]) =>
 		queue([], { command: moment(id), memberId: 'u1', savedAt: 1, photos: photoIds.map(photo) });
 
+	it('sends the picture of a command Stella already applied, and never the command', () => {
+		const items = queue([], {
+			command: {
+				id: 'for-1',
+				type: 'stock.pictureFor',
+				payload: { stockItemId: 's1' },
+				issuedAt: 1
+			},
+			memberId: 'u1',
+			savedAt: 1,
+			photos: [photo('p1')],
+			delivered: true
+		});
+
+		expect(takeBatch(items, 'u1', 10).batch).toEqual([]);
+		expect(takePhoto(items, 'u1')?.upload).toMatchObject({
+			parentId: 'for-1',
+			type: 'stock.photo',
+			photo: { id: 'p1' }
+		});
+	});
+
 	it('keeps a delivered moment until its photos are sent too, and never sends it again', () => {
 		let items = settle(
 			takeBatch(withPhotos('a', 'p1', 'p2'), 'u1', 10).items,

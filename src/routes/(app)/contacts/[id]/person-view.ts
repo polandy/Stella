@@ -8,7 +8,7 @@ import { fieldHref, type ContactField } from '#lib/server/domain/contact-fields/
 import type { Contact } from '#lib/server/domain/contacts/contacts.js';
 import { namesADay } from '#lib/dates/partial-date.js';
 import type { GraphModel } from '#lib/graph/model/types.js';
-import type { Gift, GivenGift } from '#lib/server/domain/gifts/gifts.js';
+import type { GivenGift, ListedGift } from '#lib/server/domain/gifts/gifts.js';
 import { giverViewOf, type SingleGiverView } from '#lib/gifts/giver.js';
 import type { Plan } from '#lib/server/domain/plans/plans.js';
 import type { Todo } from '#lib/server/domain/todos/todos.js';
@@ -78,7 +78,7 @@ export function fieldView(field: Pick<ContactField, 'id' | 'kind' | 'label' | 'v
 }
 
 /** `mine` is what offers *Private*, which only the author may set (docs/dev/02 §2.25). */
-export function giftView(gift: Gift, ctx: PersonViewContext) {
+export function giftView(gift: ListedGift, ctx: PersonViewContext) {
 	const mine = gift.createdBy === ctx.viewerId;
 	return {
 		id: gift.id,
@@ -107,6 +107,7 @@ export function giftView(gift: Gift, ctx: PersonViewContext) {
 		value: gift.value,
 		/** Taken from the household's stock (§2.25.17): *Back to the stock* instead of *Not bought yet*. */
 		fromStock: gift.stockItemId !== null,
+		stockPhotoId: gift.stockPhotoId,
 		/** When it was noted, shown on an idea; given and received gifts show their day. */
 		createdAt: gift.createdAt
 	};

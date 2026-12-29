@@ -9,10 +9,13 @@
 	import { enhance } from '#lib/forms/enhance.js';
 	import { useGiftCurrency } from '#lib/gifts/currency.svelte.js';
 	import { STOCK_MAX_AGE, STOCK_MAX_COUNT } from '#lib/gifts/stock.js';
+	import { StockPicture } from '#lib/gifts/stock-picture.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { keepable } from '#lib/pwa/keepable.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
+	import StockPictureRow from './StockPictureRow.svelte';
+	import type { SubmitFunction } from '$app/forms';
 	import {
 		parseStockAdded,
 		stockAddCommand,
@@ -47,6 +50,7 @@
 	let place = $state<string | null>(null);
 	let elsewhere = $state(false);
 	let moreOpen = $state(false);
+	const picture = new StockPicture();
 
 	/** Only the author decides who sees an item; a new one is the viewer's own. */
 	const mayChooseVisibility = $derived(item === null || item.createdBy === viewerId);
@@ -59,6 +63,7 @@
 			count = item?.count ?? 1;
 			place = item?.storedAt ?? null;
 			elsewhere = false;
+			picture.reset(item?.photoId ?? null);
 			moreOpen =
 				item !== null &&
 				[item.note, item.url, item.value, item.ageFrom, item.ageTo, item.boughtAt].some(
@@ -78,6 +83,7 @@
 				toCommand: (data, id) => issueCommandOrNull(stockAddCommand(data, id)),
 				about: titleOf,
 				errorKey: 'stockAddError',
+				photos: async () => picture.kept,
 				onApplied: (result, command) => {
 					const typed = command.type === 'stock.add' ? command.payload.title : '';
 					removals.notify(stockAddedText(t, parseStockAdded(result), typed, stock));
@@ -88,7 +94,13 @@
 			savedEnhance(removals, t('components.saved'), close)
 		)
 	);
-	const saveEdit = $derived(savedEnhance(removals, t('components.saved'), close));
+	const saveEdit: SubmitFunction = (input) => {
+		const follow = picture.followUp(item!.id, titleOf(input.formData));
+		return savedEnhance(removals, t('components.saved'), () => {
+			close();
+			follow();
+		})(input);
+	};
 
 	const LABEL = 'mb-1.5 block text-xs font-semibold tracking-wide text-fg-subtle uppercase';
 	const CHIP =
@@ -146,6 +158,8 @@
 						data-testid="stock-title"
 					/>
 				</label>
+
+				<StockPictureRow {picture} />
 
 				<div>
 					<label for="{uid}-count" class={LABEL}>{t('gifts.stock.form.count')}</label>
@@ -318,7 +332,7 @@
 				{:else}
 					<span class="min-w-0 flex-1 text-sm text-fg-muted">{t('gifts.stock.form.shared')}</span>
 				{/if}
-				<Button variant="primary" type="submit" data-testid="stock-save">
+				<Button variant="primary" type="submit" disabled={picture.busy} data-testid="stock-save">
 					{item ? t('common.save') : t('gifts.stock.form.save', { count })}
 				</Button>
 			</footer>
