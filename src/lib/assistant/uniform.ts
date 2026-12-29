@@ -59,7 +59,7 @@ export function readUniform(answer: unknown, source: string): UniformReading {
 		return { ok: false, why: 'unstated' };
 	}
 	const known = new Set(source.match(/\d+/g) ?? []);
-	const lower = source.toLowerCase();
+	const lower = source.toLowerCase().replace(ENGLISH_COMPOUND, ' ');
 	NUMBER_WORDS.forEach((words, index) => {
 		if (new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, 'u').test(lower)) {
 			known.add(String(index + 1));
@@ -83,6 +83,10 @@ function plain(text: string): string {
 		.replace(/\n{3,}/g, '\n\n')
 		.trim();
 }
+
+// "twenty-one" names 21, neither 20 nor 1.
+const ENGLISH_COMPOUND =
+	/(?<!\p{L})(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[- ](?:one|two|three|four|five|six|seven|eight|nine)(?!\p{L})/gu;
 
 const NUMBER_WORDS = (
 	'ein|eine|einen|einem|einer|eins|one zwei|two drei|three vier|four fünf|five sechs|six ' +

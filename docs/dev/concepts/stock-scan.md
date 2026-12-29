@@ -886,7 +886,8 @@ order, it is refused when it is
    genannt*, *keine Angabe*, in any case of letters): the fixed rule forbids it, and 1 of 28 answers wrote it
    all the same;
 5. holding **a number the text does not name**: every run of digits in the answer must stand in the text, in
-   digits or as a German or English number word up to twenty (*sieben* names 7). This is the one mechanical
+   digits or as a German or English number word up to twenty (*sieben* names 7; *twenty-one* names neither 20
+   nor 1). This is the one mechanical
    guard behind *invent nothing*: an age, a number of players or of pieces that the catalogue never gave.
 
 Refused means: the field keeps its text and the note says *No usable answer. Your text stays.* An answer
