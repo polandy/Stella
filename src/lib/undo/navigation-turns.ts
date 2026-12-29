@@ -38,3 +38,43 @@ export function repeatedSteps(): RepeatedSteps {
 		}
 	};
 }
+
+/** What SvelteKit's `page` says of the address: its own, and the one a shallow step laid over it. */
+export interface HeldPage {
+	url: { href: string };
+	shallow: { url: { href: string } } | null;
+}
+
+/** The router answers a held back or forward step with one of its own; until that lands the address is the other page's. */
+export interface StepsHome {
+	/** The router has been told to step back to `page`. */
+	started(page: HeldPage): void;
+	/** Told the address on every `popstate`: true once, when it is the router's step landing. */
+	landed(href: string): boolean;
+	/** Resolves once the step has landed; at once when none is under way. */
+	settled(): Promise<void>;
+}
+
+export function stepsHome(): StepsHome {
+	let underWay: { hrefs: string[]; waiting: (() => void)[] } | null = null;
+	return {
+		started({ url, shallow }) {
+			// Both: a native hash link moves `url` and leaves an earlier shallow address standing.
+			const hrefs = shallow ? [url.href, shallow.url.href] : [url.href];
+			// Held again before the first step landed: whoever waits already goes with this one.
+			underWay = { hrefs, waiting: underWay?.waiting ?? [] };
+		},
+		landed(href) {
+			if (!underWay?.hrefs.includes(href)) return false;
+			const { waiting } = underWay;
+			underWay = null;
+			for (const go of waiting) go();
+			return true;
+		},
+		settled: () =>
+			new Promise((resolve) => {
+				if (underWay) underWay.waiting.push(resolve);
+				else resolve();
+			})
+	};
+}
