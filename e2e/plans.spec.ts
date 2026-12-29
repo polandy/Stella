@@ -1,5 +1,14 @@
 import { expect, FIXED_NOW, test, type Browser, type Page } from './test';
-import { addPerson, appReady, pickPerson, releaseSelfClaim, serverToday, signIn } from './app';
+import {
+	addPerson,
+	appReady,
+	onlineWhileShut,
+	pickPerson,
+	releaseSelfClaim,
+	serverToday,
+	shutStella,
+	signIn
+} from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
@@ -137,6 +146,7 @@ test('noting, booking and ticking are kept offline, and sent once back', async (
 	await addIdea(page, ticked);
 	await expect(ideaRow(page, ticked)).toHaveCount(1);
 
+	await shutStella(page);
 	await context.setOffline(true);
 	const noted = `Ice rink ${letters}`;
 	await addIdea(page, noted);
@@ -154,8 +164,7 @@ test('noting, booking and ticking are kept offline, and sent once back', async (
 
 	// Also on Home, seen there while the way to Stella is held shut.
 	const personPage = page.url();
-	await page.route('**/api/commands', (route) => route.abort());
-	await context.setOffline(false);
+	await onlineWhileShut(page);
 	await page.goto('/');
 	const outbox = page.getByTestId('outbox');
 	await expect(outbox).toContainText(`outing with Ausflugine Funkloch${letters}`);

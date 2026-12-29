@@ -1,5 +1,5 @@
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
-import { addPerson, appReady, mention, openPerson, signIn } from './app';
+import { addPerson, appReady, mention, openPerson, shutStella, signIn } from './app';
 import { LINK, seedHousehold } from './seed';
 import { expect, test, type BrowserContext, type Locator, type Page } from './test';
 import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
@@ -8,8 +8,6 @@ import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
 
 const COMMANDS = '**/api/commands';
 const CHANGE_NOT_SAVED = 'Your change was not saved';
-
-const shutStella = (context: BrowserContext) => context.route(COMMANDS, (route) => route.abort());
 
 /** Opens the way again and joins a network, which is what sends. */
 async function backInReach(context: BrowserContext): Promise<void> {

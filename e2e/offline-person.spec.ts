@@ -1,5 +1,16 @@
 import { expect, test, type Page } from './test';
-import { addPerson, appReady, factEditor, openPerson, pickPerson, profileRow, signIn } from './app';
+import {
+	addPerson,
+	appReady,
+	factEditor,
+	nextTurnedAway,
+	onlineWhileShut,
+	openPerson,
+	pickPerson,
+	profileRow,
+	shutStella,
+	signIn
+} from './app';
 
 // What a person's page and *Add person* keep offline (docs/dev/02 §2.18); tag and circle go to Chipo, as `person-page-layout.spec.ts` needs Lena tagless.
 
@@ -21,6 +32,7 @@ test('keeps a note offline at the top of the notes, edits it, and sends it when 
 	const garden = `a kept note about the garden, run ${testInfo.repeatEachIndex}`;
 	const orchard = `a kept note about the orchard, run ${testInfo.repeatEachIndex}`;
 	await openPerson(page, /Lena Brunner/);
+	await shutStella(page);
 	await context.setOffline(true);
 
 	await page.getByRole('button', { name: 'Add note' }).click();
@@ -34,12 +46,13 @@ test('keeps a note offline at the top of the notes, edits it, and sends it when 
 	const field = page.getByRole('textbox', { name: 'Note' });
 	await expect(field).toHaveValue(garden);
 	await field.fill(orchard);
+	const editTurnedAway = nextTurnedAway(page);
 	await page.getByRole('button', { name: 'Save' }).last().click();
 	await expect(keptNote).toContainText(orchard);
+	await editTurnedAway;
 
 	// Also on Home, saying whom it is about — seen there while the way to Stella is held shut.
-	await page.route('**/api/commands', (route) => route.abort());
-	await context.setOffline(false);
+	await onlineWhileShut(page);
 	await page.goto('/');
 	// Hydration first, so the two do not share one expect's patience.
 	await appReady(page);

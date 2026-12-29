@@ -1,5 +1,5 @@
 import { expect, FIXED_NOW, test, type Page } from './test';
-import { appReady, signIn } from './app';
+import { appReady, onlineWhileShut, shutStella, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { expectFitsWidth } from './width';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
@@ -119,6 +119,7 @@ test('a birthday saved offline waits on its line and is stored once Stella is in
 	const line = editor.getByTestId('profile-birthday');
 	await line.getByRole('button', { name: 'Enter' }).click();
 	await fillDay(page, '14', '3', '1990');
+	await shutStella(page);
 	await context.setOffline(true);
 	await page.getByTestId('birthday-form').getByRole('button', { name: 'Save' }).click();
 
@@ -128,8 +129,7 @@ test('a birthday saved offline waits on its line and is stored once Stella is in
 	await expect(page.getByTestId('birthday-form')).toHaveCount(0);
 
 	// Also in Home's outbox, naming the person and the day — seen there while the way to Stella is held shut.
-	await page.route('**/api/commands', (route) => route.abort());
-	await context.setOffline(false);
+	await onlineWhileShut(page);
 	await page.goto('/');
 	const outbox = page.getByTestId('outbox');
 	await expect(outbox).toContainText(`date for ${name}`);
