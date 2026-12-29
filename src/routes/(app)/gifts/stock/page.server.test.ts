@@ -5,8 +5,19 @@ import { InvalidGiftError } from '#lib/server/domain/gifts/gifts.js';
 import { StockItemGoneError } from '#lib/server/domain/gifts/stock.js';
 import { phrase } from '#lib/i18n/phrase.js';
 import { commandDepsWith } from '#lib/server/domain/testing/index.js';
-import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
-import { actions } from './+page.server';
+import {
+	answerOf,
+	formOf,
+	MEMBER,
+	routeEvent,
+	type FakeServices
+} from '#lib/server/testing/index.js';
+import { actions, load } from './+page.server';
+import { createServices } from '#lib/server/services/app-services.js';
+import { changeSetDb } from '#lib/server/domain/testing/change-set-db.js';
+import type { StockCodeDeps } from '#lib/server/domain/gifts/stock-code.js';
+import type { StockRead, StockRepository } from '#lib/server/domain/gifts/stock.js';
+import type { StockPictureDeps } from '#lib/server/domain/gifts/stock-picture.js';
 
 // The stock's forms (docs/dev/02 §2.25.17): a wrong number is said before anything is sent, a refusal comes back to the form it came from.
 
@@ -328,5 +339,42 @@ describe('assignStock', () => {
 			await post('assignStock', recording, { stockItemId: 's1', occasion: 'easter', for: 'mia' })
 		).toMatchObject({ kind: 'fail', status: 400 });
 		expect(sent).toEqual([]);
+	});
+});
+
+describe('nameStock', () => {
+	const nameless = {
+		item: { id: 's1', title: '4002051741938', ean: '4002051741938', updatedAt: 0 },
+		photoId: null
+	} as StockRead;
+
+	it('answers how many were named and left, of what the signed-in member sees', async () => {
+		const askedFor: unknown[] = [];
+		const stock = {
+			listVisibleTo: async (viewer) => (askedFor.push(viewer), [nameless])
+		} as Partial<StockRepository>;
+		const services: FakeServices = {
+			gifts: {
+				stockDeps: { stock } as StockPictureDeps,
+				stockCodeDeps: { productSources: null } as StockCodeDeps
+			}
+		};
+		expect(await answerOf(actions.nameStock(routeEvent({ services, params: {} })))).toEqual({
+			kind: 'data',
+			data: { nameStock: { named: 0, left: 1 } }
+		});
+		expect(askedFor).toEqual([{ id: MEMBER.id, householdId: MEMBER.householdId }]);
+	});
+});
+
+describe('load', () => {
+	it.each([
+		['offers looking names up', [async () => null], true],
+		['offers no looking up when it is switched off', null, false]
+	])('%s', async (_case, productSources, canLookUp) => {
+		const { services } = changeSetDb(createServices);
+		services.gifts.stockCodeDeps = { ...services.gifts.stockCodeDeps, productSources };
+		const event = routeEvent({ services, params: {}, url: '/gifts/stock' });
+		expect(await load(event as never)).toMatchObject({ canLookUp, items: [] });
 	});
 });
