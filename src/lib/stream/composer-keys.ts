@@ -18,8 +18,7 @@ export function textKey(
 		if (press.key === 'ArrowDown') return take('next');
 		if (press.key === 'ArrowUp') return take('previous');
 		if (press.key === 'Enter' || press.key === 'Tab') return take('choose');
-		// Not consumed: closing the list is all it does here.
-		if (press.key === 'Escape') return { intent: 'closePicker', consumed: false };
+		if (press.key === 'Escape') return take('closePicker');
 	}
 	if (press.key === 'Escape' && at.cancellable) return take('cancel');
 	if (press.key === 'Enter' && press.mod && at.canSave) return take('save');

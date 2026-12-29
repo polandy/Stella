@@ -1,5 +1,13 @@
 import { expect, test, type Page } from './test';
-import { addPerson, factEditor, fillDate, profileRow, signIn } from './app';
+import {
+	addPerson,
+	factEditor,
+	fillDate,
+	onlineWhileShut,
+	profileRow,
+	shutStella,
+	signIn
+} from './app';
 
 // A person's additions kept while Stella is out of reach (docs/dev/02 §2.18.1, §2.20; docs/dev/04 ADR-076); service workers are blocked, so `setOffline` fails the save, and each case has its own person.
 
@@ -38,6 +46,7 @@ test('keeps a contact detail and a date offline as dashed chips, and sends them 
 }) => {
 	await addPerson(page, 'Feldina', 'Vogelsang');
 	const personPage = page.url();
+	await shutStella(page);
 	await context.setOffline(true);
 
 	const contact = await profileRow(page, 'Contact');
@@ -57,8 +66,7 @@ test('keeps a contact detail and a date offline as dashed chips, and sends them 
 	await expect(page.getByTestId('kept-dates').locator('li')).toContainText('Anniversary');
 
 	// Also on Home, saying whom they are about — seen there while the way to Stella is held shut.
-	await page.route('**/api/commands', (route) => route.abort());
-	await context.setOffline(false);
+	await onlineWhileShut(page);
 	await page.goto('/');
 	const outbox = page.getByTestId('outbox');
 	await expect(outbox).toContainText('contact detail for Feldina Vogelsang');

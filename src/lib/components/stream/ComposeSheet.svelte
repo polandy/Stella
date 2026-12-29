@@ -9,8 +9,14 @@
 </script>
 
 <dialog
-	{@attach (sheet: HTMLDialogElement) => sheet.showModal()}
+	{@attach (sheet: HTMLDialogElement) => {
+		sheet.showModal();
+		// The browser looks for `autofocus` past the dialog the composer itself is.
+		sheet.querySelector<HTMLElement>('[autofocus]')?.focus();
+	}}
 	oncancel={(event) => {
+		// A file field in the form sends its own `cancel` up here.
+		if (event.target !== event.currentTarget) return;
 		event.preventDefault();
 		onclose();
 	}}
@@ -20,9 +26,7 @@
 	data-testid="compose-sheet"
 >
 	<!-- The padding lives inside, so a tap on the sheet's edge is not a tap on the backdrop. -->
-	<div
-		class="mt-auto flex min-h-0 flex-col rounded-t-app bg-bg p-3 pb-4 shadow-pop [@media(max-height:36rem)]:shrink-0"
-	>
+	<div class="mt-auto flex shrink-0 flex-col rounded-t-app bg-bg p-3 pb-4 shadow-pop">
 		<div class="mx-auto mb-2 h-1 w-10 rounded-full bg-border"></div>
 		{@render children()}
 	</div>

@@ -141,7 +141,7 @@ test('Escape closes it at rest, but not from the text field or under a dialog', 
 	await page.getByLabel('What happened?').focus();
 	await page.keyboard.press('Escape');
 	await page.keyboard.press('ControlOrMeta+k');
-	const palette = page.getByRole('dialog').filter({ visible: true });
+	const palette = page.getByRole('dialog', { name: 'Jump to' });
 	await expect(palette).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(palette).toHaveCount(0);
@@ -167,7 +167,7 @@ test('Escape with the focus on the page spares the card under a dialog or an ope
 		await page.keyboard.press('Escape');
 	};
 	await page.keyboard.press('ControlOrMeta+k');
-	const palette = page.getByRole('dialog').filter({ visible: true });
+	const palette = page.getByRole('dialog', { name: 'Jump to' });
 	await expect(palette).toBeVisible();
 	await escapeFromThePage();
 	await expect(card(page)).toBeVisible();

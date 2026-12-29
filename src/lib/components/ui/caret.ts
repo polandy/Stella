@@ -137,11 +137,12 @@ export function visibleBand<E extends PageElement<E>>(field: NoInfer<E>, page: C
 /** Room kept between the line being written and what covers the page below it. */
 const LINE_GAP = 8;
 
-/** Scrolls so the caret's line is not under `bar`, which sticks over the foot of the form. */
+/** Scrolls so the caret's line is not under `bar`, which sticks over the foot of the form, nor under `head`, which sticks over its top. */
 export function keepCaretClear<E extends PageElement<E>>(
 	field: TextField<NoInfer<E>>,
 	bar: { getBoundingClientRect: () => { height: number } } | undefined,
-	page: CaretPage<E>
+	page: CaretPage<E>,
+	head?: { getBoundingClientRect: () => { height: number } }
 ): void {
 	const band = visibleBand(field, page);
 	const { top } = field.getBoundingClientRect();
@@ -150,9 +151,30 @@ export function keepCaretClear<E extends PageElement<E>>(
 	scrollerOf<E>(field, page)?.scrollBy({
 		top: scrollToClear(
 			{ top: top + line.top, bottom: top + line.bottom },
-			{ top: band.top, bottom: band.bottom - height },
+			{ top: band.top + (head?.getBoundingClientRect().height ?? 0), bottom: band.bottom - height },
 			LINE_GAP
 		),
+		behavior: 'instant'
+	});
+}
+
+/** Scrolls so `block` shows whole above `bar` and below `head`, which sticks over the top, or from its start where it is taller than the room. */
+export function keepHeadClear<E extends PageElement<E>>(
+	block: NoInfer<E>,
+	bar: { getBoundingClientRect: () => { height: number } } | undefined,
+	page: CaretPage<E>,
+	head?: { getBoundingClientRect: () => { height: number } }
+): void {
+	const band = visibleBand<E>(block, page);
+	const covered = head?.getBoundingClientRect().height ?? 0;
+	const clear = {
+		top: band.top + covered,
+		bottom: band.bottom - (bar?.getBoundingClientRect().height ?? 0)
+	};
+	const { top, bottom } = block.getBoundingClientRect();
+	const room = clear.bottom - clear.top - 2 * LINE_GAP;
+	scrollerOf<E>(block, page)?.scrollBy({
+		top: scrollToClear({ top, bottom: Math.min(bottom, top + room) }, clear, LINE_GAP),
 		behavior: 'instant'
 	});
 }

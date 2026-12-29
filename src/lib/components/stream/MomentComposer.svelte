@@ -5,7 +5,14 @@
 	import { goto, refreshAll } from '$app/navigation';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
+	import CaretList from '#lib/components/ui/CaretList.svelte';
 	import DayPill from '#lib/components/ui/DayPill.svelte';
+	import FocusDialog from '#lib/components/ui/FocusDialog.svelte';
+	import FocusOpen from '#lib/components/ui/FocusOpen.svelte';
+	import FocusTop from '#lib/components/ui/FocusTop.svelte';
+	import SignButtons from '#lib/components/ui/SignButtons.svelte';
+	import { fitToText, keepCaretClear, keepHeadClear } from '#lib/components/ui/caret.js';
+	import { browserPage, typeSignInto } from '#lib/components/ui/caret-page.svelte.js';
 	import ShareSwitch from '#lib/components/ui/ShareSwitch.svelte';
 	import ImmichLibraryPicker from '#lib/components/immich/ImmichLibraryPicker.svelte';
 	import CreatePersonPanel from '#lib/components/people/CreatePersonPanel.svelte';
@@ -223,6 +230,7 @@
 				await tick();
 				textarea?.focus();
 				if (caret !== null) textarea?.setSelectionRange(caret, caret);
+				showCaret();
 			},
 			async focusCreate() {
 				clearTimeout(closingPicker);
@@ -317,6 +325,72 @@
 	const startDay = $derived(ui.startDay ?? kept?.entryDate ?? day);
 	let textarea: HTMLTextAreaElement | undefined = $state();
 	let composer: HTMLFormElement | undefined = $state();
+	let bar: HTMLElement | undefined = $state();
+	/** The suggestions, the saved list or an answer. */
+	let below: HTMLElement | undefined = $state();
+	/** The way between text and suggestions in a phone's sheet, which sticks to the top. */
+	let stepRow: HTMLElement | undefined = $state();
+	let focus: ReturnType<typeof FocusDialog> | undefined = $state();
+	let isFull = $state(false);
+
+	// It grows with its text; again when its width changes, which wraps the text anew, and none while it is hidden.
+	let width = $state(0);
+	$effect(() => {
+		void body;
+		if (textarea && width) fitToText(textarea, browserPage);
+	});
+
+	// In Focus the bar stands under what scrolls, else it sticks over it.
+	const stuckBar = () => (isFull ? undefined : bar);
+	const showCaret = () =>
+		textarea && showText && keepCaretClear(textarea, stuckBar(), browserPage, stepRow);
+	/** So little height in Focus, as on a phone on its side with its keyboard up, that the bar takes one row. */
+	const LOW_PX = 272;
+	let height = $state(0);
+	const isLow = $derived(isFull && height > 0 && height < LOW_PX);
+
+	/** The cursor back in the text where it was, once the form was laid out anew around it. */
+	function resumeText() {
+		clearTimeout(closingPicker);
+		tagPicker.close();
+		void dispatch({ type: 'pickerClosed' });
+		if (creating) return createFirstName?.focus();
+		// A phone's sheet shows the suggestions in its place.
+		if (!textarea || !showText) return;
+		fitToText(textarea, browserPage);
+		textarea.focus({ preventScroll: true });
+		showCaret();
+	}
+
+	/** Back in the page as a save goes through; the cursor returns only if it was in the text, as a phone would else bring its keyboard up. */
+	function leaveFocus() {
+		if (!isFull) return;
+		const wasInText = document.activeElement === textarea;
+		focus?.leaveNow();
+		if (!wasInText) textarea?.blur();
+	}
+
+	/** What *Continue* brought may start below a long text. */
+	async function showBelow() {
+		await tick();
+		if (below) keepHeadClear(below, stuckBar(), browserPage, stepRow);
+	}
+
+	/** The Tab key may lead to a control under the bar or the row on top, which the browser takes for visible. */
+	function showFocused({ target }: FocusEvent) {
+		if (!(target instanceof HTMLElement) || target === textarea || stepRow?.contains(target))
+			return;
+		if (target.matches(':focus-visible')) keepHeadClear(target, stuckBar(), browserPage, stepRow);
+	}
+
+	/** A saved text takes its height with it: the page may stand far below the form then. */
+	async function showSaved() {
+		// Not at once: leaving Focus flushes, which an effect may not.
+		await tick();
+		leaveFocus();
+		if (composer) keepHeadClear(composer, undefined, browserPage);
+		if (ui.result) await showBelow();
+	}
 
 	const people = $derived(
 		composerPeople({ pageAnchorId: ui.pageAnchorId, visibility, newPeople }, candidates)
@@ -442,6 +516,12 @@
 		(count !== 0 || asksInPreview) && !photosWait && !tooMany && !offline && !undoing
 	);
 	const canSave = $derived(saveReading.canSave && sendable);
+	const saveLabel = $derived.by(() => {
+		if (offline) return t('assistant.needsConnection');
+		if (!reachability.reachable) return t('composer.saveForLater');
+		if (count === 0 && !asksInPreview) return t('assistant.nothingTicked');
+		return aloneLabel ?? (count ? t('assistant.saveItems', { count }) : t('common.save'));
+	});
 	// With only the person missing Save is pressable and asks for them.
 	const canPress = $derived((saveReading.canSave || saveReading.asksAbout) && sendable);
 	const showProposals = $derived(review !== null && (!stepped || sorter.onSuggestions));
@@ -473,6 +553,7 @@
 			...subjectIds
 		];
 		if ((await sorter.run(text, [...new Set(named)], stepped)) === 'ask') askIt(text);
+		else if (sorter.review) await showBelow();
 	}
 
 	/** Asks the text as a question, leaving the field as it is. */
@@ -480,7 +561,7 @@
 		if (!reachability.reachable || asker.reading || !askable(text)) return;
 		// A reading still in flight would bring the preview back beside the answer.
 		sorter.reset();
-		void asker.run(askable(text));
+		void asker.run(askable(text)).then(() => asker.answer && showBelow());
 	}
 
 	function cancelWaiting() {
@@ -562,6 +643,7 @@
 			untrack(() => {
 				sorter.reset();
 				asker.close();
+				void showSaved();
 			});
 	});
 
@@ -589,10 +671,14 @@
 		clearTimeout(closingPicker);
 		void dispatch({ type: 'typed', text: field.value, caret: field.selectionStart });
 		tagPicker.follow(field.value, field.selectionStart);
+		// Once the field has grown.
+		void tick().then(showCaret);
 	}
 
 	function onKeyup(event: KeyboardEvent) {
-		if (keyupAsksPicker(event.key, listOpen || tagPicker.open)) refreshPicker();
+		if (!keyupAsksPicker(event.key, listOpen || tagPicker.open)) return;
+		refreshPicker();
+		showCaret();
 	}
 
 	function refreshPicker() {
@@ -600,6 +686,10 @@
 		if (!textarea) return;
 		void dispatch({ type: 'caretMoved', caret: textarea.selectionStart });
 		tagPicker.follow(textarea.value, textarea.selectionStart);
+	}
+
+	function typeSign(sign: '@' | '#') {
+		if (textarea && !typeSignInto(textarea, sign)) refreshPicker();
 	}
 
 	async function chooseTag(index: number) {
@@ -610,6 +700,7 @@
 		await tick();
 		textarea.focus();
 		textarea.setSelectionRange(r.caret, r.caret);
+		showCaret();
 	}
 
 	function choose(index: number) {
@@ -638,7 +729,8 @@
 			{ key: event.key, mod: event.metaKey || event.ctrlKey },
 			{
 				listOpen,
-				cancellable: onCancel !== undefined,
+				// In Focus Escape leads back to the page, which discards nothing.
+				cancellable: onCancel !== undefined && !isFull,
 				canSave: continuing ? canContinue : canPress
 			}
 		);
@@ -698,6 +790,7 @@
 	}
 	function addNewAbout(name: TypedName) {
 		asking = null;
+		leaveFocus();
 		typedName = name;
 		quickForm = 'person';
 	}
@@ -736,307 +829,411 @@
 	}}
 />
 
-<form
-	method="POST"
-	action="/?/capture"
-	enctype="multipart/form-data"
-	onsubmit={(event) => void track(onSubmit(event))}
-	bind:this={composer}
-	class="relative {quickForm
-		? 'hidden'
-		: 'flex'} min-h-0 flex-col rounded-app bg-card shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40"
->
-	<FormError message={error ?? localError} id={errorId} class="mx-3 mt-3" />
-	{#if subjectsAnchor || subjectIds.length > 0 || body.trim() || inUse}
-		<ComposerSubjects
-			anchor={subjectsAnchor}
-			anchorChosen={!anchor && anchorPerson !== null}
-			onPersonPage={anchor !== null}
-			{body}
-			referencedIds={reading.referenced.map((c) => c.id)}
-			{subjectIds}
-			{candidates}
-			{homes}
-			{visibility}
-			onadd={addAbout}
-			onremove={(id) => void dispatch({ type: 'aboutRemoved', id })}
-		/>
-	{/if}
-	{#if stepped && review}
-		<!-- A phone's sheet holds either the text or the proposals; this switches between them. -->
-		<div class="flex min-w-0 items-center gap-2 px-3 pt-2 text-sm">
-			{#if sorter.onSuggestions}
-				<button
-					type="button"
-					onclick={() => (sorter.onSuggestions = false)}
-					class="tap-target inline-flex shrink-0 items-center gap-1 font-semibold text-link"
-				>
-					<Icon name="back" size={16} />{t('assistant.backToText')}
-				</button>
-				<span class="min-w-0 truncate font-serif text-fg-muted">{body}</span>
-			{:else}
-				<button
-					type="button"
-					onclick={() => (sorter.onSuggestions = true)}
-					class="tap-target ml-auto inline-flex items-center gap-1 font-semibold text-link"
-				>
-					<Icon name="sparkle" size={16} />{t('assistant.suggestionsCount', {
-						count: suggestionCount(review)
-					})}
-				</button>
-			{/if}
-		</div>
-	{/if}
-	<div class="{showText ? 'flex' : 'hidden'} items-start gap-3 p-3 pb-2">
-		{#if !anchor}
-			<Avatar id={me.id} name={me.name} avatarPhotoId={me.avatarPhotoId ?? null} size={40} />
-		{/if}
-		<!-- svelte-ignore a11y_autofocus -- the sheet's dialog gives focus to this, not to the buttons above -->
-		<textarea
-			bind:this={textarea}
-			{autofocus}
-			value={body}
-			name="body"
-			rows="2"
-			required
-			readonly={saving}
-			data-moment-body
-			placeholder={anchor
-				? t('composer.placeholderAbout', {
-						name: anchor.firstName ?? anchor.displayName
-					})
-				: t('composer.placeholder')}
-			aria-label={anchor
-				? t('composer.placeholderAbout', {
-						name: anchor.firstName ?? anchor.displayName
-					})
-				: t('composer.label')}
-			aria-autocomplete="list"
-			aria-controls={tagPicker.open ? tagListId : listboxId}
-			aria-activedescendant={tagPicker.open
-				? tagOptionId(tagPicker.highlighted)
-				: !creating && active && rows[selected]
-					? optionId(selected)
-					: undefined}
-			aria-describedby={(error ?? localError) ? errorId : undefined}
-			onkeydown={onKeydown}
-			oninput={onInput}
-			onclick={refreshPicker}
-			onkeyup={onKeyup}
-			onfocus={() => {
-				inUse = true;
-				clearTimeout(closingPicker);
-			}}
-			onblur={closePickerSoon}
-			class="min-h-14 flex-1 resize-y bg-transparent font-serif text-[17px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle"
-		></textarea>
-	</div>
-	{#if body.trim() && showText}
-		<div class="px-3 pb-2 {anchor ? '' : 'pl-16'}">
-			<TagsLine {body} known={tags} />
-		</div>
-	{/if}
-
-	{#if creating}
-		<!-- In the card, not floating, so on a phone it grows the sheet. -->
-		<CreatePersonPanel
-			bind:firstName={() => creating?.firstName ?? '', (v) => editCreating('firstName', v)}
-			bind:lastName={() => creating?.lastName ?? '', (v) => editCreating('lastName', v)}
-			bind:description={() => creating?.description ?? '', (v) => editCreating('description', v)}
-			bind:firstNameInput={createFirstName}
-			onkeydown={onCreateKeydown}
-			data-testid="composer-create"
-			class="mx-3 mb-2 rounded-app border border-border bg-bg p-3"
-		>
-			<div class="flex justify-end gap-2">
-				<!-- `type="button"`: inside the moment's form, these must never save it. -->
-				<Button type="button" variant="ghost" size="sm" onclick={cancelCreate}>
-					{t('components.personSearch.cancel')}
-				</Button>
-				<Button
-					type="button"
-					variant="primary"
-					size="sm"
-					disabled={!creating.firstName.trim() || !isKnownByMoreThanAFirstName(creating)}
-					onclick={addCreated}
-				>
-					{t('composer.addPerson')}
-				</Button>
-			</div>
-		</CreatePersonPanel>
-	{:else if tagPicker.open}
-		<TagListbox
-			id={tagListId}
-			rows={tagPicker.rows}
-			highlighted={tagPicker.highlighted}
-			optionId={tagOptionId}
-			onchoose={(i) => void chooseTag(i)}
-			onhighlight={(i) => (tagPicker.highlighted = i)}
-			class="top-16 left-14 w-[min(320px,calc(100%-4rem))]"
-		/>
-	{:else if active && rows.length > 0 && composer}
-		<ComposerPeopleList
-			id={listboxId}
-			{rows}
-			highlighted={selected}
-			{optionId}
-			{namesakes}
-			{createdIds}
-			{composer}
-			onchoose={(i) => void choose(i)}
-			onhighlight={(index) => dispatch({ type: 'highlighted', index })}
-		/>
-	{/if}
-
-	{#if unclear.length}
-		<div class="mx-3 mb-2"><WhichNamesake {unclear} /></div>
-	{/if}
-
-	<ComposerSortStatus
-		reading={busy}
-		asking={asker.reading}
-		{waiting}
-		error={statusError}
-		canSaveWithout={review === null && canPress}
-		canRetry={sortable && reachability.reachable}
-		oncancel={cancelWaiting}
-		onretry={asker.error !== null ? () => askIt() : continueWith}
+{#snippet share()}
+	<ShareSwitch
+		shared={visibility === 'shared'}
+		onchange={(shared) =>
+			dispatch({ type: 'visibilitySet', visibility: shared ? 'shared' : 'private' })}
 	/>
-	<!-- In a phone's sheet taller than the screen, only this scrolls; the bar below stays. -->
-	<div class="min-h-0 overflow-y-auto">
-		{#if asker.answer}
-			<AskAnswer answer={asker.answer} onclose={() => asker.close()} canSave={canPress} />
-		{/if}
-		{#if ui.result || (review && preview && showProposals)}
-			<ChangeList
-				review={showProposals ? review : null}
-				rows={preview ?? []}
-				result={ui.result}
-				busy={saving}
-				onundo={() => void track(dispatch({ type: 'undoAsked' }))}
-				ondismiss={() => void dispatch({ type: 'resultDismissed' })}
-				onedit={editAgain}
-				{stale}
-				candidates={audience}
-				onchange={(next) => (sorter.review = next)}
-				onresort={continueWith}
-				onask={reachability.reachable && askable(body) ? () => askIt() : undefined}
-			/>
-		{/if}
-	</div>
-
-	<div class="flex flex-wrap items-center gap-2 border-t border-border-subtle px-3 py-2">
-		<ShareSwitch
-			shared={visibility === 'shared'}
-			onchange={(shared) =>
-				dispatch({ type: 'visibilitySet', visibility: shared ? 'shared' : 'private' })}
-		/>
-		<input type="hidden" name="visibility" value={visibility} />
-		{#key fresh}
-			{#if !editing}
-				<ComposerPhotos
-					count={photoCount}
-					{immichLibrary}
-					disabled={saving}
-					onfiles={(files) => dispatch({ type: 'photosPicked', files })}
-					onimmich={openLibrary}
-				/>
-			{/if}
-			<DayPill name="entryDate" value={startDay} today={day} />
-		{/key}
-		<ComposerSaveHint reading={saveReading} anchored={anchor !== null} chosen={chosenPerson} />
-		{#if questions > 0}
-			<span class="text-xs text-fg-muted" data-testid="open-questions">
-				{t('assistant.questionsOpen', { count: questions })}
+{/snippet}
+{#snippet hints()}
+	<ComposerSaveHint
+		reading={saveReading}
+		anchored={anchor !== null}
+		chosen={chosenPerson}
+		terse={isLow}
+	/>
+	{#if questions > 0}
+		<span class="text-xs text-fg-muted" data-testid="open-questions">
+			{t('assistant.questionsOpen', { count: questions })}
+		</span>
+	{/if}
+	{#if photosWait}
+		<div class="order-last flex w-full flex-wrap items-center gap-x-2">
+			<span class="text-xs text-fg-muted" role="status" data-testid="photos-unkept">
+				{t('assistant.moment.photosUnkept')}
 			</span>
-		{/if}
-		{#if photosWait}
-			<div class="order-last flex w-full flex-wrap items-center gap-x-2">
-				<span class="text-xs text-fg-muted" role="status" data-testid="photos-unkept">
-					{t('assistant.moment.photosUnkept')}
-				</span>
-				<Button
-					variant="ghost"
-					size="sm"
-					type="button"
-					onclick={() => dispatch({ type: 'photosRemoved' })}
-				>
-					{t('assistant.moment.removePhotos')}
-				</Button>
-			</div>
-		{/if}
-		{#if tooMany}
-			<span class="text-xs text-danger" role="status" data-testid="too-many-rows">
-				{t('assistant.tooMany', { count: setCount, max: MAX_SET_ITEMS })}
-			</span>
-		{/if}
-		<div class="ml-auto flex max-w-full min-w-0 items-center gap-2">
-			{#if editing}
-				<Button variant="ghost" type="button" onclick={() => onEditDone?.()}>
-					{t('common.cancel')}
-				</Button>
-			{:else if onCancel}
-				<Button variant="ghost" type="button" onclick={cancel}>{t('common.cancel')}</Button>
-			{/if}
-			{#if continuing}
-				{#if !asker.answer}
-					<Button variant="ghost" type="submit" disabled={!canPress} data-testid="composer-save">
-						{t('assistant.saveMoment')}
-					</Button>
-				{/if}
-				<Button
-					variant="primary"
-					type="button"
-					disabled={!busy && !(sortable && reachability.reachable)}
-					onclick={continueWith}
-					aria-busy={busy}
-					aria-disabled={busy}
-					data-testid="sort-it-out"
-				>
-					<!-- Busy, it stays at full strength and sends nothing more: the run ignores a second tap. -->
-					{#if busy}<Spinner />{:else}<Icon name="sparkle" size={16} />{/if}
-					{reachability.reachable ? t('assistant.continue') : t('assistant.needsConnection')}
-					<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
-					<kbd
-						class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
-					>
-						⌘⏎
-					</kbd>
-				</Button>
-			{:else}
-				<Button
-					variant={alone ? 'secondary' : 'primary'}
-					disabled={!canPress}
-					class="min-w-0"
-					data-testid="composer-save"
-				>
-					<!-- A person's name may be longer than a phone is wide. -->
-					<span class="min-w-0 wrap-anywhere whitespace-normal {alone ? 'text-danger' : ''}">
-						{saving
-							? t('common.saving')
-							: offline
-								? t('assistant.needsConnection')
-								: !reachability.reachable
-									? t('composer.saveForLater')
-									: count === 0 && !asksInPreview
-										? t('assistant.nothingTicked')
-										: aloneLabel !== null
-											? aloneLabel
-											: count
-												? t('assistant.saveItems', { count })
-												: t('common.save')}
-					</span>
-					<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
-					<kbd
-						class="rounded border border-current/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
-					>
-						⌘⏎
-					</kbd>
-				</Button>
-			{/if}
+			<Button
+				variant="ghost"
+				size="sm"
+				type="button"
+				onclick={() => dispatch({ type: 'photosRemoved' })}
+			>
+				{t('assistant.moment.removePhotos')}
+			</Button>
 		</div>
-	</div>
-</form>
+	{/if}
+	{#if tooMany}
+		<span class="text-xs text-danger" role="status" data-testid="too-many-rows">
+			{t('assistant.tooMany', { count: setCount, max: MAX_SET_ITEMS })}
+		</span>
+	{/if}
+{/snippet}
+{#snippet saveAsMoment()}
+	{#if continuing && !asker.answer}
+		<Button variant="ghost" type="submit" disabled={!canPress} data-testid="composer-save">
+			{t('assistant.saveMoment')}
+		</Button>
+	{/if}
+{/snippet}
+{#snippet primary()}
+	{#if continuing}
+		<Button
+			variant="primary"
+			type="button"
+			disabled={!busy && !(sortable && reachability.reachable)}
+			onclick={continueWith}
+			aria-busy={busy}
+			aria-disabled={busy}
+			data-testid="sort-it-out"
+		>
+			<!-- Busy, it stays at full strength and sends nothing more: the run ignores a second tap. -->
+			{#if busy}<Spinner />{:else}<Icon name="sparkle" size={16} />{/if}
+			{reachability.reachable ? t('assistant.continue') : t('assistant.needsConnection')}
+			<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
+			<kbd
+				class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
+			>
+				⌘⏎
+			</kbd>
+		</Button>
+	{:else}
+		<Button
+			variant={alone ? 'secondary' : 'primary'}
+			disabled={!canPress}
+			class="min-w-0"
+			data-testid="composer-save"
+		>
+			<!-- A person's name may be longer than a phone is wide. -->
+			<span class="min-w-0 wrap-anywhere whitespace-normal {alone ? 'text-danger' : ''}">
+				{#if isFull}
+					<!-- Both labels in one place: the button keeps the wider one's width. -->
+					<span class="grid justify-items-center">
+						<span class="[grid-area:1/1] {saving ? 'invisible' : ''}">{saveLabel}</span>
+						<span class="[grid-area:1/1] {saving ? '' : 'invisible'}">{t('common.saving')}</span>
+					</span>
+				{:else}
+					{saving ? t('common.saving') : saveLabel}
+				{/if}
+			</span>
+			<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
+			<kbd
+				class="rounded border border-current/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
+			>
+				⌘⏎
+			</kbd>
+		</Button>
+	{/if}
+{/snippet}
+
+<FocusDialog
+	bind:this={focus}
+	bind:isFull
+	label={t('journal.focus.open')}
+	onswitched={resumeText}
+	onfitted={() => document.activeElement === textarea && showCaret()}
+>
+	<form
+		method="POST"
+		action="/?/capture"
+		enctype="multipart/form-data"
+		onsubmit={(event) => void track(onSubmit(event))}
+		bind:this={composer}
+		bind:clientHeight={height}
+		class="relative {quickForm ? 'hidden' : 'flex'} flex-col bg-card {isFull
+			? 'h-full'
+			: 'rounded-app shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40'}"
+	>
+		{#if isFull}
+			<FocusTop onleave={() => (isFull = false)}>{@render primary()}</FocusTop>
+		{/if}
+		<!-- Boxes around the field only where it is laid out for the window: it is never drawn anew. -->
+		<div class={isFull ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-1' : 'contents'}>
+			<div class={isFull ? 'mx-auto w-full max-w-[37.5rem]' : 'contents'} onfocusin={showFocused}>
+				{#if subjectsAnchor || subjectIds.length > 0 || body.trim() || inUse}
+					<ComposerSubjects
+						anchor={subjectsAnchor}
+						anchorChosen={!anchor && anchorPerson !== null}
+						onPersonPage={anchor !== null}
+						{body}
+						referencedIds={reading.referenced.map((c) => c.id)}
+						{subjectIds}
+						{candidates}
+						{homes}
+						{visibility}
+						onadd={addAbout}
+						onremove={(id) => void dispatch({ type: 'aboutRemoved', id })}
+					/>
+				{/if}
+				{#if stepped && review}
+					<!-- A phone's sheet holds either the text or the proposals; this switches between them. -->
+					<div
+						bind:this={stepRow}
+						class="flex min-w-0 items-center gap-2 bg-card px-3 pt-2 text-sm [@media(min-height:36rem)]:sticky [@media(min-height:36rem)]:top-0 [@media(min-height:36rem)]:z-10"
+					>
+						{#if sorter.onSuggestions}
+							<button
+								type="button"
+								onclick={() => (sorter.onSuggestions = false)}
+								class="tap-target inline-flex shrink-0 items-center gap-1 font-semibold text-link"
+							>
+								<Icon name="back" size={16} />{t('assistant.backToText')}
+							</button>
+							<span class="min-w-0 truncate font-serif text-fg-muted">{body}</span>
+						{:else}
+							<button
+								type="button"
+								onclick={() => (sorter.onSuggestions = true)}
+								class="tap-target ml-auto inline-flex items-center gap-1 font-semibold text-link"
+							>
+								<Icon name="sparkle" size={16} />{t('assistant.suggestionsCount', {
+									count: suggestionCount(review)
+								})}
+							</button>
+						{/if}
+					</div>
+				{/if}
+
+				<div class="{showText && !isFull ? 'flex' : 'hidden'} justify-end px-3 pt-2">
+					<FocusOpen onopen={() => (isFull = true)} />
+				</div>
+				<div
+					class="{showText ? 'flex' : 'hidden'} items-start gap-3 px-3 pb-2 {isFull
+						? 'pt-3'
+						: 'pt-1'}"
+				>
+					{#if !anchor && !isFull}
+						<Avatar id={me.id} name={me.name} avatarPhotoId={me.avatarPhotoId ?? null} size={40} />
+					{/if}
+					<div class="relative min-w-0 flex-1">
+						<!-- svelte-ignore a11y_autofocus -- the sheet's dialog gives focus to this, not to the buttons above -->
+						<textarea
+							bind:this={textarea}
+							bind:clientWidth={width}
+							{autofocus}
+							value={body}
+							name="body"
+							rows="2"
+							required
+							readonly={saving}
+							data-moment-body
+							placeholder={anchor
+								? t('composer.placeholderAbout', {
+										name: anchor.firstName ?? anchor.displayName
+									})
+								: t('composer.placeholder')}
+							aria-label={anchor
+								? t('composer.placeholderAbout', {
+										name: anchor.firstName ?? anchor.displayName
+									})
+								: t('composer.label')}
+							aria-autocomplete="list"
+							aria-controls={tagPicker.open ? tagListId : listboxId}
+							aria-activedescendant={tagPicker.open
+								? tagOptionId(tagPicker.highlighted)
+								: !creating && active && rows[selected]
+									? optionId(selected)
+									: undefined}
+							aria-describedby={(error ?? localError) ? errorId : undefined}
+							onkeydown={onKeydown}
+							oninput={onInput}
+							onclick={refreshPicker}
+							onkeyup={onKeyup}
+							onfocus={() => {
+								inUse = true;
+								clearTimeout(closingPicker);
+							}}
+							onblur={closePickerSoon}
+							class="block min-h-14 w-full resize-none overflow-hidden bg-transparent font-serif text-fg outline-none placeholder:text-fg-subtle {isFull
+								? 'text-[1.1875rem] leading-[1.6] outline-none!'
+								: 'text-[17px] leading-relaxed'}"></textarea>
+						{#if creating || !textarea}
+							<!-- The new person's panel stands below. -->
+						{:else if tagPicker.open && tagPicker.active}
+							<CaretList
+								field={textarea}
+								start={tagPicker.active.start}
+								query={tagPicker.active.query}
+							>
+								{#snippet children({ place, maxHeight })}
+									<TagListbox
+										id={tagListId}
+										rows={tagPicker.rows}
+										highlighted={tagPicker.highlighted}
+										optionId={tagOptionId}
+										onchoose={(i) => void chooseTag(i)}
+										onhighlight={(i) => (tagPicker.highlighted = i)}
+										class={place}
+										{maxHeight}
+									/>
+								{/snippet}
+							</CaretList>
+						{:else if active && rows.length > 0}
+							<CaretList field={textarea} start={active.start} query={active.query}>
+								{#snippet children({ place, maxHeight })}
+									<ComposerPeopleList
+										id={listboxId}
+										{rows}
+										highlighted={selected}
+										{optionId}
+										{namesakes}
+										{createdIds}
+										onchoose={(i) => void choose(i)}
+										onhighlight={(index) => dispatch({ type: 'highlighted', index })}
+										class={place}
+										{maxHeight}
+									/>
+								{/snippet}
+							</CaretList>
+						{/if}
+					</div>
+				</div>
+				{#if body.trim() && showText}
+					<div class="px-3 pb-2 {anchor || isFull ? '' : 'pl-16'}">
+						<TagsLine {body} known={tags} />
+					</div>
+				{/if}
+
+				{#if creating}
+					<!-- In the card, not floating, so on a phone it grows the sheet. -->
+					<CreatePersonPanel
+						bind:firstName={() => creating?.firstName ?? '', (v) => editCreating('firstName', v)}
+						bind:lastName={() => creating?.lastName ?? '', (v) => editCreating('lastName', v)}
+						bind:description={
+							() => creating?.description ?? '', (v) => editCreating('description', v)
+						}
+						bind:firstNameInput={createFirstName}
+						onkeydown={onCreateKeydown}
+						data-testid="composer-create"
+						class="mx-3 mb-2 rounded-app border border-border bg-bg p-3"
+					>
+						<div class="flex justify-end gap-2">
+							<!-- `type="button"`: inside the moment's form, these must never save it. -->
+							<Button type="button" variant="ghost" size="sm" onclick={cancelCreate}>
+								{t('components.personSearch.cancel')}
+							</Button>
+							<Button
+								type="button"
+								variant="primary"
+								size="sm"
+								disabled={!creating.firstName.trim() || !isKnownByMoreThanAFirstName(creating)}
+								onclick={addCreated}
+							>
+								{t('composer.addPerson')}
+							</Button>
+						</div>
+					</CreatePersonPanel>
+				{/if}
+
+				<div bind:this={below}>
+					{#if asker.answer}
+						<AskAnswer answer={asker.answer} onclose={() => asker.close()} canSave={canPress} />
+					{/if}
+					{#if ui.result || (review && preview && showProposals)}
+						<ChangeList
+							review={showProposals ? review : null}
+							rows={preview ?? []}
+							result={ui.result}
+							busy={saving}
+							onundo={() => void track(dispatch({ type: 'undoAsked' }))}
+							ondismiss={() => void dispatch({ type: 'resultDismissed' })}
+							onedit={editAgain}
+							{stale}
+							candidates={audience}
+							onchange={(next) => (sorter.review = next)}
+							onresort={continueWith}
+							onask={reachability.reachable && askable(body) ? () => askIt() : undefined}
+						/>
+					{/if}
+				</div>
+			</div>
+		</div>
+
+		<!-- It sticks to the foot of the page or sheet under a long text; on a phone on its side it would leave no room. In use it lies over what follows, as its menus open there. -->
+		<div
+			bind:this={bar}
+			data-toasts-above={isFull ? undefined : ''}
+			data-testid="composer-bar"
+			class={isFull
+				? 'shrink-0 px-1'
+				: 'rounded-b-app border-t border-border-subtle bg-card focus-within:z-30 [@media(min-height:36rem)]:sticky [@media(min-height:36rem)]:bottom-0'}
+		>
+			<div class={isFull ? 'mx-auto max-w-[37.5rem] border-t border-border-subtle' : 'contents'}>
+				<!-- In the bar, so nothing said about the text is out of view under a long one. -->
+				<div class="max-h-[40dvh] overflow-y-auto [&>*:not(:empty)]:mt-2">
+					<FormError message={error ?? localError} id={errorId} class="mx-3 mb-2" />
+					{#if unclear.length}
+						<div class="mx-3 mb-2"><WhichNamesake {unclear} /></div>
+					{/if}
+					<ComposerSortStatus
+						reading={busy}
+						asking={asker.reading}
+						{waiting}
+						error={statusError}
+						canSaveWithout={review === null && canPress}
+						canRetry={sortable && reachability.reachable}
+						oncancel={cancelWaiting}
+						onretry={asker.error !== null ? () => askIt() : continueWith}
+					/>
+				</div>
+				<div class={isLow ? 'flex flex-wrap items-center' : 'contents'}>
+					{#if isFull}
+						<div
+							class="flex items-center justify-between gap-2 px-3 {isLow
+								? ''
+								: `pt-2 ${assistant ? 'min-h-11 pointer-coarse:min-h-13' : 'min-h-7'}`}"
+						>
+							<div class="flex min-w-0 flex-wrap items-center gap-2">
+								{@render hints()}
+							</div>
+							{@render saveAsMoment()}
+						</div>
+					{/if}
+					<div
+						class="flex flex-wrap items-center gap-2 px-3 {isLow
+							? 'min-w-0 flex-1 py-0.5'
+							: 'py-2'} {isFull ? 'pointer-coarse:gap-3' : ''}"
+					>
+						{#if !isFull}{@render share()}{/if}
+						<input type="hidden" name="visibility" value={visibility} />
+						{#key fresh}
+							{#if !editing}
+								<ComposerPhotos
+									count={photoCount}
+									{immichLibrary}
+									disabled={saving}
+									onfiles={(files) => dispatch({ type: 'photosPicked', files })}
+									onimmich={openLibrary}
+								/>
+							{/if}
+							{#if isFull}<SignButtons ontype={typeSign} />{/if}
+							<DayPill name="entryDate" value={startDay} today={day} />
+						{/key}
+						{#if isFull}
+							<!-- Last, so its label's length moves nothing. -->
+							<div class="ml-auto">{@render share()}</div>
+						{:else}
+							{@render hints()}
+							<div class="ml-auto flex max-w-full min-w-0 items-center gap-2">
+								{#if editing}
+									<Button variant="ghost" type="button" onclick={() => onEditDone?.()}>
+										{t('common.cancel')}
+									</Button>
+								{:else if onCancel}
+									<Button variant="ghost" type="button" onclick={cancel}>
+										{t('common.cancel')}
+									</Button>
+								{/if}
+								{@render saveAsMoment()}
+								{@render primary()}
+							</div>
+						{/if}
+					</div>
+				</div>
+			</div>
+		</div>
+	</form>
+</FocusDialog>
 
 {#if asking}
 	<AboutQuestion

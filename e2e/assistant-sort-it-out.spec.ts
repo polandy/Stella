@@ -10,6 +10,7 @@ import {
 	pickPerson,
 	releaseSelfClaim,
 	sayIAm,
+	shutStella,
 	signIn,
 	signInAsNina,
 	chooseStreamFilter
@@ -670,6 +671,8 @@ test('Back does not reopen an edit of a kept moment, which the device still hold
 	const text = `Schwäne gefüttert ${runLetters()}`;
 	await page.goto('/');
 	await appReady(page);
+	// Shut for the whole case, so the device keeps holding the moment once pages load again.
+	await shutStella(page);
 	await context.setOffline(true);
 	await mention(page, 'Lena', /Lena Brunner/);
 	await field(page).pressSequentially(text);
@@ -677,8 +680,6 @@ test('Back does not reopen an edit of a kept moment, which the device still hold
 	const kept = page.getByTestId('outbox').locator('article').filter({ hasText: text });
 	await kept.getByRole('button', { name: 'Edit' }).click();
 	await expect(field(page)).toHaveValue(new RegExp(text));
-	// Online for the pages, but the moment cannot be sent: the device keeps holding it.
-	await page.route('**/api/commands', (route) => route.abort());
 	await context.setOffline(false);
 
 	await page.getByRole('link', { name: 'People' }).first().click();

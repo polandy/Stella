@@ -11,8 +11,10 @@
 		anchored: boolean;
 		/** Whom a chip chose on Home, ahead of anyone the text mentions. */
 		chosen: { id: string; displayName: string } | null;
+		/** No room for more than why Save is off. */
+		terse?: boolean;
 	}
-	let { reading, anchored, chosen }: Props = $props();
+	let { reading, anchored, chosen, terse = false }: Props = $props();
 
 	const t = useTranslate();
 	const SAVE_HINTS = {
@@ -29,8 +31,8 @@
 				? t('composer.unfitSubject', { name: reading.unfitSubject ?? '' })
 				: t(SAVE_HINTS[reading.saveHint])}
 		</span>
-	{:else if reading.unclear.length}
-		<!-- The box above asks which one. -->
+	{:else if terse || reading.unclear.length}
+		<!-- Unclear: the box above asks which one. -->
 	{:else if anchored}
 		{t('composer.mentionsSomeoneElse')}
 	{:else if journals.length}

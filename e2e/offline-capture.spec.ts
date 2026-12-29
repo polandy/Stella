@@ -1,6 +1,14 @@
 import { expect, test, type Page } from './test';
 import { AUTH_STATE_PATH } from './auth-state';
-import { addPerson, mention, openPerson, recordAction, signIn } from './app';
+import {
+	addPerson,
+	mention,
+	onlineWhileShut,
+	openPerson,
+	recordAction,
+	shutStella,
+	signIn
+} from './app';
 
 // Keeping a moment for later (docs/dev/02 §2.18.1); service workers are blocked, so `setOffline` fails the save; `online` and a reload trigger the send. Each photo case has its own person.
 
@@ -346,23 +354,25 @@ test.describe('signing out', () => {
 		page,
 		context
 	}) => {
+		// One text per repeat, ending in a full stop so run 1 is not found in run 10.
+		const text = `kept across a sign-out, run ${test.info().repeatEachIndex}.`;
 		await signIn(page);
+		await shutStella(page);
 		await context.setOffline(true);
-		await keepMoment(page, 'kept across a sign-out');
+		await keepMoment(page, text);
 
 		await page.getByText('Demo Admin').first().click();
 		await page.getByRole('button', { name: 'Sign out' }).click();
 		await expect(page.getByRole('alertdialog')).toContainText('1 moment has not been sent yet');
 
 		// Online with the way to Stella shut, so the moment must survive the sign-out.
-		await page.route('**/api/commands', (route) => route.abort());
-		await context.setOffline(false);
+		await onlineWhileShut(page);
 		await page.getByRole('button', { name: 'Keep and sign out' }).click();
 		await expect(page).toHaveURL(/login/);
 
 		await page.unroute('**/api/commands');
 		await signIn(page);
-		await expect(inStream(page, 'kept across a sign-out')).toBeVisible();
+		await expect(inStream(page, text)).toBeVisible();
 		await expect(page.getByTestId('outbox')).toHaveCount(0);
 	});
 });

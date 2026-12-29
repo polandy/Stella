@@ -355,6 +355,9 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   with Markus* — and *＋ Person*; a tap adds removable chips, and the anchor line then reads
   *· goes to 4 journals*. Offered, never preselected (docs/dev/02 §2.20.3). A moment about several
   people names the others under its kind line, *with Sandra, Lea and Tim*.
+- The composer's field grows with its text, and *Focus* above it lets it fill the window (*Composer in
+  Focus*, docs/dev/05 §5.7); saving leads back to the card. Escape in Focus leaves Focus, in the card
+  it cancels.
 - *Write a moment* unfolds the composer, brings the card into view the way every card form
   opens (§5.11: a card low in the view or off screen glides its top to just under the top
   bar) and puts the cursor in the field. Pressed while the composer is open, it only does the
