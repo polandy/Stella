@@ -1,5 +1,8 @@
-import { expect, test, type Locator, type Page } from './test';
-import { addPerson, appReady, isoDaysAfter, serverToday, signIn } from './app';
+import { expect, FIXED_NOW, test, type Locator, type Page } from './test';
+import { addPerson, appReady, fillDate, isoDaysAfter, sendHeld, serverToday, signIn } from './app';
+import { dayLabel, type DateLanguage } from '../src/lib/dates/labels';
+import { INTL_LOCALES } from '../src/lib/i18n/locales';
+import { createTranslator } from '../src/lib/i18n/translate';
 import { personIdOf, seedHousehold } from './seed';
 import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
 
@@ -12,6 +15,7 @@ function runLetters(): string {
 	).join('');
 }
 
+const english: DateLanguage = { t: createTranslator('en'), intlLocale: INTL_LOCALES.en };
 const TABLET = { width: 744, height: 1133 };
 
 const giftsCard = (page: Page) => page.locator('#section-gifts');
@@ -251,4 +255,61 @@ test('a birthday entered among the dates opens the ages, for one person and for 
 	await expect(row.getByTestId('group-row-age')).toHaveCount(0);
 	await expect(row).toHaveAttribute('data-chosen', 'true');
 	await expectSteady(page, several, (name) => testInfo.outputPath(`several-${name}.png`));
+});
+
+// The day of a bought gift can still be changed (docs/dev/02 §2.25.9).
+test.describe('a bought gift', () => {
+	test.use({ shiftedDate: false });
+
+	test('a bought gift keeps the day it is moved to, also once it is an idea again', async ({
+		page
+	}) => {
+		// The page's clock is under the test's hand: only `runFor` ends an undo window.
+		await page.clock.install({ time: new Date(FIXED_NOW) });
+		const today = await serverToday(page);
+		const first = isoDaysAfter(today, 20);
+		const moved = isoDaysAfter(today, 45);
+		const name = `Cosima Spaet${runLetters()}`;
+		await seedHousehold(
+			page,
+			[name],
+			[],
+			{},
+			[],
+			[],
+			[],
+			{},
+			{},
+			{},
+			{
+				[name]: [{ title: 'Lantern', when: { kind: 'on_date', on: first } }]
+			}
+		);
+		await page.goto(`/contacts/${personIdOf(name)}`);
+		await appReady(page);
+		const card = giftsCard(page);
+		const row = card.locator('li', { hasText: 'Lantern' });
+		await sendHeld(page, 'markGiftBought', async () => {
+			await row.getByTestId('gift-buy-open').click();
+			await row.getByTestId('gift-buy-save').click();
+		});
+		await expect(card.getByTestId('gift-ready')).toContainText('Lantern');
+
+		await row.getByRole('button', { name: 'Edit “Lantern”' }).click();
+		const edit = row.getByTestId('gift-form');
+		await fillDate(edit.getByTestId('when-picker'), 'Day', moved);
+		await edit.getByRole('button', { name: 'Save' }).click();
+		await expect(edit).toHaveCount(0);
+
+		await page.reload();
+		await appReady(page);
+		await row.getByRole('button', { name: 'Edit “Lantern”' }).click();
+		const posted = edit.getByTestId('when-picker').locator('input[type="hidden"][name="whenOn"]');
+		await expect(posted).toHaveValue(moved);
+		await edit.getByRole('button', { name: 'Cancel' }).click();
+
+		await sendHeld(page, 'markGiftBought', () => row.getByTestId('gift-not-bought').click());
+		const idea = card.getByTestId('gift-ideas').locator('li', { hasText: 'Lantern' });
+		await expect(idea.getByTestId('when-chip')).toContainText(dayLabel(english, moved));
+	});
 });

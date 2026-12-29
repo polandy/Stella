@@ -9,11 +9,9 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 
 | PR | Section | e2e case owed |
 |---|---|---|
-| #821 | §2.25.11, §2.2 | In a surprise for a member, removing the member’s gift from their card and from *Who has it?* brings the row back with the reason in the toast, *For someone else…* on another gift says why it is refused, and *Delete for good* on the member’s own person reopens with the reason; removing the other gifts first goes through |
-| #856 | §2.25.9 | On a person’s Gifts card, an idea with a day is marked bought, edited to another day and saved; after a reload the form shows the new day, and *Not bought yet* shows it on the idea |
 
 The cases of #806, #808 and #819 (with #823) were written on the owner's sign-off of 2026-12-28,
-given without a hand test.
+those of #821 and #856 on the owner's sign-off of 2026-12-29; neither had a hand test.
 The owner signed off #853 (`e2e/journal-draft.spec.ts`) on 2026-12-29 without a hand test.
 
 ## Signed off after the spec landed

@@ -7,6 +7,7 @@ import {
 } from '@playwright/test';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { isoToParts } from '../src/lib/dates/field';
+import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
 // Several controls do nothing until the shell mounts, and the palette trigger is disabled until then, so waiting for it is the page saying it is ready.
 
@@ -218,6 +219,23 @@ export async function mentionNew(
 	const panel = page.getByTestId('composer-create');
 	await panel.getByLabel('Description').fill(description);
 	await panel.getByRole('button', { name: 'Add to the moment' }).click();
+}
+
+/** Holds an installed page clock, does `press`, closes the undo window and returns once the server answered `action`. */
+export async function sendHeld(
+	page: Page,
+	action: string,
+	press: () => Promise<void>
+): Promise<void> {
+	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+	await press();
+	await expect(page.getByTestId('toast-undo')).toBeVisible();
+	const sent = page.waitForResponse(
+		(response) => response.request().method() === 'POST' && response.url().includes(action)
+	);
+	await page.clock.runFor(UNDO_WINDOW_MS + 1);
+	await sent;
+	await page.clock.resume();
 }
 
 /** The field filters as you type, so it needs a query first. */
