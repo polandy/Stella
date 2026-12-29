@@ -59,6 +59,13 @@ export function readStockForm(data: FormData): StockFormReading {
 	};
 }
 
+/** Whether anything the form folds under *More* is filled in, so it opens unfolded. */
+export function holdsMoreFields(item: StockFormItem | null): boolean {
+	if (item === null) return false;
+	const folded = [item.note, item.url, item.value, item.ageFrom, item.ageTo, item.boughtAt];
+	return folded.some((field) => field !== null);
+}
+
 /** What the code means for a save: normalised, the title where none is typed, and for one more of `stored` its title and no description. */
 export function fillFromCode(data: FormData, stored: string | null): void {
 	const typedTitle = stored ?? String(data.get('title') ?? '');

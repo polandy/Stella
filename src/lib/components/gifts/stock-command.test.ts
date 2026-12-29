@@ -2,10 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { createTranslator, loadCatalog } from '#lib/i18n/translate.js';
 import {
 	fillFromCode,
+	holdsMoreFields,
 	parseStockAdded,
 	readStockForm,
 	stockAddCommand,
-	stockAddedText
+	stockAddedText,
+	type StockFormItem
 } from './stock-command';
 
 const formOf = (fields: Record<string, string>) => {
@@ -141,6 +143,48 @@ describe('stockAddCommand', () => {
 		expect(stockAddCommand(formOf({ title: 'Kite', count: '1', value: 'a lot' }), 'c1')).toBeNull();
 	});
 });
+
+describe('holdsMoreFields', () => {
+	const empty = { note: null, url: null, value: null, ageFrom: null, ageTo: null, boughtAt: null };
+	const item = (over: object): StockFormItem => ({ ...plain, ...empty, ...over });
+
+	it('is false for a new item and one with nothing folded away', () => {
+		expect(holdsMoreFields(null)).toBe(false);
+		expect(holdsMoreFields(item({}))).toBe(false);
+	});
+
+	it('is true for any one folded field, zero included', () => {
+		for (const over of [
+			{ note: 'n' },
+			{ url: 'u' },
+			{ value: 0 },
+			{ ageFrom: 3 },
+			{ ageTo: 6 },
+			{ boughtAt: 's' }
+		])
+			expect(holdsMoreFields(item(over))).toBe(true);
+	});
+});
+
+const plain: StockFormItem = {
+	id: 's1',
+	createdBy: 'u1',
+	visibility: 'shared',
+	title: 'Kite',
+	note: null,
+	url: null,
+	value: null,
+	count: 1,
+	ageFrom: null,
+	ageTo: null,
+	boughtOn: '2026-12-01',
+	boughtAt: null,
+	storedAt: 'Attic',
+	ean: null,
+	description: null,
+	photoId: null,
+	addedOn: '2026-12-01'
+};
 
 describe('fillFromCode', () => {
 	const sent = (fields: Record<string, string>, stored: string | null = null) => {

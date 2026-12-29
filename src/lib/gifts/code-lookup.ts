@@ -37,7 +37,7 @@ export function createCodeLookup(
 			const query = `code=${code}${isPrivate ? '&private=1' : ''}`;
 			const response = await deps.fetch(`/api/stock/lookup?${query}`, { signal });
 			if (!response.ok) throw new Error(`The code lookup answered ${response.status}`);
-			const answer = (await response.json()) as CodeAnswer;
+			const answer: CodeAnswer = await response.json();
 			if (!signal.aborted) onAnswer(answer);
 		} catch (error) {
 			if (signal.aborted) return;

@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { issueCommandOrNull } from '#lib/commands/issue.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
-	import DateField from '#lib/components/ui/DateField.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
 	import { INPUT } from '#lib/components/ui/inputs.js';
 	import { syncModal } from '#lib/components/ui/modal.js';
 	import { enhance } from '#lib/forms/enhance.js';
@@ -16,9 +14,8 @@
 	import { CodeLookup } from '#lib/gifts/code-lookup.svelte.js';
 	import { removalHolds } from '#lib/gifts/code-lookup.js';
 	import { readProductCode } from '#lib/gifts/product-code.js';
-	import { useGiftCurrency } from '#lib/gifts/currency.svelte.js';
 	import { dayLabel } from '#lib/dates/labels.js';
-	import { STOCK_MAX_AGE, STOCK_MAX_COUNT } from '#lib/gifts/stock.js';
+	import { STOCK_MAX_COUNT } from '#lib/gifts/stock.js';
 	import { StockPicture } from '#lib/gifts/stock-picture.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { keepable } from '#lib/pwa/keepable.js';
@@ -27,11 +24,13 @@
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import StockCodeField from './StockCodeField.svelte';
 	import StockDescriptionField from './StockDescriptionField.svelte';
+	import StockMoreFields from './StockMoreFields.svelte';
 	import StockPictureRow from './StockPictureRow.svelte';
 	import { onDestroy } from 'svelte';
 	import type { SubmitFunction } from '$app/forms';
 	import {
 		fillFromCode,
+		holdsMoreFields,
 		parseStockAdded,
 		stockAddCommand,
 		stockAddedText,
@@ -56,7 +55,6 @@
 	const i18n = useI18n();
 	const t = i18n.t;
 	const removals = useRemovals();
-	const currency = useGiftCurrency();
 	const uid = $props.id();
 	const titleId = `${uid}-stock-title`;
 	let dialog = $state<HTMLDialogElement>();
@@ -76,8 +74,7 @@
 		picture.answer(answer);
 	});
 	onDestroy(() => lookup.stop());
-
-	// A box still in its Undo window would be raised and then go with its removal.
+	// A box in its Undo window would be raised and go with it.
 	async function endRemovalOf(code: string): Promise<void> {
 		if (removalHolds(stock, code, (id) => removals.isPending(removalKey('stock', id))))
 			await removals.flush();
@@ -88,7 +85,6 @@
 		if (!item) return codeStrip(lookup);
 		return !reading.ok && reading.reason !== 'empty' ? 'bad' : 'edit';
 	});
-	/** The stored item this add would count one more of. */
 	const stocked = $derived(
 		!item && lookup.answer?.status === 'inStock' ? lookup.answer.item : null
 	);
@@ -109,11 +105,7 @@
 			touched = item !== null;
 			lookup.reset(item?.ean ?? '', item?.visibility === 'private');
 			picture.reset(item?.photoId ?? null);
-			moreOpen =
-				item !== null &&
-				[item.note, item.url, item.value, item.ageFrom, item.ageTo, item.boughtAt].some(
-					(field) => field !== null
-				);
+			moreOpen = holdsMoreFields(item);
 		});
 	});
 
@@ -312,86 +304,7 @@
 				</fieldset>
 				<StockDescriptionField bind:field={description} disabled={stocked !== null} />
 
-				<button
-					type="button"
-					class="inline-flex items-center gap-1 self-start text-xs font-semibold tracking-wide text-fg-subtle uppercase hover:text-fg"
-					aria-expanded={moreOpen}
-					onclick={() => (moreOpen = !moreOpen)}
-					data-testid="stock-more"
-				>
-					<Icon name={moreOpen ? 'collapse' : 'expand'} size={12} />{t(
-						'gifts.stock.form.more.open'
-					)}
-				</button>
-				<!-- Folded, not dropped: what the fold holds is posted either way. -->
-				<div class={['flex flex-col gap-4', !moreOpen && 'hidden']}>
-					<div class="flex flex-col gap-3">
-						<div class="flex flex-col">
-							<span class={LABEL}>{t('gifts.stock.form.boughtOn')}</span>
-							<DateField
-								name="boughtOn"
-								value={item ? (item.boughtOn ?? '') : today}
-								label={t('gifts.stock.form.boughtOn')}
-								max={today}
-							/>
-						</div>
-						<label class="flex flex-col">
-							<span class={LABEL}>{t('gifts.stock.form.boughtAt')}</span>
-							<input
-								name="boughtAt"
-								class={INPUT}
-								placeholder={t('gifts.stock.form.boughtAtPlaceholder')}
-								value={item?.boughtAt ?? ''}
-							/>
-						</label>
-					</div>
-					<label class="flex flex-col">
-						<span class={LABEL}>
-							{t('gifts.form.value')}{currency.currency ? ` (${currency.currency})` : ''}
-						</span>
-						<input
-							name="value"
-							inputmode="decimal"
-							class="{INPUT} w-32"
-							value={item?.value ?? ''}
-							data-testid="stock-value"
-						/>
-						<span class="mt-1 text-xs text-fg-subtle">{t('gifts.stock.form.valueHint')}</span>
-					</label>
-					<fieldset>
-						<legend class={LABEL}>{t('gifts.stock.ages')}</legend>
-						<div class="flex items-center gap-2">
-							<input
-								name="ageFrom"
-								inputmode="numeric"
-								class="{INPUT} w-20"
-								aria-label={t('gifts.stock.form.ageFrom')}
-								placeholder={t('gifts.stock.form.ageFrom')}
-								value={item?.ageFrom ?? ''}
-								data-testid="stock-age-from"
-							/>
-							<span aria-hidden="true">–</span>
-							<input
-								name="ageTo"
-								inputmode="numeric"
-								class="{INPUT} w-20"
-								aria-label={t('gifts.stock.form.ageTo')}
-								placeholder={t('gifts.stock.form.ageTo')}
-								value={item?.ageTo ?? ''}
-								data-testid="stock-age-to"
-							/>
-							<span class="text-xs text-fg-subtle">1–{STOCK_MAX_AGE}</span>
-						</div>
-					</fieldset>
-					<label class="flex flex-col">
-						<span class={LABEL}>{t('gifts.form.note')}</span>
-						<textarea name="note" rows="2" class={INPUT}>{item?.note ?? ''}</textarea>
-					</label>
-					<label class="flex flex-col">
-						<span class={LABEL}>{t('gifts.form.link')}</span>
-						<input name="url" type="url" class={INPUT} value={item?.url ?? ''} />
-					</label>
-				</div>
+				<StockMoreFields {item} {today} bind:open={moreOpen} />
 				{#if item}
 					<p class="text-xs text-fg-subtle" data-testid="stock-added-on">
 						{t('gifts.stock.form.addedOn', { day: dayLabel(i18n, item.addedOn) })}
