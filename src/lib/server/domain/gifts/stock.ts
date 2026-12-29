@@ -164,7 +164,9 @@ function eanOf(raw: string | null): string | null {
 	const reading = readProductCode(raw);
 	if (reading.ok) return reading.code;
 	if (reading.reason === 'empty') return null;
-	throw new InvalidGiftError(phrase('errors.stock.badCode'));
+	throw new InvalidGiftError(
+		phrase(reading.reason === 'shape' ? 'errors.stock.badCodeShape' : 'errors.stock.badCode')
+	);
 }
 
 function descriptionOf(raw: string | null): string | null {

@@ -206,7 +206,7 @@ describe('the gift stock in an archive', () => {
 	});
 
 	it('cleans a description as saving does: line breaks, blanks, no half character at the cut', () => {
-		const descriptions = [' a\r\nb ', '   ', 'a'.repeat(599) + '🎲'];
+		const descriptions = [' a\r\nb ', '   ', 'a'.repeat(599) + '🎲', 'a'.repeat(599) + ' b'];
 		const plan = roundTrip(
 			snapshotWith(
 				descriptions.map((description, i) => ({ ...stockRow, id: `st-${i}`, description })),
@@ -216,6 +216,7 @@ describe('the gift stock in an archive', () => {
 		expect(tableOf(plan, 'gift_stock_item').map((s) => s.description)).toEqual([
 			'a\nb',
 			null,
+			'a'.repeat(599),
 			'a'.repeat(599)
 		]);
 	});

@@ -168,6 +168,8 @@ export const errors = {
 	'errors.stock.agesReversed': 'The second age must not be below the first.',
 	'errors.stock.badCode':
 		'The last digit does not fit the others: a typo? Check the number or clear the field.',
+	'errors.stock.badCodeShape':
+		'A product code has 8, 12 or 13 digits. Check the number or clear the field.',
 	'errors.stock.longDescription': (p: { max: number }) =>
 		`A description takes at most ${p.max} characters.`,
 	'errors.stock.boughtLater': 'The day it was bought cannot be in the future.',

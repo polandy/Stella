@@ -331,12 +331,21 @@ describe('the product code', () => {
 		expect(await added('  ')).toBeNull();
 	});
 
-	it('is refused when the check digit does not fit or it is no code, and nothing is written', async () => {
-		for (const bad of ['4002051741939', 'lego', '123']) {
+	it('is refused when the check digit does not fit, and nothing is written', async () => {
+		const refused = addStockItem(deps, ANDY, { ...lego, ean: '4002051741939' });
+		await expect(refused).rejects.toBeInstanceOf(InvalidGiftError);
+		await expect(refused).rejects.toThrow(
+			'The last digit does not fit the others: a typo? Check the number or clear the field.'
+		);
+		expect(items.size).toBe(0);
+	});
+
+	it('is refused as no code when it is not 8, 12 or 13 digits, and nothing is written', async () => {
+		for (const bad of ['lego', '123', '40020517419']) {
 			const refused = addStockItem(deps, ANDY, { ...lego, ean: bad });
 			await expect(refused).rejects.toBeInstanceOf(InvalidGiftError);
 			await expect(refused).rejects.toThrow(
-				'The last digit does not fit the others: a typo? Check the number or clear the field.'
+				'A product code has 8, 12 or 13 digits. Check the number or clear the field.'
 			);
 		}
 		expect(items.size).toBe(0);

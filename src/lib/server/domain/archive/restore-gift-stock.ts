@@ -80,11 +80,12 @@ export function planGiftStock(
 			bought_at: str(item, 'bought_at'),
 			stored_at: str(item, 'stored_at'),
 			ean: code.ok ? code.code : null,
-			// A cut through an emoji leaves half of it: dropped.
+			// A cut through an emoji leaves half of it, a cut after a word its blank: both dropped.
 			description:
 				descriptionText(str(item, 'description'))
 					?.slice(0, STOCK_DESCRIPTION_MAX)
-					.replace(/\p{Cs}$/u, '') ?? null,
+					.replace(/\p{Cs}$/u, '')
+					.trimEnd() ?? null,
 			...ctx.stamps(item)
 		};
 	});

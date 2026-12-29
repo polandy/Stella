@@ -173,6 +173,8 @@ export const errors: ErrorsMessages = {
 	'errors.stock.agesReversed': 'Das zweite Alter darf nicht unter dem ersten liegen.',
 	'errors.stock.badCode':
 		'Die letzte Ziffer passt nicht zu den anderen: ein Tippfehler? Prüfe die Nummer oder leere das Feld.',
+	'errors.stock.badCodeShape':
+		'Ein Produktcode hat 8, 12 oder 13 Ziffern. Prüfe die Nummer oder leere das Feld.',
 	'errors.stock.longDescription': (p: { max: number }) =>
 		`Eine Beschreibung fasst höchstens ${p.max} Zeichen.`,
 	'errors.stock.boughtLater': 'Der Kauftag kann nicht in der Zukunft liegen.',
