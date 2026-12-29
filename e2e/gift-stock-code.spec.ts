@@ -232,13 +232,21 @@ test('an item saved by its code alone says so, and looking up an unknown one fin
 	await expect(card.getByTestId('stock-item-unnamed')).toHaveText('Name missing');
 	const line = page.getByTestId('stock-unnamed');
 	await expect(line).toContainText('1 without a name');
-	// Out of reach: said in a toast, the list stays.
-	await page.route('**/gifts/stock?/nameStock', (route) => route.abort());
-	await line.getByRole('button', { name: 'Look up names' }).click();
+	// Out of reach: said in a toast, the list stays. The request is held to see the button meanwhile.
+	const lookUp = line.getByRole('button', { name: 'Look up names' });
+	const held = Promise.withResolvers<void>();
+	await page.route('**/gifts/stock?/nameStock', async (route) => {
+		await held.promise;
+		await route.abort();
+	});
+	await lookUp.click();
+	await expect(lookUp).toBeDisabled();
+	held.resolve();
 	await expect(page.getByText('Could not save the item.')).toBeVisible();
+	await expect(lookUp).toBeEnabled();
 	await expect(card).toBeVisible();
 	await page.unroute('**/gifts/stock?/nameStock');
-	await line.getByRole('button', { name: 'Look up names' }).click();
+	await lookUp.click();
 	await expect(page.getByText('0 named, 1 still without a name')).toBeVisible();
 	await expect(card.getByTestId('stock-item-unnamed')).toBeVisible();
 
