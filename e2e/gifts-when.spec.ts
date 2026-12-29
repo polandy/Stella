@@ -257,6 +257,7 @@ test('a birthday entered among the dates opens the ages, for one person and for 
 	await expectSteady(page, several, (name) => testInfo.outputPath(`several-${name}.png`));
 });
 
+// The day of a bought gift can still be changed (docs/dev/02 §2.25.9).
 test.describe('a bought gift', () => {
 	test.use({ shiftedDate: false });
 
