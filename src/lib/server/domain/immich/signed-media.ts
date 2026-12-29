@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Clock } from '../../clock';
 import { isTakenAt } from '../../../media/taken-at';
 import { isImmichId, type ImmichImageSize } from './gateway';
@@ -175,21 +176,16 @@ export function createImmichMediaSigner({
 	secret: string;
 	clock: Clock;
 }): ImmichMediaSigner {
-	// Imported once and reused; Web Crypto's verify compares in constant time.
-	const key = crypto.subtle.importKey(
-		'raw',
-		encoder.encode(secret),
-		{ name: 'HMAC', hash: 'SHA-256' },
-		false,
-		['sign', 'verify']
-	);
-	const signed = (payload: string) => encoder.encode(PURPOSE + payload);
+	// Not Web Crypto, which lets other requests run: a token is also read inside an open transaction.
+	const macOf = (payload: string) =>
+		createHmac('sha256', secret)
+			.update(PURPOSE + payload)
+			.digest();
 
 	return {
 		async sign(media) {
 			const payload = writePayload({ ...media, expiresAt: clock.now() + IMMICH_MEDIA_TTL_MS });
-			const mac = new Uint8Array(await crypto.subtle.sign('HMAC', await key, signed(payload)));
-			return `${payload}.${toBase64Url(mac)}`;
+			return `${payload}.${toBase64Url(macOf(payload))}`;
 		},
 
 		async verify(token) {
@@ -199,13 +195,9 @@ export function createImmichMediaSigner({
 			if (parts.length !== 2 || !parts.every((part) => BASE64URL.test(part))) return invalid;
 			const [payload, mac] = parts;
 
-			const genuine = await crypto.subtle.verify(
-				'HMAC',
-				await key,
-				Buffer.from(mac, 'base64url'),
-				signed(payload)
-			);
-			if (!genuine) return invalid;
+			const given = Buffer.from(mac, 'base64url');
+			const expected = macOf(payload);
+			if (given.length !== expected.length || !timingSafeEqual(given, expected)) return invalid;
 			const media = readPayload(payload);
 			if (!media) return invalid;
 			if (clock.now() >= media.expiresAt) return { ok: false, reason: 'expired', media };

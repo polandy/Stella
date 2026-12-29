@@ -20,6 +20,22 @@ const photo: SignableImmichMedia = {
 const face: SignableImmichMedia = { kind: 'face', contactId: 'c-bert', personId: CARL_ID };
 
 describe('createImmichMediaSigner', () => {
+	it('answers without letting another request run, as it is asked inside a transaction', async () => {
+		const clock = fixedClock(1_700_000_000_000);
+		const signer = createImmichMediaSigner({ secret: SECRET, clock });
+		let hasOtherRun = false;
+		const other = setImmediate(() => (hasOtherRun = true));
+		const token = await signer.sign({
+			kind: 'library',
+			householdId: 'h1',
+			assetId: '11111111-1111-4111-8111-111111111111',
+			size: 'thumbnail'
+		});
+		expect(await signer.verify(token)).toMatchObject({ ok: true });
+		expect(hasOtherRun).toBe(false);
+		clearImmediate(other);
+	});
+
 	it('reads back exactly what a photo token was signed for, with its expiry', async () => {
 		const clock = fixedClock(1_700_000_000_000);
 		const signer = createImmichMediaSigner({ secret: SECRET, clock });

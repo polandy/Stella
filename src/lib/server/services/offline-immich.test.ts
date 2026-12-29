@@ -3,10 +3,11 @@ import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Command } from '../../commands/commands';
 import { registerFirstAdmin, type AuthUser } from '../auth/accounts';
 import { hashPassword, verifyPassword } from '../auth/password';
-import type { Clock } from '../clock';
 import { createDrizzleAccountRepository } from '../db/account-repository';
 import * as schema from '../db/schema';
+import { CHANGE_SET_RETENTION_MS } from '../domain/change-sets/store';
 import { dispatchCommand, type CommandActor } from '../domain/commands/dispatch';
+import { fixedClock } from '../domain/testing/clock';
 import type { IdGenerator } from '../id';
 import { createServices, type AppServices } from './app-services';
 import { testDb } from '../testing/test-db';
@@ -14,7 +15,8 @@ import { testConfig } from '../testing/test-config';
 
 // Immich picks through the command path (docs/dev/04 ADR-132): a moment with the picker's tokens refers to the photos; a refused token writes nothing.
 
-const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
+const START = Date.UTC(2026, 9, 8, 9);
+const clock = fixedClock(START);
 let counter = 0;
 const ids: IdGenerator = { next: () => `id-${++counter}` };
 const ASSET = '11111111-1111-4111-8111-111111111111';
@@ -139,6 +141,38 @@ describe('the composer’s Immich picks through the command path', () => {
 		if (outcome.status !== 'applied') return;
 		expect(references()).toEqual([{ journalEntryId: outcome.result.entryId, assetId: ASSET }]);
 	});
+
+	it.each([
+		['at once', 0],
+		['after the day an undo is offered', CHANGE_SET_RETENTION_MS + 1]
+	])(
+		'a moment replacing its earlier version %s refers to the photo once (ADR-155)',
+		async (_when, later) => {
+			const send = async (id: string, body: string, replaces?: string) =>
+				dispatchCommand(services.offline.commandDeps, actor, {
+					id,
+					type: 'moment.capture',
+					payload: {
+						body,
+						entryDate: '2026-10-07',
+						visibility: 'shared',
+						newPeople: [],
+						anchorId: annaId,
+						immichTokens: [await signedPick()],
+						replaces
+					},
+					issuedAt: clock.now()
+				});
+			await send('cmd-first', 'Swimming');
+			clock.advance(later);
+			const outcome = await send('cmd-second', 'Swimming far', 'cmd-first');
+			if (outcome.status !== 'applied') throw new Error(outcome.status);
+			expect(db.select({ body: schema.journalEntry.body }).from(schema.journalEntry).all()).toEqual(
+				[{ body: 'Swimming far' }]
+			);
+			expect(references()).toEqual([{ journalEntryId: outcome.result.entryId, assetId: ASSET }]);
+		}
+	);
 
 	it('refuses a token of another household and writes no entry', async () => {
 		const outcome = await dispatchCommand(

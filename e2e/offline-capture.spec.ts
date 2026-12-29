@@ -3,6 +3,7 @@ import { AUTH_STATE_PATH } from './auth-state';
 import {
 	addPerson,
 	mention,
+	nextTurnedAway,
 	onlineWhileShut,
 	openPerson,
 	recordAction,
@@ -259,12 +260,14 @@ test.describe('signed in', () => {
 		await expect(inStream(page, text)).toHaveCount(1);
 	});
 
-	test('refuses an edit made after the answer to its first sending was lost, instead of dropping it', async ({
+	test('refuses an edit made after the answer to its first sending was lost, and saved again it takes that version’s place', async ({
 		page,
 		context
 	}) => {
+		const first = `walked to the old mill, run ${test.info().repeatEachIndex}.`;
+		const last = first.replace('old mill', 'new bridge');
 		await context.setOffline(true);
-		await keepMoment(page, 'walked to the old mill');
+		await keepMoment(page, first);
 
 		// Stella applies the first version; the answer never reaches the page.
 		const applied = new Promise<void>((resolve) => {
@@ -286,21 +289,91 @@ test.describe('signed in', () => {
 		await expect(field).toHaveValue(/walked to the old mill/);
 		await field.fill((await field.inputValue()).replace('old mill', 'new bridge'));
 		await composerSave(page).click();
-		await expect(kept(page)).toContainText('walked to the new bridge');
+		await expect(kept(page)).toContainText(last);
 
 		// Sent again, recognised as already applied: the change did not arrive, and the page says so.
 		await context.setOffline(false);
 		await expect(kept(page)).toHaveAttribute('data-outbox-state', 'refused');
 		await expect(kept(page)).toContainText('Could not send');
 		await expect(kept(page)).toContainText('Stella already had this from before your change');
-		await expect(kept(page)).toContainText('walked to the new bridge');
+		await expect(kept(page)).toContainText(last);
 
-		// Edit and save sends the change as well.
+		// Edit and save puts the change in the place of the first version.
 		await kept(page).getByRole('button', { name: 'Edit' }).click();
 		await composerSave(page).click();
 		await expect(page.getByTestId('outbox')).toHaveCount(0);
-		await expect(inStream(page, 'walked to the new bridge')).toBeVisible();
-		await expect(inStream(page, 'walked to the old mill')).toBeVisible();
+		await expect(inStream(page, last)).toHaveCount(1);
+		await expect(inStream(page, first)).toHaveCount(0);
+	});
+
+	test.describe('when the device store does not open as Stella starts', () => {
+		/** The next page load finds the store shut, once. */
+		async function reloadWithStoreShut(page: Page): Promise<void> {
+			await page.addInitScript(() => {
+				const open = IDBFactory.prototype.open;
+				IDBFactory.prototype.open = function (name, version) {
+					if (name !== 'stella-outbox') return open.call(this, name, version);
+					IDBFactory.prototype.open = open;
+					document.documentElement.dataset.storeShut = 'once';
+					throw new DOMException('Not now', 'UnknownError');
+				};
+			});
+			await page.reload();
+			await expect(page.locator('html[data-store-shut="once"]')).toHaveCount(1);
+			await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+			await expect(page.getByTestId('outbox')).toHaveCount(0);
+		}
+
+		test('shows what is kept once another page is opened', async ({ page, context }) => {
+			await shutStella(context);
+			await keepMoment(page, 'kept behind a shut store');
+			await reloadWithStoreShut(page);
+
+			await page.getByRole('link', { name: 'People' }).first().click();
+			await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
+			await page.getByRole('link', { name: 'Home' }).first().click();
+			await expect(kept(page)).toContainText('kept behind a shut store');
+			await expect(kept(page)).toHaveAttribute('data-outbox-state', 'pending');
+		});
+
+		test('takes back what a closed app left on its way once the page comes to the front', async ({
+			page,
+			context
+		}) => {
+			await shutStella(context);
+			await keepMoment(page, 'on its way as the app closed');
+			await page.evaluate(
+				() =>
+					new Promise<void>((resolve, reject) => {
+						const opening = indexedDB.open('stella-outbox');
+						opening.onerror = () => reject(opening.error);
+						opening.onsuccess = () => {
+							const change = opening.result.transaction('outbox', 'readwrite');
+							const store = change.objectStore('outbox');
+							const read = store.get('items');
+							read.onsuccess = () => {
+								const items = read.result as { state: string }[];
+								store.put(
+									items.map((item) => ({ ...item, state: 'sending' })),
+									'items'
+								);
+							};
+							change.oncomplete = () => {
+								opening.result.close();
+								resolve();
+							};
+						};
+					})
+			);
+			await reloadWithStoreShut(page);
+
+			const turnedAway = nextTurnedAway(page);
+			await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+			await turnedAway;
+			await expect(kept(page)).toContainText('on its way as the app closed');
+			await expect(kept(page)).toHaveAttribute('data-outbox-state', 'pending');
+			await expect(kept(page).getByRole('button', { name: 'Edit' })).toBeVisible();
+		});
 	});
 
 	test('keeps a moment Stella refuses on arrival as could-not-send, with the reason', async ({

@@ -62,6 +62,8 @@ export interface CapturedMoment {
 	createdContactIds: string[];
 	/** Digest of the text and people this capture wrote, for its undo (docs/dev/02 §2.28.1). */
 	writtenDigest?: string;
+	/** The Immich photos this save refers to, kept on its receipt; absent when it joined a day's text. */
+	immichAssetIds?: string[];
 	/** The change set that takes this save back (docs/dev/02 §2.23); absent without one. */
 	changeSetId?: string;
 	/** The first two people in the moment, offered for linking afterwards (§2.22.1), or null. */
