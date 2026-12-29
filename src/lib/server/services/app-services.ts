@@ -92,7 +92,10 @@ export type ServicesWiring = AuthWiring &
 	HealthWiring &
 	Omit<OfflineWiring, 'contexts' | 'log'> &
 	/** Absent, errors still go to the console. */
-	{ log?: Logger } & Omit<GiftWiring, 'contacts' | 'media' | 'currency'> & {
+	{ log?: Logger } & Omit<
+		GiftWiring,
+		'contacts' | 'media' | 'currency' | 'productLookup' | 'demo'
+	> & {
 		config: GiftWiringConfig;
 	} & Omit<TodoWiring, 'contacts'> &
 	Omit<PlanWiring, 'contacts'>;
@@ -118,7 +121,9 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		...wiring,
 		contacts: people.contacts,
 		media: media.store,
-		currency: wiring.config.giftCurrency
+		currency: wiring.config.giftCurrency,
+		productLookup: wiring.config.productLookup,
+		demo: wiring.config.seedDemo
 	});
 	const todos = createTodoServices({ ...wiring, contacts: people.contacts });
 	const plans = createPlanServices({ ...wiring, contacts: people.contacts });

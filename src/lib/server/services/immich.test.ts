@@ -147,6 +147,8 @@ describe('createServices', () => {
 				sessionSecret: wiring.config.sessionSecret,
 				updateCheck: false,
 				giftCurrency: 'CHF',
+				productLookup: false,
+				seedDemo: false,
 				updateFeedUrl: ''
 			},
 			db,
@@ -186,6 +188,8 @@ describe('createServices', () => {
 				sessionSecret: wiring.config.sessionSecret,
 				updateCheck: false,
 				giftCurrency: 'CHF',
+				productLookup: false,
+				seedDemo: false,
 				updateFeedUrl: ''
 			},
 			db,

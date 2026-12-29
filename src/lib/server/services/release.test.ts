@@ -64,6 +64,8 @@ describe('createServices', () => {
 				sessionSecret: 'a-session-secret',
 				mediaDir: '/nonexistent/stella-media',
 				giftCurrency: 'CHF',
+				productLookup: false,
+				seedDemo: false,
 				...wiring.config
 			},
 			db: drizzle(sqlite, { schema }),

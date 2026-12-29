@@ -46,6 +46,9 @@ export const RawSchema = v.object({
 	// A daily check for a newer release (docs/dev/02 §2.17.1), the only request an instance makes on its own; on unless false.
 	UPDATE_CHECK: boolFrom(true),
 
+	// Look a product code up at the German National Library and UPCitemdb (docs/dev/02 §2.25.17): sends the code out, so off unless true.
+	PRODUCT_LOOKUP: boolFrom(false),
+
 	// Empty means Stella's own releases; a fork points it at its own, e2e at a stub (docs/dev/07 §7.4).
 	UPDATE_FEED_URL: v.optional(v.string(), ''),
 
