@@ -15,3 +15,8 @@ PR 1, the giver on a gift, PR 2, the card by occasion with *Erledigt* / *Besorgt
 
 - **Share ideas…**: free ideas exclude *Wir* and procured ones.
 - **A giver on an idea for several** (`gift_group`): PR 1 sets it per gift only.
+
+## A refused *Undo* of a kept outing step says nothing
+
+`PlanStep` ignores `outbox.discard` answering false (found by reading, review of the kept-entry fixes).
+

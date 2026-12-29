@@ -77,6 +77,8 @@ export const home = {
 	'home.outbox.discardQuestion': 'This device holds the only copy.',
 	'home.outbox.discardConfirm': 'Discard for good',
 	'home.outbox.discardTooLate': 'This is being sent right now and can no longer be discarded here.',
+	'home.outbox.discardGone':
+		'This is no longer kept on this device. It may have been sent already.',
 	'home.outbox.photosWaiting': 'Photos not sent yet',
 	'home.outbox.sendingPhotos': 'Sending photos…',
 	'home.outbox.photoRefused': 'Could not send a photo',

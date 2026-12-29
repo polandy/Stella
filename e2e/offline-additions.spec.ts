@@ -36,10 +36,10 @@ async function writeEntry(page: Page, body: string): Promise<void> {
 	await page.getByRole('button', { name: 'Save moment' }).click();
 }
 
-/** Marks what this device holds as taken for a send, as another tab's send would, unseen by the page. */
-const takenElsewhere = (page: Page) =>
+/** Changes what this device holds as another tab would, unseen by the page. */
+const changedElsewhere = (page: Page, change: 'sending' | 'removed') =>
 	page.evaluate(
-		() =>
+		(change) =>
 			new Promise<void>((resolve, reject) => {
 				const open = indexedDB.open('stella-outbox', 1);
 				open.onerror = () => reject(open.error);
@@ -47,18 +47,21 @@ const takenElsewhere = (page: Page) =>
 					const tx = open.result.transaction('outbox', 'readwrite');
 					const store = tx.objectStore('outbox');
 					const read = store.get('items');
-					read.onsuccess = () =>
+					read.onsuccess = () => {
+						const items = read.result as { state: string }[];
 						store.put(
-							(read.result as { state: string }[]).map((i) => ({ ...i, state: 'sending' })),
+							change === 'removed' ? [] : items.map((i) => ({ ...i, state: 'sending' })),
 							'items'
 						);
+					};
 					tx.oncomplete = () => {
 						open.result.close();
 						resolve();
 					};
 					tx.onerror = () => reject(tx.error);
 				};
-			})
+			}),
+		change
 	);
 
 test.beforeEach(async ({ page }) => {
@@ -207,7 +210,7 @@ test('says why a kept entry that is already being sent is not discarded', async 
 	await tags.getByRole('button', { name: 'Add', exact: true }).last().click();
 	const chip = page.locator('li[data-outbox-state]', { hasText: 'Zzz-on-its-way' });
 	await expect(chip).toHaveAttribute('data-outbox-state', 'pending');
-	await takenElsewhere(page);
+	await changedElsewhere(page, 'sending');
 
 	await chip.getByRole('button', { name: 'Discard “Zzz-on-its-way”' }).click();
 
@@ -226,7 +229,7 @@ test('says the same when *Discard for good* comes too late', async ({ page, cont
 	await page.getByRole('button', { name: 'Add note' }).click();
 	const kept = page.locator('article[data-outbox-state]', { hasText: 'Likes quince jam' });
 	await kept.getByRole('button', { name: 'Discard' }).click();
-	await takenElsewhere(page);
+	await changedElsewhere(page, 'sending');
 
 	await kept.getByRole('button', { name: 'Discard for good' }).click();
 
@@ -234,4 +237,24 @@ test('says the same when *Discard for good* comes too late', async ({ page, cont
 		'This is being sent right now and can no longer be discarded here.'
 	);
 	await expect(kept).toHaveAttribute('data-outbox-state', 'sending');
+});
+
+test('says an entry the device no longer holds may have been sent', async ({ page, context }) => {
+	await addPerson(page, 'Goneva', 'Vogelsang');
+	await shutStella(page);
+	await context.setOffline(true);
+	const tags = await profileRow(page, 'Tags');
+	await tags.getByRole('button', { name: 'Add' }).click();
+	await tags.getByPlaceholder('Tag name').fill('Zzz-gone');
+	await tags.getByRole('button', { name: 'Add', exact: true }).last().click();
+	const chip = page.locator('li[data-outbox-state]', { hasText: 'Zzz-gone' });
+	await expect(chip).toHaveAttribute('data-outbox-state', 'pending');
+	await changedElsewhere(page, 'removed');
+
+	await chip.getByRole('button', { name: 'Discard “Zzz-gone”' }).click();
+
+	await expect(page.getByTestId('toasts')).toContainText(
+		'This is no longer kept on this device. It may have been sent already.'
+	);
+	await expect(chip).toHaveCount(0);
 });

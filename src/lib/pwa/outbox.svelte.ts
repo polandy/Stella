@@ -103,6 +103,7 @@ function tell(id: string, delivery: Delivery): void {
 
 const writes = outboxWrites({
 	update: updateOutbox,
+	read: readOutbox,
 	failed: (error) => console.error('Could not put back what was not sent:', error)
 });
 
@@ -143,14 +144,13 @@ export const outbox = {
 
 	/** Another page was opened: a store that did not open so far is asked again, and what it holds shows and is sent. */
 	async pageOpened(): Promise<void> {
-		if (!isPickedUp || writes.owes) await outbox.send();
+		if (writes.needsSend(isPickedUp)) await outbox.send();
 	},
 
 	/** Read the list again — another tab on this device may have changed it. */
 	async refresh(): Promise<void> {
 		await pickUp();
-		if (writes.owes) await apply((list) => list);
-		else items = await readOutbox();
+		items = await writes.current();
 		awaitHolders();
 	},
 

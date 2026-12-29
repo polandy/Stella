@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
+	import { discardRefusal } from '#lib/pwa/discard-refusal.js';
 	import type { MessageKey } from '#lib/i18n/translate.js';
 	import { recallable, type OutboxItem } from '#lib/pwa/outbox.js';
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
@@ -18,7 +19,8 @@
 
 	const removals = useRemovals();
 	async function discard(): Promise<void> {
-		if (!(await outbox.discard(item.command.id))) removals.notify(t('home.outbox.discardTooLate'));
+		const { id } = item.command;
+		if (!(await outbox.discard(id))) removals.notify(t(discardRefusal(outbox.mine, id)));
 	}
 	const STATUS: Record<OutboxItem['state'], MessageKey> = {
 		pending: 'home.outbox.notSent',

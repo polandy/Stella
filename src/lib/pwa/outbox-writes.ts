@@ -8,11 +8,12 @@ type Change = (items: OutboxItem[]) => OutboxItem[];
 export interface OutboxWritesDeps {
 	/** Changes the stored list in one transaction; rejects when nothing was written. */
 	update(change: Change): Promise<OutboxItem[]>;
+	read(): Promise<OutboxItem[]>;
 	/** A put back could not be written. */
 	failed(error: unknown): void;
 }
 
-export function outboxWrites({ update, failed }: OutboxWritesDeps) {
+export function outboxWrites({ update, read, failed }: OutboxWritesDeps) {
 	/** Taken for a send that never left, and still stored as *sending*. */
 	let owed: JsonCommand[] = [];
 
@@ -33,9 +34,10 @@ export function outboxWrites({ update, failed }: OutboxWritesDeps) {
 
 	return {
 		apply,
-		get owes(): boolean {
-			return owed.length > 0;
-		},
+		/** Whether another page opened is a reason to send: the store never opened, or a put back is owed. */
+		needsSend: (isPickedUp: boolean): boolean => !isPickedUp || owed.length > 0,
+		/** The stored list, writing first what is owed. */
+		current: (): Promise<OutboxItem[]> => (owed.length > 0 ? apply((items) => items) : read()),
 		/** Puts back what a send left out; the list as written, or null when it is now owed. */
 		async putBackUnsent(commands: readonly JsonCommand[]): Promise<OutboxItem[] | null> {
 			owed = [...owed, ...commands];

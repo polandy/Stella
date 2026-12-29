@@ -30,6 +30,7 @@ function takenStore() {
 			}
 			return (items = next);
 		},
+		read: async () => items,
 		failed: (error) => errors.push(error)
 	});
 	return {
@@ -45,7 +46,7 @@ describe('outboxWrites', () => {
 		const store = takenStore();
 		await store.writes.putBackUnsent([first]);
 		expect(store.states()).toEqual(['pending', 'sending']);
-		expect(store.writes.owes).toBe(false);
+		expect(store.writes.needsSend(true)).toBe(false);
 		expect(store.errors).toEqual([]);
 	});
 
@@ -54,12 +55,12 @@ describe('outboxWrites', () => {
 		store.fail();
 		await store.writes.putBackUnsent(batch);
 		expect(store.states()).toEqual(['sending', 'sending']);
-		expect(store.writes.owes).toBe(true);
+		expect(store.writes.needsSend(true)).toBe(true);
 		expect(store.errors).toEqual([new Error('quota')]);
 
 		await store.writes.apply((items) => items);
 		expect(store.states()).toEqual(['pending', 'pending']);
-		expect(store.writes.owes).toBe(false);
+		expect(store.writes.needsSend(true)).toBe(false);
 	});
 
 	it('writes what it owes before the change, which can then open the item', async () => {
@@ -75,7 +76,7 @@ describe('outboxWrites', () => {
 		store.fail(2);
 		await store.writes.putBackUnsent(batch);
 		await expect(store.writes.apply((items) => items)).rejects.toThrow('quota');
-		expect(store.writes.owes).toBe(true);
+		expect(store.writes.needsSend(true)).toBe(true);
 		await store.writes.apply((items) => items);
 		expect(store.states()).toEqual(['pending', 'pending']);
 	});
@@ -88,5 +89,26 @@ describe('outboxWrites', () => {
 		const after = store.writes.apply((items) => items);
 		await Promise.all([taking, after]);
 		expect(store.states()).toEqual(['sending', 'sending']);
+	});
+
+	it('asks for a send on another page only while the store never opened or it owes', () => {
+		const store = takenStore();
+		expect(store.writes.needsSend(false)).toBe(true);
+		expect(store.writes.needsSend(true)).toBe(false);
+	});
+
+	it('writes what it owes when the list is read again, and only reads otherwise', async () => {
+		const store = takenStore();
+		store.fail();
+		// A read writes nothing, so the refused write is still to come.
+		expect((await store.writes.current()).map((item) => item.state)).toEqual([
+			'sending',
+			'sending'
+		]);
+		await store.writes.putBackUnsent(batch);
+		expect((await store.writes.current()).map((item) => item.state)).toEqual([
+			'pending',
+			'pending'
+		]);
 	});
 });

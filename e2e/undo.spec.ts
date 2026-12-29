@@ -75,7 +75,7 @@ async function holdForward(page: Page): Promise<void> {
 			isLettingGo = false;
 		});
 		window.fetch = (input, init) => {
-			if (String(input).includes('?/removeTag')) held.order.push('sent');
+			if (/\?\/(remove|delete)/.test(String(input))) held.order.push('sent');
 			return send(input, init);
 		};
 		history.go = (delta = 0) => {
@@ -91,7 +91,21 @@ async function holdForward(page: Page): Promise<void> {
 	});
 }
 
-/** A tag's removal pressed on an invented person's page, then *Back*, with the router not yet stepped forward. */
+/** *Back* pressed with a removal's toast standing, the router not yet stepped forward; `sent` is that removal's post. */
+async function backHeld(page: Page) {
+	await expect(page.getByTestId('toast-undo')).toBeVisible();
+	const sent = page.waitForRequest((request) => /\?\/(remove|delete)/.test(request.url()));
+	await page.evaluate(() => history.back());
+	const held = await page.evaluateHandle(() => window.heldForward);
+	await expect.poll(() => held.evaluate(({ letGo }) => letGo !== null)).toBe(true);
+	return { sent, held };
+}
+
+/** What a closing tab does; an undo window running out sends the same way. */
+const closeTab = (page: Page) =>
+	page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')));
+
+/** A tag's removal pressed on an invented person's page, then *Back*, held. */
 async function backWithRemovalStanding(page: Page, last: string) {
 	await signIn(page);
 	// An invented person, so no other spec sees the tag come and go.
@@ -101,12 +115,8 @@ async function backWithRemovalStanding(page: Page, last: string) {
 	const person = new URL(page.url()).pathname;
 	const tags = await profileRow(page, 'Tags');
 	await tags.getByRole('button', { name: 'Remove tag Zzz-back-undo' }).click();
-	await expect(page.getByTestId('toast-undo')).toBeVisible();
 
-	const sent = page.waitForRequest((request) => request.url().includes('?/removeTag'));
-	await page.evaluate(() => history.back());
-	const held = await page.evaluateHandle(() => window.heldForward);
-	await expect.poll(() => held.evaluate(({ letGo }) => letGo !== null)).toBe(true);
+	const { sent, held } = await backHeld(page);
 	return { person, sent, held };
 }
 
@@ -135,9 +145,50 @@ test('a removal sent while the router has yet to step forward still posts to its
 	const { person, sent, held } = await backWithRemovalStanding(page, last);
 	await expect(page).toHaveURL(/\/contacts$/);
 
-	// What a closing tab does; an undo window running out sends the same way.
-	await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')));
+	await closeTab(page);
 
 	expect(new URL((await sent).url()).pathname).toBe(person);
 	expect(await held.evaluate(({ order }) => order)).toEqual(['sent']);
+});
+
+test('so does the removal of a contact logged in Activity', async ({ page }, testInfo) => {
+	await holdForward(page);
+	await signIn(page);
+	const last = `Activclose${testInfo.repeatEachIndex}`;
+	await addPerson(page, 'Ottilie', last);
+	await openPerson(page, new RegExp(`Ottilie ${last}`));
+	const person = new URL(page.url()).pathname;
+	const panel = page.locator('#section-story');
+	await panel.getByRole('button', { name: 'Log contact' }).click();
+	await panel.getByPlaceholder('What happened? (optional)').fill('Zzz held call');
+	await panel.getByRole('button', { name: 'Log interaction' }).click();
+	await page
+		.locator('[data-story-item]', { hasText: 'Zzz held call' })
+		.getByRole('button', { name: 'Remove interaction' })
+		.click();
+	const { sent } = await backHeld(page);
+
+	await closeTab(page);
+
+	expect(new URL((await sent).url()).pathname).toBe(person);
+});
+
+test('so does the removal of an entry on the journal page', async ({ page }, testInfo) => {
+	await holdForward(page);
+	await signIn(page);
+	const last = `Journclose${testInfo.repeatEachIndex}`;
+	await addPerson(page, 'Ottilie', last);
+	await openPerson(page, new RegExp(`Ottilie ${last}`));
+	await page.getByRole('link', { name: 'Open journal' }).click();
+	await expect(page.getByRole('heading', { name: 'Journal' })).toBeVisible();
+	const journal = new URL(page.url()).pathname;
+	await page.getByRole('button', { name: 'Write a moment' }).click();
+	await page.getByRole('textbox', { name: 'Moment', exact: true }).fill('Zzz held entry');
+	await page.getByRole('button', { name: 'Save moment' }).click();
+	await page.getByRole('button', { name: 'Delete moment' }).click();
+	const { sent } = await backHeld(page);
+
+	await closeTab(page);
+
+	expect(new URL((await sent).url()).pathname).toBe(journal);
 });
