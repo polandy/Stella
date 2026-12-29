@@ -81,6 +81,14 @@ test('a code brings name, picture and description; the same code again counts on
 	await picture.click();
 	await expect(picture).toHaveCount(0);
 	await expect(sheet.getByTestId('stock-picture-line')).toHaveText('Suggestion left out');
+	// What was left out stays out when only *Only you see it* asks again.
+	const asked = page.waitForResponse((response) => response.url().includes('private=1'));
+	await sheet.getByTestId('stock-private').check();
+	await asked;
+	await expect(line).toHaveText('Found: Demo · with a description');
+	await expect(sheet.getByTestId('stock-picture-line')).toHaveText('Suggestion left out');
+	await sheet.getByTestId('stock-private').uncheck();
+	await expect(line).toHaveText('Found: Demo · with a description');
 	await sheet.getByTestId('stock-picture-restore').click();
 	await expect(sheet.getByTestId('stock-picture-line')).toHaveText('Suggested by the lookup');
 

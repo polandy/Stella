@@ -15,12 +15,14 @@ export interface CodeLookupDeps {
 	report(error: unknown): void;
 }
 
-/** Tells `onAnswer` what Stella says about the typed code; null as soon as that answer no longer holds. */
+/** Tells `onAnswer` what Stella says about the typed code; null as soon as that answer no longer holds, with `newCode` false while the field still holds the same code. */
 export function createCodeLookup(
 	deps: CodeLookupDeps,
-	onAnswer: (answer: CodeAnswer | null) => void
+	onAnswer: (answer: CodeAnswer | null, newCode: boolean) => void
 ) {
-	let asked = '';
+	/** The question last put; null when it got no answer and is to be put again. */
+	let asked: string | null = '';
+	let held = '';
 	let timer: unknown;
 	let request: AbortController | null = null;
 
@@ -38,24 +40,28 @@ export function createCodeLookup(
 			const response = await deps.fetch(`/api/stock/lookup?${query}`, { signal });
 			if (!response.ok) throw new Error(`The code lookup answered ${response.status}`);
 			const answer: CodeAnswer = await response.json();
-			if (!signal.aborted) onAnswer(answer);
+			if (!signal.aborted) onAnswer(answer, false);
 		} catch (error) {
 			if (signal.aborted) return;
 			deps.report(error);
-			onAnswer({ status: 'unavailable' });
+			asked = null;
+			onAnswer({ status: 'unavailable' }, false);
 		}
 	}
 
 	return {
 		ask(input: { text: string; isPrivate: boolean; online: boolean }): void {
 			const reading = readProductCode(input.text);
-			const code = reading.ok && input.online ? reading.code : null;
-			const key = code === null ? '' : `${code} ${input.isPrivate}`;
+			const code = reading.ok ? reading.code : '';
+			const key = code && `${code} ${input.isPrivate}`;
+			// An answer already in outlasts the connection.
 			if (key === asked) return;
-			asked = key;
+			const newCode = code !== held;
+			held = code;
+			asked = code && !input.online ? null : key;
 			cancel();
-			onAnswer(null);
-			if (code === null) return;
+			onAnswer(null, newCode);
+			if (!code || !input.online) return;
 			request = new AbortController();
 			const { signal } = request;
 			timer = deps.scheduler.setTimeout(
@@ -65,6 +71,7 @@ export function createCodeLookup(
 		},
 		stop(): void {
 			asked = '';
+			held = '';
 			cancel();
 		}
 	};

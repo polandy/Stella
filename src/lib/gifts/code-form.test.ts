@@ -64,7 +64,10 @@ describe('codeStrip', () => {
 
 	it('keeps a good code for later without a connection', () => {
 		expect(strip(A, false, null)).toBe('later');
-		expect(strip(A, false, found)).toBe('later');
+	});
+
+	it('keeps showing an answer it has when the connection goes', () => {
+		expect(strip(A, false, found)).toBe('found');
 	});
 
 	it('is looking until the answer is in', () => {

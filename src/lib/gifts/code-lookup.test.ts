@@ -13,6 +13,7 @@ function harness(before: (code: string) => Promise<void> = async () => {}) {
 		[];
 	const answers: (CodeAnswer | null)[] = [];
 	const failures: unknown[] = [];
+	const newCodes: boolean[] = [];
 	let handle = 0;
 	const lookup = createCodeLookup(
 		{
@@ -31,7 +32,7 @@ function harness(before: (code: string) => Promise<void> = async () => {}) {
 			before,
 			report: (error) => failures.push(error)
 		},
-		(answer) => answers.push(answer)
+		(answer, newCode) => (answers.push(answer), newCodes.push(newCode))
 	);
 	const settle = async () => {
 		for (let turn = 0; turn < 10; turn++) await Promise.resolve();
@@ -45,7 +46,7 @@ function harness(before: (code: string) => Promise<void> = async () => {}) {
 	};
 	const ask = (text: string, over: { isPrivate?: boolean; online?: boolean } = {}) =>
 		lookup.ask({ text, isPrivate: false, online: true, ...over });
-	return { lookup, ask, fire, settle, timers, requests, answers, failures };
+	return { lookup, ask, fire, settle, timers, requests, answers, failures, newCodes };
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -134,6 +135,49 @@ describe('createCodeLookup', () => {
 		release();
 		await h.settle();
 		expect(h.requests).toHaveLength(0);
+	});
+
+	it('says whether the code changed, or only the question about it', async () => {
+		const h = harness();
+		h.ask(CODE);
+		h.ask(CODE, { isPrivate: true });
+		h.ask(OTHER, { isPrivate: true });
+		h.ask('', { isPrivate: true });
+		expect(h.newCodes).toEqual([true, false, true, true]);
+	});
+
+	it('keeps the answer when only the connection goes', async () => {
+		const h = harness();
+		h.ask(CODE);
+		await h.fire();
+		h.requests[0]!.answer(json(UNKNOWN));
+		await h.settle();
+		h.ask(CODE, { online: false });
+		expect(h.answers.at(-1)).toEqual(UNKNOWN);
+	});
+
+	it('asks the same code again after a failed request or a question put offline', async () => {
+		const h = harness();
+		h.ask(CODE);
+		await h.fire();
+		h.requests[0]!.answer(new Error('offline'));
+		await h.settle();
+		h.ask(CODE);
+		await h.fire();
+		expect(h.requests).toHaveLength(2);
+		h.ask(CODE, { isPrivate: true, online: false });
+		h.ask(CODE, { isPrivate: true });
+		await h.fire();
+		expect(h.requests).toHaveLength(3);
+	});
+
+	it('takes a failed code back once the field no longer holds one', async () => {
+		const h = harness();
+		h.ask(CODE);
+		h.ask(CODE, { isPrivate: true, online: false });
+		h.ask('', { isPrivate: true, online: false });
+		expect(h.answers.at(-1)).toBeNull();
+		expect(h.newCodes.at(-1)).toBe(true);
 	});
 
 	it('asks anew after a stop', async () => {

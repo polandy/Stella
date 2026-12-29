@@ -38,8 +38,7 @@ export function codeStrip(input: {
 }): CodeStrip {
 	const reading = readProductCode(input.text);
 	if (!reading.ok) return reading.reason === 'empty' ? 'hint' : 'bad';
-	if (!input.online) return 'later';
-	if (input.answer === null) return 'looking';
+	if (input.answer === null) return input.online ? 'looking' : 'later';
 	switch (input.answer.status) {
 		case 'unavailable':
 			return 'later';
