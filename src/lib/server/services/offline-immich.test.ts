@@ -140,6 +140,31 @@ describe('the composer’s Immich picks through the command path', () => {
 		expect(references()).toEqual([{ journalEntryId: outcome.result.entryId, assetId: ASSET }]);
 	});
 
+	it('a moment that replaces its earlier version refers to the photo once (ADR-155)', async () => {
+		const send = async (id: string, body: string, replaces?: string) =>
+			dispatchCommand(services.offline.commandDeps, actor, {
+				id,
+				type: 'moment.capture',
+				payload: {
+					body,
+					entryDate: '2026-10-07',
+					visibility: 'shared',
+					newPeople: [],
+					anchorId: annaId,
+					immichTokens: [await signedPick()],
+					replaces
+				},
+				issuedAt: clock.now()
+			});
+		await send('cmd-first', 'Swimming');
+		const outcome = await send('cmd-second', 'Swimming far', 'cmd-first');
+		if (outcome.status !== 'applied') throw new Error(outcome.status);
+		expect(db.select({ body: schema.journalEntry.body }).from(schema.journalEntry).all()).toEqual([
+			{ body: 'Swimming far' }
+		]);
+		expect(references()).toEqual([{ journalEntryId: outcome.result.entryId, assetId: ASSET }]);
+	});
+
 	it('refuses a token of another household and writes no entry', async () => {
 		const outcome = await dispatchCommand(
 			services.offline.commandDeps,

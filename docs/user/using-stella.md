@@ -2109,8 +2109,8 @@ new person waits on your phone and is added once Stella answers again.
 At home nothing of this shows: what you save goes straight in. Only if the connection drops in
 the middle of saving does it turn into *Not sent yet*, and it is sent later like the rest —
 never twice. If you change it while it waits and Stella turns out to have got the
-first version after all, it says so under *Could not send*: save it again to send your change
-as well, or discard it to leave the first version as it is.
+first version after all, it says so under *Could not send*: edit and save it again to put your change
+in its place, or discard it to leave the first version as it is.
 
 If you are no longer signed in to Stella when you press *Save*, it depends on what you save.
 What you can also save with Stella out of reach (above: a moment, a note, a new person and so on,

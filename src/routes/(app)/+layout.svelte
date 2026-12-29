@@ -15,6 +15,7 @@
 	import VeilLock from '#lib/components/shell/VeilLock.svelte';
 	import AccountMenu from '#lib/components/shell/AccountMenu.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
+	import { outbox } from '#lib/pwa/outbox.svelte.js';
 	import { provideRemovals } from '#lib/undo/context.svelte.js';
 	import { providePending } from '#lib/sync/context.svelte.js';
 	import { provideGiftCurrency } from '#lib/gifts/currency.svelte.js';
@@ -94,6 +95,9 @@
 	});
 	afterNavigate(({ from, to }) => {
 		if (from?.url.pathname !== to?.url.pathname) veil.leftPage();
+	});
+	afterNavigate(({ type }) => {
+		if (type !== 'enter') void outbox.pageOpened();
 	});
 	keepShellCurrent({
 		onStep: () => (paletteOpen = false),

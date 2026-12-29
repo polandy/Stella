@@ -52,6 +52,8 @@ export interface OutboxItem {
 	unanswered?: true;
 	/** Changed after an unanswered send, keeping its id: an "already had it" answer means the earlier version (`refuseLostEdits`). */
 	changedAfterSending?: true;
+	/** The command whose entry Stella has from before the edit; the next save takes its place. */
+	replaces?: string;
 	/** Rounds in which Stella failed on it (`outbox-failures.ts`); absent until the first. */
 	attempts?: number;
 	/** When the last counted failure was (epoch ms). */
@@ -121,10 +123,14 @@ export function takeBatch(
 	return { items: next, batch };
 }
 
+/** An answer as the device settles it: `storedEarlier` marks the refusal `refuseLostEdits` makes. */
+export type SettledAnswer =
+	CommandAnswer | { id: string; status: 'refused'; reason: string; storedEarlier: true };
+
 /** Apply Stella's answers: *applied* leaves (or stays delivered with photos), *refused* keeps its reason, *failed* is counted until stuck, *busy* and unanswered wait again. */
 export function settle(
 	items: readonly OutboxItem[],
-	answers: readonly CommandAnswer[],
+	answers: readonly SettledAnswer[],
 	now: number
 ): OutboxItem[] {
 	const byId = new Map(answers.map((a) => [a.id, a]));
@@ -141,7 +147,12 @@ export function settle(
 			continue;
 		}
 		if (answer?.status === 'refused')
-			next.push({ ...item, state: 'refused', reason: answer.reason });
+			next.push({
+				...item,
+				state: 'refused',
+				reason: answer.reason,
+				...('storedEarlier' in answer ? { replaces: item.command.id } : {})
+			});
 		else if (answer?.status === 'failed') next.push(failedAt(item, now));
 		else next.push({ ...item, state: 'pending', unanswered: true });
 	}
@@ -153,7 +164,7 @@ export function refuseLostEdits(
 	items: readonly OutboxItem[],
 	answers: readonly CommandAnswer[],
 	earlier: string
-): CommandAnswer[] {
+): SettledAnswer[] {
 	const changed = new Set(
 		items
 			.filter((item) => item.state === 'sending' && item.changedAfterSending)
@@ -161,7 +172,7 @@ export function refuseLostEdits(
 	);
 	return answers.map((answer) =>
 		answer.status === 'applied' && answer.repeated && changed.has(answer.id)
-			? { id: answer.id, status: 'refused', reason: earlier }
+			? { id: answer.id, status: 'refused', reason: earlier, storedEarlier: true }
 			: answer
 	);
 }
@@ -219,7 +230,7 @@ export function tabsHolding(items: readonly OutboxItem[]): string[] {
 	return [...new Set(items.flatMap((i) => (i.state === 'held' && i.heldBy ? [i.heldBy] : [])))];
 }
 
-/** Save an edit into a held item; a refused one becomes a new command under `freshId`, others keep their id (marked if maybe received), a stuck one restarts its failure count; null when not held. */
+/** Save an edit into a held item; a refused one becomes a new command under `freshId` (naming the version Stella has, if any), others keep their id (marked if maybe received), a stuck one restarts its failure count; null when not held. */
 export function revise<T extends JsonCommand['type']>(
 	items: readonly OutboxItem[],
 	id: string,
@@ -232,7 +243,7 @@ export function revise<T extends JsonCommand['type']>(
 	const command = {
 		...item.command,
 		id: keepsId ? item.command.id : freshId,
-		payload
+		payload: item.replaces ? { ...payload, replaces: item.replaces } : payload
 	} as JsonCommand;
 	const {
 		unanswered,

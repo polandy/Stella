@@ -91,6 +91,8 @@ export const errors = {
 	'errors.moment.couldNotSave': 'Could not save the moment.',
 	'errors.command.idTaken': 'This was already sent as something else. Save it again as new.',
 	'errors.command.malformed': 'Stella could not read what was sent. Save it again as new.',
+	'errors.command.earlierChanged':
+		'What Stella has from before your change can no longer be replaced. Correct it there, then discard this.',
 	'errors.command.notQueueable': 'Only additions can wait to be sent.',
 	'errors.command.photoParentGone': 'What this photo belongs to is no longer there to add it to.',
 	'errors.changeSet.sameValue': 'Another row already changes this value. Save only one of them.',

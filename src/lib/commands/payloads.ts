@@ -39,6 +39,7 @@ import {
 	ISO_DAY,
 	nonEmpty,
 	optionalText,
+	replaces,
 	requiredText,
 	visibility
 } from './payload-fields';
@@ -103,7 +104,8 @@ export const MomentCaptureSchema = v.object({
 	subjectIds: v.optional(v.array(nonEmpty)),
 	/** The outing idea the moment tells of (docs/dev/02 §2.27.8): it links to it once saved. */
 	planId: v.optional(nonEmpty),
-	immichTokens
+	immichTokens,
+	replaces
 });
 
 /** A note on a person (docs/dev/02 §2.5), as the person page's note form hands it over. */
@@ -112,7 +114,8 @@ export const NoteAddSchema = v.object({
 	/** Markdown with typed `@Handle`s and/or canonical mention tokens. */
 	body: requiredText,
 	visibility,
-	isPinned: v.optional(v.boolean(), false)
+	isPinned: v.optional(v.boolean(), false),
+	replaces
 });
 
 /** A call, visit or other touchpoint with a person (docs/dev/02 §2.6). */
@@ -124,7 +127,8 @@ export const InteractionLogSchema = v.object({
 	title: v.optional(v.nullable(v.pipe(v.string(), v.trim())), null),
 	description: v.optional(v.nullable(v.pipe(v.string(), v.trim())), null),
 	visibility,
-	participantIds: v.optional(v.array(nonEmpty), [])
+	participantIds: v.optional(v.array(nonEmpty), []),
+	replaces
 });
 
 /** An entry written on a person's journal page (docs/dev/02 §2.20); its photos follow it. */

@@ -161,6 +161,15 @@ describe('a moment that replaces its earlier version', () => {
 		expect(bodies()[0]).not.toEndWith(' again');
 	});
 
+	it('is refused past that day when the first version had joined another text', async () => {
+		await apply('moment.capture', 'day', moment('Breakfast'));
+		await apply('moment.capture', 'a', moment('Skated'));
+		world.clock.advance(CHANGE_SET_RETENTION_MS + 1);
+		const edit = moment('Skated far', { replaces: 'a' });
+		expect(await refusal(dispatch('moment.capture', 'b', edit))).toMatch(CHANGED);
+		expect(bodies()).toEqual(['Breakfast\n\nSkated']);
+	});
+
 	it('is refused, with nothing written, when the entry says something else since', async () => {
 		await apply('moment.capture', 'a', moment('Skated'));
 		world.db.update(journalEntry).set({ body: 'Corrected in Stella' }).run();

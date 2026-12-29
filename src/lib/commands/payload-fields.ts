@@ -4,6 +4,9 @@ import { SENT_IMMICH_LIMIT } from '../immich/library-pick';
 /** A ULID, the id format Stella uses everywhere (docs/dev/03 §3.1), made on the device too. */
 export const CommandIdSchema = v.pipe(v.string(), v.regex(/^[0-9A-HJKMNP-TV-Z]{26}$/));
 
+/** The command whose entry this one takes the place of: an edit made on the device after Stella had the first version (docs/dev/02 §2.18.2). */
+export const replaces = v.optional(CommandIdSchema);
+
 /** An ISO calendar day. */
 export const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 

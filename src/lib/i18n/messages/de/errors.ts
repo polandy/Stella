@@ -90,6 +90,8 @@ export const errors: ErrorsMessages = {
 	'errors.moment.couldNotSave': 'Der Moment konnte nicht gespeichert werden.',
 	'errors.command.idTaken':
 		'Das wurde schon als etwas anderes gesendet. Speichere es noch einmal als neu.',
+	'errors.command.earlierChanged':
+		'Was Stella von vor deiner Änderung hat, lässt sich nicht mehr ersetzen. Korrigiere es dort und verwirf das hier.',
 	'errors.command.malformed':
 		'Stella konnte nicht lesen, was gesendet wurde. Speichere es noch einmal als neu.',
 	'errors.command.notQueueable': 'Nur Hinzugefügtes kann auf das Senden warten.',
