@@ -9,12 +9,14 @@ since: 0.1.36
 - **A picture for your stock.** Take or choose a small one for a present in the gift stock; it shows on the item and on the gift. `Gifts > Stock`
 - **Describe what is in stock.** A stock item can carry a description, and its form says when it was added. `Gifts > Stock`
 - **Type the number of a barcode.** In the gift stock Stella looks up the name; a code you already have counts one more. `Gifts > Stock`
+- **A form for descriptions.** An admin can set the form in which the assistant rewrites a description in the gift stock. `Settings > Form of the description`
 ### de
 - **Ein ungespeicherter Moment wartet.** Nach dem Neuladen oder beim nächsten Besuch steht dein Text wieder im Tagebuch. `Person > Tagebuch`
 - **Schreib jeden Moment im Fokus.** Auf Start und bei einer Person wächst das Feld mit deinem Text, und Fokus gibt ihm das ganze Fenster. `Start > Fokus`
 - **Ein Bild für den Vorrat.** Nimm oder wähle zu einem Geschenk im Vorrat ein kleines Bild; es steht beim Artikel und beim Geschenk. `Geschenke > Vorrat`
 - **Beschreib deinen Vorrat.** Ein Artikel kann eine Beschreibung tragen, und sein Formular zeigt, wann er erfasst wurde. `Geschenke > Vorrat`
 - **Tipp die Nummer am Strichcode.** Im Vorrat schlägt Stella den Namen nach; ein Code, den du schon hast, zählt einen dazu. `Geschenke > Vorrat`
+- **Eine Form für Beschreibungen.** Ein Admin legt fest, in welcher Form der Assistent eine Beschreibung im Geschenkvorrat neu schreibt. `Einstellungen > Form der Beschreibung`
 
 ## 0.1.36
 ### en

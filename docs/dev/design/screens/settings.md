@@ -36,12 +36,30 @@ are what it holds today. The household-wide checks are their own page (§5.5.8).
   one card with the `sparkle` icon and a two-column list — address, model and API key in mono,
   the key masked to `ab••••yz`, *none* without one; temperature and reasoning effort, *the
   provider's default* when left out — and a subtle last line that it is set in the server's
-  configuration. Read only, no button: the configuration is declarative.
+  configuration. Read only, no button: the configuration is declarative. Under it the link card
+  *Form of the description* (`write`) opens that page.
 - **About** shows the running version as the card's own line. When the release check is on, one
   line under it names the newest published release: a small `New` pill in soft primary, the
   version, and *Release notes* as an ordinary link, laid out to wrap on a narrow screen. Nothing
   to dismiss and nothing to act on in the app (docs/dev/02 §2.17.1).
 - Under that card, the link card *What's new?* (`whatsNew`, a megaphone) opens the full list.
+
+#### Form of the description
+
+- `/settings/description-form` (docs/dev/02 §2.28.17), only with an assistant; a phone goes back
+  through the top bar's *Settings* step.
+- The title and one line on what the form does, then four cards. Every size is fixed, so no
+  text or note moves anything.
+- **Your form**: a 232 px textarea, not resizable; one 20 px line with the count, then *This is
+  the default.*, *Not saved yet.*, *The form is saved.* or *The form is empty.*; at the right
+  *Back to the default* (fills the field, stores nothing) and *Save* (disabled while nothing
+  changed or the field is empty). A member reads the field, sees no button and *Only an admin
+  changes the form.*
+- **What the model is always told as well**: the five fixed rules and how the answer is checked.
+- **Where the text goes**: model and address, wrapping; the stand-in says the text stays.
+- **Try it out** (admin): a 101 px example field, a 48 px row with the note (three small lines
+  at most) and *Try it*, and a 132 px result box that scrolls inside. A failure is said in the
+  note, in `--danger`, and the box keeps its placeholder.
 
 #### What's new
 

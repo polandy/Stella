@@ -30,6 +30,7 @@ const UNDER_HOME: Record<string, PlainKey> = {
 const UNDER_SETTINGS: Record<string, PlainKey> = {
 	'api-tokens': 'settings.api.title',
 	calendar: 'settings.calendar.title',
+	'description-form': 'assistant.form.title',
 	'first-name-only': 'settings.firstNameOnly.title',
 	immich: 'immich.match.title',
 	import: 'nav.importPeople',

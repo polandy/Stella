@@ -323,6 +323,7 @@ address, and nowhere else; Stella adds no name and nothing else it has on record
 go too, if their author continues with them. For *Ask*, the question, today's date and what Stella looked up for
 it — the records the member may open, their own private entries included — go there too. For
 rewriting a description, that description and the household's form go there, and nothing else.
+An admin sets and tries that form in Settings, *Form of the description*.
 Stella logs neither the text nor the answer. With a hosted provider all of that leaves the house and is subject to the provider's terms: choose one
 only if the household agrees.
 

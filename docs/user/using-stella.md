@@ -2059,6 +2059,14 @@ so signing out of Stella does not leave you one click away from signing back in.
 way you land back on the sign-in page — and if the provider cannot be reached, you are
 still signed out of Stella.
 
+## The form of a description
+
+If your household's server is set up with a language model, Settings shows *Form of the
+description* under *Assistant*. It is the household's own text on how the assistant should
+rewrite a description in the gift stock. Everyone can read it; an admin changes it, saves it,
+or goes *Back to the default* and saves that. *Try it out* shows what the form as it stands
+in the field would make of an example text, saved or not, without saving anything.
+
 ## Which Stella is this?
 
 **Settings → About** names the version you are on. Unless whoever runs your instance has
