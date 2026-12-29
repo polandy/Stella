@@ -177,7 +177,7 @@
 					{/if}
 				</div>
 			{/if}
-			<span bind:this={action} class="shrink-0">
+			<span bind:this={action} class="ml-auto shrink-0">
 				<Button
 					variant={reading ? 'ghost' : 'secondary'}
 					size="sm"
