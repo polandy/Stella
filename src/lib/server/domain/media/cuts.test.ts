@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { describe, expect, it } from 'bun:test';
 import type { Viewer } from '../../access/visibility';
 import type { AvatarUpload, MediaStore } from './avatars';
@@ -126,6 +127,7 @@ function cutDeps(
 		}
 	};
 	const d: CutDeps = {
+		log: unexpectedLog,
 		cuts: {
 			async findVisibleGroupPhoto(v, photoId) {
 				asked.push(`photo ${v.id} ${photoId}`);

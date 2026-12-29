@@ -1,3 +1,4 @@
+import { deleteLeftFiles } from '../left-files';
 import { TranslatableError } from '../../../i18n/translatable';
 import { phrase } from '../../../i18n/phrase';
 import { hashtagsIn } from '../../../hashtags/hashtags';
@@ -245,7 +246,7 @@ export const removeEntryIf = (
 	onlyIf: (held: HeldEntry) => boolean
 ): Promise<Removed> => remove(deps, remover, id, onlyIf);
 
-export type RemovalDeps = Pick<JournalDeps, 'journal' | 'ids' | 'clock'> & {
+export type RemovalDeps = Pick<JournalDeps, 'journal' | 'ids' | 'clock' | 'log'> & {
 	/** Removing only ever deletes files. */
 	media: Pick<JournalDeps['media'], 'delete'>;
 };
@@ -263,10 +264,10 @@ async function remove(
 	const files = await deps.journal.deleteRemovableBy(remover, id, audit, onlyIf);
 	if (files === null) return 'gone';
 	if (files === 'changed') return 'changed';
-	for (const file of files) {
-		await deps.media.delete(file.filePath);
-		await deps.media.delete(file.thumbPath);
-	}
+	await deleteLeftFiles(
+		deps,
+		files.flatMap((file) => [file.filePath, file.thumbPath])
+	);
 	return 'removed';
 }
 

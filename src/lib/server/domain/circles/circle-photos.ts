@@ -1,3 +1,5 @@
+import type { Logger } from '../../log/logger';
+import { deleteLeftFiles } from '../left-files';
 import { TranslatableError } from '../../../i18n/translatable';
 import { phrase } from '../../../i18n/phrase';
 import type { Remover, Viewer, Visibility } from '../../access/visibility';
@@ -104,6 +106,7 @@ export interface CirclePhotoDeps {
 	media: Pick<MediaStore, 'put' | 'delete'>;
 	ids: IdGenerator;
 	clock: Clock;
+	log: Pick<Logger, 'error'>;
 }
 
 /** The circle a photo is meant for is not one the uploader can see (any more). */
@@ -286,7 +289,7 @@ export async function setCirclePhotoVisibility(
 
 /** Removes a photo and its files: whoever added it, or an admin on a shared one; the row goes first, so a failed file removal is the harmless direction; another's removal is told to the household. */
 export async function removeCirclePhoto(
-	deps: Pick<CirclePhotoDeps, 'circlePhotos' | 'media' | 'ids' | 'clock'>,
+	deps: Pick<CirclePhotoDeps, 'circlePhotos' | 'media' | 'log' | 'ids' | 'clock'>,
 	remover: Remover,
 	ref: PhotoRef
 ): Promise<boolean> {
@@ -295,9 +298,8 @@ export async function removeCirclePhoto(
 	const audit = removalAudit(deps, remover, 'circle_photo', found);
 	const removed = await deps.circlePhotos.deleteRemovable(remover, ref, audit);
 	if (!removed) return false;
-	await deps.media.delete(removed.filePath);
-	await deps.media.delete(removed.thumbPath);
-	if (removed.viewPath) await deps.media.delete(removed.viewPath);
+	const { filePath, thumbPath, viewPath } = removed;
+	await deleteLeftFiles(deps, [filePath, thumbPath, ...(viewPath ? [viewPath] : [])]);
 	return true;
 }
 

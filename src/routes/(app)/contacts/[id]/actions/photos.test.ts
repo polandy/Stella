@@ -1,3 +1,4 @@
+import { unexpectedLog } from '#lib/server/domain/testing/index.js';
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { contactSectionPath } from '#lib/people/sections.js';
@@ -54,6 +55,7 @@ function galleryOver(photos: readonly GalleryPhoto[], writes: Partial<PhotoRepos
 	const services: FakeServices = {
 		media: {
 			galleryDeps: {
+				log: unexpectedLog,
 				gallery: inMemoryGalleryPhotos(photos),
 				photos: photoRepositoryWith(writes),
 				media: { delete: async (path) => void deleted.push(path) },
@@ -219,6 +221,7 @@ describe('framePhotoAsAvatar', () => {
 		const services: FakeServices = {
 			media: {
 				framingDeps: {
+					log: unexpectedLog,
 					gallery: inMemoryGalleryPhotos(photos),
 					framings: { replaceFraming: async (f) => (framed.push(f), []) },
 					media: { put, delete: async () => {} },
@@ -294,6 +297,7 @@ describe('cutFromGroupPhoto', () => {
 		const services: FakeServices = {
 			circles: {
 				cutDeps: {
+					log: unexpectedLog,
 					cuts: cutRepositoryWith({
 						findVisibleGroupPhoto: async (_viewer, id) => (group?.id === id ? group : null),
 						replaceCut: async (c) => (cuts.push(c), [])

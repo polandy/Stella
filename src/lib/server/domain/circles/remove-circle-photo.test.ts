@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { createDrizzleCirclePhotoRepository } from '../../db/circle-photo-repository';
@@ -54,6 +55,7 @@ beforeEach(() => {
 	t = removalDb();
 	files = [];
 	deps = {
+		log: unexpectedLog,
 		circlePhotos: createDrizzleCirclePhotoRepository(t.db),
 		media: { put: async () => '', delete: async (path) => void files.push(path) },
 		ids: sequentialIds('activity'),

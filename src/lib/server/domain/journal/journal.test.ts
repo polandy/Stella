@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { describe, expect, it } from 'bun:test';
 import type { Viewer } from '../../access/visibility';
 import { someJournalEntry } from '../testing/journal';
@@ -134,6 +135,7 @@ function deps(repo = fakeRepo()): JournalDeps & {
 	let seq = 0;
 	const removedFiles: string[] = [];
 	return {
+		log: unexpectedLog,
 		repo,
 		removedFiles,
 		journal: repo,

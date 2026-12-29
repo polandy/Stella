@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../domain/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
@@ -59,6 +60,7 @@ beforeEach(async () => {
 		ids,
 		media,
 		convertHeldGifts: createGiftServices({
+			log: unexpectedLog,
 			db,
 			clock,
 			ids,
@@ -119,6 +121,7 @@ describe('createArchiveServices', () => {
 	it('brings one idea for several people back as one group, with a gift each', async () => {
 		const archive = createArchiveServices(wiring);
 		const gifts = createGiftServices({
+			log: unexpectedLog,
 			db,
 			clock,
 			ids,
@@ -162,6 +165,7 @@ describe('createArchiveServices', () => {
 	it('brings back what a gift was worth, a free gift included (§2.25.16)', async () => {
 		const archive = createArchiveServices(wiring);
 		const gifts = createGiftServices({
+			log: unexpectedLog,
 			db,
 			clock,
 			ids,
@@ -228,7 +232,15 @@ describe('the picture of a stock item in an archive (§2.25.17)', () => {
 	beforeEach(async () => {
 		const contacts = createDrizzleContactRepository(db);
 		const { media } = wiring;
-		deps = createGiftServices({ db, clock, ids, contacts, currency: 'CHF', media }).stockDeps;
+		deps = createGiftServices({
+			log: unexpectedLog,
+			db,
+			clock,
+			ids,
+			contacts,
+			currency: 'CHF',
+			media
+		}).stockDeps;
 		const lego = { title: 'Lego', note: null, url: null, count: 1, visibility: 'shared' as const };
 		({ stockItemId } = await addStockItem(deps, actorOf(admin), lego));
 	});

@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { describe, expect, it } from 'bun:test';
 import type { Viewer } from '../../access/visibility';
 import { fixedClock, inMemoryGalleryPhotos, sequentialIds, someGalleryPhoto } from '../testing';
@@ -46,6 +47,7 @@ function deps(over: { photos?: GalleryPhoto[] } = {}) {
 		updates: typeof updates;
 		removedFiles: string[];
 	} = {
+		log: unexpectedLog,
 		pins,
 		updates,
 		removedFiles,

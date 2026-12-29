@@ -23,8 +23,14 @@ const { photo, gift, giftStockItem } = schema;
 
 let world: ReturnType<typeof changeSetDb>;
 let disk: Map<string, Uint8Array>;
+let logged: unknown[];
 beforeEach(() => {
-	world = changeSetDb(createServices);
+	logged = [];
+	world = changeSetDb(createServices, {
+		error: (_msg, _fields, cause) => void logged.push(cause),
+		warn: () => {},
+		info: () => {}
+	});
 	disk = new Map();
 	const { store } = world.services.media;
 	store.put = async (key, bytes) => {
@@ -217,7 +223,8 @@ describe('setStockPicture', () => {
 		const item = await stocked();
 		const old = await set(item);
 		world.services.media.store.delete = () => Promise.reject(new Error('read-only'));
-		await expect(set(item)).rejects.toThrow('read-only');
+		await set(item);
+		expect(logged).toEqual([new Error('read-only')]);
 		expect(rows()).toHaveLength(1);
 		expect(rows()[0]!.id).not.toBe(old);
 		expect(files()).toContain(rows()[0]!.filePath);
@@ -267,7 +274,8 @@ describe('taking a picture away', () => {
 		const item = await stocked();
 		const id = await set(item);
 		world.services.media.store.delete = () => Promise.reject(new Error('read-only'));
-		await expect(run(deps(), A, { stockItemId: item })).rejects.toThrow('read-only');
+		await run(deps(), A, { stockItemId: item });
+		expect(logged).toEqual([new Error('read-only')]);
 		expect(rows()).toEqual([]);
 		expect(await fileFor(A, id)).toBeNull();
 	});

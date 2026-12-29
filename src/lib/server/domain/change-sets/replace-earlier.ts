@@ -14,7 +14,7 @@ import type { NoteDeps } from '../notes/notes';
 import { removeNote } from '../notes/remove-note';
 import { viewerOf } from './change-inverses';
 import { undoChangeSet, type ChangeSetDeps } from './change-sets';
-import { deleteLeftFiles } from './left-files';
+import { deleteLeftFiles } from '../left-files';
 
 // An entry edited on the device after a send whose answer was lost names the version Stella has; that one is taken back and the new one written, both or neither (docs/dev/02 §2.18.2).
 

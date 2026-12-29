@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../domain/testing';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
@@ -54,6 +55,7 @@ beforeEach(async () => {
 		}
 	);
 	wiring = {
+		log: unexpectedLog,
 		db,
 		clock,
 		ids,

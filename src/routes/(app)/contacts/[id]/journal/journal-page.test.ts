@@ -1,3 +1,4 @@
+import { unexpectedLog } from '#lib/server/domain/testing/index.js';
 import { entryDigest } from '#lib/server/domain/journal/journal.js';
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
@@ -152,6 +153,7 @@ function journalOver(
 		journal,
 		uow: passThroughUnitOfWork,
 		media: { delete: async (path: string) => void unlinked.push(path) },
+		log: unexpectedLog,
 		ids: sequentialIds(),
 		clock: fixedClock(NOW)
 	};

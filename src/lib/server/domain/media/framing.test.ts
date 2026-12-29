@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { describe, expect, it } from 'bun:test';
 import type { Viewer } from '../../access/visibility';
 import { fixedClock, inMemoryGalleryPhotos, sequentialIds, someGalleryPhoto } from '../testing';
@@ -40,6 +41,7 @@ function deps(
 		}
 	};
 	const d: FramingDeps = {
+		log: unexpectedLog,
 		gallery: inMemoryGalleryPhotos(visible ? [visible] : []),
 		framings,
 		media,

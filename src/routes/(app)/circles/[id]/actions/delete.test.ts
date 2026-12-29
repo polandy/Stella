@@ -1,3 +1,4 @@
+import { unexpectedLog } from '#lib/server/domain/testing/index.js';
 import { describe, expect, it } from 'bun:test';
 import type { Circle } from '#lib/server/domain/circles/circles.js';
 import {
@@ -43,6 +44,7 @@ function household() {
 	const services: FakeServices = {
 		circles: {
 			deleteCircleDeps: {
+				log: unexpectedLog,
 				circles,
 				media: { delete: async (path) => void unlinked.push(path) },
 				ids: sequentialIds(),
