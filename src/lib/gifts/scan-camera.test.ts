@@ -265,7 +265,7 @@ describe('a camera that fails', () => {
 		expect(h.view().camera).toBe('failed');
 		expect(stream.stopped).toEqual(['first', 'second']);
 		expect(h.timers.size).toBe(0);
-		expect(h.reports).toHaveLength(1);
+		expect(h.reports).toEqual([new Error('the decoder broke')]);
 	});
 });
 

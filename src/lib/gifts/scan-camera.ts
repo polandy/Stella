@@ -9,8 +9,10 @@ export const FRAME_MS = 150;
 
 /** `failed` is the decoder, the others but the first two are the camera. */
 export type CameraState = 'starting' | 'looking' | 'denied' | 'missing' | 'busy' | 'failed';
+/** What became of the last picked picture; one with a code ends the scan. */
 export type PictureState = 'idle' | 'reading' | 'noCode';
 
+/** What the scan sheet shows. */
 export interface ScanView<Stream> {
 	camera: CameraState;
 	picture: PictureState;
@@ -25,6 +27,7 @@ interface Tracks {
 /** The digits of every barcode in a picture. */
 export type Decode<Pixels> = (pixels: Pixels) => Promise<string[]>;
 
+/** The browser as the scanner needs it. */
 export interface ScanCameraDeps<Stream extends Tracks, Pixels, Picture> {
 	scheduler: Scheduler;
 	now(): number;

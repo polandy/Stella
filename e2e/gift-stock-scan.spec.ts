@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
 import { appReady, signIn } from './app';
+import { barsOf, photoOf } from './barcode';
 
 // Scanning a code into *Add to stock* (docs/dev/02 §2.25.17): the shipped decoder under Stella's own
 // policy reads a camera whose picture is drawn by the test, then a picked picture. A real camera is
@@ -8,22 +9,9 @@ import { appReady, signIn } from './app';
 const PHONE = { width: 390, height: 844 } as const;
 const DESKTOP = { width: 1280, height: 800 } as const;
 const DUSTED = { code: '4002051741938', title: 'Abgestaubt! (Kosmos)' };
+/** Known to no other spec, so none counts on the box that gets it. */
+const OTHER_CODE = '0012345678905';
 const WRONG_DIGIT = '4002051741939';
-
-/** The bars of an EAN-13 as ones and zeros. */
-function barsOf(code: string): string {
-	const left = '0001101 0011001 0010011 0111101 0100011 0110001 0101111 0111011 0110111 0001011';
-	const odd = left.split(' ');
-	const right = odd.map((bits) => bits.replace(/./g, (bit) => (bit === '0' ? '1' : '0')));
-	const even = right.map((bits) => [...bits].reverse().join(''));
-	const parity = 'LLLLLL LLGLGG LLGGLG LLGGGL LGLLGG LGGLLG LGGGLL LGLGLG LGLGGL LGGLGL'.split(' ');
-	const digits = [...code].map(Number);
-	const first = digits
-		.slice(1, 7)
-		.map((digit, at) => (parity[digits[0]!]![at] === 'L' ? odd : even)[digit]);
-	const second = digits.slice(7).map((digit) => right[digit]);
-	return `101${first.join('')}01010${second.join('')}101`;
-}
 
 type FakeCamera = { bars: string } | { refusal: string };
 declare global {
@@ -57,28 +45,6 @@ async function putCamera(page: Page, camera: FakeCamera): Promise<void> {
 			return stream;
 		};
 	}, camera);
-}
-
-/** A photo of a box, with a barcode on it or without. */
-async function photoOf(page: Page, bars: string) {
-	const url = await page.evaluate((drawn) => {
-		const canvas = document.createElement('canvas');
-		canvas.width = 800;
-		canvas.height = 600;
-		const context = canvas.getContext('2d')!;
-		context.fillStyle = 'white';
-		context.fillRect(0, 0, 800, 600);
-		context.fillStyle = 'black';
-		[...drawn].forEach((bar, at) => {
-			if (bar === '1') context.fillRect(200 + at * 4, 200, 4, 160);
-		});
-		return canvas.toDataURL('image/webp');
-	}, bars);
-	return {
-		name: 'box.webp',
-		mimeType: 'image/webp',
-		buffer: Buffer.from(url.split(',')[1]!, 'base64')
-	};
 }
 
 const formOf = (page: Page) => page.getByTestId('stock-sheet');
@@ -197,4 +163,51 @@ test('typing instead leads to the form’s code field, and closing lets the came
 	await expect(formOf(page)).toBeVisible();
 	await expect(formOf(page).getByTestId('stock-code')).toHaveValue('');
 	expect(await liveTracks(page)).toEqual(['ended', 'ended']);
+});
+
+test('in the background the camera is let go, and it opens again with the page', async ({
+	page
+}) => {
+	await putCamera(page, { bars: '' });
+	await openScanner(page);
+	await expect.poll(() => liveTracks(page)).toEqual(['live']);
+	const turn = (hidden: boolean) =>
+		page.evaluate((value) => {
+			Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+			document.dispatchEvent(new Event('visibilitychange'));
+		}, hidden);
+	await turn(true);
+	expect(await liveTracks(page)).toEqual(['ended']);
+	await turn(false);
+	await expect.poll(() => liveTracks(page)).toEqual(['ended', 'live']);
+	await expect(sheetOf(page).getByTestId('scan-camera')).toBeVisible();
+});
+
+test('the changing form takes a scanned code and looks nothing up', async ({ page }) => {
+	const title = `Scan box ${crypto.randomUUID()}`;
+	await putCamera(page, { bars: barsOf(OTHER_CODE) });
+	await page.goto('/gifts/stock?add');
+	await appReady(page);
+	await formOf(page).getByTestId('stock-title').fill(title);
+	await formOf(page).getByTestId('stock-save').click();
+	await expect(formOf(page)).toBeHidden();
+
+	const lookups: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().includes('/api/stock/lookup')) lookups.push(request.url());
+	});
+	const card = page.getByTestId('stock-item').filter({ hasText: title });
+	await card.getByTestId('stock-item-edit').click();
+	await formOf(page).getByTestId('stock-scan').click();
+	await expect(formOf(page).getByTestId('stock-code')).toHaveValue(OTHER_CODE);
+	await expect(formOf(page).getByTestId('stock-code-line')).toHaveText(
+		'This item’s code. Changing it looks nothing up.'
+	);
+	await expect(formOf(page).getByTestId('stock-title')).toHaveValue(title);
+	// The save answers after any lookup the scan could have asked for.
+	await formOf(page).getByTestId('stock-save').click();
+	await expect(formOf(page)).toBeHidden();
+	expect(lookups).toEqual([]);
+	await card.getByTestId('stock-item-edit').click();
+	await expect(formOf(page).getByTestId('stock-code')).toHaveValue(OTHER_CODE);
 });

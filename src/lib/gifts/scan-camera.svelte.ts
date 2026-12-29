@@ -34,6 +34,7 @@ function pixelReader() {
 	};
 }
 
+/** One opening of the scan sheet; it reads one code. */
 export class ScanCamera {
 	view = $state.raw<ScanView<MediaStream>>({ camera: 'starting', picture: 'idle', stream: null });
 	/** Where the stream is shown and its frames are read. */

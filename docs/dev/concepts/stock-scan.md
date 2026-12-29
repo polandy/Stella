@@ -1088,8 +1088,8 @@ code again → *Count one more* → 2; `4002051741939` → the check-digit sente
 and sent); S16 adds a code the demo source lacks → *Name missing* → *Look up names* says none was found.
 S12 adds `e2e/gift-stock-picture.spec.ts` (pick a picture file → the card shows it → replace → remove; a second
 member, with the item private to the first, gets 404 for the picture address).
-The **live camera has no e2e**: a fake video device needs browser flags the suite does not set. It is covered by
-the adapter's unit test and the owner's hand test, and stands as a row in `docs/dev/e2e-debt.md` (S17).
+S17 adds `e2e/gift-stock-scan.spec.ts` (a camera stream drawn by the test, the picture path, each way out) and
+`e2e/pwa-stock-scan.spec.ts` (without a connection). A real camera is the owner's hand test.
 S20 adds `e2e/gift-stock-description.spec.ts` (type a description → the changing form shows it and *Added on*
 today's day → the search finds the item by a word of the description → empty it → the search finds nothing);
 S15's spec also checks that the demo code brings its description and that *Empty it* and *Use the suggestion* work.
@@ -1112,7 +1112,7 @@ its code being renamed, two items with one code, lookup off, both sources down.
 | `docs/user/using-stella.md` (near 1053), where the order's "README with short examples" lands | S15, S16, S17, S18 |
 | `whatsnew.md`: one point each | S15, S18 |
 | `docs/user/mcp.md`: `ean` on `stock_add` and `list_stock` | S19 |
-| `docs/dev/mockups/gift-stock/stock-scan.html` with its PNGs; `docs/dev/e2e-debt.md`: the camera row | S17 |
+| `docs/dev/mockups/gift-stock/stock-scan.html` with its PNGs | S17 |
 | `TODO.md` | S0 |
 | `docs/dev/03-data-model.md` `photo`: the owner column; `docs/dev/features/gift-stock.md`: phase 4 built, differently (a second field without `capture`, 320 px); `4.6-4.8`: the picture fetch, its limits and its rest risk | S10; S12; S13 |
 | this concept: into `docs/dev/concepts/stock-scan.md` with S8, folded into the docs and deleted | S18 |

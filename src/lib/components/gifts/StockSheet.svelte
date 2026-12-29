@@ -118,6 +118,7 @@
 			lookup.reset(item?.ean ?? '', item?.visibility === 'private');
 			picture.reset(item?.photoId ?? null);
 			moreOpen = holdsMoreFields(item);
+			scanning = false;
 		});
 	});
 

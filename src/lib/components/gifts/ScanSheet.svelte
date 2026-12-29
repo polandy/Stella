@@ -31,6 +31,8 @@
 	onMount(camera.start);
 	onDestroy(camera.stop);
 
+	/** Its own derived, as setting the same stream again would restart the picture. */
+	const stream = $derived(camera.view.stream);
 	const problem = $derived.by(() => {
 		const state = camera.view.camera;
 		return state === 'starting' || state === 'looking' ? null : state;
@@ -96,7 +98,7 @@
 					<video
 						{@attach (video) => {
 							camera.video = video;
-							video.srcObject = camera.view.stream;
+							video.srcObject = stream;
 						}}
 						autoplay
 						muted
