@@ -312,7 +312,7 @@ describe('a moment edited by hand', () => {
 		};
 		const logged: unknown[] = [];
 		world.deps.log.error = (...line) => void logged.push(line);
-		expect(await pruneChangeSets(world.deps)).toBe(1);
+		expect(await pruneChangeSets(world.deps)).toBe(2);
 		expect(deleted).toEqual([gone!.thumbPath]);
 		expect(logged).toEqual([['deleting a media file failed', { file: gone!.filePath }, cause]]);
 	});

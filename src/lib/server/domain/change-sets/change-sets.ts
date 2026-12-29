@@ -16,6 +16,8 @@ import {
 } from './inverses';
 import { TakeBackRefusedError } from '../relationships/take-back-death';
 import type { Viewer } from '../../access/visibility';
+import type { Logger } from '../../log/logger';
+import { deleteLeftFiles } from './left-files';
 import { isSameValue, singleValuesOf, type SingleValue } from './single-values';
 import { CHANGE_SET_RETENTION_MS, type ChangeSetRepository } from './store';
 
@@ -100,18 +102,17 @@ export interface ChangeSetDeps extends InverseDeps {
 	moments: MomentTakeBack;
 	reads: ExpectationReads;
 	uow: UnitOfWork;
+	log: Pick<Logger, 'error'>;
 }
 
 /** Deletes the sets past their day, then the photo files only they still kept; returns how many sets went. */
-export async function pruneChangeSets({
-	changeSets,
-	media,
-	clock
-}: Pick<ChangeSetDeps, 'changeSets' | 'media' | 'clock'>): Promise<number> {
-	const before = clock.now() - CHANGE_SET_RETENTION_MS;
-	const files = await changeSets.filesOnlyKeptBefore(before);
-	const gone = await changeSets.pruneBefore(before);
-	for (const file of files) await media.delete(file);
+export async function pruneChangeSets(
+	deps: Pick<ChangeSetDeps, 'changeSets' | 'media' | 'clock' | 'log'>
+): Promise<number> {
+	const before = deps.clock.now() - CHANGE_SET_RETENTION_MS;
+	const files = await deps.changeSets.filesOnlyKeptBefore(before);
+	const gone = await deps.changeSets.pruneBefore(before);
+	await deleteLeftFiles(deps, files);
 	return gone;
 }
 
@@ -304,13 +305,13 @@ export async function applyChangeSet(
 	}
 }
 
-/** Takes back a set `actor` applied, last item first and all at once; what was changed since is left alone and named in `kept`, in the set's order. Anybody else's, an unknown, an undone and a day-old set are refused alike, and a death that may not be taken back refuses the whole set; a failing removal is thrown and takes nothing back, a file that cannot be deleted is thrown once the undo stands. */
+/** Takes back a set `actor` applied, last item first and all at once; what was changed since is left alone and named in `kept`, in the set's order. Anybody else's, an unknown, an undone and a day-old set are refused alike, and a death that may not be taken back refuses the whole set; a failing removal is thrown and takes nothing back, a file that cannot be deleted is logged and the undo stands. */
 export async function undoChangeSet(
 	deps: ChangeSetDeps,
 	actor: CommandActor,
 	{ id }: { id: string }
 ): Promise<UndoOutcome> {
-	const { changeSets, uow, clock, media } = deps;
+	const { changeSets, uow, clock } = deps;
 	const files: string[] = [];
 	// A file goes only once the undo is committed: a rolled-back one brings its row back.
 	const later = { ...deps, media: { delete: async (file: string) => void files.push(file) } };
@@ -339,7 +340,7 @@ export async function undoChangeSet(
 	};
 	try {
 		const outcome = await uow.run(takeAll);
-		for (const file of files) await media.delete(file);
+		await deleteLeftFiles(deps, files);
 		return outcome;
 	} catch (err) {
 		// Thrown so that the transaction rolls back: the set stays, to be undone once a tie is former.
