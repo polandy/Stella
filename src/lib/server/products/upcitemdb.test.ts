@@ -18,9 +18,9 @@ const LABYRINTH = {
 
 /** Answers with what the test planted and records how it was called. */
 function stubFetch(response: Response) {
-	const calls: Array<{ url: string; headers: Headers }> = [];
+	const calls: Array<{ url: string; headers: Headers; signal: RequestInit['signal'] }> = [];
 	const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-		calls.push({ url: String(input), headers: new Headers(init?.headers) });
+		calls.push({ url: String(input), headers: new Headers(init?.headers), signal: init?.signal });
 		return response;
 	}) as typeof globalThis.fetch;
 	return { fetch, calls };
@@ -97,6 +97,13 @@ describe('createUpcitemdbSource', () => {
 		expect(calls[0]?.url).toBe(upcitemdbUrl('4005556264469'));
 		expect(calls[0]?.headers.get('user-agent')).toBe('Stella/0.1.37');
 		expect(calls[0]?.headers.get('accept')).toBe('application/json');
+		expect(calls[0]?.signal).toBeInstanceOf(AbortSignal);
+	});
+
+	it('refuses an answer over 64 kB', async () => {
+		const { fetch } = stubFetch(new Response(JSON.stringify(hit) + ' '.repeat(64 * 1024)));
+
+		await expect(lookUp(fetch)).rejects.toThrow('more than');
 	});
 
 	it('rejects when the service refuses', async () => {

@@ -29,12 +29,18 @@ const BARE = {
 
 /** Answers by address and records how each call was made. */
 function stubFetch(answer: (url: string) => Response) {
-	const calls: Array<{ url: string; headers: Headers; redirect: RequestInit['redirect'] }> = [];
+	const calls: Array<{
+		url: string;
+		headers: Headers;
+		redirect: RequestInit['redirect'];
+		signal: RequestInit['signal'];
+	}> = [];
 	const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 		calls.push({
 			url: String(input),
 			headers: new Headers(init?.headers),
-			redirect: init?.redirect
+			redirect: init?.redirect,
+			signal: init?.signal
 		});
 		return answer(String(input));
 	}) as typeof globalThis.fetch;
@@ -115,6 +121,7 @@ describe('createDnbSource', () => {
 		for (const call of calls) {
 			expect(call.headers.get('user-agent')).toBe('Stella/0.1.37');
 			expect([...call.headers.keys()]).toEqual(['user-agent']);
+			expect(call.signal).toBeInstanceOf(AbortSignal);
 		}
 	});
 
@@ -150,6 +157,40 @@ describe('createDnbSource', () => {
 
 		expect(await lookUp(fetch)).toBeNull();
 		expect(calls).toHaveLength(1);
+	});
+
+	it('joins nothing to the content text without a subtitle', async () => {
+		const { fetch } = stubFetch(
+			(url) => new Response(url === BLURB_URL ? blurb : recorded.replace(' : Spiel', ''))
+		);
+
+		expect(await lookUp(fetch)).toEqual({
+			...BARE,
+			description:
+				'Turbulentes Kartenspiel für 2–6 Personen ab 7 Jahren. Schnelle Runden, einfache Regeln.'
+		});
+	});
+
+	it('keeps all of a content text that names no source', async () => {
+		const { fetch } = stubFetch(
+			(url) => new Response(url === BLURB_URL ? '<div>Ein Kartenspiel</div>' : recorded)
+		);
+
+		expect(await lookUp(fetch)).toEqual({ ...BARE, description: 'Spiel · Ein Kartenspiel' });
+	});
+
+	it('refuses a catalogue answer over 64 kB', async () => {
+		const { fetch } = stubFetch(() => new Response(recorded + ' '.repeat(64 * 1024)));
+
+		await expect(lookUp(fetch)).rejects.toThrow('more than');
+	});
+
+	it('leaves out a content text over 16 kB', async () => {
+		const { fetch } = stubFetch(
+			(url) => new Response(url === BLURB_URL ? 'x'.repeat(16 * 1024 + 1) : recorded)
+		);
+
+		expect(await lookUp(fetch)).toEqual(BARE);
 	});
 
 	it('rejects when the catalogue fails', async () => {

@@ -79,6 +79,18 @@ describe('nextScan', () => {
 		).toEqual([null, A, null, B]);
 	});
 
+	it('forgets the candidate at a held read', () => {
+		expect(
+			feed([
+				[A, 0],
+				[A, 100],
+				[B, 200],
+				[A, 300],
+				[B, 400]
+			])
+		).toEqual([null, A, null, null, null]);
+	});
+
 	it('returns a new gate', () => {
 		const before = { ...OPEN_GATE };
 		const { gate } = nextScan(OPEN_GATE, A, 0);

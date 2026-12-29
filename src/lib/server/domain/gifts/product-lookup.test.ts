@@ -92,6 +92,22 @@ describe('productText', () => {
 		expect(productText('x'.repeat(700))).toBe('x'.repeat(599) + '…');
 	});
 
+	it('never cuts a character in half', () => {
+		expect(productText('x'.repeat(598) + '😀'.repeat(5))).toBe('x'.repeat(598) + '…');
+	});
+
+	it('leaves out what a style block holds', () => {
+		expect(productText('<style>p { color: red }</style>Karten')).toBe('Karten');
+	});
+
+	it('drops a reference to half a character', () => {
+		expect(productText('a&#xD800;b')).toBe('a b');
+	});
+
+	it('takes no sentence end from the first half', () => {
+		expect(productText('Ja. ' + 'x'.repeat(700))).toBe('Ja.…');
+	});
+
 	it('takes a shorter limit', () => {
 		expect(productText('Eins. Zwei. Drei.', 12)).toBe('Eins. Zwei.');
 	});

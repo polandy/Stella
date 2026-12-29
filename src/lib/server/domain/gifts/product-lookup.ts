@@ -70,7 +70,7 @@ function shortened(text: string, max: number): string {
 	for (let i = max - 1; i + 1 >= max / 2; i--) {
 		if ('.!?…'.includes(text.charAt(i)) && text[i + 1] === ' ') return text.slice(0, i + 1);
 	}
-	const head = text.slice(0, max - 1);
+	const head = text.slice(0, max - 1).replace(/\p{Cs}$/u, '');
 	const space = head.lastIndexOf(' ');
 	return (space > 0 ? head.slice(0, space) : head).trimEnd() + '…';
 }
