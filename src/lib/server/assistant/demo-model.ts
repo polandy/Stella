@@ -2,6 +2,7 @@ import { ASK_MARKER } from '../../assistant/ask-prompt';
 import { UNIFORM_MARKER } from '../../assistant/uniform';
 import { addedOf } from './demo-added';
 import { ownOf } from './demo-model.own';
+import { uniformOf } from './demo-model.uniform';
 import type { ActionWord, Intent, RawChange } from '../../assistant/reading';
 import {
 	AssistantTimedOutError,
@@ -308,10 +309,16 @@ function answerQuestion(user: string, mayLookUp: boolean) {
 	};
 }
 
-/** What the demo reads out of a text, in the shape the product asks a model for. */
-function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
+/** The text a prompt fences off, after playing a slow model on its cue. */
+function sentTextOf(user: string): string {
 	const text = /<text>\n([\s\S]*)\n<\/text>$/.exec(user)?.[1] ?? '';
 	if (text.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
+	return text;
+}
+
+/** What the demo reads out of a text, in the shape the product asks a model for. */
+function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
+	const text = sentTextOf(user);
 	// Only a text ending in `?` with no full stop asks, so a date (14.6.) or an earlier sentence makes it a moment.
 	if (/\?$/.test(text.trim()) && !text.trim().slice(0, -1).includes('.'))
 		return { intent: 'question', changes: [] };
@@ -340,22 +347,10 @@ function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
 	return { intent: all.length > 0 ? 'change' : 'moment', changes: all };
 }
 
-/** A description holding this gets an answer the check refuses, to show that failure. */
-const DEMO_NONSENSE_CUE = '[demo: nonsense]';
-
-/** A description rewritten as its first sentence, ending in a full stop. */
-function uniformOf(user: string): { description: string } {
-	const text = /<text>\n([\s\S]*)\n<\/text>$/.exec(user)?.[1] ?? '';
-	if (text.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
-	if (text.includes(DEMO_NONSENSE_CUE)) return { description: 'ab 99 Jahren' };
-	const first = /^[\s\S]*?[.!?](?= )/.exec(text)?.[0] ?? text;
-	return { description: first.replace(/[.!?]?$/, '.') };
-}
-
 export function createDemoModel(): LanguageModel {
 	return {
 		async complete({ system, user, schema }: CompletionRequest) {
-			if (system.startsWith(UNIFORM_MARKER)) return uniformOf(user);
+			if (system.startsWith(UNIFORM_MARKER)) return uniformOf(sentTextOf(user));
 			return system.startsWith(ASK_MARKER)
 				? answerQuestion(user, JSON.stringify(schema).includes('"lookups"'))
 				: readingOf(user);
