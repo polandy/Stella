@@ -4,7 +4,8 @@
 
 A member who bought presents ahead — in the shop, or in front of the cupboard — notes them in a
 few taps, and later sees what is still free and where it is kept (docs/dev/02 §2.25.17).
-Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock-assign.html`.
+Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock-assign.html`,
+`stock-scan.html`.
 
 ### Rules
 
@@ -32,6 +33,7 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
 - Items kept on the device without a connection stand above the cards as *waiting* rows
   (`KeptItem`), as on other lists; the outbox panel lists them too (*· into the gift stock*).
 - **The form** is one `dialog` (`StockSheet`) — a bottom sheet on a phone, centred on a desktop:
+  the secondary *Scan a code* (barcode icon, full width, only where a camera can be asked for),
   *Code (EAN), if you want to type it* with its 52 px line (`bg-bg-sunken` for found and already in
   the stock, `bg-danger-soft` for a wrong code, `bg-warning-soft` for no connection or lookup off;
   docs/dev/02 §2.25.17), *What?*, the picture row (72 px high in every state: slot, one line, *Photo* on touch devices and
@@ -45,6 +47,13 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   author's *Only you see it* box, or *Shared with the household* for anyone else; *Add 3 to
   stock* (the count in the button), *Count one more* or *Save*. The changing form ends, under the fold, with *Added
   on {day}* in small muted text. A refusal stands in the form with its reason.
+- **Scan a code** is a `dialog` of its own over the form (`ScanSheet`): a bottom sheet 720 px high on a
+  phone, 700 px and centred on wider screens, at most 88 % of the window. Two boxes keep their height in
+  every state: the camera (200 px, `bg-scrim`, a frame and *Hold the barcode inside the frame*) and under
+  it the result (252 px: a spinner with *Looking for a barcode …*, *No picture is saved or sent.* and at
+  its foot *Type the code*). Without a camera the first box says why with the crossed-out camera on
+  `bg-bg-sunken`, and the second holds *Code (EAN)* with the primary *Look up* where *Type the code* was.
+  *Read from a picture* stands in the footer in both; *No barcode found in this picture.* in the result box.
 - **Assign** is a second `dialog` (`StockAssignSheet`), sheet on a phone, centred on a desktop:
   *Assign “Lego fire station”* with *1 of 3 free · Attic* under it; *For whom?* — the multiple
   `PersonSearchSelect` (chips), at most as many as are free; anyone holding an open piece is

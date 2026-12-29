@@ -15,18 +15,20 @@
 	import { removalHolds } from '#lib/gifts/code-lookup.js';
 	import { readProductCode } from '#lib/gifts/product-code.js';
 	import { dayLabel } from '#lib/dates/labels.js';
-	import { STOCK_MAX_COUNT } from '#lib/gifts/stock.js';
+	import { canScan } from '#lib/gifts/scan-camera.js';
 	import { StockPicture } from '#lib/gifts/stock-picture.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { keepable } from '#lib/pwa/keepable.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
+	import ScanSheet from './ScanSheet.svelte';
 	import StockCodeField from './StockCodeField.svelte';
+	import StockCountField from './StockCountField.svelte';
 	import StockDescriptionField from './StockDescriptionField.svelte';
 	import StockMoreFields from './StockMoreFields.svelte';
 	import StockPictureRow from './StockPictureRow.svelte';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import type { SubmitFunction } from '$app/forms';
 	import {
 		fillFromCode,
@@ -80,6 +82,16 @@
 			await removals.flush();
 	}
 
+	/** Known in the browser only: the server cannot tell what the page may use. */
+	let scannable = $state(false);
+	let scanning = $state(false);
+	let codeInput = $state<HTMLInputElement>();
+	onMount(() => (scannable = canScan(window)));
+	const enterCode = (value: string) => {
+		lookup.text = value;
+		askIfNew();
+	};
+
 	const reading = $derived(readProductCode(lookup.text));
 	const strip = $derived.by(() => {
 		if (!item) return codeStrip(lookup);
@@ -106,6 +118,7 @@
 			lookup.reset(item?.ean ?? '', item?.visibility === 'private');
 			picture.reset(item?.photoId ?? null);
 			moreOpen = holdsMoreFields(item);
+			scanning = false;
 		});
 	});
 
@@ -117,7 +130,6 @@
 	};
 
 	const close = () => (open = false);
-	const step = (by: number) => (count = Math.min(STOCK_MAX_COUNT, Math.max(1, count + by)));
 	const titleOf = (data: FormData) => String(data.get('title') ?? '').trim();
 
 	// A new item saves through the outbox, kept when Stella cannot take it (docs/dev/02 §2.18).
@@ -198,14 +210,25 @@
 			<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-2 pb-3">
 				<FormError message={error} variant="inline" />
 
+				{#if scannable}
+					<Button
+						variant="secondary"
+						type="button"
+						icon="scan"
+						class="w-full shrink-0"
+						onclick={() => (scanning = true)}
+						data-testid="stock-scan"
+					>
+						{t('gifts.stock.scan.title')}
+					</Button>
+				{/if}
+
 				<StockCodeField
 					value={lookup.text}
 					{strip}
 					answer={lookup.answer}
-					oninput={(value) => {
-						lookup.text = value;
-						askIfNew();
-					}}
+					oninput={enterCode}
+					bind:input={codeInput}
 				/>
 
 				<label class="flex flex-col">
@@ -229,37 +252,7 @@
 
 				<StockPictureRow {picture} storedPhotoId={stocked?.photoId ?? null} />
 
-				<div>
-					<label for="{uid}-count" class={LABEL}>{t('gifts.stock.form.count')}</label>
-					<div class="inline-flex items-center gap-1">
-						<Button
-							variant="secondary"
-							size="sm"
-							type="button"
-							icon="subtract"
-							label={t('gifts.stock.form.fewer')}
-							disabled={count <= 1}
-							onclick={() => step(-1)}
-						/>
-						<input
-							id="{uid}-count"
-							name="count"
-							inputmode="numeric"
-							class="{INPUT} w-16 text-center tabular-nums"
-							bind:value={count}
-							data-testid="stock-count"
-						/>
-						<Button
-							variant="secondary"
-							size="sm"
-							type="button"
-							icon="add"
-							label={t('gifts.stock.form.more')}
-							disabled={count >= STOCK_MAX_COUNT}
-							onclick={() => step(1)}
-						/>
-					</div>
-				</div>
+				<StockCountField bind:count />
 
 				<fieldset>
 					<legend class={LABEL}>{t('gifts.stock.form.where')}</legend>
@@ -347,3 +340,11 @@
 		</form>
 	{/if}
 </dialog>
+
+{#if open && scanning}
+	<ScanSheet
+		oncode={enterCode}
+		ontype={() => codeInput?.focus()}
+		onclose={() => (scanning = false)}
+	/>
+{/if}

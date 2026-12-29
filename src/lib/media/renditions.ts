@@ -20,7 +20,7 @@ const GROUP_PHOTO_EDGE = 4096;
 const THUMB_EDGE = 480;
 
 /** `size` fitted within `edge` on its longest side, never enlarged. */
-function fit(size: PixelSize, edge: number): PixelSize {
+export function fit(size: PixelSize, edge: number): PixelSize {
 	const scale = Math.min(1, edge / Math.max(size.width, size.height));
 	return {
 		width: Math.max(1, Math.round(size.width * scale)),

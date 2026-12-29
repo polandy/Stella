@@ -4,7 +4,8 @@ import { CSP_DIRECTIVES, formActionDirective } from './csp';
 
 describe('the Content-Security-Policy', () => {
 	it('runs no script but Stella’s own and the nonced inline ones', () => {
-		expect(CSP_DIRECTIVES['script-src']).toEqual(['self']);
+		// WebAssembly for the barcode reader; never `unsafe-eval` or `unsafe-inline`.
+		expect(CSP_DIRECTIVES['script-src']).toEqual(['self', 'wasm-unsafe-eval']);
 		expect(CSP_DIRECTIVES['object-src']).toEqual(['none']);
 		expect(CSP_DIRECTIVES['frame-ancestors']).toEqual(['none']);
 	});

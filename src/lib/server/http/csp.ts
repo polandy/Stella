@@ -5,7 +5,7 @@ type CspDirectives = NonNullable<NonNullable<Config['csp']>['directives']>;
 // SvelteKit adds a nonce per inline script (docs/dev/04 §4.7); styles stay `unsafe-inline`, since transitions, `style=` and the print sheet write them and a style cannot run code; everything else is Stella's origin.
 export const CSP_DIRECTIVES: CspDirectives = {
 	'default-src': ['self'],
-	'script-src': ['self'],
+	'script-src': ['self', 'wasm-unsafe-eval'],
 	'style-src': ['self', 'unsafe-inline'],
 	// `data:` for the map's drawn badges, `blob:` for pictures being cropped, shared or exported.
 	'img-src': ['self', 'data:', 'blob:'],

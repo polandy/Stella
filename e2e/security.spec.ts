@@ -3,6 +3,9 @@ import { STUB_ISSUER } from './oidc';
 
 // The security baseline a browser receives (docs/dev/04 §4.7): the CSP, and a setup form shut once a household exists.
 
+/** Stella's origin, WebAssembly for the barcode reader and one nonce, nothing else. */
+const SCRIPT_SRC = /(?:^|; )script-src 'self' 'wasm-unsafe-eval' 'nonce-([^' ]+)'(?:;|$)/;
+
 // A visitor, not the suite's signed-in member: both checks are about what a stranger meets.
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -12,8 +15,10 @@ test('a page runs only scripts carrying its own nonce, and forms post only home'
 	const response = await page.goto('/login');
 	const csp = response?.headers()['content-security-policy'] ?? '';
 
-	const nonce = /script-src 'self' 'nonce-([^']+)'/.exec(csp)?.[1];
+	// The whole directive: a further source, `unsafe-eval` or `unsafe-inline` fails here.
+	const nonce = SCRIPT_SRC.exec(csp)?.[1];
 	expect(nonce, csp).toBeTruthy();
+	expect(csp).not.toMatch(/script-src-(elem|attr)/);
 	expect(csp).toContain("frame-ancestors 'none'");
 	expect(csp).toContain("object-src 'none'");
 	// Sign-out may hand over to the suite's identity provider (`oidc-stub.ts`), and to nowhere else.
