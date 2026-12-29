@@ -16,7 +16,7 @@ import type { RelationshipTieReads } from '../relationships/relationships';
 import type { OwnPersonReads } from '../shared/idea-on-person';
 import type { PersonFactReads } from './person-fact-reads';
 
-// `list_stock` and `suggest_stock` (docs/dev/features/gift-stock.md, *MCP tools*): what a client's own model matches with, read as the member; Stella calls no model here.
+// `list_stock` and `suggest_stock` (docs/dev/02 §2.28.14): what a client's own model matches with, read as the member; Stella calls no model here.
 
 export interface StockReadDeps {
 	stock: Pick<StockRepository, 'listVisibleTo' | 'findVisibleTo' | 'piecesVisibleTo'>;

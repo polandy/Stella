@@ -80,6 +80,19 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   `GiftGiversField` folded to *From us* until opened. The foot says *1 free afterwards* /
   *none free afterwards*, *Cancel*, and the primary *Assign* (*Assign 2* for several). A
   refusal stands in the sheet; on success the toast says *Assigned: …*.
+- **Coming up** on the assign sheet (from the stock only, not from a person): a small *Coming up in
+  the next 90 days* label and a bordered list under the search, per person the avatar, the name, the
+  cake icon for a birthday, *Birthday · 14 Feb 2027 · turns 8*, and the tick box at the right end
+  (checked row `bg-primary-soft`; unticked ones disabled once every free piece is taken). Ticking
+  keeps the tapped row where it is when the chips above wrap.
+- **The quiet line** under the ideas of the Gifts card, `text-sm --fg-muted` with the box icon:
+  *4 presents in the stock · Pick one for the birthday*, the second half a text button in
+  `--primary`.
+- **The picker** (`StockPickPanel`) opens in the card under the ideas, a `bg-bg` panel headed *From
+  the stock for the birthday · 12 Jan* with a close button: *Free, and the age fits* and *Also free*,
+  each a list of rows (36 px picture or box icon, title, *4 free · 3–6 · Office cupboard*, *Assign…*);
+  a row outside its ages is muted and says *outside the ages*. *From the stock…* in the ⋯ menu opens
+  it on an empty card too and brings it into view. It closes on the cross and after an assignment.
 - On a phone a FAB *+ Stock* sits above the bottom bar (`md:hidden`); `/gifts/stock?add` (the
   palette's *Add to stock*) opens the form at once. Toasts stand above the FAB, never over it.
 - Empty: `EmptyState` with the box icon, *Nothing in the stock yet.*, the hint and *Add to
@@ -93,6 +106,9 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
 Assigning reuses the bought gift whole, so the sheet asks only what a gift from the cupboard
 lacks: whom, when, and who gives. Occasions are chips, not a when picker, because presents from
 the stock go to birthdays and Christmas; anything finer is the gift's own *Assign…* later.
+
+On a person the picker stays in the card, beside the ideas it competes with, and the line is one
+sentence: a present in the cupboard is an offer, not a reminder.
 
 The stock is visited a few times a year, so it stays out of the navigation and joins the gift
 list as a tab, where a member already thinks about presents. Adding is built for one thumb in a

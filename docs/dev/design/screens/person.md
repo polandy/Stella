@@ -403,8 +403,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 #### Gifts card
 
 - After Activity and Notes, full width (docs/dev/02 §2.25). Its header: *+ Given* (ghost), the
-  card's own *+ Idea* disclosure, and a ⋯ menu holding *+ Received* and *Record several…*. No count
-  in the header.
+  card's own *+ Idea* disclosure, and a ⋯ menu holding *+ Received*, *Record several…* and *From the
+  stock…* (§5.5.21). No count in the header.
 - Three tabs in the segmented-pill look of the Immich page: *Ideas · n* (the open ideas,
   counted), *Given*, and *Received* only once there is one; arrow keys move between them.
 - A row: a square icon tile (a light bulb in `--accent-yellow` for an idea, the gift in
