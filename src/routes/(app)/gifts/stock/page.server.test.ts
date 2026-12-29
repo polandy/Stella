@@ -205,6 +205,14 @@ describe('editStock with a picture', () => {
 		]);
 	});
 
+	it('answers a form that stays in place, and still handles the picture', async () => {
+		const { sent, services } = recording();
+		expect(
+			await post('editStock', services, { ...fields, removePicture: 'yes', stays: '1' })
+		).toEqual({ kind: 'data', data: { changeSetId: null } });
+		expect(sent.map(([type]) => type)).toEqual(['stock.edit', 'stock.photoRemove']);
+	});
+
 	it('removes the picture when asked to', async () => {
 		const { sent, services } = recording();
 		expect(await post('editStock', services, { ...fields, removePicture: 'yes' })).toEqual(BACK);

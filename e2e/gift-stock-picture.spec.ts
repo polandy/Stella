@@ -152,6 +152,17 @@ test.describe('without a touch screen', () => {
 		await sheet.getByTestId('stock-save').click();
 		await expect(cardOf(page, title)).toHaveCount(1);
 		await expect(cardOf(page, title).getByTestId('stock-item-picture')).toHaveCount(0);
+
+		// What was there stays when the next file cannot be read.
+		await cardOf(page, title).getByTestId('stock-item-edit').click();
+		await pick(page, '#3da35d');
+		await sheet.getByTestId('stock-picture-file').setInputFiles({
+			name: 'broken.png',
+			mimeType: 'image/png',
+			buffer: Buffer.from('not a picture')
+		});
+		await expect(sheet.getByRole('alert')).toBeVisible();
+		await expect(sheet.getByTestId('stock-picture-remove')).toBeVisible();
 	});
 
 	test('a new item kept on the device takes its picture along', async ({ page }) => {
@@ -189,20 +200,35 @@ test.describe('without a touch screen', () => {
 		await expect(page.getByTestId('kept-stock')).toContainText(title);
 		await expect(cardOf(page, title)).toHaveCount(1);
 
-		await page.unroute(PHOTOS);
-		await page.reload();
+		// Home's panel lists the waiting picture too.
+		await page.goto('/');
 		await appReady(page);
+		const waiting = page.getByTestId('outbox').locator('article').filter({ hasText: title });
+		await expect(waiting).toContainText('into the gift stock');
+
+		await page.unroute(PHOTOS);
+		await openStock(page);
 		await expect(thumbnailOf(page, title)).toBeVisible();
 		await expect(page.getByTestId('kept-stock')).toHaveCount(0);
 	});
 });
 
-test('the picture of a private item is not served to another member', async ({ page, browser }) => {
+test('another member is served a shared picture and not a private one', async ({
+	page,
+	browser
+}) => {
 	await page.setViewportSize(PHONE);
 	await signIn(page);
-	const title = `Secret ${runLetters()}`;
+	const letters = runLetters();
+	const title = `Secret ${letters}`;
+	const open = `Open ${letters}`;
 	await openStock(page);
-	const sheet = await openForm(page, title);
+	let sheet = await openForm(page, open);
+	await pick(page, '#dddddd');
+	await sheet.getByTestId('stock-save').click();
+	const shared = await thumbnailOf(page, open).getAttribute('src');
+
+	sheet = await openForm(page, title);
 	await sheet.getByTestId('stock-private').check();
 	await pick(page, '#222222');
 	await sheet.getByTestId('stock-save').click();
@@ -211,6 +237,7 @@ test('the picture of a private item is not served to another member', async ({ p
 
 	const nina = await signInAsNina(browser);
 	try {
+		expect((await nina.request.get(shared!)).status()).toBe(200);
 		expect((await nina.request.get(address!)).status()).toBe(404);
 	} finally {
 		await nina.context().close();
