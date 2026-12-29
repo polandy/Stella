@@ -13,6 +13,13 @@ export const STOCK_DESCRIPTION_MAX = 600;
 export const descriptionText = (raw: string | null): string | null =>
 	raw?.replace(/\r\n?/g, '\n').trim() || null;
 
+/** The one day a stock card shows: the purchase day, else the day the item was captured. */
+export const cardDay = (item: {
+	boughtOn: string | null;
+	addedOn: string;
+}): { kind: 'bought' | 'added'; day: string } =>
+	item.boughtOn ? { kind: 'bought', day: item.boughtOn } : { kind: 'added', day: item.addedOn };
+
 /** A whole number as a form posted it: null when blank, `invalid` for anything else. */
 export function wholeFromForm(raw: string | null | undefined): number | null | 'invalid' {
 	const typed = (raw ?? '').trim();

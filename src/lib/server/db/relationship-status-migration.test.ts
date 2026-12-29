@@ -2,9 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { migrate } from './migrate';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { withMigrationsBefore } from '../testing/migrations-before';
 
 // The first table rebuild (docs/dev/02 §2.4): a null left or a copy the foreign keys refuse would stop the start, so it runs on Drizzle's migrator as `db/index.ts` does, where the pragma is not a no-op.
 
@@ -13,29 +11,14 @@ const STATUS_MIGRATION_TAG = '0008_tough_venom';
 const H = 'household-1';
 const U1 = 'user-1';
 
-interface Journal {
-	entries: { tag: string }[];
-}
-
 /** What a running installation has applied. */
-function migrationsBefore(tag: string): string {
-	const folder = mkdtempSync(join(tmpdir(), 'stella-migrations-'));
-	cpSync(MIGRATIONS, folder, { recursive: true });
-	const journalPath = join(folder, 'meta', '_journal.json');
-	const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as Journal;
-	journal.entries = journal.entries.slice(
-		0,
-		journal.entries.findIndex((entry) => entry.tag === tag)
-	);
-	writeFileSync(journalPath, JSON.stringify(journal));
-	return folder;
-}
-
 /** Four links, one per case the column can hold, on real people and type rows so the copy meets the foreign keys. */
 function householdBeforeTheMigration(): Database {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
-	migrate(drizzle(sqlite), { migrationsFolder: migrationsBefore(STATUS_MIGRATION_TAG) });
+	withMigrationsBefore(STATUS_MIGRATION_TAG, (migrationsFolder) =>
+		migrate(drizzle(sqlite), { migrationsFolder })
+	);
 
 	sqlite.query('INSERT INTO household (id, name) VALUES (?, ?)').run(H, 'Home');
 	sqlite

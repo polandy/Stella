@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 // The entry of the plan and full set jobs, run as ci.yml runs it.
 const repoRoot = join(import.meta.dir, '..');
@@ -76,8 +76,12 @@ describe('scripts/ci-full.ts verdict', () => {
 describe('scripts/ci-full.ts plan', () => {
 	const plan = (env: Record<string, string>) => {
 		const output = join(mkdtempSync(join(tmpdir(), 'ci-full-')), 'output');
-		const result = run('plan', { ...env, GITHUB_OUTPUT: output });
-		return { ...result, written: readFileSync(output, 'utf8') };
+		try {
+			const result = run('plan', { ...env, GITHUB_OUTPUT: output });
+			return { ...result, written: readFileSync(output, 'utf8') };
+		} finally {
+			rmSync(dirname(output), { recursive: true, force: true });
+		}
 	};
 
 	it('writes the mode and the costly flag', () => {
