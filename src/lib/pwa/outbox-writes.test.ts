@@ -97,6 +97,19 @@ describe('outboxWrites', () => {
 		expect(store.writes.needsSend(true)).toBe(false);
 	});
 
+	it('still reads the list when what it owes cannot be written, and goes on owing', async () => {
+		const store = takenStore();
+		store.fail(2);
+		await store.writes.putBackUnsent(batch);
+
+		expect((await store.writes.current()).map((item) => item.state)).toEqual([
+			'sending',
+			'sending'
+		]);
+		expect(store.errors).toEqual([new Error('quota'), new Error('quota')]);
+		expect(store.writes.needsSend(true)).toBe(true);
+	});
+
 	it('writes what it owes when the list is read again, and only reads otherwise', async () => {
 		const store = takenStore();
 		store.fail();

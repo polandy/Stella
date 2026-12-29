@@ -142,7 +142,7 @@ export const outbox = {
 		await outbox.send();
 	},
 
-	/** Another page was opened: a store that did not open so far is asked again, and what it holds shows and is sent. */
+	/** Another page was opened: a store that did not open so far is asked again, as is an owed put back, and what waits is sent. */
 	async pageOpened(): Promise<void> {
 		if (writes.needsSend(isPickedUp)) await outbox.send();
 	},

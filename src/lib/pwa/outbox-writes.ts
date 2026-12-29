@@ -36,8 +36,16 @@ export function outboxWrites({ update, read, failed }: OutboxWritesDeps) {
 		apply,
 		/** Whether another page opened is a reason to send: the store never opened, or a put back is owed. */
 		needsSend: (isPickedUp: boolean): boolean => !isPickedUp || owed.length > 0,
-		/** The stored list, writing first what is owed. */
-		current: (): Promise<OutboxItem[]> => (owed.length > 0 ? apply((items) => items) : read()),
+		/** The stored list, writing first what is owed; still read when that write fails. */
+		async current(): Promise<OutboxItem[]> {
+			if (owed.length === 0) return read();
+			try {
+				return await apply((items) => items);
+			} catch (error) {
+				failed(error);
+				return read();
+			}
+		},
 		/** Puts back what a send left out; the list as written, or null when it is now owed. */
 		async putBackUnsent(commands: readonly JsonCommand[]): Promise<OutboxItem[] | null> {
 			owed = [...owed, ...commands];
