@@ -142,6 +142,16 @@ describe('editing before it is sent', () => {
 		expect(revise(sent, 'a', moment('a').payload, 'x')).toBeNull();
 	});
 
+	it('holds an item taken for a send that has not left yet, but none whose photos are being sent', () => {
+		const sent = takeBatch(add(add([], 'a'), 'b'), 'u1', 10).items;
+		expect(states(hold(sent, 'a', 'tab-a', true)!)).toEqual([
+			['a', 'held'],
+			['b', 'sending']
+		]);
+		expect(hold([{ ...sent[0]!, delivered: true }], 'a', 'tab-a', true)).toBeNull();
+		expect(hold(sent, 'gone', 'tab-a', true)).toBeNull();
+	});
+
 	it('discards an item the member no longer wants', () => {
 		expect(states(discard(add(add([], 'a'), 'b'), 'a')!)).toEqual([['b', 'pending']]);
 	});

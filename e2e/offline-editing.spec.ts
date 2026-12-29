@@ -1,5 +1,5 @@
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
-import { addPerson, appReady, mention, openPerson, shutStella, signIn } from './app';
+import { addPerson, appReady, mention, nextTurnedAway, openPerson, shutStella, signIn } from './app';
 import { LINK, seedHousehold } from './seed';
 import { expect, test, type BrowserContext, type Locator, type Page } from './test';
 import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
@@ -381,6 +381,62 @@ test.describe('signed in', () => {
 			await expect(field(page)).toHaveValue('something new');
 		});
 	}
+
+	test('Edit pressed on a kept moment as a send starts opens it, and the send leaves it out', async ({
+		page,
+		context
+	}) => {
+		await shutStella(context);
+		const row = page.getByTestId('outbox').locator('article');
+		const refused = nextTurnedAway(page);
+		await mention(page, 'Lena', /Lena Brunner/);
+		await page.getByLabel('What happened?').pressSequentially('pressed as a send starts');
+		await page.getByRole('button', { name: /^Save/ }).click();
+		await refused;
+		await expect(row).toHaveAttribute('data-outbox-state', 'pending');
+		let sent = 0;
+		page.on('request', (request) => {
+			if (request.url().endsWith('/api/commands')) sent++;
+		});
+
+		const letSavesGo = await holdUpSaves(page);
+		await page.evaluate(() => window.dispatchEvent(new Event('online')));
+		await row.getByRole('button', { name: 'Edit' }).click();
+		await letSavesGo();
+
+		await expect(page.getByLabel('What happened?')).toHaveValue(/pressed as a send starts/);
+		await expect(row).toHaveAttribute('data-outbox-state', 'held');
+		expect(sent).toBe(0);
+	});
+
+	test('a note left open for editing offers no Edit on Home before its send is over', async ({
+		page,
+		context
+	}) => {
+		await addPerson(page, 'Flacka', 'Vogelsang');
+		await shutStella(context);
+		await keepNote(page, 'left while open');
+		await keptNote(page).getByRole('button', { name: 'Edit' }).click();
+		await expect(keptNote(page)).toHaveAttribute('data-outbox-state', 'held');
+
+		const letSavesGo = await holdUpSaves(page);
+		await page.getByRole('link', { name: 'Home' }).first().click();
+		const row = page.getByTestId('outbox').locator('article');
+		await expect(row).toHaveAttribute('data-outbox-state', 'held');
+		const states = await row.evaluateHandle((article) => {
+			const seen: (string | null)[] = [];
+			new MutationObserver(() => seen.push(article.getAttribute('data-outbox-state'))).observe(
+				article,
+				{ attributeFilter: ['data-outbox-state'] }
+			);
+			return seen;
+		});
+		const refused = nextTurnedAway(page);
+		await letSavesGo();
+		await refused;
+		await expect(row).toHaveAttribute('data-outbox-state', 'pending');
+		expect(await states.jsonValue()).toEqual(['sending', 'pending']);
+	});
 
 	test('opening a second kept moment on Home lets the first one go, and both arrive', async ({
 		page,
