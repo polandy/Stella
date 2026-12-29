@@ -1,9 +1,9 @@
 import { hasGiftDay } from '../../../gifts/gifts';
 import type { ProposedChange } from '../../../assistant/writes';
-import { countIn } from '../../../gifts/stock-fit';
 import type { When } from '../../../when/when';
 import type { ProposalDeps } from './proposals';
 import { field, Refused, type Built, type Context } from './proposal-records';
+import { buildStock } from './proposal-stock';
 
 // The slice 14 actions of a proposal (docs/dev/02 §2.28.14): a log entry, a group, the stock, and a record rewritten; an edit keeps whatever it does not name.
 
@@ -165,53 +165,9 @@ export async function buildAdded(
 				}
 			};
 		}
-		case 'stock_add': {
-			const said = countIn(change.text);
-			const title = change.count === undefined ? said.title : change.text;
-			const count = change.count ?? said.count;
-			return {
-				shown: {
-					fields: [
-						...field('title', title),
-						...field('count', String(count)),
-						...field('place', change.place),
-						...field('value', change.value?.toString())
-					],
-					effects: []
-				},
-				command: {
-					type: 'stock.add',
-					payload: {
-						title,
-						note: change.note ?? null,
-						url: null,
-						value: change.value ?? null,
-						count,
-						ageFrom: change.ageFrom ?? null,
-						ageTo: change.ageTo ?? null,
-						boughtOn: change.boughtOn ?? null,
-						boughtAt: change.boughtAt ?? null,
-						storedAt: change.place ?? null,
-						ean: null,
-						description: null,
-						visibility
-					}
-				}
-			};
-		}
+		case 'stock_add':
 		case 'stock_give':
-			return {
-				shown: { fields: field('occasion', change.occasion), effects: [] },
-				command: {
-					type: 'stock.assign',
-					payload: {
-						stockItemId: change.recordId,
-						contactIds: [personId],
-						occasion: change.occasion,
-						giver: null
-					}
-				}
-			};
+			return buildStock(deps, at, change, personId);
 		case 'gift_change': {
 			const gift = await giftOf(deps, at, change, personId, change.recordId);
 			// An idea has no day, and its occasion is asked when it is given.

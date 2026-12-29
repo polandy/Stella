@@ -383,8 +383,9 @@ it took a change for a question or the other way round, one tap switches: the ro
 text again.
 
 - The answer opens under the question: a few sentences, then **From your records**, links to
-  the notes, gift ideas, moments, to-dos and dates it drew on, so you can check each part with
-  one tap. Your own private entries are marked *private*.
+  the notes, gift ideas, moments, to-dos, dates and presents in the stock it drew on, so you can
+  check each part with one tap. Your own private entries are marked *private*. A present in the
+  stock is found by the words on it, its description among them.
 - The last line says what Stella looked up — *Looked up: Lea · the next 30 days* — or that it
   answered without looking anything up.
 - From anywhere, ⌘K (Ctrl+K) and type the question: **Ask Stella: “…”** opens Home with the question

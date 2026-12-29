@@ -339,9 +339,9 @@ New tools in the shared layer (`src/lib/assistant/tools.ts`, §2.28.10), for
 
 | Tool | Kind | Arguments | Does |
 |---|---|---|---|
-| `list_stock` | read | `free?` (only items with a free piece) | the items the token's member may see: id, title, note, count, free, ages, place, value, bought on/at, and per piece the `personId` and gift `id` |
-| `suggest_stock` | read | `stockId?` or `personId?` (one of them), `occasion?` | the matching context, not a model answer: for an item the candidate people with the facts above; for a person their facts and the free items. The outside client's own model does the matching — Stella never calls its model from MCP (no double model, no timeout stacked on a timeout) |
-| `add_stock_item` | write | `title`, `count?`, `note?`, `place?`, `value?`, `ageFrom?`, `ageTo?`, `boughtOn?`, `boughtAt?` | `stock.add`, shared |
+| `list_stock` | read | `free?` (only items with a free piece), `full?` | the items the token's member may see: id, title, note, count, free, ages, place, value, bought on/at, `ean`, `addedOn`, `description` (cut to 200 characters unless `full`), and per piece the `personId` and gift `id` |
+| `suggest_stock` | read | `stockId?` or `personId?` (one of them), `occasion?` | the matching context, not a model answer: for an item (its description whole) the candidate people with the facts above; for a person their facts and the free items. The outside client's own model does the matching — Stella never calls its model from MCP (no double model, no timeout stacked on a timeout) |
+| `add_stock_item` | write | `title`, `count?`, `note?`, `place?`, `value?`, `ageFrom?`, `ageTo?`, `boughtOn?`, `boughtAt?`, `ean?`, `description?` | `stock.add`, shared |
 | `assign_stock_item` | write | `stockId`, `personId`, `occasion?` (`birthday` \| `christmas` \| `now`) | `stock.assign` — the next birthday or Christmas Eve as the gift's when; a gift for a member's own person starts hidden from them |
 
 In the approved plan (`docs/dev/concepts/assistant-actions.md` §8) the two write tools are the changes

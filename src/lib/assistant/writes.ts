@@ -133,7 +133,9 @@ export const CHANGE_FIELDS = {
 		ageFrom: opt(Age),
 		ageTo: opt(Age),
 		boughtOn: opt(Day),
-		boughtAt: opt(Text)
+		boughtAt: opt(Text),
+		ean: opt(Text),
+		description: opt(Text)
 	},
 	stock_give: { personId: Id, recordId: Id, occasion: v.picklist(STOCK_OCCASIONS) },
 	gift_change: {

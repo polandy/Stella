@@ -272,7 +272,7 @@ function changesOf(sentence: string, person: string): RawChange[] {
 
 const UPCOMING_CUE = /birthday|geburtstag|coming up|upcoming|demnächst|bald/i;
 const GERMAN = /\b(?:was|wer|wann|wie|wo|hat|ist|sich|der|die|das|und)\b/i;
-const RECORD_LINE = /^(S\d+) \[\w+ · ([^·\]]+?)(?: · [^\]]*)?\]: (.*)$/gm;
+const RECORD_LINE = /^(S\d+) \[\w+(?: · (?!private\])([^·\]]+?))?(?: · [^\]]*)?\]: (.*)$/gm;
 
 /** The one lookup a question gets: a date cue, else a capitalised name past the first word. */
 function lookupFor(question: string) {
@@ -300,7 +300,7 @@ function answerQuestion(user: string, mayLookUp: boolean) {
 		};
 	return {
 		lookups: [],
-		answer: found.map(([, , person, text]) => `${person}: ${text}`).join('\n'),
+		answer: found.map(([, , person, text]) => (person ? `${person}: ${text}` : text)).join('\n'),
 		sources: found.map(([, ref]) => ref)
 	};
 }

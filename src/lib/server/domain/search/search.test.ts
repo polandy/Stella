@@ -101,7 +101,16 @@ function fakeRepo() {
 		searchStock: async (_v, q) => {
 			calls.push(`stock:${q}`);
 			return [
-				{ stockItemId: 's1', title: 'Kite', free: 2, storedAt: 'Attic', visibility: 'shared' }
+				{
+					stockItemId: 's1',
+					title: 'Kite',
+					free: 2,
+					storedAt: 'Attic',
+					description: null,
+					ageFrom: null,
+					ageTo: null,
+					visibility: 'shared'
+				}
 			];
 		},
 		searchMoments: async (_v, q) => {

@@ -102,6 +102,9 @@ export interface StockHit {
 	/** Pieces nobody the viewer sees has been given yet. */
 	free: number;
 	storedAt: string | null;
+	description: string | null;
+	ageFrom: number | null;
+	ageTo: number | null;
 	visibility: Visibility;
 }
 

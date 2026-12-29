@@ -20,6 +20,15 @@ describe('readChanges', () => {
 		});
 	});
 
+	it('takes a code and a description on a stock add, each optional', () => {
+		const add = { key: 'a', action: 'stock_add', text: 'Kite' } as const;
+		const read = readChanges([{ ...add, ean: ' 4002051741938 ', description: ' Red. ' }]);
+		expect(read).toEqual({
+			changes: [{ ...add, ean: '4002051741938', description: 'Red.', visibility: 'shared' }]
+		});
+		expect(refusal([add])).toBeNull();
+	});
+
 	it('refuses the whole proposal for a field the action does not take, naming the change', () => {
 		expect(refusal([note({ key: 'ok' }), note({ key: 'b', day: '2026-12-01' })])).toBe(
 			'Change b does not fit: day: Invalid key: Expected never but received "day".'

@@ -501,6 +501,23 @@ describe('createDemoModel, asked a question', () => {
 		});
 	});
 
+	it('cites a record about nobody, a private one too, without a name before it', async () => {
+		const lines = [
+			'S1 [stock]: Kite — 1 free',
+			'S2 [stock · private]: Tent — 1 free',
+			'S3 [note · Lea · private]: Moved'
+		];
+		expect(
+			await question('where is the kite?', [
+				{ lookup: { tool: 'search', argument: 'kite' }, lines }
+			])
+		).toEqual({
+			lookups: [],
+			answer: 'Kite — 1 free\nTent — 1 free\nLea: Moved',
+			sources: ['S1', 'S2', 'S3']
+		});
+	});
+
 	it('says it found nothing, in the question’s language, also on the last round', async () => {
 		const nothing = [{ lookup: { tool: 'search' as const, argument: 'x' }, lines: [] }];
 		expect(await question('Was wünscht sich Lea?', nothing)).toMatchObject({

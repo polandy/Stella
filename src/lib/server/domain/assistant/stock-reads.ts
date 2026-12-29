@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { cut } from '../../../assistant/ask-records';
 import { ARGUMENTS_NOT_FITTING, type ToolCall } from '../../../assistant/tools';
 import { partialDateOfDay } from '../../../dates/partial-date';
 import { daysBetween } from '../../../dates/month';
@@ -38,7 +39,10 @@ type Occasion = (typeof STOCK_OCCASIONS)[number];
 
 const Words = v.pipe(v.string(), v.trim(), v.minLength(1));
 const NOT_FITTING = { error: ARGUMENTS_NOT_FITTING };
-const StockArgs = v.object({ free: v.optional(v.boolean(), false) });
+const StockArgs = v.object({
+	free: v.optional(v.boolean(), false),
+	full: v.optional(v.boolean(), false)
+});
 const SuggestSchema = v.pipe(
 	v.object({
 		stockId: v.optional(Words),
@@ -58,7 +62,8 @@ async function stockOf(deps: StockReadDeps, viewer: Viewer) {
 }
 type Entry = Awaited<ReturnType<typeof stockOf>>[number];
 
-const itemView = (entry: Entry) => ({
+/** `whole` hands out the description uncut. */
+const itemView = (entry: Entry, whole: boolean) => ({
 	id: entry.id,
 	title: entry.title,
 	note: entry.note,
@@ -70,12 +75,22 @@ const itemView = (entry: Entry) => ({
 	value: entry.value,
 	boughtOn: entry.boughtOn,
 	boughtAt: entry.boughtAt,
+	ean: entry.ean,
+	addedOn: entry.addedOn,
+	description:
+		whole || entry.description === null ? entry.description : cut(entry.description, NOTE_LIMIT),
 	pieces: entry.pieces.map(({ contactId, giftId }) => ({ personId: contactId, id: giftId }))
 });
 
-export async function listStock(deps: StockReadDeps, viewer: Viewer, freeOnly: boolean) {
+export async function listStock(
+	deps: StockReadDeps,
+	viewer: Viewer,
+	freeOnly: boolean,
+	whole: boolean
+) {
 	const entries = await stockOf(deps, viewer);
-	return { items: entries.filter((one) => !freeOnly || one.free > 0).map(itemView) };
+	const shown = entries.filter((one) => !freeOnly || one.free > 0);
+	return { items: shown.map((one) => itemView(one, whole)) };
 }
 
 /** Everyone who may be a candidate: not the reader's own person, not somebody departed. */
@@ -214,7 +229,7 @@ async function forItem(
 		.slice(0, MORE_MOST);
 	const chosen = [...fits, ...more].slice(0, PEOPLE_MOST);
 	return {
-		item: itemView(entry),
+		item: itemView(entry, true),
 		candidates: await Promise.all(
 			chosen.map((one) => factsFor(deps, viewer, known, one, today, occasion))
 		)
@@ -246,7 +261,7 @@ export async function suggestStock(
 	);
 	return {
 		person: await factsFor(deps, viewer, known, person, today, occasion),
-		items: items.map(({ item, givenOn }) => ({ ...itemView(item), givenOn }))
+		items: items.map(({ item, givenOn }) => ({ ...itemView(item, false), givenOn }))
 	};
 }
 
@@ -262,7 +277,7 @@ export async function readStock(
 ): Promise<StockResult | { error: string }> {
 	if (call.name === 'list_stock') {
 		const args = v.safeParse(StockArgs, call.arguments);
-		return args.success ? listStock(deps, viewer, args.output.free) : NOT_FITTING;
+		return args.success ? listStock(deps, viewer, args.output.free, args.output.full) : NOT_FITTING;
 	}
 	const args = v.safeParse(SuggestSchema, call.arguments);
 	if (!args.success) return NOT_FITTING;
