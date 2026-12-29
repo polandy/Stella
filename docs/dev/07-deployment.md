@@ -362,6 +362,9 @@ If you use Traefik, add labels instead of a separate proxy config:
   `XFF_DEPTH` (number of proxies), or all visitors share the proxy's address. A proxy limit
   (Traefik `ratelimit`, nginx `limit_req`, Caddy `rate_limit`) on `POST /login` still adds a floor
   before the app. Add `Strict-Transport-Security` once the domain is HTTPS-only.
+- **Security headers the proxy must leave alone:** no `Permissions-Policy: camera=()` and no
+  `Content-Security-Policy` of its own, or the barcode scanner stops working
+  ([install guide](../user/install.md#running-it-behind-your-own-domain)).
 - **Body caps:** adapter-node has one `BODY_SIZE_LIMIT` for all routes, so the app holds requests
   without a session (login, setup) to 64 KiB by `Content-Length` and answers 413 (411 for a chunked
   body; an app form over the cap, told by `x-sveltekit-action`, is answered with the redirect to
