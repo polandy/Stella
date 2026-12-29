@@ -1,7 +1,8 @@
+import { unexpectedLog } from '../domain/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { registerFirstAdmin, type AuthUser } from '../auth/accounts';
@@ -45,7 +46,7 @@ beforeEach(async () => {
 			locale: 'en'
 		}
 	);
-	wiring = { config: { mediaDir }, db, clock, ids };
+	wiring = { log: unexpectedLog, config: { mediaDir }, db, clock, ids };
 });
 
 afterEach(async () => {
@@ -87,6 +88,21 @@ async function addGalleryPhoto(
 }
 
 describe('createMediaServices', () => {
+	it('reconciles the one directory: an old file no row names goes, a named one stays', async () => {
+		const media = createMediaServices(wiring);
+		const id = await addGalleryPhoto(media, await addPerson('Lea'));
+		for (const key of ['orphan.jpg', `${id}.jpg`]) {
+			await media.store.put(key, new Uint8Array([1]));
+			await utimes(join(mediaDir, key), new Date(0), new Date(0));
+		}
+
+		const report = await media.reconcile();
+
+		expect(report.removed).toEqual(['orphan.jpg']);
+		expect(await Bun.file(join(mediaDir, 'orphan.jpg')).exists()).toBe(false);
+		expect(await Bun.file(join(mediaDir, `${id}.jpg`)).exists()).toBe(true);
+	});
+
 	it('hands every photo use-case the one photo repository, and the gallery the one read model', () => {
 		const media = createMediaServices(wiring);
 		const { photos } = media.galleryUploadDeps;

@@ -1,3 +1,5 @@
+import type { Logger } from '../../log/logger';
+import { deleteLeftFiles } from '../left-files';
 import {
 	canDeleteContact,
 	canMergeContacts,
@@ -44,6 +46,7 @@ export interface DeleteContactDeps {
 	photoFiles: PhotoFileCascade;
 	ids: IdGenerator;
 	clock: Clock;
+	log: Pick<Logger, 'error'>;
 }
 
 /** Merging reads both records, then moves and logs everything in the repository's one write. */
@@ -146,10 +149,10 @@ export async function deleteContact(
 	);
 	if (files === null) return false;
 
-	for (const file of files) {
-		await deps.photoFiles.delete(file.filePath);
-		await deps.photoFiles.delete(file.thumbPath);
-	}
+	await deleteLeftFiles(
+		{ media: deps.photoFiles, log: deps.log },
+		files.flatMap((file) => [file.filePath, file.thumbPath])
+	);
 	return true;
 }
 

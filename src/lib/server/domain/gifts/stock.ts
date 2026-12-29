@@ -1,3 +1,5 @@
+import type { Logger } from '../../log/logger';
+import { deleteLeftFiles } from '../left-files';
 import { FULL_DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
 import { dayOfInstant, todayFor } from '../../../dates/today';
 import { RECEIPT_RETENTION_MS } from '../../../commands/retention';
@@ -108,6 +110,7 @@ export interface StockDeps {
 	media: Pick<MediaStore, 'delete'>;
 	ids: IdGenerator;
 	clock: Clock;
+	log: Pick<Logger, 'error'>;
 }
 
 /** What a stock item says, as a form or a command hands it over. */
@@ -310,13 +313,13 @@ export async function editStockItem(
 
 /** Remove an item the member can see: its free pieces and its picture go, its gifts stay with their people. */
 export async function removeStockItem(
-	deps: Pick<StockDeps, 'stock' | 'media'>,
+	deps: Pick<StockDeps, 'stock' | 'media' | 'log'>,
 	actor: GiftActor,
 	input: { stockItemId: string }
 ): Promise<{ stockItemId: string }> {
 	const { item } = await requireVisibleStockItem(deps, actor, input.stockItemId);
 	const file = await deps.stock.remove(actor.householdId, item.id);
-	if (file !== null) await deps.media.delete(file);
+	if (file !== null) await deleteLeftFiles(deps, [file]);
 	return { stockItemId: item.id };
 }
 

@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { describe, expect, it } from 'bun:test';
 import { ORPHAN_GRACE_MS, reconcileMedia, type StoredFile } from './reconcile';
 
@@ -9,7 +10,8 @@ function run(files: StoredFile[], referenced: string[]) {
 		clock: { now: () => NOW },
 		files: async () => files,
 		referencedKeys: async () => referenced,
-		remove: async (key) => void removed.push(key)
+		remove: async (key) => void removed.push(key),
+		log: unexpectedLog
 	});
 	return report.then((r) => ({ ...r, deleted: removed }));
 }
@@ -59,6 +61,27 @@ describe('reconcileMedia', () => {
 	it('reports a key used by two rows once', async () => {
 		const result = await run([], ['gone.jpg', 'gone.jpg']);
 		expect(result.missing).toEqual(['gone.jpg']);
+	});
+
+	it('goes on past a file it cannot delete, logging it and counting only what went', async () => {
+		const logged: unknown[][] = [];
+		const deleted: string[] = [];
+		const cause = new Error('EACCES');
+		const report = await reconcileMedia({
+			clock: { now: () => NOW },
+			files: async () =>
+				['a.jpg', 'b.jpg', 'c.jpg', 'kept.jpg'].map((key) => file(key, 2 * ORPHAN_GRACE_MS)),
+			referencedKeys: async () => ['kept.jpg'],
+			remove: async (key) => {
+				if (key === 'b.jpg') throw cause;
+				deleted.push(key);
+			},
+			log: { error: (...line) => void logged.push(line) }
+		});
+
+		expect(deleted).toEqual(['a.jpg', 'c.jpg']);
+		expect(report.removed).toEqual(['a.jpg', 'c.jpg']);
+		expect(logged).toEqual([['deleting a media file failed', { file: 'b.jpg' }, cause]]);
 	});
 
 	it('does nothing on an empty directory and no rows', async () => {

@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../domain/testing';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
@@ -35,6 +36,7 @@ const deps = () => ({
 	journal: createDrizzleJournalRepository(db, ids),
 	uow,
 	media: { delete: async () => {} },
+	log: unexpectedLog,
 	ids,
 	clock: fixedClock(1000)
 });

@@ -1,3 +1,4 @@
+import { unexpectedLog } from '#lib/server/domain/testing/index.js';
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import type { Locale } from '#lib/i18n/locales.js';
@@ -35,6 +36,7 @@ function entryPhotos() {
 	]);
 	const owners: Record<string, string> = { e1: 'u1', e2: 'u2' };
 	const deps: EntryPhotoDeps = {
+		log: unexpectedLog,
 		entries: {
 			async findOwnEntry(authorId, entryId) {
 				return owners[entryId] === authorId ? { contactId: 'anna', visibility: 'private' } : null;
@@ -137,6 +139,7 @@ describe('edit, taking photos off', () => {
 		return {
 			story: {
 				journalDeps: {
+					log: unexpectedLog,
 					uow: passThroughUnitOfWork,
 					journal: journalRepositoryWith({
 						listForContactVisibleTo: async () => entries,

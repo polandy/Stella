@@ -1,3 +1,4 @@
+import type { Logger } from '../../log/logger';
 import * as v from 'valibot';
 import type { Command, CommandType } from '../../../commands/commands';
 import type { CommandActor, CommandHandlers } from '../commands/dispatch';
@@ -42,6 +43,7 @@ interface MadeDeps {
 	stores: MadeStores;
 	handlers: CommandHandlers;
 	media: Pick<MediaStore, 'delete'>;
+	log: Pick<Logger, 'error'>;
 	clock: Clock;
 	ids: IdGenerator;
 }
@@ -207,7 +209,7 @@ async function takingAllGivesAway(
 
 /** Removes what the command made; false, with nothing removed, when any of it says something else since. */
 export async function madeBack(
-	{ stores, media, clock, ids }: MadeDeps,
+	{ stores, media, log, clock, ids }: MadeDeps,
 	actor: CommandActor,
 	contactId: string,
 	recordId: string,
@@ -227,7 +229,7 @@ export async function madeBack(
 		case 'stock': {
 			const found = await stockText(stores, actor, recordId);
 			if (!found || found.taken > 0 || !sameStock(found.written, made.written)) return false;
-			await removeStockItem({ ...stores, media }, actor, { stockItemId: recordId });
+			await removeStockItem({ ...stores, media, log }, actor, { stockItemId: recordId });
 			return true;
 		}
 		case 'stockRaise':

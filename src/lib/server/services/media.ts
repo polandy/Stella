@@ -1,3 +1,4 @@
+import type { Logger } from '../log/logger';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import type { Config } from '../config';
@@ -74,9 +75,10 @@ export interface MediaWiring {
 	db: BunSQLiteDatabase<typeof schema>;
 	clock: Clock;
 	ids: IdGenerator;
+	log: Pick<Logger, 'error'>;
 }
 
-export function createMediaServices({ config, db, clock, ids }: MediaWiring): MediaServices {
+export function createMediaServices({ config, db, clock, ids, log }: MediaWiring): MediaServices {
 	// One adapter per port; the photo writes are one repository every use-case shares.
 	const photos = createDrizzlePhotoRepository(db);
 	const gallery = createDrizzleGalleryPhotoReads(db);
@@ -94,21 +96,23 @@ export function createMediaServices({ config, db, clock, ids }: MediaWiring): Me
 				clock,
 				files: () => listMediaFiles(config.mediaDir),
 				referencedKeys: createDrizzleMediaReferences(db).referencedKeys,
-				remove: (key) => store.delete(key)
+				remove: (key) => store.delete(key),
+				log
 			}),
 		avatarDeps: uploadDeps,
 		importedPhotoDeps: { photos, media: store, clock },
-		galleryDeps: { gallery, photos, media: store, ids, clock },
+		galleryDeps: { gallery, photos, media: store, log, ids, clock },
 		framingDeps: {
 			gallery,
 			framings: createDrizzleFramingRepository(db),
 			media: store,
+			log,
 			ids,
 			clock
 		},
 		galleryUploadDeps: uploadDeps,
 		journalPhotoDeps: uploadDeps,
-		entryPhotoDeps: { ...uploadDeps, entries: createDrizzleOwnEntries(db) },
+		entryPhotoDeps: { ...uploadDeps, log, entries: createDrizzleOwnEntries(db) },
 		entryImmichPhotos: createDrizzleEntryImmichPhotoReads(db),
 		ownEntryImmichPhotos: createDrizzleOwnEntryImmichPhotos(db),
 		streamDeps: { stream: createDrizzleStreamRepository(db) },

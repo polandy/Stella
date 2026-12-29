@@ -1,3 +1,5 @@
+import type { Logger } from '../../log/logger';
+import { deleteLeftFiles } from '../left-files';
 import { canDeleteCircle, type Remover } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
@@ -49,6 +51,7 @@ export interface DeleteCircleDeps {
 	media: Pick<MediaStore, 'delete'>;
 	ids: IdGenerator;
 	clock: Clock;
+	log: Pick<Logger, 'error'>;
 }
 
 /** Whether the page offers *Delete circle…*; the write checks it again (`circleDeletableBy`). */
@@ -112,9 +115,12 @@ export async function deleteCircle(
 	);
 	if (files === null) throw new CircleGoneError();
 
-	for (const file of files) {
-		await deps.media.delete(file.filePath);
-		await deps.media.delete(file.thumbPath);
-		if (file.viewPath) await deps.media.delete(file.viewPath);
-	}
+	await deleteLeftFiles(
+		deps,
+		files.flatMap(({ filePath, thumbPath, viewPath }) => [
+			filePath,
+			thumbPath,
+			...(viewPath ? [viewPath] : [])
+		])
+	);
 }

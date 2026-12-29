@@ -1,3 +1,4 @@
+import { unexpectedLog } from '#lib/server/domain/testing/index.js';
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { createImmichMediaSigner } from '#lib/server/domain/immich/signed-media.js';
@@ -106,6 +107,7 @@ describe('edit, taking Immich photos off', () => {
 		return {
 			story: {
 				journalDeps: {
+					log: unexpectedLog,
 					uow: passThroughUnitOfWork,
 					journal: journalRepositoryWith({
 						listForContactVisibleTo: async () => entries,

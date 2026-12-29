@@ -1,3 +1,4 @@
+import type { Logger } from '../../log/logger';
 import type { Command, CommandPayloads } from '../../../commands/commands';
 export type { BirthValue, BirthValueStore } from './birth-values';
 import type { Viewer } from '../../access/visibility';
@@ -51,6 +52,7 @@ export interface InverseDeps {
 	handlers: CommandHandlers;
 	/** Where the files no row or set names any more are deleted. */
 	media: Pick<MediaStore, 'delete'>;
+	log: Pick<Logger, 'error'>;
 	clock: Clock;
 }
 

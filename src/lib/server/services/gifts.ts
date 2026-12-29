@@ -1,3 +1,4 @@
+import type { Logger } from '../log/logger';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import type { Config } from '../config';
@@ -62,6 +63,7 @@ export interface GiftWiring {
 	contacts: GiftDeps['contacts'];
 	/** Where the picture of a stock item is kept: the media context's store. */
 	media: Pick<MediaStore, 'put' | 'delete'>;
+	log: Pick<Logger, 'error'>;
 	/** From `GIFT_CURRENCY` (docs/dev/02 §2.25.16). */
 	currency: string;
 	/** From `PRODUCT_LOOKUP`. */
@@ -95,6 +97,7 @@ export function createGiftServices({
 	ids,
 	contacts,
 	media,
+	log,
 	currency,
 	productLookup,
 	demo,
@@ -120,6 +123,7 @@ export function createGiftServices({
 			stock,
 			pictures: createDrizzleStockPictureStore(db),
 			media,
+			log,
 			ids,
 			clock
 		},

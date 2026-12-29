@@ -1,4 +1,5 @@
 import type { CommandPayloads, CommandType } from '../../../commands/commands';
+import type { Logger } from '../../log/logger';
 import * as schema from '../../db/schema';
 import type { createServices } from '../../services/app-services';
 import { testConfig } from '../../testing/test-config';
@@ -9,11 +10,16 @@ import { sequentialIds } from './ids';
 const NOW = Date.UTC(2026, 11, 23, 9);
 
 /** The real services over an in-memory database: the members `u1` and `u2`, and Lea, whom both see. The test hands in `createServices`, which support files may not import. */
-export function changeSetDb(create: typeof createServices) {
+export function changeSetDb(create: typeof createServices, log?: Logger) {
 	const { db, sqlite } = testDb();
 	const clock = fixedClock(NOW);
 	const adapters = { db, sqlite, clock, ids: sequentialIds() };
-	const services = create({ config: testConfig(), ...adapters, version: '1.0.0' });
+	const services = create({
+		config: testConfig(),
+		...adapters,
+		version: '1.0.0',
+		...(log && { log })
+	});
 	db.insert(schema.household).values({ id: 'h1', name: 'H' }).run();
 	const users = ['u1', 'u2'].map((id) => ({
 		id,
