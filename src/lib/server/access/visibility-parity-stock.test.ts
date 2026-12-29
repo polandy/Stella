@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../domain/testing';
 import { describe, expect, it } from 'bun:test';
 import { giftStockItem } from '../db/schema';
 import { createDrizzlePhotoFileReads } from '../db/photo-file-reads';
@@ -32,6 +33,7 @@ describe('a raise never matches a hidden item', () => {
 		const { id, householdId } = VIEWERS[name]!;
 		const answer = await addStockItem(
 			{
+				log: unexpectedLog,
 				stock: createDrizzleStockRepository(db),
 				ids: sequentialIds('new'),
 				clock: fixedClock(Date.UTC(2050, 0, 1))

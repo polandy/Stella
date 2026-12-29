@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../domain/testing';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
@@ -50,7 +51,14 @@ beforeEach(async () => {
 			locale: 'en'
 		}
 	);
-	wiring = { db, clock, ids, contacts: createDrizzleContactRepository(db), media };
+	wiring = {
+		log: unexpectedLog,
+		db,
+		clock,
+		ids,
+		contacts: createDrizzleContactRepository(db),
+		media
+	};
 });
 
 const viewerOf = (user: AuthUser) => ({ id: user.id, householdId: user.householdId });

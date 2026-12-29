@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { describe, expect, it } from 'bun:test';
 import type { DeletedPhotoFiles, StoredPhoto } from './avatars';
 import {
@@ -23,6 +24,7 @@ function deps(entries: Record<string, OwnEntry & { authorId: string }> = {}) {
 	const deleted: string[] = [];
 	const photoFiles = new Map<string, DeletedPhotoFiles & { entryId: string; authorId: string }>();
 	const d: EntryPhotoDeps = {
+		log: unexpectedLog,
 		entries: {
 			async findOwnEntry(authorId, entryId) {
 				const entry = entries[entryId];

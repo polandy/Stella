@@ -1,3 +1,4 @@
+import type { Logger } from '../log/logger';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import { createDrizzleCircleArrangementReads } from '../db/circle-arrangement-reads';
@@ -74,6 +75,7 @@ export interface CircleWiring {
 	contacts: CutDeps['contacts'];
 	/** Where a circle photo's and a cut's bytes are kept; the media context owns the store. */
 	media: MediaStore;
+	log: Pick<Logger, 'error'>;
 }
 
 export function createCircleServices({
@@ -81,7 +83,8 @@ export function createCircleServices({
 	clock,
 	ids,
 	contacts,
-	media
+	media,
+	log
 }: CircleWiring): CircleServices {
 	const circles = createDrizzleCircleRepository(db);
 	const memberships = createDrizzleCircleMembershipReads(db);
@@ -110,11 +113,11 @@ export function createCircleServices({
 		circleMembershipDeps: { memberships },
 		memberRoleDeps: { circles, memberships, clock },
 		memberRemovalDeps: { circles, memberships },
-		circlePhotoDeps: { circlePhotos, circles, memberships, media, ids, clock },
+		circlePhotoDeps: { circlePhotos, circles, memberships, media, log, ids, clock },
 		renameRoleDeps: { circles, memberships, circlePhotos, clock },
-		cutDeps: { cuts, contacts, media, ids, clock },
+		cutDeps: { cuts, contacts, media, log, ids, clock },
 		circleDeletionDeps: { circles },
-		deleteCircleDeps: { circles, media, ids, clock },
+		deleteCircleDeps: { circles, media, log, ids, clock },
 		random: Math.random
 	};
 }

@@ -212,10 +212,13 @@ export const actions: Actions = {
 			// Only once the text is saved; a joined entry carries its photos along under `kept`. The files of one that *Undo* can bring back stay until it no longer can.
 			const staysOnDisk = isScripted && kept === parsed.output.id;
 			for (const photoId of parsed.output.removePhotoIds) {
-				const { entries, media } = locals.services.media.entryPhotoDeps;
+				const { entries, media, log } = locals.services.media.entryPhotoDeps;
 				if (staysOnDisk) await entries.deleteOwnEntryPhoto(viewer.id, kept, photoId);
 				else
-					await removePhotoFromOwnEntry({ entries, media }, viewer.id, { entryId: kept, photoId });
+					await removePhotoFromOwnEntry({ entries, media, log }, viewer.id, {
+						entryId: kept,
+						photoId
+					});
 			}
 			for (const assetId of parsed.output.unlinkImmichAssetIds) {
 				const deps = { entries: locals.services.media.ownEntryImmichPhotos };

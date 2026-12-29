@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { inEnglish } from '../../../i18n/phrase';
 import { InvalidGiftError } from './gifts';
@@ -33,6 +34,7 @@ beforeEach(() => {
 	counter = 0;
 	pieces = [];
 	deps = {
+		log: unexpectedLog,
 		stock: {
 			async insert(item) {
 				items.set(item.id, { item, hidden: 0, assigned: 0, given: 0, photoId: null });

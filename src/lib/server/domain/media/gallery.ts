@@ -1,3 +1,5 @@
+import type { Logger } from '../../log/logger';
+import { deleteLeftFiles } from '../left-files';
 import { TranslatableError } from '../../../i18n/translatable';
 import { phrase } from '../../../i18n/phrase';
 import type { Remover, Viewer, Visibility } from '../../access/visibility';
@@ -42,6 +44,7 @@ export interface GalleryDeps {
 	media: Pick<MediaStore, 'delete'>;
 	ids: IdGenerator;
 	clock: Clock;
+	log: Pick<Logger, 'error'>;
 }
 
 /** The gallery photos of a contact that this viewer may see: favourites first, then newest first. */
@@ -104,7 +107,7 @@ export async function setGalleryPhotoVisibility(
 
 /** Deletes a photo and its files (uploader, or admin on a shared one), row first, the harmless direction of a failure; another's removal is told to the household. */
 export async function removeGalleryPhoto(
-	deps: Pick<GalleryDeps, 'photos' | 'media' | 'ids' | 'clock'>,
+	deps: Pick<GalleryDeps, 'photos' | 'media' | 'log' | 'ids' | 'clock'>,
 	remover: Remover,
 	photoId: string
 ): Promise<boolean> {
@@ -113,9 +116,9 @@ export async function removeGalleryPhoto(
 	const audit = removalAudit(deps, remover, 'photo', found);
 	const removed = await deps.photos.deleteRemovableGalleryPhoto(remover, photoId, audit);
 	if (!removed) return false;
-	for (const files of removed) {
-		await deps.media.delete(files.filePath);
-		await deps.media.delete(files.thumbPath);
-	}
+	await deleteLeftFiles(
+		deps,
+		removed.flatMap((files) => [files.filePath, files.thumbPath])
+	);
 	return true;
 }

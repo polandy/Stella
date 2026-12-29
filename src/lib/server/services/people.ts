@@ -1,3 +1,4 @@
+import type { Logger } from '../log/logger';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { AccountRepository } from '../auth/accounts';
 import type { Clock } from '../clock';
@@ -66,6 +67,7 @@ export interface PeopleWiring {
 	kinship: SurnameReviewDeps['kinship'];
 	/** Where a deleted person's photo bytes are unlinked; the media context owns the store. */
 	media: DeleteContactDeps['photoFiles'];
+	log: Pick<Logger, 'error'>;
 }
 
 export function createPeopleServices({
@@ -74,7 +76,8 @@ export function createPeopleServices({
 	ids,
 	accounts,
 	kinship,
-	media
+	media,
+	log
 }: PeopleWiring): PeopleServices {
 	const contacts = createDrizzleContactRepository(db);
 	const directory = createDrizzleContactDirectoryReads(db);
@@ -93,7 +96,7 @@ export function createPeopleServices({
 		contactDeps,
 		contactDirectoryDeps: { directory },
 		contactNameDeps: { contactNames },
-		deleteContactDeps: { ...contactDeps, photoFiles: media },
+		deleteContactDeps: { ...contactDeps, photoFiles: media, log },
 		nameDeps,
 		lastNameDeps: nameDeps,
 		surnameReviewDeps: {

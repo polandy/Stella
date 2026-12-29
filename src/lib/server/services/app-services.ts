@@ -69,10 +69,13 @@ export interface AppServices {
 /** What the graph is built from; a context reading another's repository (people: auth's accounts, kinship, media's store; circles, story: contacts, store; gifts, todos, plans, records: contacts; story, records: gifts', todos', plans'; archive: media's store, gifts' conversion; immich: contacts, media's avatar deps; nextcloud: media's store and avatar deps; assistant: the directory, *Ask*'s reads and gifts' own people; mcp: the same reads and offline's command deps; changeSets: offline's handlers and the records' reads; offline: the contexts its handlers call) gets it from here, so each repository exists once. */
 export type ServicesWiring = AuthWiring &
 	RelationshipWiring &
-	MediaWiring &
-	Omit<PeopleWiring, 'accounts' | 'kinship' | 'media'> &
-	Omit<CircleWiring, 'contacts' | 'media'> &
-	Omit<StoryWiring, 'contacts' | 'directory' | 'media' | 'gifts' | 'todos' | 'plans' | 'uow'> &
+	Omit<MediaWiring, 'log'> &
+	Omit<PeopleWiring, 'accounts' | 'kinship' | 'media' | 'log'> &
+	Omit<CircleWiring, 'contacts' | 'media' | 'log'> &
+	Omit<
+		StoryWiring,
+		'contacts' | 'directory' | 'media' | 'gifts' | 'todos' | 'plans' | 'uow' | 'log'
+	> &
 	Omit<NoteWiring, 'uow'> &
 	Omit<RecordWiring, 'contacts' | 'todos' | 'gifts' | 'plans'> &
 	HouseholdWiring &
@@ -94,7 +97,7 @@ export type ServicesWiring = AuthWiring &
 	/** Absent, errors still go to the console. */
 	{ log?: Logger } & Omit<
 		GiftWiring,
-		'contacts' | 'media' | 'currency' | 'productLookup' | 'demo'
+		'contacts' | 'media' | 'currency' | 'productLookup' | 'demo' | 'log'
 	> & {
 		config: GiftWiringConfig;
 	} & Omit<TodoWiring, 'contacts'> &
@@ -105,20 +108,24 @@ export function createServices(wiring: ServicesWiring): AppServices {
 	const build = wiring.build ?? (() => ({ version: wiring.version, whatsNew: '' }));
 	const auth = createAuthServices({ ...wiring, build });
 	const relationships = createRelationshipServices(wiring);
-	const media = createMediaServices(wiring);
+	const log = wiring.log ?? createLogger({ format: 'text', level: 'error' }, consoleOutput);
+	const media = createMediaServices({ ...wiring, log });
 	const people = createPeopleServices({
 		...wiring,
+		log,
 		accounts: auth.accounts,
 		kinship: relationships.kinship,
 		media: media.store
 	});
 	const circles = createCircleServices({
 		...wiring,
+		log,
 		contacts: people.contacts,
 		media: media.store
 	});
 	const gifts = createGiftServices({
 		...wiring,
+		log,
 		contacts: people.contacts,
 		media: media.store,
 		currency: wiring.config.giftCurrency,
@@ -130,6 +137,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 	const uow = createSqliteUnitOfWork(wiring.db, wiring.sqlite);
 	const story = createStoryServices({
 		...wiring,
+		log,
 		uow,
 		contacts: people.contacts,
 		directory: people.directory,
@@ -204,7 +212,6 @@ export function createServices(wiring: ServicesWiring): AppServices {
 	});
 	const release = createReleaseServices(wiring);
 	const health = createHealthServices(wiring);
-	const log = wiring.log ?? createLogger({ format: 'text', level: 'error' }, consoleOutput);
 	const offline = createOfflineServices({
 		...wiring,
 		log,

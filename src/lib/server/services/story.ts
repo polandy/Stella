@@ -1,3 +1,4 @@
+import type { Logger } from '../log/logger';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import { createDrizzleEntryTagReads } from '../db/entry-tag-reads';
@@ -46,6 +47,7 @@ export interface StoryWiring {
 	todos: StoryDeps['todos'];
 	/** The done outing ideas the story shows; the plans context owns the repository. */
 	plans: StoryDeps['plans'];
+	log: Pick<Logger, 'error'>;
 }
 
 export function createStoryServices({
@@ -58,7 +60,8 @@ export function createStoryServices({
 	media,
 	gifts,
 	todos,
-	plans
+	plans,
+	log
 }: StoryWiring): StoryServices {
 	const journal = createDrizzleJournalRepository(db, ids);
 	const interactions = createDrizzleInteractionRepository(db);
@@ -67,7 +70,7 @@ export function createStoryServices({
 		journal,
 		interactions,
 		entryTags: createDrizzleEntryTagReads(db),
-		journalDeps: { journal, uow, media, ids, clock },
+		journalDeps: { journal, uow, media, ids, clock, log },
 		interactionDeps: { interactions, ids, clock },
 		captureMomentDeps: { contacts, directory, journal, uow, ids, clock },
 		storyDeps: { journal, interactions, gifts, todos, plans }

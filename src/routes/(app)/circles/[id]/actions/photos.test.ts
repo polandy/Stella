@@ -1,3 +1,4 @@
+import { unexpectedLog } from '#lib/server/domain/testing/index.js';
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import type {
@@ -145,6 +146,7 @@ function household({
 		circles: {
 			circleDeps: { circles, ids: sequentialIds(), clock: fixedClock(NOW) },
 			circlePhotoDeps: {
+				log: unexpectedLog,
 				circlePhotos,
 				circles,
 				memberships: inMemoryCircleMemberships(members),
@@ -153,6 +155,7 @@ function household({
 				clock: fixedClock(NOW)
 			},
 			cutDeps: {
+				log: unexpectedLog,
 				cuts: cutRepositoryWith({
 					findVisibleGroupPhoto: async (_viewer, id) => (group?.id === id ? group : null),
 					replaceCut: async (c) => (cuts.push(c), [])

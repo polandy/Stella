@@ -1,3 +1,5 @@
+import type { Logger } from '../../log/logger';
+import { deleteLeftFiles } from '../left-files';
 import type { Visibility } from '../../access/visibility';
 import type { DeletedPhotoFiles, MediaStore } from './avatars';
 import {
@@ -30,6 +32,7 @@ export interface OwnEntries {
 export interface EntryPhotoDeps extends JournalPhotoDeps {
 	entries: OwnEntries;
 	media: Pick<MediaStore, 'put' | 'delete'>;
+	log: Pick<Logger, 'error'>;
 }
 
 /** Add a photo to the author's own entry; its id, or null when the entry is not theirs. */
@@ -50,13 +53,12 @@ export async function addPhotoToOwnEntry(
 
 /** Takes a photo off the author's entry, row first: if unlinking fails, it is already gone from every view. */
 export async function removePhotoFromOwnEntry(
-	deps: Pick<EntryPhotoDeps, 'entries' | 'media'>,
+	deps: Pick<EntryPhotoDeps, 'entries' | 'media' | 'log'>,
 	authorId: string,
 	input: { entryId: string; photoId: string }
 ): Promise<boolean> {
 	const files = await deps.entries.deleteOwnEntryPhoto(authorId, input.entryId, input.photoId);
 	if (!files) return false;
-	await deps.media.delete(files.filePath);
-	await deps.media.delete(files.thumbPath);
+	await deleteLeftFiles(deps, [files.filePath, files.thumbPath]);
 	return true;
 }

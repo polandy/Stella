@@ -79,7 +79,7 @@ export function createChangeSetServices(wiring: ChangeSetWiring): ChangeSetServi
 			moments: {
 				removeUntouched: (actor, { entryId, digest, photos = [], immichAssetIds = [] }, media) =>
 					removeUntouchedEntry(
-						{ ...journal, media },
+						{ ...journal, media, log },
 						{ id: actor.userId, householdId: actor.householdId, isAdmin: false },
 						entryId,
 						{ digest, photos, immichAssetIds }

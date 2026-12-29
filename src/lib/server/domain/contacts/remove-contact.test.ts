@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { describe, expect, it } from 'bun:test';
 import type { Visibility } from '../../access/visibility';
 import type { ActivityOf } from '../activity/activity';
@@ -69,6 +70,7 @@ describe('deleteContact', () => {
 				{
 					contacts: f.repo,
 					photoFiles: { delete: async (p: string) => void removedFiles.push(p) },
+					log: unexpectedLog,
 					ids: sequentialIds('log-1'),
 					clock
 				},
@@ -103,6 +105,7 @@ describe('deleteContact', () => {
 			{
 				contacts: f.repo,
 				photoFiles: { delete: async () => {} },
+				log: unexpectedLog,
 				ids: sequentialIds('log-1'),
 				clock
 			},
@@ -121,6 +124,7 @@ describe('deleteContact', () => {
 			{
 				contacts: f.repo,
 				photoFiles: { delete: async (p: string) => void removedFiles.push(p) },
+				log: unexpectedLog,
 				ids: sequentialIds('log-1'),
 				clock
 			},
@@ -137,6 +141,7 @@ describe('deleteContact', () => {
 		const deps = {
 			contacts: f.repo,
 			photoFiles: { delete: async (p: string) => void removedFiles.push(p) },
+			log: unexpectedLog,
 			ids: sequentialIds('log-1'),
 			clock
 		};
@@ -158,6 +163,7 @@ describe('deleteContact', () => {
 		const deps = {
 			contacts: f.repo,
 			photoFiles: { delete: async (p: string) => void removedFiles.push(p) },
+			log: unexpectedLog,
 			ids: sequentialIds('log-1'),
 			clock
 		};

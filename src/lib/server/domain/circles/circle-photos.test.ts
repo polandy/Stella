@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { describe, expect, it } from 'bun:test';
 import type { Viewer } from '../../access/visibility';
 import { CaptionTooLongError, CAPTION_MAX_LENGTH } from '../media/gallery';
@@ -102,6 +103,7 @@ function deps(
 	};
 
 	const d: CirclePhotoDeps = {
+		log: unexpectedLog,
 		circlePhotos,
 		circles: {
 			async getVisibleTo() {
