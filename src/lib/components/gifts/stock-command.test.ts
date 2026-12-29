@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator, loadCatalog } from '#lib/i18n/translate.js';
-import { parseStockAdded, readStockForm, stockAddCommand, stockAddedText } from './stock-command';
+import {
+	fillFromCode,
+	holdsMoreFields,
+	parseStockAdded,
+	readStockForm,
+	stockAddCommand,
+	stockAddedText,
+	type StockFormItem
+} from './stock-command';
 
 const formOf = (fields: Record<string, string>) => {
 	const data = new FormData();
@@ -133,6 +141,78 @@ describe('stockAddCommand', () => {
 		expect(stockAddCommand(formOf({ count: '2' }), 'c1')).toBeNull();
 		expect(stockAddCommand(formOf({ title: 'Kite', count: '0' }), 'c1')).toBeNull();
 		expect(stockAddCommand(formOf({ title: 'Kite', count: '1', value: 'a lot' }), 'c1')).toBeNull();
+	});
+});
+
+describe('holdsMoreFields', () => {
+	const empty = { note: null, url: null, value: null, ageFrom: null, ageTo: null, boughtAt: null };
+	const item = (over: object): StockFormItem => ({ ...plain, ...empty, ...over });
+
+	it('is false for a new item and one with nothing folded away', () => {
+		expect(holdsMoreFields(null)).toBe(false);
+		expect(holdsMoreFields(item({}))).toBe(false);
+	});
+
+	it('is true for any one folded field, zero included', () => {
+		for (const over of [
+			{ note: 'n' },
+			{ url: 'u' },
+			{ value: 0 },
+			{ ageFrom: 3 },
+			{ ageTo: 6 },
+			{ boughtAt: 's' }
+		])
+			expect(holdsMoreFields(item(over))).toBe(true);
+	});
+});
+
+const plain: StockFormItem = {
+	id: 's1',
+	createdBy: 'u1',
+	visibility: 'shared',
+	title: 'Kite',
+	note: null,
+	url: null,
+	value: null,
+	count: 1,
+	ageFrom: null,
+	ageTo: null,
+	boughtOn: '2026-12-01',
+	boughtAt: null,
+	storedAt: 'Attic',
+	ean: null,
+	description: null,
+	photoId: null,
+	addedOn: '2026-12-01'
+};
+
+describe('fillFromCode', () => {
+	const sent = (fields: Record<string, string>, stored: string | null = null) => {
+		const data = formOf({ count: '1', ...fields });
+		fillFromCode(data, stored);
+		return stockAddCommand(data, 'c1')?.payload;
+	};
+
+	it('sends the code normalised, a UPC-A as EAN-13', () => {
+		expect(sent({ title: 'Kite', ean: '40020517 41938' })?.ean).toBe('4002051741938');
+		expect(sent({ title: 'Kite', ean: '036000291452' })?.ean).toBe('0036000291452');
+	});
+
+	it('names an item after its code when no title is typed', () => {
+		expect(sent({ title: '  ', ean: '4002051741938' })?.title).toBe('4002051741938');
+		expect(sent({ title: 'Kite', ean: '4002051741938' })?.title).toBe('Kite');
+	});
+
+	it('leaves a bad code and a missing title for the refusal', () => {
+		expect(sent({ title: '', ean: '' })).toBeUndefined();
+		const data = formOf({ title: '', ean: '4002051741939' });
+		fillFromCode(data, null);
+		expect([data.get('title'), data.get('ean')]).toEqual(['', '4002051741939']);
+	});
+
+	it('counts one more under the stored title, with no description', () => {
+		const payload = sent({ ean: '4002051741938', description: 'typed before' }, 'Abgestaubt!');
+		expect(payload).toMatchObject({ title: 'Abgestaubt!', description: null });
 	});
 });
 

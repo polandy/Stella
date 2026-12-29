@@ -1,7 +1,15 @@
 import { issueCommand } from '../commands/issue.svelte';
 import { outbox } from '../pwa/outbox.svelte';
-import { tapSlot } from './code-form';
-import { keptPictures, pictureChange, pictureSlot, type PickedPicture } from './stock-picture-pick';
+import { processStockPicture } from '../media/process-image';
+import { ulid } from 'ulid';
+import { pictureAfterAnswer, tapSlot, type CodeAnswer } from './code-form';
+import {
+	keptPictures,
+	pictureChange,
+	pictureSlot,
+	suggestedPictures,
+	type PickedPicture
+} from './stock-picture-pick';
 
 // The stock form's picture, between its row and its save; what it decides is in `stock-picture-pick.ts`.
 
@@ -23,20 +31,30 @@ export class StockPicture {
 
 	take(picked: PickedPicture): void {
 		this.picked = picked;
-		this.slot = pictureSlot(picked.photo.id);
+		this.slot = { ...this.slot, own: true };
 	}
 
-	remove(): void {
+	/** One tap: the own picture goes, or the suggestion is left out or taken back. */
+	tap(): void {
 		this.slot = tapSlot(this.slot);
+	}
+
+	answer(answer: CodeAnswer | null): void {
+		this.slot = pictureAfterAnswer(this.slot, answer);
 	}
 
 	get change() {
 		return pictureChange(this.slot, this.picked, this.storedId);
 	}
 
-	/** The photos that follow a new item's add. */
-	get kept() {
-		return keptPictures(this.slot, this.picked);
+	/** The photos that follow a new item's add: the picked file, else the suggestion on show. */
+	async kept() {
+		const own = keptPictures(this.slot, this.picked);
+		if (own.length > 0) return own;
+		this.busy = true;
+		const suggested = await suggestedPictures(this.slot, ulid(), processStockPicture);
+		this.busy = false;
+		return suggested;
 	}
 
 	/** Read at the tap, as the form may hold another item by the time Stella answers; run it once the edit is saved. */

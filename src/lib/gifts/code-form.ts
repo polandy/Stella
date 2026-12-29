@@ -38,8 +38,7 @@ export function codeStrip(input: {
 }): CodeStrip {
 	const reading = readProductCode(input.text);
 	if (!reading.ok) return reading.reason === 'empty' ? 'hint' : 'bad';
-	if (!input.online) return 'later';
-	if (input.answer === null) return 'looking';
+	if (input.answer === null) return input.online ? 'looking' : 'later';
 	switch (input.answer.status) {
 		case 'unavailable':
 			return 'later';
@@ -58,13 +57,14 @@ export function titleToSave(input: { typedTitle: string; text: string }): string
 	return reading.ok ? reading.code : '';
 }
 
-/** A found title fills only a field nobody touched. */
+/** A field nobody touched holds what the answer found, or nothing. */
 export function titleAfterAnswer(input: {
 	current: string;
 	touched: boolean;
-	answer: CodeAnswer;
+	answer: CodeAnswer | null;
 }): string {
-	return input.answer.status === 'found' && !input.touched ? input.answer.title : input.current;
+	if (input.touched) return input.current;
+	return input.answer?.status === 'found' ? input.answer.title : '';
 }
 
 /** The description field's text and what the last answer brought for it. */
