@@ -118,6 +118,11 @@ UPDATE_CHECK=true                             # Settings → About says when a n
 UPDATE_FEED_URL=                              # leave empty: Stella's own releases. A fork points this at its own
                                               # `releases/latest`; the e2e suite points it at a local stub
 
+# --- Looking product codes up (off by default; docs/dev/02 §2.25.17) ---
+PRODUCT_LOOKUP=false                          # true: a code for the gift stock is sent to the German National
+                                              # Library and UPCitemdb, and the server loads the product picture
+                                              # from the address they name. Nothing about the household is sent.
+
 # --- Immich (optional; docs/dev/02 §2.24, install.md) ---
 IMMICH_URL=                                   # empty: no Immich, and the feature appears nowhere. Otherwise how the
                                               # server reaches Immich — best its internal address on a shared

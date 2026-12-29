@@ -53,6 +53,7 @@ function build() {
 		debugPages: raw.DEBUG_PAGES,
 		giftCurrency: raw.GIFT_CURRENCY.trim(),
 		updateCheck: raw.UPDATE_CHECK,
+		productLookup: raw.PRODUCT_LOOKUP,
 		updateFeedUrl: raw.UPDATE_FEED_URL,
 		immich: readImmichConfig(raw),
 		nextcloud: readNextcloudConfig(raw),

@@ -90,10 +90,9 @@ export type ServicesWiring = AuthWiring &
 	ReleaseWiring &
 	HealthWiring &
 	Omit<OfflineWiring, 'contexts'> &
-	Omit<GiftWiring, 'contacts' | 'media' | 'currency'> & { config: GiftWiringConfig } & Omit<
-		TodoWiring,
-		'contacts'
-	> &
+	Omit<GiftWiring, 'contacts' | 'media' | 'currency' | 'productLookup' | 'demo'> & {
+		config: GiftWiringConfig;
+	} & Omit<TodoWiring, 'contacts'> &
 	Omit<PlanWiring, 'contacts'>;
 
 /** Wires every grouped context. Pure assembly: no I/O beyond what the adapters do when used. */
@@ -117,7 +116,9 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		...wiring,
 		contacts: people.contacts,
 		media: media.store,
-		currency: wiring.config.giftCurrency
+		currency: wiring.config.giftCurrency,
+		productLookup: wiring.config.productLookup,
+		demo: wiring.config.seedDemo
 	});
 	const todos = createTodoServices({ ...wiring, contacts: people.contacts });
 	const plans = createPlanServices({ ...wiring, contacts: people.contacts });
