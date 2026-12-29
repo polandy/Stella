@@ -2,7 +2,7 @@ import type { PendingSink } from '../sync/pending-work';
 import { whilePending } from '../sync/pending';
 import { removalKey, type RemovalKind } from './keys';
 import type { Removal } from './pending-removals';
-import { ActionFailedError, submitAction, type ActionFetch } from './submit-action';
+import { ActionFailedError, actionAt, submitAction, type ActionFetch } from './submit-action';
 
 // Outside the component because it holds a rule: only the commit counts as work (docs/dev/05 §5.7).
 
@@ -20,6 +20,8 @@ export interface RemovalRequest {
 }
 
 export interface DeferredRemovalDeps {
+	/** The address the button was pressed at, which a relative `action` is meant for. */
+	address: string;
 	fetch: ActionFetch;
 	/** Brings the screen behind the removal up to date — `invalidateAll` in the app. */
 	reload: () => Promise<void>;
@@ -44,9 +46,11 @@ export async function removeThroughAction(
 /** Nothing happens until the store calls `commit` (window closed or page left); a failed commit rejects and the row comes back. */
 export function deferredRemoval(request: RemovalRequest, deps: DeferredRemovalDeps): Removal {
 	const { fetch, reload, pending } = deps;
+	// Read now: a *Back* moves the address before the router has stepped forward again.
+	const action = actionAt(deps.address, request.action);
 	const remove = async () => {
 		try {
-			await removeThroughAction(fetch, request.action, request.body);
+			await removeThroughAction(fetch, action, request.body);
 		} catch (error) {
 			// A refusal says the page is stale, so it is brought up to date before the reason shows.
 			if (error instanceof ActionFailedError && error.answer !== undefined) await reload();

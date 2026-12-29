@@ -72,7 +72,7 @@ const request = (body = new FormData()) => ({
 
 describe('deferredRemoval', () => {
 	it('names the item the way the list around it does, and says what the toast says', () => {
-		const { address, fetch, reload } = trail();
+		const { fetch, reload } = trail();
 		const removal = deferredRemoval(request(), { address, fetch, reload });
 
 		expect(removal.key).toBe('date:date-1');
@@ -101,12 +101,9 @@ describe('deferredRemoval', () => {
 
 	it('posts to the page it was pressed on, however late the send comes', async () => {
 		const { calls, fetch, reload } = trail();
-		let shown = 'http://stella.test/contacts/c1?tab=gifts';
-		const removal = deferredRemoval(request(), { address: shown, fetch, reload });
+		const pressedAt = 'http://stella.test/contacts/c1?tab=gifts';
 
-		// A Back moves the address before the router has stepped forward again.
-		shown = 'http://stella.test/contacts';
-		await removal.commit();
+		await deferredRemoval(request(), { address: pressedAt, fetch, reload }).commit();
 
 		expect(calls[0]).toBe('post /contacts/c1?/removeDate');
 	});
@@ -154,7 +151,11 @@ describe('deferredRemoval', () => {
 			const calls: string[] = [];
 			const { removals, failures } = store();
 			removals.remove(
-				deferredRemoval(request(), { address, fetch, reload: async () => void calls.push('reload') })
+				deferredRemoval(request(), {
+					address,
+					fetch,
+					reload: async () => void calls.push('reload')
+				})
 			);
 
 			await removals.flush();
@@ -176,7 +177,11 @@ describe('deferredRemoval', () => {
 		for (const fetch of [broken.fetch, offline]) {
 			const { removals, failures } = store();
 			removals.remove(
-				deferredRemoval(request(), { address, fetch, reload: async () => void reloads.push('reload') })
+				deferredRemoval(request(), {
+					address,
+					fetch,
+					reload: async () => void reloads.push('reload')
+				})
 			);
 			await removals.flush();
 			expect(failures).toEqual(['date:date-1']);

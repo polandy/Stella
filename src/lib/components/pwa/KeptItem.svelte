@@ -5,6 +5,7 @@
 	import { recallable, type OutboxItem } from '#lib/pwa/outbox.js';
 	import { keptPhotoCount } from '#lib/pwa/outbox-photos.js';
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
+	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import Button from '../ui/Button.svelte';
 	import Icon from '../ui/Icon.svelte';
 
@@ -25,6 +26,11 @@
 
 	const t = useTranslate();
 	let confirming = $state(false);
+
+	const removals = useRemovals();
+	async function discard(): Promise<void> {
+		if (!(await outbox.discard(item.command.id))) removals.notify(t('home.outbox.discardTooLate'));
+	}
 
 	const LABEL: Record<OutboxItem['state'], MessageKey> = {
 		pending: 'home.outbox.notSent',
@@ -99,7 +105,7 @@
 						size="sm"
 						onclick={() => {
 							confirming = false;
-							void outbox.discard(item.command.id);
+							void discard();
 						}}
 					>
 						{t('home.outbox.discardConfirm')}

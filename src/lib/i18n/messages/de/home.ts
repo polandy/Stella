@@ -74,6 +74,8 @@ export const home: HomeMessages = {
 	'home.outbox.discard': 'Verwerfen',
 	'home.outbox.discardQuestion': 'Nur dieses Gerät hat eine Kopie.',
 	'home.outbox.discardConfirm': 'Endgültig verwerfen',
+	'home.outbox.discardTooLate':
+		'Das wird gerade gesendet und kann hier nicht mehr verworfen werden.',
 	'home.outbox.photosWaiting': 'Fotos noch nicht gesendet',
 	'home.outbox.sendingPhotos': 'Fotos werden gesendet…',
 	'home.outbox.photoRefused': 'Ein Foto konnte nicht gesendet werden',

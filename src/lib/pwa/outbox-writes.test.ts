@@ -9,7 +9,8 @@ const moment = (id: string): JsonCommand => ({
 	payload: { body: id, entryDate: '2026-09-27', visibility: 'shared', newPeople: [] },
 	issuedAt: 1
 });
-const batch = [moment('a'), moment('b')];
+const first = moment('a');
+const batch = [first, moment('b')];
 
 /** A device store holding `batch` as taken for a send; its next `fail()` writes are refused. */
 function takenStore() {
@@ -42,7 +43,7 @@ function takenStore() {
 describe('outboxWrites', () => {
 	it('puts back what a send left out', async () => {
 		const store = takenStore();
-		await store.writes.putBackUnsent([batch[0]]);
+		await store.writes.putBackUnsent([first]);
 		expect(store.states()).toEqual(['pending', 'sending']);
 		expect(store.writes.owes).toBe(false);
 		expect(store.errors).toEqual([]);

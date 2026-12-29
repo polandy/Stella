@@ -5,7 +5,6 @@ import {
 	discardAllOf,
 	hold,
 	letGoOfClosed,
-	putBack,
 	queue,
 	recover,
 	refuseLostEdits,
@@ -22,8 +21,9 @@ import {
 import { deliveryFor, deliveryLeftOver, type Delivery } from './outbox-delivery';
 import { settlePhoto, takePhoto, type PhotoUpload } from './outbox-photos';
 import { readOutbox, updateOutbox } from './outbox-store';
-import { claimTab, openTabs, tabClosed } from './outbox-tabs';
+import { tabClosed, tabPresence } from './outbox-tabs';
 import { postCommands, postPhoto } from './outbox-wire';
+import { outboxWrites } from './outbox-writes';
 import { pickUpOnce } from './pick-up';
 import { checkStanding } from './reachability.svelte';
 import { sendRounds } from './send-rounds';
@@ -48,24 +48,15 @@ let reasons: OutboxReasons = { photoTooLarge: '', earlierVersion: '' };
 
 /** This tab, as the items it has open for editing name it. */
 const TAB = ulid();
-let claimed: Promise<void> | null = null;
-
-/** The tabs open now, this one among them; it alone is known if the browser refuses its locks. */
-async function tabsOpenNow(): Promise<Set<string>> {
-	try {
-		await (claimed ??= claimTab(navigator.locks, TAB));
-		return (await openTabs(navigator.locks)).add(TAB);
-	} catch (error) {
-		console.error('Could not tell the open tabs:', error);
-		return new Set([TAB]);
-	}
-}
+const tabsOpenNow = tabPresence(TAB, (error) =>
+	console.error('Could not tell the open tabs:', error)
+);
 
 /** Sorts out what a closed app left, before anything is sent, or it would take back what is on its way; a store that did not open is asked again at the next send, refresh or page opened. */
 let pickUp = pickUpOnce(sortOutLeftovers);
 let isPickedUp = false;
 async function sortOutLeftovers(): Promise<void> {
-	const open = await tabsOpenNow();
+	const open = await tabsOpenNow(navigator.locks);
 	await apply((list) => recover(list, open));
 	isPickedUp = true;
 	awaitHolders();
@@ -110,9 +101,14 @@ function tell(id: string, delivery: Delivery): void {
 	watcher.tell(delivery);
 }
 
+const writes = outboxWrites({
+	update: updateOutbox,
+	failed: (error) => console.error('Could not put back what was not sent:', error)
+});
+
 /** Change the stored list with `change` and mirror the result. */
 async function apply(change: (list: OutboxItem[]) => OutboxItem[]): Promise<void> {
-	items = await updateOutbox(change);
+	items = await writes.apply(change);
 }
 
 /** Change the stored list with a step that may refuse (null); true when it did not, and a refusal leaves the list as it was. */
@@ -147,13 +143,14 @@ export const outbox = {
 
 	/** Another page was opened: a store that did not open so far is asked again, and what it holds shows and is sent. */
 	async pageOpened(): Promise<void> {
-		if (!isPickedUp) await outbox.send();
+		if (!isPickedUp || writes.owes) await outbox.send();
 	},
 
 	/** Read the list again — another tab on this device may have changed it. */
 	async refresh(): Promise<void> {
 		await pickUp();
-		items = await readOutbox();
+		if (writes.owes) await apply((list) => list);
+		else items = await readOutbox();
 		awaitHolders();
 	},
 
@@ -217,7 +214,7 @@ export const outbox = {
 	/** An edit is left, for another page or another item: close it without saving, and send, as a chance may have passed meanwhile. */
 	async leave(id: string): Promise<void> {
 		// Shown only after the send this starts: in between, its *Edit* would vanish under the finger.
-		await updateOutbox((list) => release(list, id));
+		await writes.apply((list) => release(list, id));
 		await outbox.send();
 		await outbox.refresh();
 	},
@@ -283,7 +280,7 @@ async function sendCommands(member: string): Promise<boolean> {
 		if (batch.length === 0) return true;
 		const posted = editFirst.toPost(batch);
 		const leftOut = batch.filter((command) => !posted.includes(command));
-		if (leftOut.length > 0) await apply((list) => putBack(list, leftOut));
+		if (leftOut.length > 0) items = (await writes.putBackUnsent(leftOut)) ?? items;
 		if (posted.length === 0) continue;
 
 		const answers = await postCommands(member, posted);

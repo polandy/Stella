@@ -89,7 +89,6 @@ async function holdForward(page: Page): Promise<void> {
 			};
 		};
 	});
-
 }
 
 /** A tag's removal pressed on an invented person's page, then *Back*, with the router not yet stepped forward. */

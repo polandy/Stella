@@ -72,7 +72,7 @@
 					action: formEl.getAttribute('action') ?? '',
 					body: new FormData(formEl)
 				},
-				{ fetch, reload: invalidateAll }
+				{ address: location.href, fetch, reload: invalidateAll }
 			)
 		);
 	}
