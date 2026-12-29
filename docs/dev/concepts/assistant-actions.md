@@ -316,7 +316,7 @@ Built in slice 12: propose, then confirm, the `people` part of the `person` read
 read, [§2.28.10](../features/2.28-assistant.md#22810-the-shared-tool-layer). The direct write
 tools are gone (decision 3). Slice 13 added `person_archive` and `person_restore`, slice 14 its own actions;
 slice 15 added those for own moments, notes, descriptions, genders and circles to `propose_changes`. Slice 14 also added `list_stock` and `suggest_stock`, read as
-docs/dev/features/gift-stock.md defines them, which a **read** token may use.
+docs/dev/features/2.28-assistant.md §2.28.14 defines them, which a **read** token may use.
 
 ## 9. Privacy and safety
 

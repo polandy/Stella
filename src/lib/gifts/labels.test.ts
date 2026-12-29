@@ -3,6 +3,7 @@ import { INTL_LOCALES } from '../i18n/locales';
 import { createTranslator } from '../i18n/translate';
 import type { GiverView } from './giver';
 import {
+	agesLabel,
 	addedLabel,
 	alreadyGivenLabel,
 	storyGiftLabel,
@@ -18,6 +19,17 @@ import {
 } from './labels';
 
 // A preset in the reader's language whoever chose it; anything typed as typed.
+
+describe('agesLabel', () => {
+	it.each([
+		[3, 6, '3–6'],
+		[6, null, '6+'],
+		[null, 12, 'up to 12'],
+		[null, null, null]
+	])('says %p to %p', (ageFrom, ageTo, said) => {
+		expect(agesLabel({ t: createTranslator('en') }, { ageFrom, ageTo })).toBe(said);
+	});
+});
 
 describe('occasionLabel', () => {
 	it('words a preset in the reader’s language', () => {

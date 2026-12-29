@@ -14,8 +14,10 @@
 		onAdd: (kind: AddableGiftState, close: () => void) => void;
 		onRecord: (close: () => void) => void;
 		onGives: (close: () => void) => void;
+		/** Absent for somebody no present is picked for. */
+		onStock?: ((close: () => void) => void) | undefined;
 	}
-	let { line, contactId, name, onAdd, onRecord, onGives }: Props = $props();
+	let { line, contactId, name, onAdd, onRecord, onGives, onStock }: Props = $props();
 
 	const t = useI18n().t;
 
@@ -53,6 +55,12 @@
 		>
 			<Icon name="gift" size={14} />{t('gifts.record.menu')}
 		</button>
+		<!-- A present already bought ahead (docs/dev/02 §2.25.17). -->
+		{#if onStock}
+			<button type="button" role="menuitem" class={MENU_ITEM} onclick={() => onStock(close)}>
+				<Icon name="stored" size={14} />{t('gifts.stock.pick.menu')}
+			</button>
+		{/if}
 		<!-- One idea for them and others, each with what it comes to (docs/dev/02 §2.25.11). -->
 		<a href={giftGroupPath(contactId)} role="menuitem" class={MENU_ITEM} onclick={close}>
 			<Icon name="people" size={14} />{t('gifts.several.menu')}

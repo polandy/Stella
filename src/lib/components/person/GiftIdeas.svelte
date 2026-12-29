@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import type { Snippet } from 'svelte';
 	import type { PartialDate } from '#lib/dates/partial-date.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { occasionHeading } from '#lib/gifts/labels.js';
@@ -28,6 +29,8 @@
 		places: string[];
 		/** Opens *Record given…* on a passed occasion's day (docs/dev/02 §2.25.14). */
 		onRecord: (on: string) => void;
+		/** The stock's quiet line or its picker, under the ideas. */
+		stock: Snippet;
 	}
 	let {
 		open,
@@ -46,7 +49,8 @@
 		givers,
 		householdGivers,
 		places,
-		onRecord
+		onRecord,
+		stock
 	}: Props = $props();
 
 	const i18n = useI18n();
@@ -122,6 +126,8 @@
 		{ready.length > 0 ? t('gifts.ideas.allBought', { name }) : t('gifts.ideas.empty', { name })}
 	</p>
 {/if}
+
+{@render stock()}
 
 {#if ready.length > 0 && occasions === null}
 	<h3

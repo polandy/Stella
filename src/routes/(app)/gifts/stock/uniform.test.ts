@@ -130,10 +130,15 @@ describe('uniform', () => {
 });
 
 describe('the stock page’s assistant host', () => {
-	const hostFor = async (assistant: NonNullable<FakeServices['assistant']> | null) => {
+	const loaded = async (assistant: NonNullable<FakeServices['assistant']> | null) => {
 		const none = async () => [];
 		const services: FakeServices = {
 			assistant,
+			people: {
+				contactDirectoryDeps: {
+					directory: { listDepartedIdsVisibleTo: async () => ['died'] }
+				} as never
+			},
 			gifts: {
 				stockDeps: { stock: { listVisibleTo: none, piecesVisibleTo: none } } as never,
 				stockCodeDeps: { productSources: null } as never,
@@ -144,8 +149,14 @@ describe('the stock page’s assistant host', () => {
 			}
 		};
 		const data = await load(routeEvent({ services, params: {} }));
-		return (data as { assistantHost: string | null }).assistantHost;
+		return data as { assistantHost: string | null; departedIds: string[] };
 	};
+	const hostFor = async (assistant: NonNullable<FakeServices['assistant']> | null) =>
+		(await loaded(assistant)).assistantHost;
+
+	it('hands the assign sheet who died, to leave out of its coming-up list', async () => {
+		expect((await loaded(null)).departedIds).toEqual(['died']);
+	});
 	const http = {
 		mode: 'http' as const,
 		url: 'http://nas.home.arpa:11434/v1',

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
+import { phrase } from '#lib/i18n/phrase.js';
 import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
 import {
 	editGift,
 	GiftGoneError,
+	InvalidGiftError,
 	NO_GIVER,
 	type GiftDeps
 } from '#lib/server/domain/gifts/gifts.js';
@@ -16,6 +18,50 @@ import { giftActions as actions } from './gifts';
 // Removing a gift is held for the undo window; a 404 counts as removed (docs/dev/02 §2.23), any other refusal brings the row back.
 
 const t = createTranslator('en');
+
+describe('assignStock from a person’s card', () => {
+	const assign = (services: FakeServices) => {
+		const form = formOf({ stockItemId: 's1', occasion: 'birthday', for: 'anna' });
+		return answerOf(actions.assignStock(routeEvent({ services, params: { id: 'anna' }, form })));
+	};
+
+	it('sends the one stock.assign command and returns to the card', async () => {
+		const sent: unknown[] = [];
+		const services = commanding({
+			'stock.assign': async (_actor, payload) => {
+				sent.push(payload);
+				return { giftIds: ['g1'] };
+			}
+		});
+		expect(await assign(services)).toEqual({
+			kind: 'redirect',
+			status: 303,
+			location: '/contacts/anna#section-gifts'
+		});
+		expect(sent).toEqual([
+			{
+				stockItemId: 's1',
+				contactIds: ['anna'],
+				occasion: 'birthday',
+				giver: null,
+				coGivers: []
+			}
+		]);
+	});
+
+	it('says a refusal in the sheet of that item', async () => {
+		const services = commanding({
+			'stock.assign': async () => {
+				throw new InvalidGiftError(phrase('errors.stock.noneFree'));
+			}
+		});
+		expect(await assign(services)).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { stockAssignError: { stockItemId: 's1', message: t('errors.stock.noneFree') } }
+		});
+	});
+});
 
 const commanding = (handlers: Partial<CommandHandlers>): FakeServices => ({
 	offline: { commandDeps: commandDepsWith(handlers) }

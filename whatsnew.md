@@ -6,13 +6,13 @@ since: 0.1.36
 ### en
 - **Unsaved moments wait for you.** What you typed in a journal is there again after a reload or on your next visit. `Person > Journal`
 - **Write any moment in Focus.** On Home and on a person’s page the field grows with your text, and Focus gives it the whole window. `Home > Focus`
-- **A picture for your stock.** Take or choose a small one for a present in the gift stock; it shows on the item and on the gift. `Gifts > Stock`
+- **Pictures and picks from stock.** Give a present in stock a small picture; From the stock… on a person offers what is free for them. `Gifts > Stock`
 - **Describe what is in stock.** Items carry a description and the day added; the assistant can rewrite that description in a form an admin can set. `Gifts > Stock`
 - **Scan barcodes, box after box.** Or type the number: Stella looks up the name, later too if missing, and counts what you have. `Gifts > Stock`
 ### de
 - **Ein ungespeicherter Moment wartet.** Nach dem Neuladen oder beim nächsten Besuch steht dein Text wieder im Tagebuch. `Person > Tagebuch`
 - **Schreib jeden Moment im Fokus.** Auf Start und bei einer Person wächst das Feld mit deinem Text, und Fokus gibt ihm das ganze Fenster. `Start > Fokus`
-- **Ein Bild für den Vorrat.** Nimm oder wähle zu einem Geschenk im Vorrat ein kleines Bild; es steht beim Artikel und beim Geschenk. `Geschenke > Vorrat`
+- **Vorrat mit Bild und Auswahl.** Gib einem Geschenk im Vorrat ein Bild; Aus dem Vorrat… bei einer Person zeigt, was für sie frei ist. `Geschenke > Vorrat`
 - **Beschreib deinen Vorrat.** Artikel tragen Beschreibung und Erfassungstag; der Assistent bringt die Beschreibung in eine Form, die ein Admin festlegen kann. `Geschenke > Vorrat`
 - **Scann Schachtel um Schachtel.** Oder tipp die Nummer: Stella schlägt Namen nach, auch später, und zählt Vorhandenes dazu. `Geschenke > Vorrat`
 

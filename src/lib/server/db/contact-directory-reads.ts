@@ -1,4 +1,4 @@
-import { and, count, isNotNull } from 'drizzle-orm';
+import { and, count, isNotNull, eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { contactBrowsableBy, contactVisibleTo } from '../access/query-scoping';
 import type { Viewer } from '../access/visibility';
@@ -44,6 +44,15 @@ export function createDrizzleContactDirectoryReads(
 				.where(contactBrowsableBy(viewer))
 				.orderBy(contactTable.displayName)
 				.all();
+		},
+
+		async listDepartedIdsVisibleTo(viewer: Viewer) {
+			return db
+				.select({ id: contactTable.id })
+				.from(contactTable)
+				.where(and(contactBrowsableBy(viewer), eq(contactTable.isDeceased, 1)))
+				.all()
+				.map((row) => row.id);
 		},
 
 		async listArchivedVisibleTo(viewer: Viewer) {

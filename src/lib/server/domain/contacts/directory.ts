@@ -13,6 +13,8 @@ export interface ContactDirectoryReads {
 	countArchivedVisibleTo(viewer: Viewer): Promise<number>;
 	/** Up to `limit` browsable ids in no order, for asking only whether anybody (else) is there. */
 	listSomeBrowsableIdsVisibleTo(viewer: Viewer, limit: number): Promise<string[]>;
+	/** The browsable people who died, whom no present is suggested for (§2.25.17). */
+	listDepartedIdsVisibleTo(viewer: Viewer): Promise<string[]>;
 	/** What tells each browsable person apart (docs/dev/02 §2.2.3), without the rest of the record. */
 	listDistinguishableVisibleTo(viewer: Viewer): Promise<DistinguishableContact[]>;
 }
@@ -26,6 +28,13 @@ export async function listContacts(
 	viewer: Viewer
 ): Promise<ContactSummary[]> {
 	return deps.directory.listVisibleTo(viewer);
+}
+
+export async function listDepartedIds(
+	deps: ContactDirectoryDeps,
+	viewer: Viewer
+): Promise<string[]> {
+	return deps.directory.listDepartedIdsVisibleTo(viewer);
 }
 
 /** How many browsable people go by a first name alone, by the clean-up list's own rule (docs/dev/02 §2.2.3). */

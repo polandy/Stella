@@ -45,6 +45,7 @@ export function inMemoryContactDirectory(people: readonly FakePerson[]): Contact
 	const archived = () => people.filter((p) => p.archived).sort(byName);
 	return {
 		listVisibleTo: async () => browsable().map(rowOf),
+		listDepartedIdsVisibleTo: async () => [],
 		listArchivedVisibleTo: async () => archived().map(rowOf),
 		countArchivedVisibleTo: async () => archived().length,
 		listSomeBrowsableIdsVisibleTo: async (_viewer, limit) =>

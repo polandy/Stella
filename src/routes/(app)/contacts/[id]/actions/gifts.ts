@@ -25,6 +25,7 @@ import {
 	type GiftErrorKey
 } from '../../../_shared/gift-commands';
 import { recordGivenFromForm } from '../../../_shared/gift-record';
+import { assignStockFromForm } from '../../../_shared/stock-assign-action';
 import type { Actions } from '../$types';
 
 // Every change is a command (docs/dev/04 §4.11.2): noting may wait on a phone; changing, giving and removing go straight to Stella (docs/dev/02 §2.25).
@@ -43,6 +44,9 @@ export const onCard = (
 	});
 
 export const giftActions = {
+	/** *From the stock…* (§2.25.17): the stock's own sheet, coming back to this card. */
+	assignStock: ({ request, locals, params }) =>
+		assignStockFromForm(locals, request, contactSectionPath(params.id, 'gifts')),
 	addGift: async (event) => {
 		const form = await event.request.formData();
 		return onCard(

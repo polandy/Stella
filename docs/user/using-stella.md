@@ -1103,6 +1103,11 @@ From Home, the **Gift idea** form under the write field notes one without openin
   surprise is. Changed your mind? **Back to the stock** on the gift (instead of *Not bought yet*)
   frees the piece again, with *Undo* for a few seconds. Assigning needs a connection, as
   someone else may have just taken the last one.
+  The sheet also lists who has a birthday or Christmas coming in the next 90 days: tick a name.
+- **From the stock…, on a person.** The ⋯ of their **Gifts** card opens what is free for them,
+  presents whose ages fit first; **Assign…** on one opens the same sheet with them picked. With a
+  birthday or Christmas within 90 days, a line under their ideas offers it too (*4 presents in the
+  stock · Pick one for the birthday*). A present kept from you never shows in it.
 - **Search everything** finds a gift by what it is or by its note — *Fotobuch* finds the photo
   book, whoever it was for. The hit says who it is for and whether it is an idea or was given or
   received on which day; tap it and you land on their Gifts card.

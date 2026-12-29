@@ -17,6 +17,7 @@ import { listGallery } from '#lib/server/domain/media/gallery.js';
 import { listNotesForContact } from '#lib/server/domain/notes/notes.js';
 import { listGiftsForContact, listGiftsGivenBy } from '#lib/server/domain/gifts/gifts.js';
 import { giftPlaces } from '#lib/server/domain/gifts/bought.js';
+import { listStock } from '#lib/server/domain/gifts/stock.js';
 import { listPlansForContact } from '#lib/server/domain/plans/plans.js';
 import { readGiftGroupsOf } from '#lib/server/domain/gifts/gift-group-follow-up.js';
 import { mayKeepFrom, peopleToKeepFrom } from '#lib/server/domain/shared/idea-on-person.js';
@@ -81,6 +82,8 @@ export function readPersonPage(
 		givenBy: listGiftsGivenBy(gifts.giftDeps, viewer, contactId),
 		// The ideas they share with others, each with all of it the viewer sees (§2.25.11).
 		giftGroups: readGiftGroupsOf(gifts.giftGroupDeps, viewer, contactId),
+		// The stock as the viewer sees it, for *From the stock…* (§2.25.17).
+		stock: listStock(gifts.stockDeps, viewer),
 		// Where bought gifts already wait, offered on *Besorgt…* (§2.25.9).
 		giftPlaces: giftPlaces(gifts.giftDeps, viewer),
 		// Whether a gift may be kept from them, they being another member (§2.25.10).

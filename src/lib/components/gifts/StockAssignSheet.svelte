@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import GiftGiversField from '#lib/components/person/GiftGiversField.svelte';
 	import PersonSearchSelect from '#lib/components/people/PersonSearchSelect.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -15,6 +16,9 @@
 		withoutOccasion,
 		type StockOccasion
 	} from '#lib/gifts/stock-assign.js';
+	import { nearPeople, occasionOnTick, type NearPerson } from '#lib/gifts/stock-pick.js';
+	import Avatar from '#lib/components/ui/Avatar.svelte';
+	import Icon from '#lib/components/ui/Icon.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
@@ -30,6 +34,8 @@
 			count: number;
 			free: number;
 			storedAt: string | null;
+			ageFrom: number | null;
+			ageTo: number | null;
 			pieces: readonly { contactId: string; contactName: string; state: GiftState }[];
 		} | null;
 		/** Everyone the search may find. */
@@ -39,6 +45,11 @@
 		selfContactId: string | null;
 		today: string;
 		error: string | null;
+		/** Opened from a person's card: they are picked already, for that occasion. */
+		preset?: { contactId: string; occasion: StockOccasion } | null;
+		/** Who died, for the coming-up list to leave out. */
+		departed?: readonly string[];
+		onAssigned?: () => void;
 	}
 	let {
 		open = $bindable(),
@@ -47,7 +58,10 @@
 		household,
 		selfContactId,
 		today,
-		error
+		error,
+		preset = null,
+		departed = [],
+		onAssigned
 	}: Props = $props();
 
 	const i18n = useI18n();
@@ -60,11 +74,14 @@
 	let chosen = $state<string[]>([]);
 	let occasion = $state<StockOccasion>('birthday');
 	let givers = $state<string[]>([]);
+	/** Whether the member chose the occasion themselves; until then the first pick sets it. */
+	let occasionChosen = $state(false);
 
 	$effect(() => {
 		syncModal(dialog, open, () => {
-			chosen = [];
-			occasion = 'birthday';
+			chosen = preset ? [preset.contactId] : [];
+			occasion = preset?.occasion ?? 'birthday';
+			occasionChosen = preset !== null;
 			givers = [];
 		});
 	});
@@ -84,6 +101,35 @@
 	const picked = $derived(
 		chosen.flatMap((id) => offered.filter((person) => person.id === id).slice(0, 1))
 	);
+	const comingUp = $derived(
+		item && !preset ? nearPeople(item, people, { selfContactId, departed }, today) : []
+	);
+
+	let scroller = $state<HTMLElement>();
+
+	/** Chips above the list may wrap or unwrap; the ticked row stays under the finger. */
+	async function toggle(near: NearPerson<SelectablePerson>, row: HTMLElement) {
+		const before = row.getBoundingClientRect().top;
+		if (chosen.includes(near.person.id)) chosen = chosen.filter((id) => id !== near.person.id);
+		else {
+			const sofar = { picked: chosen.length, chosenByHand: occasionChosen };
+			occasion = occasionOnTick(occasion, sofar, near.occasion);
+			chosen = [...chosen, near.person.id];
+		}
+		await tick();
+		if (scroller) scroller.scrollTop += row.getBoundingClientRect().top - before;
+	}
+
+	const occasionLine = (near: NearPerson<SelectablePerson>) =>
+		[
+			near.occasion === 'birthday'
+				? t('gifts.stock.assign.birthdayOn', { day: dayLabel(i18n, near.on) })
+				: t('gifts.stock.assign.christmasOn', { day: dayLabel(i18n, near.on) }),
+			near.turns === null ? null : t('gifts.stock.assign.turns', { age: near.turns })
+		]
+			.filter(Boolean)
+			.join(' · ');
+
 	const lacking = $derived(withoutOccasion(occasion, picked, today));
 	const left = $derived(item ? Math.max(0, item.free - picked.length) : 0);
 
@@ -102,7 +148,10 @@
 	}
 
 	const saved = $derived(
-		savedEnhance(removals, t('gifts.stock.assign.done', { title: item?.title ?? '' }), close)
+		savedEnhance(removals, t('gifts.stock.assign.done', { title: item?.title ?? '' }), () => {
+			close();
+			onAssigned?.();
+		})
 	);
 
 	const LABEL = 'mb-1.5 block text-xs font-semibold tracking-wide text-fg-subtle uppercase';
@@ -148,7 +197,10 @@
 				/>
 			</header>
 
-			<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-3">
+			<div
+				bind:this={scroller}
+				class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-3"
+			>
 				<FormError message={error} variant="inline" />
 
 				<div>
@@ -168,6 +220,51 @@
 							{t('gifts.stock.assign.holders', { names: listOf(holderNames) })}
 						</p>
 					{/if}
+					{#if comingUp.length > 0}
+						<p class="mt-2.5 mb-1.5 text-xs text-fg-subtle" id="{uid}-coming">
+							{t('gifts.stock.assign.comingUp')}
+						</p>
+						<ul
+							class="divide-y divide-border-subtle rounded-app border border-border-subtle"
+							aria-labelledby="{uid}-coming"
+							data-testid="stock-assign-coming"
+						>
+							{#each comingUp as near (near.person.id)}
+								{@const on = chosen.includes(near.person.id)}
+								<li>
+									<label
+										class={[
+											'flex min-w-0 cursor-pointer items-center gap-2.5 px-3 py-2',
+											on && 'bg-primary-soft'
+										]}
+									>
+										<Avatar
+											id={near.person.id}
+											name={near.person.displayName}
+											avatarPhotoId={near.person.avatarPhotoId}
+											size={28}
+										/>
+										<span class="min-w-0 flex-1">
+											<span class="block truncate text-sm font-medium">
+												{near.person.displayName}
+											</span>
+											<span class="flex items-center gap-1 text-xs text-fg-subtle">
+												{#if near.occasion === 'birthday'}<Icon name="birthday" size={13} />{/if}
+												{occasionLine(near)}
+											</span>
+										</span>
+										<input
+											type="checkbox"
+											class="size-5 shrink-0 accent-primary"
+											checked={on}
+											disabled={!on && picked.length >= item.free}
+											onchange={(event) => toggle(near, event.currentTarget)}
+										/>
+									</label>
+								</li>
+							{/each}
+						</ul>
+					{/if}
 				</div>
 
 				<fieldset>
@@ -178,7 +275,10 @@
 								type="button"
 								class={CHIP}
 								aria-pressed={occasion === which}
-								onclick={() => (occasion = which)}
+								onclick={() => {
+									occasion = which;
+									occasionChosen = true;
+								}}
 							>
 								{occasionLabel(which)}
 							</button>

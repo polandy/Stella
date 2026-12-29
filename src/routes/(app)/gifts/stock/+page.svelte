@@ -241,4 +241,5 @@
 	selfContactId={data.user?.selfContactId ?? null}
 	today={data.today}
 	error={assignError}
+	departed={data.departedIds}
 />
