@@ -54,7 +54,7 @@ describe('uniformDescription', () => {
 		expect(await call(deps)).toBe('Spiel ab 7.');
 	});
 
-	it.each([
+	it.each<[NonNullable<AssistantAnswerUnreadableError['why']>, unknown]>([
 		['number', { description: 'ab 99 Jahren' }],
 		['link', { description: 'www.example' }],
 		['long', { description: 'a'.repeat(STOCK_DESCRIPTION_MAX + 1) }],
