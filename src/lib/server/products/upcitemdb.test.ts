@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import { createUpcitemdbSource, readUpcitemdbAnswer, upcitemdbUrl } from './upcitemdb';
 
 // Answers recorded 2026-12-28, shortened.
@@ -80,6 +80,8 @@ describe('readUpcitemdbAnswer', () => {
 		[{ items: [{ title: 42 }] }],
 		[{ items: [{ title: '  ' }] }],
 		[{ items: 'x' }],
+		[{ items: null }],
+		[{ items: [null] }],
 		[null],
 		['text']
 	])('finds nothing in %p', (answer) => {
@@ -108,6 +110,24 @@ describe('createUpcitemdbSource', () => {
 		const { fetch } = stubFetch(new Response(JSON.stringify(hit) + ' '.repeat(64 * 1024)));
 
 		await expect(lookUp(fetch)).rejects.toThrow('more than');
+	});
+
+	it('waits 4 seconds for the answer', async () => {
+		const timeout = spyOn(AbortSignal, 'timeout');
+		try {
+			await lookUp(stubFetch(new Response(JSON.stringify(miss))).fetch);
+
+			expect(timeout.mock.calls).toEqual([[4_000]]);
+		} finally {
+			timeout.mockRestore();
+		}
+	});
+
+	it('takes an answer of exactly 64 kB', async () => {
+		const text = JSON.stringify(miss);
+		const { fetch } = stubFetch(new Response(text + ' '.repeat(64 * 1024 - text.length)));
+
+		expect(await lookUp(fetch)).toBeNull();
 	});
 
 	it('rejects when the service refuses', async () => {

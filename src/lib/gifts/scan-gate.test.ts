@@ -91,6 +91,18 @@ describe('nextScan', () => {
 		).toEqual([null, A, null, null, null]);
 	});
 
+	it('keeps holding the taken code while another one is a candidate', () => {
+		expect(
+			feed([
+				[A, 0],
+				[A, 100],
+				[B, 200],
+				[A, 300],
+				[A, 400]
+			])
+		).toEqual([null, A, null, null, null]);
+	});
+
 	it('returns a new gate', () => {
 		const before = { ...OPEN_GATE };
 		const { gate } = nextScan(OPEN_GATE, A, 0);

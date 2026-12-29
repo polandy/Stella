@@ -131,6 +131,21 @@ describe('productText', () => {
 		expect(productText('Es ist 2.5 Meter lang', 12)).toBe('Es ist 2.5…');
 	});
 
+	it('drops a script block that holds a smaller-than sign', () => {
+		expect(productText('<script>if (a<b) x()</script>Karten')).toBe('Karten');
+	});
+
+	it('builds no character from two halves', () => {
+		expect(productText('a&#55357;&#56832;b')).toBe('a b');
+	});
+
+	it.each([
+		['Abcde. ghij klmn', 'Abcde.'],
+		['Abcd. fghij klmn', 'Abcd.…']
+	])('cuts %p at the middle boundary to %p', (raw, expected) => {
+		expect(productText(raw, 12)).toBe(expected);
+	});
+
 	it('takes a shorter limit', () => {
 		expect(productText('Eins. Zwei. Drei.', 12)).toBe('Eins. Zwei.');
 	});

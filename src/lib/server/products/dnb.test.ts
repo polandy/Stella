@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import {
 	createDnbSource,
 	dnbBlurbUrl,
@@ -98,7 +98,12 @@ describe('readDnbAnswer', () => {
 			'Kochen',
 			'Gräfe & Unzer'
 		],
-		['<dc:title>Kochen</dc:title><dc:publisher>A : B : C</dc:publisher>', 'Kochen', 'C']
+		['<dc:title>Kochen</dc:title><dc:publisher>A : B : C</dc:publisher>', 'Kochen', 'C'],
+		[
+			'<dc:title> Kochen  : Gut </dc:title><dc:publisher>Bern :  Hep </dc:publisher>',
+			'Kochen',
+			'Hep'
+		]
 	])('takes title and publisher from %p', (answer, title, brand) => {
 		expect(readDnbAnswer(answer, C)).toMatchObject({ title, brand });
 	});
@@ -115,7 +120,13 @@ describe('readDnbIdn', () => {
 		[idnElement('120240295X'), '120240295X'],
 		[idnElement(' 1345329210 '), '1345329210'],
 		[idnElement('../../x'), null],
-		[idnElement('12'), null]
+		[idnElement('12'), null],
+		[idnElement('../../123456789'), null],
+		[idnElement('123456789/../x'), null],
+		[idnElement('12345678'), null],
+		[idnElement('123456789'), '123456789'],
+		[idnElement('123456789012'), '123456789012'],
+		[idnElement('1234567890123'), null]
 	])('reads the record number from %p', (answer, expected) => {
 		expect(readDnbIdn(answer)).toBe(expected);
 	});
@@ -233,6 +244,28 @@ describe('createDnbSource', () => {
 		);
 
 		expect(await lookUp(fetch)).toEqual(BARE);
+	});
+
+	it('waits 4 seconds for the catalogue and 2 for the content text', async () => {
+		const timeout = spyOn(AbortSignal, 'timeout');
+		try {
+			await lookUp(stubFetch((url) => new Response(url === BLURB_URL ? blurb : recorded)).fetch);
+
+			expect(timeout.mock.calls).toEqual([[4_000], [2_000]]);
+		} finally {
+			timeout.mockRestore();
+		}
+	});
+
+	it('takes answers of exactly 64 kB and 16 kB', async () => {
+		const sized = (text: string, bytes: number) =>
+			text + ' '.repeat(bytes - new TextEncoder().encode(text).length);
+		const { fetch } = stubFetch(
+			(url) =>
+				new Response(url === BLURB_URL ? sized('Kurz', 16 * 1024) : sized(recorded, 64 * 1024))
+		);
+
+		expect(await lookUp(fetch)).toEqual({ ...BARE, description: 'Spiel · Kurz' });
 	});
 
 	it('rejects when the catalogue fails', async () => {
