@@ -1,4 +1,10 @@
-import { expect, type Browser, type Locator, type Page } from '@playwright/test';
+import {
+	expect,
+	type Browser,
+	type BrowserContext,
+	type Locator,
+	type Page
+} from '@playwright/test';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { isoToParts } from '../src/lib/dates/field';
 
@@ -55,6 +61,23 @@ export async function showPrivate(page: Page): Promise<void> {
 		.getByRole('button', { name: /^Show \d+ private entr/ })
 		.click();
 	await expect(page.getByTestId('veil-lock')).toContainText(/\d:\d\d/);
+}
+
+const COMMANDS = '**/api/commands';
+
+/** Shuts the way to Stella for what the outbox sends, before anything is sent: a send already under way when a route is added gets through (docs/dev/08 §8.4.2). */
+export const shutStella = (target: Page | BrowserContext): Promise<unknown> =>
+	target.route(COMMANDS, (route) => route.abort());
+
+/** The next sending of the outbox while Stella is shut; asked for before the step that sends. */
+export const nextTurnedAway = (page: Page): Promise<unknown> =>
+	page.waitForEvent('requestfailed', (request) => request.url().endsWith('/api/commands'));
+
+/** Back online with Stella still shut, done once the send this sets off is turned away: one crossing a navigation gets through. */
+export async function onlineWhileShut(page: Page): Promise<void> {
+	const turnedAway = nextTurnedAway(page);
+	await page.context().setOffline(false);
+	await turnedAway;
 }
 
 /** Client-side on purpose: the layout flushes a deferred removal before navigating, while a `page.goto` fires it with `keepalive` and races it. */

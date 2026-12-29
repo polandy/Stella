@@ -364,6 +364,13 @@ test may not race — not in `bun test`, not in Playwright.
   network it does not have yet — a race no phone has, where page and worker share one network.
   A `pwa` spec that comes back online uses `backOnline` in `e2e/pwa-offline.spec.ts`, which
   lets the page hear `online` only once both are back.
+- **`page.route` does not stop a send already under way.** A request that started before the route
+  was added goes through once the network is back, and one crossing a navigation can too. A spec
+  that needs a kept entry to stay kept calls `shutStella` (`e2e/app.ts`) before it goes offline
+  and `onlineWhileShut` before it leaves the page. With service workers blocked, a new save shows
+  as kept only once its sending is over (`outbox.submit`), so seeing it is enough; an edit of a
+  kept entry shows while it is still being sent, so it is awaited with `nextTurnedAway`. A worker
+  that reports Stella unreachable makes a save `outbox.add`, which shows it at once too.
 
 **Motion is waited on, never timed.** What opens or closes in place glides (docs/dev/05 §5.11), so
 for a moment it is half there — and two alternatives crossing over each other are *both* there,
