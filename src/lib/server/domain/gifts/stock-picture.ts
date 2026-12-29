@@ -1,3 +1,4 @@
+import { deleteLeftFiles } from '../left-files';
 import { phrase } from '../../../i18n/phrase';
 import { IMAGE_EXT, sniffImageMime, type ImageMime, type MediaStore } from '../media/avatars';
 import type { ImageUpload } from '../media/journal-photos';
@@ -81,18 +82,18 @@ export async function setStockPicture(
 		onlyIfNone
 	);
 	const unused = stored ? stored.unused : filePath;
-	if (unused !== null) await deps.media.delete(unused);
+	if (unused !== null) await deleteLeftFiles(deps, [unused]);
 	if (!stored) throw new StockItemGoneError();
 	return stored.photoId;
 }
 
 /** Take the picture off an item the member can see; nothing happens without one. */
 export async function removeStockPicture(
-	deps: Pick<StockPictureDeps, 'stock' | 'pictures' | 'media'>,
+	deps: Pick<StockPictureDeps, 'stock' | 'pictures' | 'media' | 'log'>,
 	actor: GiftActor,
 	{ stockItemId }: { stockItemId: string }
 ): Promise<void> {
 	await requireVisibleStockItem(deps, actor, stockItemId);
 	const file = await deps.pictures.remove(actor.householdId, stockItemId);
-	if (file !== null) await deps.media.delete(file);
+	if (file !== null) await deleteLeftFiles(deps, [file]);
 }

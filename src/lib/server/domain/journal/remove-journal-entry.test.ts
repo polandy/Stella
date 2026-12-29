@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { createDrizzleJournalRepository } from '../../db/journal-repository';
 import * as schema from '../../db/schema';
@@ -52,6 +53,7 @@ beforeEach(() => {
 	t = removalDb();
 	files = [];
 	deps = {
+		log: unexpectedLog,
 		journal: createDrizzleJournalRepository(t.db, sequentialIds('tag')),
 		media: { delete: async (path) => void files.push(path) },
 		ids: sequentialIds('activity'),

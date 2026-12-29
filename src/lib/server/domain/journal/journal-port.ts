@@ -1,3 +1,4 @@
+import type { Logger } from '../../log/logger';
 import type { Remover, Visibility, Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
@@ -112,6 +113,7 @@ export interface JournalDeps {
 	media: Pick<MediaStore, 'delete'>;
 	ids: IdGenerator;
 	clock: Clock;
+	log: Pick<Logger, 'error'>;
 }
 
 /** What writing into a day slot needs — the narrow part of `JournalDeps`. */

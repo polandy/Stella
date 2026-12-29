@@ -1,3 +1,5 @@
+import type { Logger } from '../../log/logger';
+import { deleteLeftFiles } from '../left-files';
 import type { CropRect } from '../../../media/crop';
 import type { Viewer, Visibility } from '../../access/visibility';
 import type { Clock } from '../../clock';
@@ -139,6 +141,7 @@ export interface CutDeps {
 	media: Pick<MediaStore, 'put' | 'delete'>;
 	ids: IdGenerator;
 	clock: Clock;
+	log: Pick<Logger, 'error'>;
 }
 
 /** One request to cut a person's profile picture out of a group photo. */
@@ -194,10 +197,10 @@ export async function cutProfilePicture(
 		sizeBytes: input.upload.image.byteLength,
 		createdAt: deps.clock.now()
 	});
-	for (const files of replaced) {
-		await deps.media.delete(files.filePath);
-		await deps.media.delete(files.thumbPath);
-	}
+	await deleteLeftFiles(
+		deps,
+		replaced.flatMap((files) => [files.filePath, files.thumbPath])
+	);
 	return true;
 }
 

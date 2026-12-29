@@ -525,14 +525,15 @@ server leaves behind is an orphan like any other. So a failed or killed write ne
 photo under its real name. The one exception to the order is the archive import (docs/dev/02 §2.15),
 which writes its rows first and the images after; a failed image write leaves rows without a file,
 which the reconcile reports.
-When a change set's file cannot be deleted after its commit (an undo, a replaced entry, a pruned
-set), the failure is logged with the file and its cause, the change stands, and the file is left to
-the reconcile.
+When a file cannot be deleted after its rows are gone (a removed or replaced photo or picture, a
+deleted contact, entry, circle or stock item, an undo, a pruned change set), the failure is logged
+with the file and its cause, the change stands, and the file is left to the reconcile.
 
 **Reconcile** (`src/lib/server/domain/media/reconcile.ts`) runs at every start and as the admin
 button **Settings → Data → Tidy the photo files**. It deletes files under `MEDIA_DIR` that no
 photo row names (full size, thumbnail, rendition) and that are older than one day (a younger one
-may belong to an upload still writing its row). It also reports rows whose file is missing,
+may belong to an upload still writing its row); one it cannot delete is logged, left out of the
+count, and it goes on with the rest. It also reports rows whose file is missing,
 logged as a warning at start and listed in the button's answer; it deletes nothing for them, the
 file comes back from a backup.
 

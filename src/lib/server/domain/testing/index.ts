@@ -34,3 +34,4 @@ export {
 } from './relationships';
 export { restoreTrail } from './archive';
 export { passThroughUnitOfWork } from './unit-of-work';
+export { unexpectedLog } from './log';

@@ -17,7 +17,7 @@ import {
 import { TakeBackRefusedError } from '../relationships/take-back-death';
 import type { Viewer } from '../../access/visibility';
 import type { Logger } from '../../log/logger';
-import { deleteLeftFiles } from './left-files';
+import { deleteLeftFiles } from '../left-files';
 import { isSameValue, singleValuesOf, type SingleValue } from './single-values';
 import { CHANGE_SET_RETENTION_MS, type ChangeSetRepository } from './store';
 

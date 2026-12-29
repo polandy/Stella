@@ -1,3 +1,4 @@
+import { unexpectedLog } from '../testing';
 import { describe, expect, it } from 'bun:test';
 import type { Remover } from '../../access/visibility';
 import type { ActivityOf } from '../activity/activity';
@@ -119,7 +120,13 @@ function deletingRepo(deleted: DeletedCirclePhotoFiles[] | null, visible: Circle
 		}
 	};
 	return {
-		deps: { circles, media, ids: sequentialIds('log-1'), clock: fixedClock(NOW) },
+		deps: {
+			circles,
+			media,
+			log: unexpectedLog,
+			ids: sequentialIds('log-1'),
+			clock: fixedClock(NOW)
+		},
 		events,
 		audits
 	};

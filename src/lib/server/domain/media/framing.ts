@@ -1,3 +1,5 @@
+import type { Logger } from '../../log/logger';
+import { deleteLeftFiles } from '../left-files';
 import type { CropRect } from '../../../media/crop';
 import { phrase } from '../../../i18n/phrase';
 import type { Viewer } from '../../access/visibility';
@@ -43,6 +45,7 @@ export interface FramingDeps {
 	media: Pick<MediaStore, 'put' | 'delete'>;
 	ids: IdGenerator;
 	clock: Clock;
+	log: Pick<Logger, 'error'>;
 }
 
 /** One request to wear a gallery photo through a chosen square. */
@@ -105,9 +108,9 @@ export async function frameAsAvatar(
 		sizeBytes: input.upload.image.byteLength,
 		createdAt: deps.clock.now()
 	});
-	for (const files of replaced) {
-		await deps.media.delete(files.filePath);
-		await deps.media.delete(files.thumbPath);
-	}
+	await deleteLeftFiles(
+		deps,
+		replaced.flatMap((files) => [files.filePath, files.thumbPath])
+	);
 	return true;
 }
