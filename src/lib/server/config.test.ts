@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { join } from 'node:path';
+import * as v from 'valibot';
 import { assertProductionSessionSecret, configKeys, getConfig } from './config';
+import { RawSchema } from './config-schema';
 
 // `env-test-preload.ts` stubs `$app/env/private` before any file, so defaults apply whatever ran first (docs/dev/08 §8.4); guards against a per-file `mock.module`, never reverted.
 describe('getConfig', () => {
@@ -19,6 +21,12 @@ describe('getConfig', () => {
 
 	it('counts a gift in CHF unless GIFT_CURRENCY says otherwise', () => {
 		expect(getConfig().giftCurrency).toBe('CHF');
+	});
+
+	it('looks no code up unless PRODUCT_LOOKUP says so', () => {
+		expect(getConfig().productLookup).toBe(false);
+		expect(v.parse(RawSchema, {}).PRODUCT_LOOKUP).toBe(false);
+		expect(v.parse(RawSchema, { PRODUCT_LOOKUP: 'true' }).PRODUCT_LOOKUP).toBe(true);
 	});
 });
 

@@ -16,6 +16,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
 		debugPages: false,
 		giftCurrency: 'CHF',
 		updateCheck: false,
+		productLookup: false,
 		updateFeedUrl: '',
 		immich: null,
 		nextcloud: null,

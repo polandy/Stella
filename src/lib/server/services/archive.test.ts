@@ -64,6 +64,9 @@ beforeEach(async () => {
 			ids,
 			contacts: createDrizzleContactRepository(db),
 			currency: 'CHF',
+			productLookup: false,
+			demo: false,
+			version: '1.0.0',
 			media
 		}).convertHeldGifts
 	};
@@ -124,6 +127,9 @@ describe('createArchiveServices', () => {
 			ids,
 			contacts: createDrizzleContactRepository(db),
 			currency: 'CHF',
+			productLookup: false,
+			demo: false,
+			version: '1.0.0',
 			media: wiring.media
 		});
 		const recipients = [await addPerson('Mia'), await addPerson('Ben')].map((contactId) => ({
@@ -167,6 +173,9 @@ describe('createArchiveServices', () => {
 			ids,
 			contacts: createDrizzleContactRepository(db),
 			currency: 'CHF',
+			productLookup: false,
+			demo: false,
+			version: '1.0.0',
 			media: wiring.media
 		});
 		const contactId = await addPerson('Mia');
@@ -228,7 +237,17 @@ describe('the picture of a stock item in an archive (§2.25.17)', () => {
 	beforeEach(async () => {
 		const contacts = createDrizzleContactRepository(db);
 		const { media } = wiring;
-		deps = createGiftServices({ db, clock, ids, contacts, currency: 'CHF', media }).stockDeps;
+		deps = createGiftServices({
+			db,
+			clock,
+			ids,
+			contacts,
+			currency: 'CHF',
+			productLookup: false,
+			demo: false,
+			version: '1.0.0',
+			media
+		}).stockDeps;
 		const lego = { title: 'Lego', note: null, url: null, count: 1, visibility: 'shared' as const };
 		({ stockItemId } = await addStockItem(deps, actorOf(admin), lego));
 	});
@@ -355,6 +374,8 @@ describe('createServices', () => {
 				sessionSecret: 'a-session-secret',
 				updateCheck: false,
 				giftCurrency: 'CHF',
+				productLookup: false,
+				seedDemo: false,
 				updateFeedUrl: '',
 				mediaDir
 			},
