@@ -32,9 +32,12 @@
 	const shelf = $derived(shelves(items, chosenPlace));
 	let showGiven = $state(false);
 
-	/** Items added here while Stella was out of reach (docs/dev/02 §2.18), until they are sent. */
+	/** Items added here while Stella was out of reach (docs/dev/02 §2.18), and pictures still on their way, until they are sent. */
 	const kept = $derived(
-		outbox.mine.filter((entry): entry is KeptOf<'stock.add'> => isKept(entry, 'stock.add'))
+		outbox.mine.filter(
+			(entry): entry is KeptOf<'stock.add' | 'stock.pictureFor'> =>
+				isKept(entry, 'stock.add') || isKept(entry, 'stock.pictureFor')
+		)
 	);
 
 	// `?add` (the palette's *Add to stock*) opens the form at once.
@@ -145,7 +148,9 @@
 				{#each kept as entry (entry.command.id)}
 					<li>
 						<KeptItem item={entry}>
-							<p class="mt-1 text-fg">{entry.command.payload.title}</p>
+							<p class="mt-1 text-fg">
+								{isKept(entry, 'stock.add') ? entry.command.payload.title : entry.about}
+							</p>
 						</KeptItem>
 					</li>
 				{/each}

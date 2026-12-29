@@ -90,6 +90,7 @@ export const recordReads: RecordReads = {
 				...row,
 				...NO_GIVER,
 				coGivers: [],
+				stockPhotoId: null,
 				hiddenFromRecipient: false,
 				state: GIFT_STATES[stage],
 				title: title ?? '',

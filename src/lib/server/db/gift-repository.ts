@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, inArray, isNotNull, lt, max, or, sql } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { giftBrowsableBy, giftVisibleTo, giverNameVisibleTo } from '../access/query-scoping';
+import { giftBrowsableBy, giftVisibleTo } from '../access/query-scoping';
+import { stockPhotoVisibleTo } from '../access/stock-picture-scoping';
+import { columnsFor } from './gift-columns';
 import type { Viewer } from '../access/visibility';
 import type { DatedGift, Gift, GiftRepository } from '../domain/gifts/gifts';
 import { birthOf } from '../../when/resolve';
@@ -14,40 +16,6 @@ import { inHousehold, movedWithin, recipientReads } from './gift-household';
 import { contact, gift, giftCoGiver } from './schema';
 
 // Drizzle adapter for the GiftRepository port, scoped by `giftVisibleTo` (a surprise never reaches its member, docs/dev/03 §3.7); writes act on a gift a scoped read already found.
-
-/** A whole gift as the domain reads it; the query joins its person. */
-export const columns = {
-	id: gift.id,
-	contactId: gift.contactId,
-	createdBy: gift.createdBy,
-	visibility: gift.visibility,
-	hiddenFromRecipient: gift.hiddenFromRecipient,
-	state: gift.state,
-	title: gift.title,
-	note: gift.note,
-	url: gift.url,
-	givenOn: gift.givenOn,
-	occasion: gift.occasion,
-	whenKind: gift.whenKind,
-	whenOn: gift.whenOn,
-	whenAge: gift.whenAge,
-	whenCheckedOn: gift.whenCheckedOn,
-	groupId: gift.groupId,
-	giverContactId: gift.giverContactId,
-	giverIsHousehold: gift.giverIsHousehold,
-	giverLeftName: gift.giverLeftName,
-	storedAt: gift.storedAt,
-	value: gift.value,
-	stockItemId: gift.stockItemId,
-	createdAt: gift.createdAt,
-	updatedAt: gift.updatedAt
-};
-
-/** With its giver's name, where the viewer may see that person. */
-export const columnsFor = (viewer: Viewer) => ({
-	...columns,
-	giverName: giverNameVisibleTo(viewer, gift.giverContactId)
-});
 
 interface BirthColumns {
 	recordedBirth: string | null;
@@ -201,7 +169,10 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 				db,
 				viewer,
 				db
-					.select(columnsFor(viewer))
+					.select({
+						...columnsFor(viewer),
+						stockPhotoId: stockPhotoVisibleTo(viewer, gift.stockItemId)
+					})
 					.from(gift)
 					.innerJoin(contact, eq(gift.contactId, contact.id))
 					.where(visibleOn(viewer, contactId))

@@ -21,7 +21,7 @@ import { relatedReads } from '../testing/related';
 import { NO_MOMENTS } from '../testing/moments';
 import type { RecordReads } from './weigh-records';
 import { NO_RECORDS } from '../../../commands/record-counts';
-import type { Gift } from '../gifts/gifts';
+import type { ListedGift } from '../gifts/gifts';
 import { createAssistantTools } from './tools';
 import type { RelatedReads } from './weigh-links';
 
@@ -322,7 +322,7 @@ describe('sortItOut', () => {
 		const { model } = changing(
 			change('gift_given', { person: 'Anna Müller', text: 'Teleskop', when: 'gestern' })
 		);
-		const bought: Gift = {
+		const bought: ListedGift = {
 			id: 'g1',
 			contactId: 'a1',
 			createdBy: viewer.id,
@@ -346,7 +346,8 @@ describe('sortItOut', () => {
 			giverLeftName: null,
 			giverName: null,
 			coGivers: [],
-			hiddenFromRecipient: true
+			hiddenFromRecipient: true,
+			stockPhotoId: null
 		};
 		const tools = toolsWith(
 			{},

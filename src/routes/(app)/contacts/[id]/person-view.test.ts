@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { GraphModel } from '#lib/graph/model/types.js';
 import type { MentionedIn } from '#lib/server/domain/mentions/mentioned-in.js';
-import { NO_GIVER, type Gift } from '#lib/server/domain/gifts/gifts.js';
+import { NO_GIVER, type ListedGift } from '#lib/server/domain/gifts/gifts.js';
 import type { Todo } from '#lib/server/domain/todos/todos.js';
 import type { ContactAccess, Remover } from '#lib/server/access/visibility.js';
 import type { Note } from '#lib/server/domain/notes/notes.js';
@@ -112,7 +112,7 @@ function note(overrides: Partial<Note> = {}): Note {
 }
 
 describe('giftView', () => {
-	const gift = (overrides: Partial<Gift> = {}): Gift => ({
+	const gift = (overrides: Partial<ListedGift> = {}): ListedGift => ({
 		id: 'g-1',
 		...NO_GIVER,
 		storedAt: null,
@@ -133,6 +133,7 @@ describe('giftView', () => {
 		hiddenFromRecipient: false,
 		createdAt: 1,
 		updatedAt: 2,
+		stockPhotoId: null,
 		...overrides
 	});
 
@@ -156,6 +157,7 @@ describe('giftView', () => {
 			storedAt: null,
 			value: null,
 			fromStock: false,
+			stockPhotoId: null,
 			createdAt: 1
 		});
 	});
@@ -168,6 +170,10 @@ describe('giftView', () => {
 			giftView(gift({ state: 'given', givenOn: '2026-12-24', stockItemId: 'st-1' }), context())
 				.fromStock
 		).toBe(true);
+	});
+
+	it('passes on the picture of the stock item it came from', () => {
+		expect(giftView(gift({ stockPhotoId: 'ph-1' }), context()).stockPhotoId).toBe('ph-1');
 	});
 
 	it('carries what a gift was worth, on any state (§2.25.16)', () => {

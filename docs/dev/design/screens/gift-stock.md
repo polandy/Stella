@@ -16,7 +16,8 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   (`listViewPreference`); on `/gifts` the views stay buttons and *Stock* links here.
 - With two places or more, a chip row *All places · Attic · Office cupboard* (`aria-pressed`)
   filters the cards; with one place or none it is not shown.
-- One card per item (`bg-card`, `shadow-card`), newest first: the box icon tile, the title and
+- One card per item (`bg-card`, `shadow-card`), newest first: the item's picture or the box icon tile
+  (both 56 px; a tap on a picture shows it at up to 320 px), the title and
   the *Private* mark on one's own private item, the free count as a chip (`bg-success-soft`
   while something is free, `bg-bg-sunken` at none) and *3 bought*, then the place, the ages
   (*6+*, *3–5*, *up to 12*), the value, *bought 2 Dec at the toy shop*, the note and the link.
@@ -29,7 +30,8 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
 - Items kept on the device without a connection stand above the cards as *waiting* rows
   (`KeptItem`), as on other lists; the outbox panel lists them too (*· into the gift stock*).
 - **The form** is one `dialog` (`StockSheet`) — a bottom sheet on a phone, centred on a desktop:
-  *What?*, a stepper *How many?* (−, the number, +; 1–99), *Where is it kept?* as chips of the
+  *What?*, the picture row (72 px high in every state: slot, one line, *Photo* on touch devices and
+  *Choose a picture*; the slot with a picture is its remove button), a stepper *How many?* (−, the number, +; 1–99), *Where is it kept?* as chips of the
   places in use plus *Somewhere else…* for a new one, then *More* unfolding *Bought on* (today on
   a new item), *Bought at*, *Value* per piece, the ages, *Note* and *Link*. At the foot the
   author's *Only you see it* box, or *Shared with the household* for anyone else; *Add 3 to
@@ -48,6 +50,9 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   palette's *Add to stock*) opens the form at once.
 - Empty: `EmptyState` with the box icon, *Nothing in the stock yet.*, the hint and *Add to
   stock*.
+
+- A gift taken from the stock wears the item's picture (44 px) after its state mark on the person's
+  Gifts card; a gift without one is unchanged.
 
 ### Why
 

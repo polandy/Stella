@@ -1,4 +1,4 @@
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { readStockForm, type StockFieldMistake } from '#lib/components/gifts/stock-command.js';
 import { todayFor } from '#lib/dates/today.js';
 import {
@@ -13,6 +13,7 @@ import { giftPlaces } from '#lib/server/domain/gifts/bought.js';
 import { householdGiversOf } from '#lib/server/domain/gifts/giver.js';
 import { listStock, StockItemGoneError } from '#lib/server/domain/gifts/stock.js';
 import { say } from '#lib/server/i18n/say.js';
+import { ANSWER_IN_PLACE, setIdOf } from '#lib/undo/saved-notice.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import { applyCommandFromForm, textOf, type CommandFormEdge } from '../../_shared/command-form';
 import { giversOf } from '../../_shared/gift-commands';
@@ -102,15 +103,36 @@ export const actions = {
 		const stockItemId = textOf(form, 'stockItemId') ?? '';
 		const reading = readStockForm(form);
 		if (!reading.ok) return failure(stockItemId)(mistakeMessage(locals, reading.mistake), 400);
-		return applyCommandFromForm(
+		const edited = await applyCommandFromForm(
 			locals,
 			form,
 			'stock.edit',
 			{ ...reading.content, stockItemId },
 			STOCK_FORM,
-			TARGET,
+			{ ...TARGET, reply: (result) => ({ result }) },
 			failure(stockItemId)
 		);
+		if (!('result' in edited)) return edited;
+
+		// The picture only once the change was taken; its bytes follow from the device as `stock.photo`.
+		const parentId = textOf(form, 'pictureForId');
+		const removing = form.has('removePicture');
+		if (parentId !== null || removing) {
+			const own = new FormData();
+			if (!removing) own.set('commandId', parentId!);
+			const pictured = await applyCommandFromForm(
+				locals,
+				own,
+				removing ? 'stock.photoRemove' : 'stock.pictureFor',
+				{ stockItemId },
+				STOCK_FORM,
+				{ ...TARGET, reply: (result) => ({ result }) },
+				failure(stockItemId)
+			);
+			if (!('result' in pictured)) return pictured;
+		}
+		if (form.has(ANSWER_IN_PLACE)) return { changeSetId: setIdOf(edited.result) };
+		redirect(303, STOCK_PATH);
 	},
 
 	/** *Assign…*: a gift of their own for each person picked (§2.25.17). */

@@ -2,6 +2,9 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import LightboxFrame from '#lib/components/ui/LightboxFrame.svelte';
+	import { mediaUrl, thumbnailUrl } from '#lib/media/urls.js';
+	import { tick } from 'svelte';
 	import PrivateMark from '#lib/components/ui/PrivateMark.svelte';
 	import RemoveButton from '#lib/components/ui/RemoveButton.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
@@ -40,6 +43,14 @@
 	const t = i18n.t;
 	const currency = useGiftCurrency();
 
+	let enlarged = $state(false);
+	let thumbnail = $state<HTMLButtonElement>();
+	const pictureAlt = $derived(t('gifts.stock.picture.alt', { title: item.title }));
+	const shrink = () => {
+		enlarged = false;
+		void tick().then(() => thumbnail?.focus());
+	};
+
 	const ages = $derived(
 		item.ageFrom !== null && item.ageTo !== null
 			? t('gifts.stock.ageRange', { from: item.ageFrom, to: item.ageTo })
@@ -67,12 +78,28 @@
 	data-testid="stock-item"
 >
 	<div class="flex items-start gap-3">
-		<span
-			class="grid size-12 shrink-0 place-items-center rounded-control bg-bg text-fg-subtle"
-			aria-hidden="true"
-		>
-			<Icon name="stored" size={22} />
-		</span>
+		{#if item.photoId}
+			<button
+				bind:this={thumbnail}
+				type="button"
+				class="size-14 shrink-0 cursor-pointer rounded-control bg-bg"
+				onclick={() => (enlarged = true)}
+				data-testid="stock-item-picture"
+			>
+				<img
+					src={thumbnailUrl(item.photoId)}
+					alt={pictureAlt}
+					class="size-14 rounded-control object-cover"
+				/>
+			</button>
+		{:else}
+			<span
+				class="grid size-14 shrink-0 place-items-center rounded-control bg-bg text-fg-subtle"
+				aria-hidden="true"
+			>
+				<Icon name="stored" size={22} />
+			</span>
+		{/if}
 		<div class="min-w-0 flex-1">
 			<h2 class="font-semibold break-words text-fg" data-testid="stock-item-title">
 				{item.title}
@@ -183,4 +210,23 @@
 			removed={t('gifts.stock.removed')}
 		/>
 	</div>
+	{#if enlarged && item.photoId}
+		<LightboxFrame label={pictureAlt} onclose={shrink} testid="stock-picture-lightbox">
+			<div class="flex justify-end">
+				<Button
+					variant="ghost"
+					size="sm"
+					type="button"
+					icon="remove"
+					label={t('common.close')}
+					onclick={shrink}
+				/>
+			</div>
+			<img
+				src={mediaUrl(item.photoId)}
+				alt={pictureAlt}
+				class="mx-auto size-80 max-h-[70vh] max-w-full rounded-control object-contain"
+			/>
+		</LightboxFrame>
+	{/if}
 </article>

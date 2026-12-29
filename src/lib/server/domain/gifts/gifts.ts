@@ -122,6 +122,9 @@ export type BoughtGift = Pick<
 	| 'coGivers'
 >;
 
+/** A gift as a person's card lists it: with the picture of the stock item it was taken from, where the viewer may see that item. */
+export type ListedGift = Gift & { stockPhotoId: string | null };
+
 /** An open idea read with its person's birth date, so whether it still waits can be told. */
 export type IdeaWithBirth<T extends Pick<Gift, 'when'>> = T & { birth: PartialDate | null };
 
@@ -141,7 +144,7 @@ export interface GiftRepository {
 	/** Remove a gift; the caller found it through `findVisibleTo`, and a gift on another household's person is left alone. */
 	remove(householdId: string, giftId: string): Promise<void>;
 	/** Every gift on a person the viewer may see: ideas newest first, then given and received newest day first. */
-	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<Gift[]>;
+	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<ListedGift[]>;
 	/** When each visible open idea on `contactIds` is meant for, with its person's birth date, for Home's *Coming up* (docs/dev/02 §2.13.3). */
 	listOpenIdeaWhensVisibleTo(
 		viewer: Viewer,
@@ -494,7 +497,7 @@ export async function listGiftsForContact(
 	deps: Pick<GiftDeps, 'gifts'>,
 	viewer: Viewer,
 	contactId: string
-): Promise<Gift[]> {
+): Promise<ListedGift[]> {
 	return deps.gifts.listForContactVisibleTo(viewer, contactId);
 }
 

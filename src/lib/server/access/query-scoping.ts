@@ -155,7 +155,7 @@ export interface StockItemColumns {
 }
 
 /** A column named with its table, as Drizzle leaves it bare in a query of one table and a subquery would read it as its own. */
-const qualified = (column: AnyColumn): SQL =>
+export const qualified = (column: AnyColumn): SQL =>
 	sql`${sql.identifier(getTableName(column.table))}.${sql.identifier(column.name)}`;
 
 /** How many gifts taken from the item pass `which`; built with a join so Drizzle names every column with its table inside the subquery. */
