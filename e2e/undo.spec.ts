@@ -162,11 +162,15 @@ test('so does the removal of a contact logged in Activity', async ({ page }, tes
 	await panel.getByRole('button', { name: 'Log contact' }).click();
 	await panel.getByPlaceholder('What happened? (optional)').fill('Zzz held call');
 	await panel.getByRole('button', { name: 'Log interaction' }).click();
+	await expect(page.locator('[data-story-item]', { hasText: 'Zzz held call' })).toBeVisible();
+	// Entered again from the list, so that one step back is another page.
+	await openPerson(page, new RegExp(`Ottilie ${last}`));
 	await page
 		.locator('[data-story-item]', { hasText: 'Zzz held call' })
 		.getByRole('button', { name: 'Remove interaction' })
 		.click();
 	const { sent } = await backHeld(page);
+	await expect(page).toHaveURL(/\/contacts$/);
 
 	await closeTab(page);
 
@@ -187,6 +191,7 @@ test('so does the removal of an entry on the journal page', async ({ page }, tes
 	await page.getByRole('button', { name: 'Save moment' }).click();
 	await page.getByRole('button', { name: 'Delete moment' }).click();
 	const { sent } = await backHeld(page);
+	await expect(page).not.toHaveURL(/\/journal$/);
 
 	await closeTab(page);
 
