@@ -157,7 +157,8 @@ compose and Traefik snippets.
 **The barcode scanner.** Browsers hand the camera out over HTTPS only (or on `localhost`). A proxy
 that adds security headers must not send `Permissions-Policy: camera=()`: use `camera=(self)`, or
 leave it out. Let it add no `Content-Security-Policy` of its own either: Stella sends one, and a
-second can only tighten it. Without `'wasm-unsafe-eval'` in it, the scanner does not load.
+second can only tighten it. One that limits scripts (`script-src` or `default-src`) without
+`'wasm-unsafe-eval'` stops the scanner from loading.
 
 ## Signing in with your existing single sign-on
 
