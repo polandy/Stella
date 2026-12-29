@@ -9,8 +9,8 @@ import type { Translate } from '#lib/i18n/translate.js';
 
 // The stock form as the `stock.add` command the outbox keeps (docs/dev/02 §2.25.17, §2.18); the form action reads it the same way.
 
-/** What the stock commands carry about the item. */
-export type StockContent = v.InferOutput<typeof StockAddSchema>;
+/** What the form says of the item; a code or description it did not send is undefined, an empty one null. */
+export type StockContent = v.InferInput<typeof StockAddSchema>;
 
 /** The number field a member got wrong; `ages` is a range the wrong way round. */
 export type StockFieldMistake = 'count' | 'value' | 'age' | 'ages';
@@ -22,6 +22,8 @@ const text = (data: FormData, key: string): string | null => {
 	const value = String(data.get(key) ?? '').trim();
 	return value.length > 0 ? value : null;
 };
+
+const textIfSent = (data: FormData, key: string) => (data.has(key) ? text(data, key) : undefined);
 
 const inRange = (n: number | null, low: number, high: number) =>
 	n === null || (n >= low && n <= high);
@@ -52,8 +54,8 @@ export function readStockForm(data: FormData): StockFormReading {
 			boughtOn: text(data, 'boughtOn'),
 			boughtAt: text(data, 'boughtAt'),
 			storedAt: text(data, 'storedAt'),
-			ean: text(data, 'ean'),
-			description: text(data, 'description'),
+			ean: textIfSent(data, 'ean'),
+			description: textIfSent(data, 'description'),
 			visibility: text(data, 'visibility') === 'private' ? 'private' : 'shared'
 		}
 	};

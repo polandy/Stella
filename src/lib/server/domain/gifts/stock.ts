@@ -125,11 +125,12 @@ export interface StockContent {
 	boughtOn?: string | null;
 	boughtAt?: string | null;
 	storedAt?: string | null;
-	ean?: string | null;
-	description?: string | null;
+	ean?: string | null | undefined;
+	description?: string | null | undefined;
 	visibility: Visibility;
 }
 
+/** A code or description left out stays as stored; null clears it. */
 export interface EditStockInput extends StockContent {
 	stockItemId: string;
 }
@@ -296,7 +297,12 @@ export async function editStockItem(
 ): Promise<{ stockItemId: string }> {
 	const read = await requireVisibleStockItem(deps, editor, input.stockItemId);
 	const { item, hidden, assigned } = read;
-	const content = checked(input, Math.max(1, assigned), todayFor(deps.clock));
+	const { ean = item.ean, description = item.description } = input;
+	const content = checked(
+		{ ...input, ean, description },
+		Math.max(1, assigned),
+		todayFor(deps.clock)
+	);
 	const count = content.count + hidden;
 	// The plain bound, not one less the hidden pieces: a smaller limit would give a surprise away.
 	if (count > STOCK_MAX_COUNT)

@@ -60,6 +60,14 @@ describe('stock.add', () => {
 });
 
 describe('stock.edit and stock.remove', () => {
+	it('leaves out a code and a description that were not sent, and empties blank ones', () => {
+		const edited = { ...added, stockItemId: 'st-1' };
+		const old = v.parse(StockEditSchema, edited);
+		expect(['ean' in old, 'description' in old]).toEqual([false, false]);
+		const emptied = v.parse(StockEditSchema, { ...edited, ean: ' ', description: null });
+		expect([emptied.ean, emptied.description]).toEqual([null, null]);
+	});
+
 	it('name the item', () => {
 		expect(v.parse(StockEditSchema, { ...added, stockItemId: 'st-1' }).stockItemId).toBe('st-1');
 		expect(v.safeParse(StockEditSchema, added).success).toBe(false);
