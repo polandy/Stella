@@ -255,7 +255,8 @@ everything Stella wrote to it.
 
 *Continue* in the composer (the user guide, *Continue: let the assistant file the rest*) asks a
 language model what in a moment is worth keeping as a gift idea, a to-do, a date or a fact, and
-whether the text is a question; a question is answered from the records (*Ask*). It is optional; without
+whether the text is a question; a question is answered from the records (*Ask*). It also rewrites a
+description in the gift stock into the household's form. It is optional; without
 these lines it appears nowhere — no button, no Settings section.
 
 It is set in `.env`, never in the app: Settings only shows what is configured, with the key
@@ -320,7 +321,8 @@ be read*.
 **What leaves Stella.** For the reading behind *Continue*, only the moment's text goes to that
 address, and nowhere else; Stella adds no name and nothing else it has on record. Private moments
 go too, if their author continues with them. For *Ask*, the question, today's date and what Stella looked up for
-it — the records the member may open, their own private entries included — go there too.
+it — the records the member may open, their own private entries included — go there too. For
+rewriting a description, that description and the household's form go there, and nothing else.
 Stella logs neither the text nor the answer. With a hosted provider all of that leaves the house and is subject to the provider's terms: choose one
 only if the household agrees.
 

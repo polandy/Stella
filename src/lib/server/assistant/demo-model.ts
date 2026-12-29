@@ -1,21 +1,19 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
+import { UNIFORM_MARKER } from '../../assistant/uniform';
 import { addedOf } from './demo-added';
+import { sentTextOf } from './demo-model.text';
 import { ownOf } from './demo-model.own';
+import { uniformOf } from './demo-model.uniform';
 import type { ActionWord, Intent, RawChange } from '../../assistant/reading';
-import {
-	AssistantTimedOutError,
-	type CompletionRequest,
-	type LanguageModel
-} from '../domain/assistant/ports';
+import type { CompletionRequest, LanguageModel } from '../domain/assistant/ports';
 import { SAME_PERSON, wholePersonOf } from './demo-person-cues';
 
 // Scripted stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): fixed English and German cues, deterministic, names and words of time copied as the text writes them; *Ask* looks up once (date cue, else name, else longest word).
 
+export { DEMO_TOO_SLOW_CUE } from './demo-model.text';
+
 const MONTH =
 	'(?:januar|january|februar|february|märz|march|april|mai|may|juni|june|juli|july|august|september|oktober|october|november|dezember|december)';
-
-/** A moment holding this plays a model slower than the timeout, so the demo and e2e can show that failure. */
-export const DEMO_TOO_SLOW_CUE = '[demo: too slow]';
 
 const GIFT = /(?:wünscht sich|wishes for|would love|would like)\s+(.+)/i;
 /** The day beside *Geburtstag* or *birthday*, before or after it. */
@@ -309,8 +307,7 @@ function answerQuestion(user: string, mayLookUp: boolean) {
 
 /** What the demo reads out of a text, in the shape the product asks a model for. */
 function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
-	const text = /<text>\n([\s\S]*)\n<\/text>$/.exec(user)?.[1] ?? '';
-	if (text.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
+	const text = sentTextOf(user);
 	// Only a text ending in `?` with no full stop asks, so a date (14.6.) or an earlier sentence makes it a moment.
 	if (/\?$/.test(text.trim()) && !text.trim().slice(0, -1).includes('.'))
 		return { intent: 'question', changes: [] };
@@ -342,6 +339,7 @@ function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
 export function createDemoModel(): LanguageModel {
 	return {
 		async complete({ system, user, schema }: CompletionRequest) {
+			if (system.startsWith(UNIFORM_MARKER)) return uniformOf(sentTextOf(user));
 			return system.startsWith(ASK_MARKER)
 				? answerQuestion(user, JSON.stringify(schema).includes('"lookups"'))
 				: readingOf(user);
