@@ -3,7 +3,7 @@ import { STOCK_MAX_COUNT } from '../gifts/stock';
 import { STOCK_OCCASIONS } from '../gifts/stock-assign';
 import { MAX_VALUE } from '../gifts/value';
 import { giverChoice } from './gift-todo-payloads';
-import { nonEmpty, optionalText, requiredText, visibility } from './payload-fields';
+import { nonEmpty, optionalText, requiredText, textIfSent, visibility } from './payload-fields';
 
 // What the stock commands carry (docs/dev/02 §2.25.17); the count, the ages and the day are the use-case's to judge, so a refusal reads as a sentence.
 
@@ -36,8 +36,13 @@ const stockContent = {
 /** Presents bought ahead, for nobody yet. */
 export const StockAddSchema = v.object(stockContent);
 
-/** An item rewritten; the count is the one the member is shown. */
-export const StockEditSchema = v.object({ stockItemId: nonEmpty, ...stockContent });
+/** An item rewritten; the count is the one the member is shown. A code or description not sent stays as stored. */
+export const StockEditSchema = v.object({
+	stockItemId: nonEmpty,
+	...stockContent,
+	ean: textIfSent,
+	description: textIfSent
+});
 
 /** Pieces handed to people, one each, for their next birthday, Christmas Eve or now; how many may go is the use-case's to judge. */
 export const StockAssignSchema = v.object({

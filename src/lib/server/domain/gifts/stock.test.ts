@@ -370,6 +370,21 @@ describe('the product code', () => {
 	});
 });
 
+describe('an edit that says nothing of the code and the description', () => {
+	it('keeps both, and an empty one still clears its own only', async () => {
+		const both = { ean: '4002051741938', description: 'Ages 6+' };
+		const { stockItemId } = await addStockItem(deps, ANDY, { ...lego, ...both });
+		const stored = () => {
+			const { count, ean, description } = items.get(stockItemId)!.item;
+			return { count, ean, description };
+		};
+		await editStockItem(deps, ANDY, { ...lego, stockItemId, count: 4 });
+		expect(stored()).toEqual({ count: 4, ...both });
+		await editStockItem(deps, ANDY, { ...lego, stockItemId, ean: '' });
+		expect(stored()).toEqual({ count: 3, ean: null, description: 'Ages 6+' });
+	});
+});
+
 describe('the description', () => {
 	const stored = async (description: string | null = null) => {
 		const { stockItemId } = await addStockItem(deps, ANDY, { ...lego, description });

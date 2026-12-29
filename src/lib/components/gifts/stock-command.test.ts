@@ -61,6 +61,16 @@ describe('readStockForm', () => {
 		expect(reading.ok && reading.content.note).toBeNull();
 	});
 
+	it('tells a code and a description that were not sent from empty ones', () => {
+		const contentOf = (fields: Record<string, string>) => {
+			const reading = readStockForm(formOf({ title: 'Kite', count: '1', ...fields }));
+			if (!reading.ok) throw new Error(reading.mistake);
+			return [reading.content.ean, reading.content.description];
+		};
+		expect(contentOf({})).toEqual([undefined, undefined]);
+		expect(contentOf({ ean: '', description: ' ' })).toEqual([null, null]);
+	});
+
 	it('names the count when it is blank, broken, none or past the most', () => {
 		for (const count of ['', 'two', '1.5', '0', '100'])
 			expect(readStockForm(formOf({ title: 'Kite', count }))).toEqual({
