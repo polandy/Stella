@@ -38,3 +38,35 @@ export function repeatedSteps(): RepeatedSteps {
 		}
 	};
 }
+
+/** The router answers a held back or forward step with one of its own; until that lands the address is the other page's. */
+export interface StepsHome {
+	/** The router has been told to step back to `href`. */
+	started(href: string): void;
+	/** Told the address on every `popstate`: true once, when it is the router's step landing. */
+	landed(href: string): boolean;
+	/** Resolves once the step has landed; at once when none is under way. */
+	settled(): Promise<void>;
+}
+
+export function stepsHome(): StepsHome {
+	let underWay: { href: string; waiting: (() => void)[] } | null = null;
+	return {
+		started(href) {
+			// Held again before the first step landed: whoever waits already goes with this one.
+			underWay = { href, waiting: underWay?.waiting ?? [] };
+		},
+		landed(href) {
+			if (underWay?.href !== href) return false;
+			const { waiting } = underWay;
+			underWay = null;
+			for (const go of waiting) go();
+			return true;
+		},
+		settled: () =>
+			new Promise((resolve) => {
+				if (underWay) underWay.waiting.push(resolve);
+				else resolve();
+			})
+	};
+}
