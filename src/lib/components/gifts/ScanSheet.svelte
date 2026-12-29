@@ -7,27 +7,52 @@
 	import { ScanCamera } from '#lib/gifts/scan-camera.svelte.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { takeFiles } from '#lib/media/take-files.js';
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
+	import ScanCard from './ScanCard.svelte';
 
-	// One code by the camera or from a picture (docs/dev/02 §2.25.17); both boxes keep their height, so nothing jumps.
+	// Codes by the camera or from a picture (docs/dev/02 §2.25.17); both boxes keep their height, so nothing jumps.
 	interface Props {
+		/** A card per code, the sheet staying open; else one code goes to `oncode`. */
+		series: boolean;
 		oncode: (code: string) => void;
 		/** The member would rather type it into the form. */
 		ontype: () => void;
-		onclose: () => void;
+		/** `added`: something was put into the stock, so the form is done with. */
+		onclose: (added: boolean) => void;
+		/** Where things already wait, offered on a card. */
+		places: readonly string[];
+		/** What must be done before the stock may be asked about or added to under `code`. */
+		before: (code: string) => Promise<void>;
 	}
-	let { oncode, ontype, onclose }: Props = $props();
+	let { series, oncode, ontype, onclose, places, before }: Props = $props();
 
 	const t = useTranslate();
 	const uid = $props.id();
 	let dialog: HTMLDialogElement;
+
+	/** The code whose card is open. */
+	let card = $state<string | null>(null);
+	/** Kept for the next card. */
+	let place = $state<string | null>(null);
+	let added = $state(0);
+	let last = $state('');
+	let refusal = $state<string | null>(null);
+	let sent = false;
+	let typing = false;
 
 	/** Closed by hand first: the browser then gives the focus back to the form. */
 	function leaveWith(then: () => void) {
 		dialog.close();
 		then();
 	}
-	const camera = new ScanCamera((code) => leaveWith(() => oncode(code)));
+	function take(code: string) {
+		if (series) card = code;
+		else leaveWith(() => oncode(code));
+	}
+	const camera = new ScanCamera(
+		take,
+		untrack(() => series)
+	);
 	onMount(camera.start);
 	onDestroy(camera.stop);
 
@@ -43,13 +68,24 @@
 	function lookUp(event: SubmitEvent) {
 		event.preventDefault();
 		const reading = readProductCode(typed);
-		if (reading.ok) leaveWith(() => oncode(reading.code));
-		else refused = reading.reason === 'checkDigit' ? 'checkDigit' : 'shape';
+		if (reading.ok) {
+			camera.hold();
+			take(reading.code);
+		} else refused = reading.reason === 'checkDigit' ? 'checkDigit' : 'shape';
 	}
 
 	function pick(field: HTMLInputElement) {
 		const [file] = takeFiles(field);
 		if (file) void camera.readPicture(file);
+	}
+
+	function cardDone(code: string, title: string) {
+		added++;
+		last = title;
+		card = null;
+		typed = '';
+		refusal = null;
+		camera.next(code);
 	}
 </script>
 
@@ -59,7 +95,7 @@
 	bind:this={dialog}
 	{@attach (sheet) => sheet.showModal()}
 	aria-labelledby="{uid}-title"
-	{onclose}
+	onclose={() => onclose(sent && !typing)}
 	onclick={(event) => event.target === event.currentTarget && dialog.close()}
 	class="mx-auto mt-auto mb-0 h-[min(88vh,720px)] w-full max-w-lg rounded-t-app border border-border bg-card p-0 text-fg shadow-pop backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-sm md:m-auto md:h-[min(88vh,700px)] md:rounded-app"
 	data-testid="scan-sheet"
@@ -121,7 +157,18 @@
 				class="flex h-63 shrink-0 flex-col gap-2 rounded-app border border-border-subtle p-3"
 				data-testid="scan-result"
 			>
-				{#if problem}
+				{#if card}
+					{@const code = card}
+					<ScanCard
+						{code}
+						{places}
+						bind:place
+						{before}
+						onsent={() => (sent = true)}
+						ondone={(title) => cardDone(code, title)}
+						onrefused={(reason) => (refusal = reason)}
+					/>
+				{:else if problem}
 					<form class="contents" onsubmit={lookUp} novalidate>
 						<div>
 							<label
@@ -172,16 +219,27 @@
 						variant="secondary"
 						type="button"
 						class="mt-auto w-full"
-						onclick={() => leaveWith(ontype)}
+						onclick={() => {
+							typing = true;
+							leaveWith(ontype);
+						}}
 						data-testid="scan-type"
 					>
 						{t('gifts.stock.scan.typeIt')}
 					</Button>
 				{/if}
 			</div>
+
+			{#if refusal}
+				<p class="text-sm text-danger" role="alert" data-testid="scan-refusal">{refusal}</p>
+			{:else if added > 0}
+				<p class="truncate text-sm text-fg-muted" role="status" data-testid="scan-recent">
+					{t('gifts.stock.scan.recent', { count: added, title: last })}
+				</p>
+			{/if}
 		</div>
 
-		<footer class="border-t border-border-subtle px-4 py-3">
+		<footer class="flex items-center gap-2 border-t border-border-subtle px-4 py-3">
 			<label
 				class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-primary hover:bg-bg-sunken has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring has-disabled:cursor-default has-disabled:opacity-50 pointer-coarse:h-11"
 			>
@@ -190,11 +248,22 @@
 					type="file"
 					accept="image/*"
 					class="sr-only"
-					disabled={camera.view.picture === 'reading'}
+					disabled={camera.view.picture === 'reading' || card !== null}
 					onchange={(event) => pick(event.currentTarget)}
 					data-testid="scan-picture"
 				/>
 			</label>
+			{#if series}
+				<Button
+					variant="secondary"
+					type="button"
+					class="ml-auto"
+					onclick={() => dialog.close()}
+					data-testid="scan-done"
+				>
+					{t('gifts.stock.scan.done')}
+				</Button>
+			{/if}
 		</footer>
 	</div>
 </dialog>

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './test';
 import { appReady, signIn } from './app';
-import { barsOf, photoOf } from './barcode';
+import { barsOf, photoOf, putCamera } from './barcode';
 import { LOOKUP_DELAY_MS } from '../src/lib/gifts/code-lookup';
 
 // Scanning a code into *Add to stock* (docs/dev/02 §2.25.17): the shipped decoder under Stella's own
@@ -13,40 +13,6 @@ const DUSTED = { code: '4002051741938', title: 'Abgestaubt! (Kosmos)' };
 /** Known to no other spec, so none counts on the box that gets it. */
 const OTHER_CODE = '0012345678905';
 const WRONG_DIGIT = '4002051741939';
-
-type FakeCamera = { bars: string } | { refusal: string };
-declare global {
-	interface Window {
-		cameraTracks: MediaStreamTrack[];
-	}
-}
-
-/** Stands in for the device's camera: a drawn 640 × 480 picture, or a refusal. */
-async function putCamera(page: Page, camera: FakeCamera): Promise<void> {
-	await page.addInitScript((fake) => {
-		window.cameraTracks = [];
-		navigator.mediaDevices.getUserMedia = async () => {
-			if ('refusal' in fake) throw new DOMException('refused by the test', fake.refusal);
-			const canvas = document.createElement('canvas');
-			canvas.width = 640;
-			canvas.height = 480;
-			const context = canvas.getContext('2d')!;
-			const draw = () => {
-				context.fillStyle = 'white';
-				context.fillRect(0, 0, 640, 480);
-				context.fillStyle = 'black';
-				[...fake.bars].forEach((bar, at) => {
-					if (bar === '1') context.fillRect(130 + at * 4, 180, 4, 120);
-				});
-				requestAnimationFrame(draw);
-			};
-			const stream = canvas.captureStream();
-			draw();
-			window.cameraTracks.push(...stream.getTracks());
-			return stream;
-		};
-	}, camera);
-}
 
 const formOf = (page: Page) => page.getByTestId('stock-sheet');
 const sheetOf = (page: Page) => page.getByTestId('scan-sheet');
@@ -67,7 +33,7 @@ test.beforeEach(async ({ page }) => {
 	await signIn(page);
 });
 
-test('the camera reads a barcode, closes and fills the form; no picture leaves the page', async ({
+test('the camera reads a barcode and opens its card; no picture leaves the page', async ({
 	page
 }) => {
 	await putCamera(page, { bars: barsOf(DUSTED.code) });
@@ -84,10 +50,12 @@ test('the camera reads a barcode, closes and fills the form; no picture leaves t
 
 	await formOf(page).getByTestId('stock-scan').click();
 	expect((await decoder).ok()).toBe(true);
+	await expect(sheetOf(page).getByTestId('scan-card')).toContainText(DUSTED.title);
+	expect(await liveTracks(page)).toEqual(['live']);
+	// Nothing added: the form is where it was.
+	await sheetOf(page).getByRole('button', { name: 'Close' }).click();
 	await expect(sheetOf(page)).toHaveCount(0);
-	const code = formOf(page).getByTestId('stock-code');
-	await expect(code).toHaveValue(DUSTED.code);
-	await expect(formOf(page).getByTestId('stock-title')).toHaveValue(DUSTED.title);
+	await expect(formOf(page).getByTestId('stock-code')).toHaveValue('');
 	await expect(formOf(page).getByTestId('stock-scan')).toBeFocused();
 	expect(await liveTracks(page)).toEqual(['ended']);
 	expect(elsewhere).toEqual([]);
@@ -115,9 +83,8 @@ test('without the camera the code is typed in the sheet, which keeps its size', 
 
 	await typed.fill(DUSTED.code);
 	await sheet.getByTestId('scan-look-up').click();
-	await expect(sheet).toHaveCount(0);
-	await expect(formOf(page).getByTestId('stock-code')).toHaveValue(DUSTED.code);
-	await expect(formOf(page).getByTestId('stock-title')).toHaveValue(DUSTED.title);
+	await expect(sheet.getByTestId('scan-card')).toContainText(DUSTED.title);
+	expect(await heightOf(page, 'scan-result')).toBe(252);
 });
 
 test('a picked picture is read on the device; one without a barcode says so', async ({ page }) => {
@@ -139,9 +106,9 @@ test('a picked picture is read on the device; one without a barcode says so', as
 	expect(await liveTracks(page)).toEqual(['live']);
 
 	await sheet.getByTestId('scan-picture').setInputFiles(await photoOf(page, barsOf(DUSTED.code)));
-	await expect(sheet).toHaveCount(0);
-	await expect(formOf(page).getByTestId('stock-code')).toHaveValue(DUSTED.code);
-	expect(await liveTracks(page)).toEqual(['ended']);
+	await expect(sheet.getByTestId('scan-card')).toContainText(DUSTED.title);
+	await expect(sheet.getByTestId('scan-picture')).toBeDisabled();
+	expect(await liveTracks(page)).toEqual(['live']);
 });
 
 test('typing instead leads to the form’s code field, and closing lets the camera go', async ({
@@ -201,7 +168,10 @@ test('the changing form takes a scanned code and looks nothing up', async ({ pag
 	const card = page.getByTestId('stock-item').filter({ hasText: title });
 	await card.getByTestId('stock-item-edit').click();
 	await formOf(page).getByTestId('stock-scan').click();
+	await expect(sheetOf(page)).toHaveCount(0);
 	await expect(formOf(page).getByTestId('stock-code')).toHaveValue(OTHER_CODE);
+	await expect(formOf(page).getByTestId('stock-scan')).toBeFocused();
+	expect(await liveTracks(page)).toEqual(['ended']);
 	await expect(formOf(page).getByTestId('stock-code-line')).toHaveText(
 		'This item’s code. Changing it looks nothing up.'
 	);
@@ -228,6 +198,5 @@ test('a decoder that does not load is said, and the next picture tries it again'
 
 	await page.unroute('**/*.wasm');
 	await sheet.getByTestId('scan-picture').setInputFiles(await photoOf(page, barsOf(DUSTED.code)));
-	await expect(sheet).toHaveCount(0);
-	await expect(formOf(page).getByTestId('stock-code')).toHaveValue(DUSTED.code);
+	await expect(sheet.getByTestId('scan-card')).toContainText(DUSTED.title);
 });

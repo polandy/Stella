@@ -17,7 +17,20 @@ export const giftsStockScan = {
 	'gifts.stock.scan.busy': 'Another app is using the camera.',
 	'gifts.stock.scan.busy.hint': 'Close it, or type the code.',
 	'gifts.stock.scan.failed': 'The scanner could not be loaded.',
-	'gifts.stock.scan.failed.hint': 'Type the code.'
+	'gifts.stock.scan.failed.hint': 'Type the code.',
+	'gifts.stock.scan.addNext': 'Add to stock · keep scanning',
+	'gifts.stock.scan.countNext': 'Count one more · keep scanning',
+	'gifts.stock.scan.keepNext': 'Keep · keep scanning',
+	'gifts.stock.scan.has': (p: { count: number; free: number; storedAt: string | null }) =>
+		[`${p.count} bought`, `${p.free} free`, p.storedAt].filter(Boolean).join(' · '),
+	'gifts.stock.scan.makes': (p: { count: number }) => `That makes ${p.count}.`,
+	'gifts.stock.scan.unknown': 'Nothing is known about this code.',
+	'gifts.stock.scan.name': 'What is it?',
+	'gifts.stock.scan.nameLater': 'name to follow',
+	'gifts.stock.scan.offline': 'No connection: Stella keeps the codes; look the names up later.',
+	'gifts.stock.scan.recent': (p: { count: number; title: string }) =>
+		`Just added · ${p.count} · last: ${p.title}`,
+	'gifts.stock.scan.done': 'Done'
 };
 
 export type GiftsStockScanMessages = typeof giftsStockScan;

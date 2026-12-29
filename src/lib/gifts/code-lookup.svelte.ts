@@ -9,12 +9,17 @@ export class CodeLookup {
 	answer = $state.raw<CodeAnswer | null>(null);
 	#lookup: ReturnType<typeof createCodeLookup>;
 
-	constructor(before: (code: string) => Promise<void>, onAnswer: (a: CodeAnswer | null) => void) {
+	constructor(
+		before: (code: string) => Promise<void>,
+		onAnswer: (a: CodeAnswer | null) => void,
+		delayMs?: number
+	) {
 		this.#lookup = createCodeLookup(
 			{
 				scheduler: globalThis,
 				fetch: (url, init) => fetch(url, init),
 				before,
+				...(delayMs === undefined ? {} : { delayMs }),
 				report: (error) => console.error('Could not look the code up:', error)
 			},
 			(answer, revisesFields) => {

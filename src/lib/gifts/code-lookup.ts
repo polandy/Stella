@@ -13,6 +13,8 @@ export interface CodeLookupDeps {
 	/** What must be done before the stock may be asked about `code`. */
 	before(code: string): Promise<void>;
 	report(error: unknown): void;
+	/** How long to wait before asking; `LOOKUP_DELAY_MS` if omitted. */
+	delayMs?: number;
 }
 
 /** Tells `onAnswer` what Stella says about the typed code, null as soon as that answer no longer holds; `revisesFields` is false where what was suggested for this code stays. */
@@ -66,7 +68,7 @@ export function createCodeLookup(
 			const { signal } = request;
 			timer = deps.scheduler.setTimeout(
 				() => void send(code, input.isPrivate, signal),
-				LOOKUP_DELAY_MS
+				deps.delayMs ?? LOOKUP_DELAY_MS
 			);
 		},
 		stop(): void {
