@@ -97,7 +97,7 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   suggests*, in `--primary` with `sparkle`. Asking, waiting and failing share one row at least 64 px high,
   the text at the left and one button at the right (*Ask the assistant*, *Cancel*, *Try again*, *Needs a
   connection*), so neither the seconds nor a failure moves the page. A suggestion shows the 32 px avatar or
-  the 36 px picture, the name, the occasion under it, the reason and *Assign…*. In the picker a line under
+  the 36 px picture, the name, on a person the occasion under it, the reason and *Assign…*. In the picker a line under
   the row says what is read.
 - **The quiet line** under the ideas of the Gifts card, `text-sm --fg-muted` with the box icon:
   *4 presents in the stock · Pick one for the birthday*, the second half a text button in

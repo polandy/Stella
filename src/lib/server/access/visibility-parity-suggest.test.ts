@@ -42,7 +42,7 @@ beforeEach(() => {
 				id: 'x1',
 				...shared,
 				createdBy: U1,
-				body: `Flies kites with ${mentionToken('c-priv-u1')} and Nina Probst`
+				body: `Flies kites with ${mentionToken('c-priv-u1')} and Nina Probst, says Probst`
 			},
 			{ id: 'x2', ...secret, createdBy: U1, body: 'other-private-note' },
 			{ id: 'x3', ...secret, createdBy: U2, body: 'own-private-note' }
@@ -202,7 +202,7 @@ describe('what the model is told', () => {
 
 	it('holds what the member shares, under first names and without ids or ways to reach anybody', async () => {
 		const told = await prompts();
-		expect(told).toContain('Flies kites with @unknown and Nina\n');
+		expect(told).toContain('Flies kites with @unknown and Nina, says …\n');
 		expect(told).toContain('shared-idea');
 		expect(told).toContain('shared-given');
 		expect(told).toContain('shared-item');

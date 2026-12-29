@@ -46,7 +46,7 @@
 		selfContactId: string | null;
 		today: string;
 		error: string | null;
-		/** Opened from a person's card: they are picked already, for that occasion. */
+		/** Opened from a person's card or a suggestion: they are picked already, for that occasion. */
 		preset?: { contactId: string; occasion: StockOccasion } | null;
 		/** Who died, for the coming-up list to leave out. */
 		departed?: readonly string[];

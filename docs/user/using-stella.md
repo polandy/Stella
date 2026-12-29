@@ -1111,7 +1111,7 @@ From Home, the **Gift idea** form under the write field notes one without openin
 - **Let the assistant suggest.** With an assistant set up, **Who could this suit?** on an item lists
   who has an occasion coming up, and under it whom the assistant suggests, each with a reason. On a
   person, **Ask the assistant** in *From the stock…* suggests what suits them. It reads ideas, notes,
-  school and earlier gifts, never anything private. **Assign…** opens the usual sheet; nothing is saved
+  school and earlier gifts, never private notes or gifts. **Assign…** opens the usual sheet; nothing is saved
   before you confirm it. If the assistant is slow or cannot be reached, the lists above it still work.
 - **Search everything** finds a gift by what it is or by its note — *Fotobuch* finds the photo
   book, whoever it was for. The hit says who it is for and whether it is an idea or was given or

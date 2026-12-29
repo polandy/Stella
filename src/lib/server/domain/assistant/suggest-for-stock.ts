@@ -79,21 +79,26 @@ async function sharedPeople(deps: StockSuggestDeps, viewer: Viewer): Promise<Kno
 
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Takes the last names out of a note: *Nina Probst* reads *Nina*. */
+/** Whole words only, so *Muster* leaves *Musterung* alone. */
+const wordsOf = (text: string) =>
+	new RegExp(`(?<![\\p{L}\\p{N}])${literal(text)}(?![\\p{L}\\p{N}])`, 'gu');
+
+/** Takes the last names out of a note: *Nina Probst* reads *Nina*, and *Probst* alone *…*. */
 function firstNamesOnly({ directory, names }: Known): (text: string) => string {
-	const whole = directory
-		.flatMap(({ id, displayName, firstName, lastName }) =>
-			[displayName, firstName && lastName ? `${firstName} ${lastName}` : ''].map(
-				(full): [string, string] => [full.trim(), names.get(id)!]
-			)
+	const firstNames = new Set(names.values());
+	const whole = directory.flatMap(({ id, displayName, firstName, lastName }) =>
+		[displayName, firstName && lastName ? `${firstName} ${lastName}` : ''].map(
+			(full): [string, string] => [full.trim(), names.get(id)!]
 		)
-		.filter(([full, first]) => full !== '' && full !== first)
-		.sort(([a], [b]) => b.length - a.length)
-		.map(([full, first]): [RegExp, string] => [
-			new RegExp(`(?<![\\p{L}\\p{N}])${literal(full)}(?![\\p{L}\\p{N}])`, 'gu'),
-			first
-		]);
-	return (text) => whole.reduce((said, [full, first]) => said.replace(full, () => first), text);
+	);
+	const alone = directory.map(({ lastName }): [string, string] => [lastName?.trim() ?? '', '…']);
+	const swaps = [
+		...whole.sort(([a], [b]) => b.length - a.length),
+		...alone.sort(([a], [b]) => b.length - a.length)
+	]
+		.filter(([said]) => said !== '' && !firstNames.has(said))
+		.map(([said, instead]): [RegExp, string] => [wordsOf(said), instead]);
+	return (text) => swaps.reduce((told, [said, instead]) => told.replace(said, () => instead), text);
 }
 
 /** What the model is offered; null for an item or a person the member cannot match. */
@@ -131,7 +136,7 @@ async function offerOf(
 	}
 	const person = known.people.find((one) => one.id === personId);
 	if (!person) return null;
-	// The picker's own list and occasion, so a suggestion never contradicts the rows above it.
+	// The picker's own list and occasion, so a suggestion agrees with the rows above it; only an earlier gift private to the member is not told.
 	const pick = stockPick(
 		entries,
 		{ ...person, own: false, gone: false },
