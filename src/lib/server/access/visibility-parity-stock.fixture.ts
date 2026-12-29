@@ -28,6 +28,7 @@ export function seedStockParity(
 				createdBy: U1,
 				visibility: 'private',
 				title: 'p',
+				description: 'hidden words',
 				count: 1
 			},
 			{ id: 'st-foreign', householdId: H2, createdBy: U3, title: 'foreign', count: 1 },

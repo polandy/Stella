@@ -109,6 +109,8 @@ export function addedChange(
 			boughtOn: proposal.day,
 			boughtAt: null,
 			storedAt: place.trim() || null,
+			ean: null,
+			description: null,
 			visibility: 'shared'
 		}
 	};

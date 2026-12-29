@@ -194,6 +194,10 @@ export const giftStockItem = sqliteTable('gift_stock_item', {
 	boughtAt: text('bought_at'),
 	// Where it is kept, offered from the same places as `gift.stored_at`.
 	storedAt: text('stored_at'),
+	// The product code as checked digits (EAN-13 or EAN-8); not unique.
+	ean: text('ean'),
+	// What the article is, at most 600 characters; the `note` is the household's own.
+	description: text('description'),
 	createdAt: integer('created_at').notNull().default(now),
 	updatedAt: integer('updated_at').notNull().default(now)
 });

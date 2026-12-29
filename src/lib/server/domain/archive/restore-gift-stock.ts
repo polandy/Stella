@@ -1,5 +1,11 @@
 import { FULL_DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
-import { STOCK_MAX_AGE, STOCK_MAX_COUNT } from '../../../gifts/stock';
+import { readProductCode } from '../../../gifts/product-code';
+import {
+	descriptionText,
+	STOCK_DESCRIPTION_MAX,
+	STOCK_MAX_AGE,
+	STOCK_MAX_COUNT
+} from '../../../gifts/stock';
 import { storedValueOf } from '../../../gifts/value';
 import type { RestoreContext } from './restore-context';
 import { int, records, str, visibilityOf, type Row } from './restore-fields';
@@ -53,6 +59,7 @@ export function planGiftStock(
 		let ageTo = ageOf(item, 'age_to');
 		if (ageFrom !== null && ageTo !== null && ageTo < ageFrom) [ageFrom, ageTo] = [null, null];
 		const boughtOn = str(item, 'bought_on');
+		const code = readProductCode(str(item, 'ean'));
 		return {
 			id,
 			household_id: ctx.householdId,
@@ -72,6 +79,12 @@ export function planGiftStock(
 					: null,
 			bought_at: str(item, 'bought_at'),
 			stored_at: str(item, 'stored_at'),
+			ean: code.ok ? code.code : null,
+			// A cut through an emoji leaves half of it: dropped.
+			description:
+				descriptionText(str(item, 'description'))
+					?.slice(0, STOCK_DESCRIPTION_MAX)
+					.replace(/\p{Cs}$/u, '') ?? null,
 			...ctx.stamps(item)
 		};
 	});

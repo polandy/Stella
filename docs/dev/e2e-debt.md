@@ -11,6 +11,7 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 |---|---|---|
 | #821 | §2.25.11, §2.2 | In a surprise for a member, removing the member’s gift from their card and from *Who has it?* brings the row back with the reason in the toast, *For someone else…* on another gift says why it is refused, and *Delete for good* on the member’s own person reopens with the reason; removing the other gifts first goes through |
 | #856 | §2.25.9 | On a person’s Gifts card, an idea with a day is marked bought, edited to another day and saved; after a reload the form shows the new day, and *Not bought yet* shows it on the idea |
+| #863 | §2.25.17 | A stock item that has a code and a description is changed and saved in the sheet; both are still there (search still finds it by a word of the description) |
 
 The cases of #806, #808 and #819 (with #823) were written on the owner's sign-off of 2026-12-28,
 given without a hand test.

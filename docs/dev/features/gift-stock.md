@@ -131,6 +131,8 @@ gift_stock_item
   bought_on        text null                 YYYY-MM-DD, not after today
   bought_at        text null                 shop or site, free text
   stored_at        text null                 the place; offered from the same list as gift.stored_at
+  ean              text null                 checked product code (EAN-13 or EAN-8)
+  description      text null                 about the article, at most 600 characters
   created_at / updated_at  int
 
 gift.stock_item_id   text null fk → gift_stock_item.id   no ON DELETE; unlinked before removal
@@ -140,7 +142,7 @@ photo.gift_stock_item_id  text null                       the item's photo; no f
 Indexed on `gift(stock_item_id)` for the derived counts. In the archive (§2.15) as a top-level
 `gift_stock`, each gift naming its `stock_item`; an older archive restores without it. A
 merge of people does not touch the stock (it holds no person); the gifts are repointed as ever.
-The search (§2.9) finds an item by title and note in a group *Stock* (`gift_stock_fts`).
+The search (§2.9) finds an item by title, note and description in a group *Stock* (`gift_stock_fts`).
 
 ### Decided while building phase 1
 

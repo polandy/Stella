@@ -166,6 +166,10 @@ export const errors = {
 		p.count === 1 ? '1 is already assigned.' : `${p.count} are already assigned.`,
 	'errors.stock.badAge': (p: { max: number }) => `Enter an age from 1 to ${p.max}.`,
 	'errors.stock.agesReversed': 'The second age must not be below the first.',
+	'errors.stock.badCode':
+		'The last digit does not fit the others: a typo? Check the number or clear the field.',
+	'errors.stock.longDescription': (p: { max: number }) =>
+		`A description takes at most ${p.max} characters.`,
 	'errors.stock.boughtLater': 'The day it was bought cannot be in the future.',
 	'errors.stock.couldNotSave': 'Could not save the item.',
 	'errors.stock.noOneChosen': 'Choose whom it is for.',

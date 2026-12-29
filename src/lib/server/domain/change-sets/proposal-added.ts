@@ -192,6 +192,8 @@ export async function buildAdded(
 						boughtOn: change.boughtOn ?? null,
 						boughtAt: change.boughtAt ?? null,
 						storedAt: change.place ?? null,
+						ean: null,
+						description: null,
 						visibility
 					}
 				}

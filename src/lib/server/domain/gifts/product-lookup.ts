@@ -1,10 +1,11 @@
 // A product looked up by its code through a list of sources, and a catalogue's text made plain.
+import { STOCK_DESCRIPTION_MAX } from '../../../gifts/stock';
 
 /** Where a hit can come from. */
 export type ProductSourceName = 'dnb' | 'upcitemdb' | 'demo';
 
 /** The most characters a description from a catalogue keeps. */
-export const DESCRIPTION_MAX = 600;
+export const DESCRIPTION_MAX = STOCK_DESCRIPTION_MAX;
 
 /** What one source says about a code. */
 export interface ProductHit {

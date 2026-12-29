@@ -1,6 +1,12 @@
 import { FULL_DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
 import { todayFor } from '../../../dates/today';
-import { STOCK_MAX_AGE, STOCK_MAX_COUNT } from '../../../gifts/stock';
+import { readProductCode } from '../../../gifts/product-code';
+import {
+	descriptionText,
+	STOCK_DESCRIPTION_MAX,
+	STOCK_MAX_AGE,
+	STOCK_MAX_COUNT
+} from '../../../gifts/stock';
 import { phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 import type { GiftState } from '../../../gifts/gifts';
@@ -30,6 +36,9 @@ export interface StockItem {
 	boughtOn: string | null;
 	boughtAt: string | null;
 	storedAt: string | null;
+	/** Checked digits, a UPC-A as EAN-13. */
+	ean: string | null;
+	description: string | null;
 	createdAt: number;
 	updatedAt: number;
 }
@@ -103,6 +112,8 @@ export interface StockContent {
 	boughtOn?: string | null;
 	boughtAt?: string | null;
 	storedAt?: string | null;
+	ean?: string | null;
+	description?: string | null;
 	visibility: Visibility;
 }
 
@@ -149,6 +160,22 @@ function boughtOnOf(raw: string | null, today: string): string | null {
 	return day;
 }
 
+function eanOf(raw: string | null): string | null {
+	const reading = readProductCode(raw);
+	if (reading.ok) return reading.code;
+	if (reading.reason === 'empty') return null;
+	throw new InvalidGiftError(phrase('errors.stock.badCode'));
+}
+
+function descriptionOf(raw: string | null): string | null {
+	const text = descriptionText(raw);
+	if (text !== null && text.length > STOCK_DESCRIPTION_MAX)
+		throw new InvalidGiftError(
+			phrase('errors.stock.longDescription', { max: STOCK_DESCRIPTION_MAX })
+		);
+	return text;
+}
+
 /** What an item says once checked; `least` is the fewest it may count. */
 function checked(content: StockContent, least: number, today: string) {
 	return {
@@ -160,7 +187,9 @@ function checked(content: StockContent, least: number, today: string) {
 		...agesOf(content.ageFrom ?? null, content.ageTo ?? null),
 		boughtOn: boughtOnOf(content.boughtOn ?? null, today),
 		boughtAt: orNull(content.boughtAt ?? null),
-		storedAt: orNull(content.storedAt ?? null)
+		storedAt: orNull(content.storedAt ?? null),
+		ean: eanOf(content.ean ?? null),
+		description: descriptionOf(content.description ?? null)
 	};
 }
 

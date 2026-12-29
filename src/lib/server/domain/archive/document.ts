@@ -486,6 +486,8 @@ export function buildArchiveDocument(
 				bought_on: text(s, 'bought_on'),
 				bought_at: text(s, 'bought_at'),
 				stored_at: text(s, 'stored_at'),
+				ean: text(s, 'ean'),
+				description: text(s, 'description'),
 				visibility: text(s, 'visibility'),
 				author: text(s, 'created_by'),
 				created_at: moment(s, 'created_at')

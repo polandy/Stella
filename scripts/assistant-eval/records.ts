@@ -56,6 +56,8 @@ const STOCK_ON_RECORD = {
 				boughtOn: null,
 				boughtAt: null,
 				storedAt: null,
+				ean: null,
+				description: null,
 				createdAt: 0,
 				updatedAt: 0
 			},
