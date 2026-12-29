@@ -55,12 +55,11 @@ async function withBirthdayTomorrow(page: Page, letters: string): Promise<string
 	return name;
 }
 
-async function addToStock(page: Page, title: string, onlyMine = false): Promise<void> {
+async function addToStock(page: Page, title: string): Promise<void> {
 	await page.goto('/gifts/stock?add');
 	await appReady(page);
 	const sheet = page.getByTestId('stock-sheet');
 	await sheet.getByTestId('stock-title').fill(title);
-	if (onlyMine) await sheet.getByTestId('stock-private').check();
 	await sheet.getByTestId('stock-save').click();
 	await expect(sheet).toBeHidden();
 }
@@ -275,27 +274,48 @@ test('a member’s own card offers no assistant, and they are nobody’s suggest
 	}
 });
 
-test('the other member is suggested what is shared, never what is private to somebody else', async ({
+test('a private person is suggested to their author alone, a shared one to both members', async ({
 	page,
 	browser
 }) => {
 	const letters = runLetters();
-	const name = await withBirthdayTomorrow(page, letters);
-	const shared = `Shared ${letters}`;
-	const secret = `Secret ${letters}`;
-	await addToStock(page, shared);
-	await addToStock(page, secret, true);
-	const suggested = async (as: Page) => {
-		const section = (await openPicker(as, name)).getByTestId('stock-suggestions');
-		await section.getByTestId('stock-suggest-ask').click();
-		await expect(suggestionFor(section, shared)).toHaveCount(1);
-		return suggestionFor(section, secret);
+	const shared = await withBirthdayTomorrow(page, letters);
+	const secret = `Aaa Secret${letters}`;
+	const tomorrow = isoDaysAfter(await serverToday(page), 1);
+	const born = `${Number(tomorrow.slice(0, 4)) - 9}${tomorrow.slice(4)}`;
+	bornTomorrow.push(secret);
+	const none = {};
+	await seedHousehold(
+		page,
+		[secret],
+		[],
+		none,
+		[],
+		[],
+		[],
+		{ [secret]: born },
+		none,
+		none,
+		none,
+		none,
+		[secret]
+	);
+	const title = `Parcel ${letters}`;
+	await addToStock(page, title);
+	const suggested = async (as: Page): Promise<Locator> => {
+		await as.goto('/gifts/stock');
+		await appReady(as);
+		await cardOf(as, title).getByTestId('stock-item-suggest').click();
+		const sheet = as.getByTestId('stock-suggest-sheet');
+		await expect(suggestionFor(sheet, shared)).toHaveCount(1);
+		return sheet;
 	};
-	// The author is offered both, so the other member's empty place means something.
-	await expect(await suggested(page)).toHaveCount(1);
+	// The author gets both, so the other member's gap means something.
+	await expect(suggestionFor(await suggested(page), secret)).toHaveCount(1);
+	await page.getByTestId('stock-suggest-sheet').getByRole('button', { name: 'Close' }).click();
 	const nina = await signInAsNina(browser);
 	try {
-		await expect(await suggested(nina)).toHaveCount(0);
+		await expect(await suggested(nina)).not.toContainText(secret);
 	} finally {
 		await nina.context().close();
 	}
