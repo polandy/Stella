@@ -76,8 +76,7 @@ export function keepShellCurrent({ data, removals, outboxPhrases, onStep }: Shel
 		if (from && loadsMorePages(from.url, to.url)) return;
 		const delta = navigation.type === 'popstate' ? navigation.delta : 0;
 		navigation.cancel();
-		// Both: a native hash link moves `page.url` and leaves an earlier shallow address standing.
-		if (delta) home.started(page.url.href, ...(page.shallow ? [page.shallow.url.href] : []));
+		if (delta) home.started(page);
 		void (async () => {
 			// Before the router is back, a relative form action would post to the other page, and a repeated step would overtake it.
 			await home.settled();
