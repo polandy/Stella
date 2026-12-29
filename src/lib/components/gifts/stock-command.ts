@@ -1,6 +1,8 @@
 import * as v from 'valibot';
 import type { CommandDraft } from '#lib/commands/commands.js';
 import { StockAddSchema } from '#lib/commands/stock-payloads.js';
+import { titleToSave } from '#lib/gifts/code-form.js';
+import { readProductCode } from '#lib/gifts/product-code.js';
 import { STOCK_MAX_AGE, STOCK_MAX_COUNT, wholeFromForm } from '#lib/gifts/stock.js';
 import { valueFromForm } from '#lib/gifts/value.js';
 import type { Translate } from '#lib/i18n/translate.js';
@@ -55,6 +57,23 @@ export function readStockForm(data: FormData): StockFormReading {
 			visibility: text(data, 'visibility') === 'private' ? 'private' : 'shared'
 		}
 	};
+}
+
+/** Whether anything the form folds under *More* is filled in, so it opens unfolded. */
+export function holdsMoreFields(item: StockFormItem | null): boolean {
+	if (item === null) return false;
+	const folded = [item.note, item.url, item.value, item.ageFrom, item.ageTo, item.boughtAt];
+	return folded.some((field) => field !== null);
+}
+
+/** What the code means for a save: normalised, the title where none is typed, and for one more of `stored` its title and no description. */
+export function fillFromCode(data: FormData, stored: string | null): void {
+	const typedTitle = stored ?? String(data.get('title') ?? '');
+	const ean = String(data.get('ean') ?? '');
+	data.set('title', titleToSave({ typedTitle, text: ean }));
+	const reading = readProductCode(ean);
+	if (reading.ok) data.set('ean', reading.code);
+	if (stored !== null) data.delete('description');
 }
 
 /** As much of an item as the edit form starts from. */

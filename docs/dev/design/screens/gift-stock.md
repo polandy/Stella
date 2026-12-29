@@ -32,15 +32,18 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
 - Items kept on the device without a connection stand above the cards as *waiting* rows
   (`KeptItem`), as on other lists; the outbox panel lists them too (*· into the gift stock*).
 - **The form** is one `dialog` (`StockSheet`) — a bottom sheet on a phone, centred on a desktop:
-  *What?*, the picture row (72 px high in every state: slot, one line, *Photo* on touch devices and
+  *Code (EAN), if you want to type it* with its 52 px line (`bg-bg-sunken` for found and already in
+  the stock, `bg-danger-soft` for a wrong code, `bg-warning-soft` for no connection or lookup off;
+  docs/dev/02 §2.25.17), *What?*, the picture row (72 px high in every state: slot, one line, *Photo* on touch devices and
   *Choose a picture*; the slot with a picture is its remove button), a stepper *How many?* (−, the number, +; 1–99), *Where is it kept?* as chips of the
   places in use plus *Somewhere else…* for a new one, *Description* (a field 101 px high in every
   state, not resizable, scrolling inside; under it a 48 px row with *181 of 600 characters* or,
-  while empty, *Helps when searching.*, and *Empty it*, 10.5rem wide, disabled while empty), then
+  while empty, *Helps when searching.*, and *Empty it* or *Use the suggestion*, 10.5rem wide, disabled
+  with nothing to do; *from the lookup* or *suggestion emptied* at the right of its label), then
   *More* unfolding *Bought on* (today on
   a new item), *Bought at*, *Value* per piece, the ages, *Note* and *Link*. At the foot the
   author's *Only you see it* box, or *Shared with the household* for anyone else; *Add 3 to
-  stock* (the count in the button) or *Save*. The changing form ends, under the fold, with *Added
+  stock* (the count in the button), *Count one more* or *Save*. The changing form ends, under the fold, with *Added
   on {day}* in small muted text. A refusal stands in the form with its reason.
 - **Assign** is a second `dialog` (`StockAssignSheet`), sheet on a phone, centred on a desktop:
   *Assign “Lego fire station”* with *1 of 3 free · Attic* under it; *For whom?* — the multiple
@@ -53,7 +56,7 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   *none free afterwards*, *Cancel*, and the primary *Assign* (*Assign 2* for several). A
   refusal stands in the sheet; on success the toast says *Assigned: …*.
 - On a phone a FAB *+ Stock* sits above the bottom bar (`md:hidden`); `/gifts/stock?add` (the
-  palette's *Add to stock*) opens the form at once.
+  palette's *Add to stock*) opens the form at once. Toasts stand above the FAB, never over it.
 - Empty: `EmptyState` with the box icon, *Nothing in the stock yet.*, the hint and *Add to
   stock*.
 

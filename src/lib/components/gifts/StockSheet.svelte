@@ -1,24 +1,36 @@
 <script lang="ts">
 	import { issueCommandOrNull } from '#lib/commands/issue.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
-	import DateField from '#lib/components/ui/DateField.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
 	import { INPUT } from '#lib/components/ui/inputs.js';
 	import { syncModal } from '#lib/components/ui/modal.js';
 	import { enhance } from '#lib/forms/enhance.js';
-	import { useGiftCurrency } from '#lib/gifts/currency.svelte.js';
+	import {
+		codeStrip,
+		descriptionAfterAnswer,
+		NO_DESCRIPTION,
+		titleAfterAnswer
+	} from '#lib/gifts/code-form.js';
+	import { CodeLookup } from '#lib/gifts/code-lookup.svelte.js';
+	import { removalHolds } from '#lib/gifts/code-lookup.js';
+	import { readProductCode } from '#lib/gifts/product-code.js';
 	import { dayLabel } from '#lib/dates/labels.js';
-	import { STOCK_MAX_AGE, STOCK_MAX_COUNT } from '#lib/gifts/stock.js';
+	import { STOCK_MAX_COUNT } from '#lib/gifts/stock.js';
 	import { StockPicture } from '#lib/gifts/stock-picture.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { keepable } from '#lib/pwa/keepable.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import { removalKey } from '#lib/undo/keys.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
+	import StockCodeField from './StockCodeField.svelte';
 	import StockDescriptionField from './StockDescriptionField.svelte';
+	import StockMoreFields from './StockMoreFields.svelte';
 	import StockPictureRow from './StockPictureRow.svelte';
+	import { onDestroy } from 'svelte';
 	import type { SubmitFunction } from '$app/forms';
 	import {
+		fillFromCode,
+		holdsMoreFields,
 		parseStockAdded,
 		stockAddCommand,
 		stockAddedText,
@@ -43,7 +55,6 @@
 	const i18n = useI18n();
 	const t = i18n.t;
 	const removals = useRemovals();
-	const currency = useGiftCurrency();
 	const uid = $props.id();
 	const titleId = `${uid}-stock-title`;
 	let dialog = $state<HTMLDialogElement>();
@@ -52,8 +63,31 @@
 	let place = $state<string | null>(null);
 	let elsewhere = $state(false);
 	let moreOpen = $state(false);
-	let description = $state('');
+	let description = $state.raw(NO_DESCRIPTION);
+	let title = $state('');
+	/** The member's own words stand in the title, which no lookup may then change. */
+	let touched = $state(false);
 	const picture = new StockPicture();
+	const lookup = new CodeLookup(endRemovalOf, (answer) => {
+		title = titleAfterAnswer({ current: title, touched, answer });
+		description = descriptionAfterAnswer(description, answer);
+		picture.answer(answer);
+	});
+	onDestroy(() => lookup.stop());
+	// A box in its Undo window would be raised and go with it.
+	async function endRemovalOf(code: string): Promise<void> {
+		if (removalHolds(stock, code, (id) => removals.isPending(removalKey('stock', id))))
+			await removals.flush();
+	}
+
+	const reading = $derived(readProductCode(lookup.text));
+	const strip = $derived.by(() => {
+		if (!item) return codeStrip(lookup);
+		return !reading.ok && reading.reason !== 'empty' ? 'bad' : 'edit';
+	});
+	const stocked = $derived(
+		!item && lookup.answer?.status === 'inStock' ? lookup.answer.item : null
+	);
 
 	/** Only the author decides who sees an item; a new one is the viewer's own. */
 	const mayChooseVisibility = $derived(item === null || item.createdBy === viewerId);
@@ -66,15 +100,21 @@
 			count = item?.count ?? 1;
 			place = item?.storedAt ?? null;
 			elsewhere = false;
-			description = item?.description ?? '';
+			description = { ...NO_DESCRIPTION, text: item?.description ?? '' };
+			title = item?.title ?? '';
+			touched = item !== null;
+			lookup.reset(item?.ean ?? '', item?.visibility === 'private');
 			picture.reset(item?.photoId ?? null);
-			moreOpen =
-				item !== null &&
-				[item.note, item.url, item.value, item.ageFrom, item.ageTo, item.boughtAt].some(
-					(field) => field !== null
-				);
+			moreOpen = holdsMoreFields(item);
 		});
 	});
+
+	$effect(() => {
+		if (!open) lookup.stop();
+	});
+	const askIfNew = () => {
+		if (open && !item) lookup.ask();
+	};
 
 	const close = () => (open = false);
 	const step = (by: number) => (count = Math.min(STOCK_MAX_COUNT, Math.max(1, count + by)));
@@ -87,7 +127,11 @@
 				toCommand: (data, id) => issueCommandOrNull(stockAddCommand(data, id)),
 				about: titleOf,
 				errorKey: 'stockAddError',
-				photos: async () => picture.kept,
+				photos: async () => {
+					const kept = stocked?.photoId ? [] : picture.kept();
+					if (reading.ok) await endRemovalOf(reading.code);
+					return kept;
+				},
 				onApplied: (result, command) => {
 					const typed = command.type === 'stock.add' ? command.payload.title : '';
 					removals.notify(stockAddedText(t, parseStockAdded(result), typed, stock));
@@ -98,7 +142,13 @@
 			savedEnhance(removals, t('components.saved'), close)
 		)
 	);
+	const fill = (data: FormData) => fillFromCode(data, stocked?.title ?? null);
+	const saveAdd: SubmitFunction = (input) => {
+		fill(input.formData);
+		return keepAdd(input);
+	};
 	const saveEdit: SubmitFunction = (input) => {
+		fill(input.formData);
 		const follow = picture.followUp(item!.id, titleOf(input.formData));
 		return savedEnhance(removals, t('components.saved'), () => {
 			close();
@@ -110,6 +160,8 @@
 	const CHIP =
 		'rounded-full border border-border bg-bg px-3 py-1 text-[0.8125rem] text-fg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:font-medium aria-pressed:text-primary';
 </script>
+
+<svelte:window ononline={askIfNew} onoffline={askIfNew} />
 
 <dialog
 	bind:this={dialog}
@@ -123,13 +175,11 @@
 		<form
 			method="POST"
 			action={item ? '?/editStock' : '?/addStock'}
-			use:enhance={item ? saveEdit : keepAdd}
+			use:enhance={item ? saveEdit : saveAdd}
 			class="flex max-h-[88vh] flex-col"
 		>
 			{#if item}
 				<input type="hidden" name="stockItemId" value={item.id} />
-				<!-- No field shows this yet; without it a save would empty it. -->
-				<input type="hidden" name="ean" value={item.ean ?? ''} />
 			{/if}
 			<header class="flex items-start gap-1 px-4 pt-4">
 				<h2 id={titleId} class="min-w-0 flex-1 text-lg font-semibold break-words">
@@ -148,21 +198,36 @@
 			<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-2 pb-3">
 				<FormError message={error} variant="inline" />
 
+				<StockCodeField
+					value={lookup.text}
+					{strip}
+					answer={lookup.answer}
+					oninput={(value) => {
+						lookup.text = value;
+						askIfNew();
+					}}
+				/>
+
 				<label class="flex flex-col">
 					<span class={LABEL}>{t('gifts.form.what')}</span>
 					<!-- svelte-ignore a11y_autofocus -- the sheet opened on the member's own tap, to name the present -->
 					<input
 						name="title"
-						class={INPUT}
-						required
+						class="{INPUT} disabled:opacity-60"
+						required={!reading.ok}
 						autofocus
-						value={item?.title ?? ''}
+						value={stocked?.title ?? title}
+						disabled={stocked !== null}
+						oninput={(event) => {
+							title = event.currentTarget.value;
+							touched = title.trim() !== '';
+						}}
 						autocomplete="off"
 						data-testid="stock-title"
 					/>
 				</label>
 
-				<StockPictureRow {picture} />
+				<StockPictureRow {picture} storedPhotoId={stocked?.photoId ?? null} />
 
 				<div>
 					<label for="{uid}-count" class={LABEL}>{t('gifts.stock.form.count')}</label>
@@ -237,88 +302,9 @@
 						<input type="hidden" name="storedAt" value={place} />
 					{/if}
 				</fieldset>
-				<StockDescriptionField bind:value={description} />
+				<StockDescriptionField bind:field={description} disabled={stocked !== null} />
 
-				<button
-					type="button"
-					class="inline-flex items-center gap-1 self-start text-xs font-semibold tracking-wide text-fg-subtle uppercase hover:text-fg"
-					aria-expanded={moreOpen}
-					onclick={() => (moreOpen = !moreOpen)}
-					data-testid="stock-more"
-				>
-					<Icon name={moreOpen ? 'collapse' : 'expand'} size={12} />{t(
-						'gifts.stock.form.more.open'
-					)}
-				</button>
-				<!-- Folded, not dropped: what the fold holds is posted either way. -->
-				<div class={['flex flex-col gap-4', !moreOpen && 'hidden']}>
-					<div class="flex flex-col gap-3">
-						<div class="flex flex-col">
-							<span class={LABEL}>{t('gifts.stock.form.boughtOn')}</span>
-							<DateField
-								name="boughtOn"
-								value={item ? (item.boughtOn ?? '') : today}
-								label={t('gifts.stock.form.boughtOn')}
-								max={today}
-							/>
-						</div>
-						<label class="flex flex-col">
-							<span class={LABEL}>{t('gifts.stock.form.boughtAt')}</span>
-							<input
-								name="boughtAt"
-								class={INPUT}
-								placeholder={t('gifts.stock.form.boughtAtPlaceholder')}
-								value={item?.boughtAt ?? ''}
-							/>
-						</label>
-					</div>
-					<label class="flex flex-col">
-						<span class={LABEL}>
-							{t('gifts.form.value')}{currency.currency ? ` (${currency.currency})` : ''}
-						</span>
-						<input
-							name="value"
-							inputmode="decimal"
-							class="{INPUT} w-32"
-							value={item?.value ?? ''}
-							data-testid="stock-value"
-						/>
-						<span class="mt-1 text-xs text-fg-subtle">{t('gifts.stock.form.valueHint')}</span>
-					</label>
-					<fieldset>
-						<legend class={LABEL}>{t('gifts.stock.ages')}</legend>
-						<div class="flex items-center gap-2">
-							<input
-								name="ageFrom"
-								inputmode="numeric"
-								class="{INPUT} w-20"
-								aria-label={t('gifts.stock.form.ageFrom')}
-								placeholder={t('gifts.stock.form.ageFrom')}
-								value={item?.ageFrom ?? ''}
-								data-testid="stock-age-from"
-							/>
-							<span aria-hidden="true">–</span>
-							<input
-								name="ageTo"
-								inputmode="numeric"
-								class="{INPUT} w-20"
-								aria-label={t('gifts.stock.form.ageTo')}
-								placeholder={t('gifts.stock.form.ageTo')}
-								value={item?.ageTo ?? ''}
-								data-testid="stock-age-to"
-							/>
-							<span class="text-xs text-fg-subtle">1–{STOCK_MAX_AGE}</span>
-						</div>
-					</fieldset>
-					<label class="flex flex-col">
-						<span class={LABEL}>{t('gifts.form.note')}</span>
-						<textarea name="note" rows="2" class={INPUT}>{item?.note ?? ''}</textarea>
-					</label>
-					<label class="flex flex-col">
-						<span class={LABEL}>{t('gifts.form.link')}</span>
-						<input name="url" type="url" class={INPUT} value={item?.url ?? ''} />
-					</label>
-				</div>
+				<StockMoreFields {item} {today} bind:open={moreOpen} />
 				{#if item}
 					<p class="text-xs text-fg-subtle" data-testid="stock-added-on">
 						{t('gifts.stock.form.addedOn', { day: dayLabel(i18n, item.addedOn) })}
@@ -333,7 +319,11 @@
 							type="checkbox"
 							name="visibility"
 							value="private"
-							checked={item?.visibility === 'private'}
+							checked={lookup.isPrivate}
+							onchange={(event) => {
+								lookup.isPrivate = event.currentTarget.checked;
+								askIfNew();
+							}}
 							data-testid="stock-private"
 						/>
 						{t('gifts.stock.form.private')}
@@ -341,8 +331,17 @@
 				{:else}
 					<span class="min-w-0 flex-1 text-sm text-fg-muted">{t('gifts.stock.form.shared')}</span>
 				{/if}
-				<Button variant="primary" type="submit" disabled={picture.busy} data-testid="stock-save">
-					{item ? t('common.save') : t('gifts.stock.form.save', { count })}
+				<Button
+					variant="primary"
+					type="submit"
+					disabled={picture.busy || strip === 'bad'}
+					data-testid="stock-save"
+				>
+					{item
+						? t('common.save')
+						: stocked
+							? t('gifts.stock.code.countOne')
+							: t('gifts.stock.form.save', { count })}
 				</Button>
 			</footer>
 		</form>
