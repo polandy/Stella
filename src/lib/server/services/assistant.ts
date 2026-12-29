@@ -10,6 +10,7 @@ import {
 	createPersonFactReads,
 	type PersonFactReadDeps
 } from '../domain/assistant/person-fact-reads';
+import type { UniformDeps } from '../domain/assistant/uniform';
 import { createAssistantTools } from '../domain/assistant/tools';
 import type { RelatedReads } from '../domain/assistant/weigh-links';
 import type { PersonStandingReads } from '../domain/contacts/remove-contact';
@@ -23,10 +24,12 @@ import type { OwnPersonReads } from '../domain/shared/idea-on-person';
 
 const MS_PER_SECOND = 1000;
 
-// The `assistant` context (docs/dev/08 §8.3): *Sort it out* and *Ask* (docs/dev/02 §2.28); null when this instance has no assistant, so the button appears nowhere.
+// The `assistant` context (docs/dev/08 §8.3): *Sort it out*, *Ask* and the form of a description (docs/dev/02 §2.28); null when this instance has no assistant, so the button appears nowhere.
 export interface AssistantServices {
 	sortItOutDeps: SortItOutDeps;
 	askDeps: AskDeps;
+	/** A description rewritten into the household's form (§2.28.17). */
+	uniformDeps: UniformDeps;
 	/** What Settings shows of the configuration, the key masked (docs/dev/02 §2.28.7). */
 	summary: AssistantSummary;
 }
@@ -161,6 +164,7 @@ export function createAssistantServices({
 	return {
 		sortItOutDeps: { directory, model, tools, contextReads, ownPeople, deadline },
 		askDeps: { model, lookups, deadline },
+		uniformDeps: { model, deadline },
 		summary: assistantSummary(assistant)
 	};
 }

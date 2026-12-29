@@ -16,6 +16,13 @@ Two tests cover the evaluation itself:
 bun scripts/assistant-eval/run.ts --variants product --set all --runs 3 --out /tmp/eval.json
 ```
 
+`uniform.ts` measures the rewrite of a gift stock description (docs/dev/02 §2.28.17) over invented
+texts and prints one table per default form; it reads the two values from the environment alone.
+
+```sh
+EVAL_URL=… EVAL_MODEL=… bun scripts/assistant-eval/uniform.ts
+```
+
 The runner needs two values:
 
 - `EVAL_URL`: the OpenAI-compatible base URL, ending in `/v1`

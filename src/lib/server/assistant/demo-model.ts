@@ -1,4 +1,5 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
+import { UNIFORM_MARKER } from '../../assistant/uniform';
 import { addedOf } from './demo-added';
 import { ownOf } from './demo-model.own';
 import type { ActionWord, Intent, RawChange } from '../../assistant/reading';
@@ -339,9 +340,22 @@ function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
 	return { intent: all.length > 0 ? 'change' : 'moment', changes: all };
 }
 
+/** A description holding this gets an answer the check refuses, to show that failure. */
+const DEMO_NONSENSE_CUE = '[demo: nonsense]';
+
+/** A description rewritten as its first sentence, ending in a full stop. */
+function uniformOf(user: string): { description: string } {
+	const text = /<text>\n([\s\S]*)\n<\/text>$/.exec(user)?.[1] ?? '';
+	if (text.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
+	if (text.includes(DEMO_NONSENSE_CUE)) return { description: 'ab 99 Jahren' };
+	const first = /^[\s\S]*?[.!?](?= )/.exec(text)?.[0] ?? text;
+	return { description: first.replace(/[.!?]?$/, '.') };
+}
+
 export function createDemoModel(): LanguageModel {
 	return {
 		async complete({ system, user, schema }: CompletionRequest) {
+			if (system.startsWith(UNIFORM_MARKER)) return uniformOf(user);
 			return system.startsWith(ASK_MARKER)
 				? answerQuestion(user, JSON.stringify(schema).includes('"lookups"'))
 				: readingOf(user);
