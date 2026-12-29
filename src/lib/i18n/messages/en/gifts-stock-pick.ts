@@ -15,6 +15,7 @@ export const giftsStockPick = {
 	'gifts.stock.pick.outside': 'outside the ages',
 	'gifts.stock.pick.given': (p: { year: string }) => `already given in ${p.year}`,
 	'gifts.stock.pick.noneFree': 'Nothing free in the stock.',
+	'gifts.stock.pick.nothingElse': 'Nothing else in the stock for them.',
 	'gifts.stock.pick.toStock': 'Open the gift stock',
 	'gifts.stock.assign.comingUp': 'Coming up in the next 90 days',
 	'gifts.stock.assign.christmasOn': (p: { day: string }) => `Christmas · ${p.day}`,

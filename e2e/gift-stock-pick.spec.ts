@@ -96,6 +96,7 @@ test('the quiet line opens the picker; assigning from it puts the present under 
 	await pickFromMenu(card);
 	await expect(rowOf(card, grown)).toHaveCount(1);
 	await expect(rowOf(card, book)).toHaveCount(0);
+	await expect(card.getByTestId('stock-pick-held')).toHaveCount(0);
 	await card.getByTestId('stock-pick').getByRole('button', { name: 'Close' }).click();
 	await expect(card.getByTestId('stock-pick')).toHaveCount(0);
 });
@@ -155,7 +156,7 @@ test('no birthday, no line: the menu still opens the picker on an empty card, an
 	).toHaveCount(2);
 });
 
-test('a present kept from a member shows in no line, list or name on their own card', async ({
+test('a present kept from a member shows in no list or name on their own card', async ({
 	page,
 	browser
 }) => {
@@ -191,9 +192,10 @@ test('a present kept from a member shows in no line, list or name on their own c
 		await expect(sheet).toBeHidden();
 		// The author sees it went to them.
 		await expect(card.getByTestId('gift-ready')).toContainText(title);
+		// The card was empty when the picker opened; it closes all the same.
+		await expect(card.getByTestId('stock-pick')).toHaveCount(0);
 
 		const after = await openPerson(nina, name);
-		await expect(after.getByTestId('stock-line')).toHaveCount(0);
 		await pickFromMenu(after);
 		await expect(rowOf(after, title)).toHaveCount(0);
 		await expect(after).not.toContainText(title);

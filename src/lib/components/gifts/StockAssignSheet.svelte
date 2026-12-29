@@ -16,7 +16,7 @@
 		withoutOccasion,
 		type StockOccasion
 	} from '#lib/gifts/stock-assign.js';
-	import { nearPeople, type NearPerson } from '#lib/gifts/stock-pick.js';
+	import { nearPeople, occasionOnTick, type NearPerson } from '#lib/gifts/stock-pick.js';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
@@ -112,7 +112,8 @@
 		const before = row.getBoundingClientRect().top;
 		if (chosen.includes(near.person.id)) chosen = chosen.filter((id) => id !== near.person.id);
 		else {
-			if (chosen.length === 0 && !occasionChosen) occasion = near.occasion;
+			const sofar = { picked: chosen.length, chosenByHand: occasionChosen };
+			occasion = occasionOnTick(occasion, sofar, near.occasion);
 			chosen = [...chosen, near.person.id];
 		}
 		await tick();

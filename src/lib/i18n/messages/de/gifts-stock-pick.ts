@@ -17,6 +17,7 @@ export const giftsStockPick: GiftsStockPickMessages = {
 	'gifts.stock.pick.outside': 'außerhalb der Altersangabe',
 	'gifts.stock.pick.given': (p) => `${p.year} schon geschenkt`,
 	'gifts.stock.pick.noneFree': 'Im Vorrat ist nichts frei.',
+	'gifts.stock.pick.nothingElse': 'Sonst ist im Vorrat nichts für diese Person.',
 	'gifts.stock.pick.toStock': 'Zum Geschenkvorrat',
 	'gifts.stock.assign.comingUp': 'In den nächsten 90 Tagen',
 	'gifts.stock.assign.christmasOn': (p) => `Weihnachten · ${p.day}`,

@@ -56,8 +56,8 @@ export interface StockPick<I> {
 	count: number;
 	/** Free items left out because they hold an open piece. */
 	held: string[];
-	/** Whether the reader sees any stock at all. */
-	stocked: boolean;
+	/** Why nothing is offered; null while something is. */
+	empty: 'noStock' | 'noneFree' | 'allHeld' | null;
 }
 
 const ANY_AGE = { ageFrom: null, ageTo: null };
@@ -87,6 +87,8 @@ export function stockPick<I extends PickableItem>(
 	const fitting = ranked.filter((item) => item.fits).slice(0, FIT_MOST);
 	const others = ranked.filter((item) => !fitting.includes(item));
 	const count = fitting.length + others.length;
+	const held = free.filter(holds).map((item) => item.title);
+	const nothing = items.length === 0 ? 'noStock' : held.length > 0 ? 'allHeld' : 'noneFree';
 
 	return {
 		next,
@@ -94,9 +96,18 @@ export function stockPick<I extends PickableItem>(
 		fitting,
 		others,
 		count,
-		held: free.filter(holds).map((item) => item.title),
-		stocked: items.length > 0
+		held,
+		empty: count > 0 ? null : nothing
 	};
+}
+
+/** The sheet's occasion after a tick: the first person ticked sets it, unless one was chosen by hand. */
+export function occasionOnTick<O>(
+	current: O,
+	{ picked, chosenByHand }: { picked: number; chosenByHand: boolean },
+	theirs: O
+): O {
+	return picked === 0 && !chosenByHand ? theirs : current;
 }
 
 export interface NearPerson<P> {

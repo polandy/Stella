@@ -19,6 +19,12 @@
 	const t = i18n.t;
 	const uid = $props.id();
 
+	const EMPTY = {
+		noStock: 'gifts.stock.empty',
+		noneFree: 'gifts.stock.pick.noneFree',
+		allHeld: 'gifts.stock.pick.nothingElse'
+	} as const;
+
 	const title = $derived(
 		t(
 			pick.next === null
@@ -96,9 +102,9 @@
 	{#if pick.others.length > 0}
 		{@render rows(pick.others, t('gifts.stock.pick.others'), 'stock-pick-others')}
 	{/if}
-	{#if pick.count === 0}
+	{#if pick.empty}
 		<p class="mt-2 text-sm text-fg-muted" data-testid="stock-pick-empty">
-			{t(pick.stocked ? 'gifts.stock.pick.noneFree' : 'gifts.stock.empty')}
+			{t(EMPTY[pick.empty])}
 			<a href="/gifts/stock" class="text-link hover:underline">{t('gifts.stock.pick.toStock')}</a>
 		</p>
 	{/if}
