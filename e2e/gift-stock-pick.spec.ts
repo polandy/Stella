@@ -17,11 +17,12 @@ function runLetters(): string {
 	).join('');
 }
 
-async function addToStock(page: Page, title: string, ageFrom?: number): Promise<void> {
+async function addToStock(page: Page, title: string, ageFrom?: number, count = 1): Promise<void> {
 	await page.goto('/gifts/stock?add');
 	await appReady(page);
 	const sheet = page.getByTestId('stock-sheet');
 	await sheet.getByTestId('stock-title').fill(title);
+	await sheet.getByTestId('stock-count').fill(String(count));
 	if (ageFrom !== undefined) {
 		await sheet.getByTestId('stock-more').click();
 		await sheet.getByTestId('stock-age-from').fill(String(ageFrom));
@@ -110,10 +111,13 @@ test('no birthday, no line: the menu still opens the picker on an empty card, an
 	const lea = `Lea Pick${letters}`;
 	const noah = `Aaa Noah${letters}`;
 	const title = `Puzzle ${letters}`;
-	await seedHousehold(page, [lea, noah], [], {}, [], [], [], {
-		[noah]: `${Number(today.slice(0, 4)) - 5}${today.slice(4)}`
+	const mira = `Aaa Mira${letters} ${'Longname'.repeat(3)}`;
+	const born = `${Number(today.slice(0, 4)) - 5}${today.slice(4)}`;
+	await seedHousehold(page, [lea, noah, mira], [], {}, [], [], [], {
+		[noah]: born,
+		[mira]: born
 	});
-	await addToStock(page, title);
+	await addToStock(page, title, undefined, 3);
 
 	const card = await openPerson(page, lea);
 	await expect(card.getByTestId('stock-line')).toHaveCount(0);
@@ -126,6 +130,8 @@ test('no birthday, no line: the menu still opens the picker on an empty card, an
 	);
 	await sheet.getByRole('button', { name: 'Cancel' }).click();
 
+	// On a phone, where a second chip wraps: the ticked row must not move from under the finger.
+	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/gifts/stock');
 	await appReady(page);
 	await page
@@ -133,15 +139,20 @@ test('no birthday, no line: the menu still opens the picker on an empty card, an
 		.filter({ hasText: title })
 		.getByTestId('stock-item-assign')
 		.click();
-	const coming = sheet.getByTestId('stock-assign-coming').locator('li').filter({ hasText: noah });
+	const rows = sheet.getByTestId('stock-assign-coming').locator('li');
+	const coming = rows.filter({ hasText: noah });
 	await expect(coming).toContainText('turns 5');
+	await rows.filter({ hasText: mira }).getByRole('checkbox').check();
+	await coming.scrollIntoViewIfNeeded();
+	const before = (await coming.boundingBox())!.y;
 	await coming.getByRole('checkbox').check();
-	await expect(sheet.getByTestId('person-search-chip')).toContainText(noah);
+	await expect(sheet.getByTestId('person-search-chip')).toHaveCount(2);
+	await expect.poll(async () => Math.abs((await coming.boundingBox())!.y - before)).toBeLessThan(1);
 	await sheet.getByTestId('stock-assign-save').click();
 	await expect(sheet).toBeHidden();
 	await expect(
 		page.getByTestId('stock-item').filter({ hasText: title }).getByTestId('stock-piece')
-	).toContainText(noah);
+	).toHaveCount(2);
 });
 
 test('a present kept from a member shows in no line, list or name on their own card', async ({

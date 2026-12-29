@@ -19,12 +19,16 @@
 >
 	<Icon name="stored" size={14} />
 	{t('gifts.stock.pick.line', { count })}
-	<span aria-hidden="true">·</span>
-	<button
-		type="button"
-		class="font-medium text-primary underline-offset-2 hover:underline pointer-coarse:min-h-11"
-		onclick={onPick}
-	>
-		{t(occasion === 'birthday' ? 'gifts.stock.pick.forBirthday' : 'gifts.stock.pick.forChristmas')}
-	</button>
+	<span class="whitespace-nowrap">
+		<span aria-hidden="true">·</span>
+		<button
+			type="button"
+			class="font-medium text-primary underline-offset-2 hover:underline pointer-coarse:min-h-11"
+			onclick={onPick}
+		>
+			{t(
+				occasion === 'birthday' ? 'gifts.stock.pick.forBirthday' : 'gifts.stock.pick.forChristmas'
+			)}
+		</button>
+	</span>
 </p>

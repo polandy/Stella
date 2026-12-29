@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import GiftGiversField from '#lib/components/person/GiftGiversField.svelte';
 	import PersonSearchSelect from '#lib/components/people/PersonSearchSelect.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -104,13 +105,18 @@
 		item && !preset ? nearPeople(item, people, { selfContactId, departed }, today) : []
 	);
 
-	function toggle(near: NearPerson<SelectablePerson>) {
-		if (chosen.includes(near.person.id)) {
-			chosen = chosen.filter((id) => id !== near.person.id);
-			return;
+	let scroller = $state<HTMLElement>();
+
+	/** Chips above the list may wrap or unwrap; the ticked row stays under the finger. */
+	async function toggle(near: NearPerson<SelectablePerson>, row: HTMLElement) {
+		const before = row.getBoundingClientRect().top;
+		if (chosen.includes(near.person.id)) chosen = chosen.filter((id) => id !== near.person.id);
+		else {
+			if (chosen.length === 0 && !occasionChosen) occasion = near.occasion;
+			chosen = [...chosen, near.person.id];
 		}
-		if (chosen.length === 0 && !occasionChosen) occasion = near.occasion;
-		chosen = [...chosen, near.person.id];
+		await tick();
+		if (scroller) scroller.scrollTop += row.getBoundingClientRect().top - before;
 	}
 
 	const occasionLine = (near: NearPerson<SelectablePerson>) =>
@@ -190,7 +196,10 @@
 				/>
 			</header>
 
-			<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-3">
+			<div
+				bind:this={scroller}
+				class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-3"
+			>
 				<FormError message={error} variant="inline" />
 
 				<div>
@@ -248,7 +257,7 @@
 											class="size-5 shrink-0 accent-primary"
 											checked={on}
 											disabled={!on && picked.length >= item.free}
-											onchange={() => toggle(near)}
+											onchange={(event) => toggle(near, event.currentTarget)}
 										/>
 									</label>
 								</li>
