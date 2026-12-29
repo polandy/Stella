@@ -64,15 +64,18 @@
 				readonly={!data.isAdmin}
 				class="{FIELD} h-58 w-full resize-none px-3 py-2 text-sm"></textarea>
 		</label>
-		<p class="h-5 truncate text-sm text-fg-muted tabular-nums" data-testid="form-line">
+		<p
+			class="h-5 truncate text-xs leading-5 text-fg-muted tabular-nums max-[359px]:h-10 max-[359px]:whitespace-normal"
+			data-testid="form-line"
+		>
 			{t('assistant.form.count', { n: field.length, max: DESCRIPTION_FORM_MAX })}
 			{#if data.isAdmin && card.line}· {t(LINE[card.line])}{/if}
 		</p>
 		{#if data.isAdmin}
-			<div class="flex justify-end gap-2">
+			<div class="flex flex-wrap justify-end gap-2">
 				<Button
 					type="button"
-					class="w-46 min-w-0 shrink"
+					class="w-46 min-w-0 shrink max-[359px]:w-full"
 					disabled={!card.canReset}
 					onclick={() => {
 						field = data.fallback;

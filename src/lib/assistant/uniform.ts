@@ -4,6 +4,11 @@ import { STOCK_DESCRIPTION_MAX } from '../gifts/stock';
 /** The most characters the household's form for one description holds. */
 export const DESCRIPTION_FORM_MAX = 1000;
 
+/** A form as it is stored and counted: trimmed, a posted CRLF as one line break. */
+export function normalizedForm(text: string): string {
+	return text.replaceAll('\r\n', '\n').trim();
+}
+
 /** The opening words of the system prompt, by which a test recognises it. */
 export const UNIFORM_MARKER = 'You rewrite one product description';
 

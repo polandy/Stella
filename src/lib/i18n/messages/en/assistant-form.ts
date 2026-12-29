@@ -48,6 +48,7 @@ export const assistantForm = {
 	'assistant.form.try.why.number': 'The answer held a number that is not in the text.',
 	'assistant.form.try.why.link': 'The answer held a link.',
 	'assistant.form.try.why.empty': 'The answer was empty.',
+	'assistant.form.try.why.unreadable': 'The answer couldn’t be read.',
 	'assistant.form.try.why.unstated': 'The answer said that something is not stated.',
 	'assistant.form.try.example':
 		'Giant fun for the whole family! In Tower Wobble 2 to 4 children aged 5 and up stack colourful wooden blocks higher and higher. Who pulls a block without the tower falling? 48 beech blocks and a die, a round takes about 10 minutes. Grab it now!',

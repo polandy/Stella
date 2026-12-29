@@ -1,9 +1,5 @@
 // What the page of the description's form shows (docs/dev/02 §2.28.17).
-
-/** A form as it is stored: trimmed, a posted CRLF as one line break. */
-export function normalizedForm(text: string): string {
-	return text.replaceAll('\r\n', '\n').trim();
-}
+import { normalizedForm } from './uniform';
 
 export interface FormCard {
 	/** What the line under the field says after the count. */

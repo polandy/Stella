@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
-import { normalizedForm, wholeSeconds } from '#lib/assistant/form-page.js';
+import { wholeSeconds } from '#lib/assistant/form-page.js';
+import { normalizedForm } from '#lib/assistant/uniform.js';
 import { STOCK_DESCRIPTION_MAX } from '#lib/gifts/stock.js';
 import { requireAdmin, requireRemover, requireViewer } from '#lib/server/auth/guards.js';
 import { AssistantAnswerUnreadableError } from '#lib/server/domain/assistant/ports.js';
@@ -41,7 +42,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 	};
 };
 
-function refusalOf(why: NonNullable<AssistantAnswerUnreadableError['why']>, locals: App.Locals) {
+function refusalOf(
+	why: NonNullable<AssistantAnswerUnreadableError['why']> | 'unreadable',
+	locals: App.Locals
+) {
 	if (why === 'long') {
 		return say(locals, 'assistant.form.try.why.long', { max: STOCK_DESCRIPTION_MAX });
 	}
@@ -89,8 +93,8 @@ export const actions: Actions = {
 			if (err instanceof InvalidGiftError || err instanceof InvalidDescriptionFormError) {
 				return fail(400, { tryError: err.phrase(translator(locals)) });
 			}
-			if (err instanceof AssistantAnswerUnreadableError && err.why) {
-				return fail(502, { assistantError: refusalOf(err.why, locals) });
+			if (err instanceof AssistantAnswerUnreadableError) {
+				return fail(502, { assistantError: refusalOf(err.why ?? 'unreadable', locals) });
 			}
 			return assistantFailure(err, locals, request.signal);
 		}

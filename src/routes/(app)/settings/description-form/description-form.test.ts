@@ -3,6 +3,7 @@ import { createTranslator } from '#lib/i18n/translate.js';
 import type { AuthUser } from '#lib/server/auth/accounts.js';
 import { createDemoModel, DEMO_TOO_SLOW_CUE } from '#lib/server/assistant/demo-model.js';
 import {
+	AssistantAnswerUnreadableError,
 	AssistantUnreachableError,
 	type LanguageModel
 } from '#lib/server/domain/assistant/ports.js';
@@ -203,6 +204,20 @@ describe('the page of the description form: try', () => {
 		});
 		expect(await at.try('Kurz.')).toEqual(
 			refused(502, { assistantError: de('assistant.form.try.why.long', { max: 600 }) })
+		);
+	});
+
+	it('says shortly that an answer without a reason could not be read', async () => {
+		const at = instance({
+			locale: 'de',
+			model: {
+				complete: async () => {
+					throw new AssistantAnswerUnreadableError();
+				}
+			}
+		});
+		expect(await at.try('Kurz.')).toEqual(
+			refused(502, { assistantError: de('assistant.form.try.why.unreadable') })
 		);
 	});
 

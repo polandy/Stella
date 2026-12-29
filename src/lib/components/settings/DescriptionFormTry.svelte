@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { normalizedForm } from '#lib/assistant/form-page.js';
+	import { normalizedForm } from '#lib/assistant/uniform.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { FIELD } from '#lib/components/ui/field.js';
 	import Spinner from '#lib/components/ui/Spinner.svelte';
@@ -65,10 +65,10 @@
 			maxlength={STOCK_DESCRIPTION_MAX}
 			class="{FIELD} h-[101px] w-full resize-none px-3 py-2 text-sm"></textarea>
 	</label>
-	<div class="flex h-12 items-center gap-2">
+	<div class="flex h-12 items-center gap-2 max-[359px]:h-24 max-[359px]:flex-col">
 		<p
 			role="status"
-			class="flex min-w-0 flex-1 items-center gap-2 text-xs leading-4 {failed
+			class="flex min-w-0 flex-1 items-center gap-2 text-xs leading-4 max-[359px]:w-full {failed
 				? 'text-danger'
 				: 'text-fg-muted'}"
 			data-testid="try-note"

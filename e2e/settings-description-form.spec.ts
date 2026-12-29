@@ -22,6 +22,18 @@ async function openForm(page: Page): Promise<void> {
 	await appReady(page);
 }
 
+test('a member reads the form and has no button', async ({ browser }) => {
+	const nina = await signInAsNina(browser);
+	await openForm(nina);
+	await expect(field(nina)).toHaveValue(/Rewrite the description/);
+	await expect(field(nina)).toHaveAttribute('readonly', '');
+	await expect(nina.getByText('Only an admin changes the form.')).toBeVisible();
+	await expect(save(nina)).toHaveCount(0);
+	await expect(reset(nina)).toHaveCount(0);
+	await expect(tryIt(nina)).toHaveCount(0);
+	await nina.context().close();
+});
+
 test('an admin changes the form, tries it, saves it and goes back to the default', async ({
 	page
 }) => {
@@ -57,7 +69,7 @@ test('an admin changes the form, tries it, saves it and goes back to the default
 });
 
 test('a refused try-out says why and keeps the result box', async ({ page }) => {
-	await page.setViewportSize({ width: 360, height: 780 });
+	await page.setViewportSize({ width: 320, height: 700 });
 	await openForm(page);
 	const box = page.getByTestId('try-result');
 	const before = await box.boundingBox();
@@ -70,16 +82,17 @@ test('a refused try-out says why and keeps the result box', async ({ page }) => 
 	await expect(box).toHaveText('The result appears here.');
 	expect(await box.boundingBox()).toEqual(before);
 	await expectFitsWidth(page);
-});
 
-test('a member reads the form and has no button', async ({ browser }) => {
-	const nina = await signInAsNina(browser);
-	await openForm(nina);
-	await expect(field(nina)).toHaveValue(/Rewrite the description/);
-	await expect(field(nina)).toHaveAttribute('readonly', '');
-	await expect(nina.getByText('Only an admin changes the form.')).toBeVisible();
-	await expect(save(nina)).toHaveCount(0);
-	await expect(reset(nina)).toHaveCount(0);
-	await expect(tryIt(nina)).toHaveCount(0);
-	await nina.context().close();
+	// A request that never arrives is said in the same place.
+	await page.route('**/settings/description-form?/try', (route) => route.abort());
+	await tryIt(page).click();
+	await expect(page.getByTestId('try-note')).toHaveText('The try-out didn’t work. Try again.');
+
+	await page.getByLabel('Example text').fill('  ');
+	await expect(tryIt(page)).toBeDisabled();
+	await page.getByLabel('Example text').fill('A kite.');
+	await expect(tryIt(page)).toBeEnabled();
+	await field(page).fill('');
+	await expect(tryIt(page)).toBeDisabled();
+	await expect(line(page)).toContainText('The form is empty.');
 });

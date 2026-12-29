@@ -48,6 +48,7 @@ export const assistantForm: AssistantFormMessages = {
 	'assistant.form.try.why.number': 'Die Antwort enthielt eine Zahl, die im Text nicht steht.',
 	'assistant.form.try.why.link': 'Die Antwort enthielt einen Link.',
 	'assistant.form.try.why.empty': 'Die Antwort war leer.',
+	'assistant.form.try.why.unreadable': 'Die Antwort war nicht lesbar.',
 	'assistant.form.try.why.unstated': 'Die Antwort sagte, dass etwas nicht angegeben ist.',
 	'assistant.form.try.example':
 		'Der Riesenspass für die ganze Familie! Bei Turmwackler stapeln 2 bis 4 Kinder ab 5 Jahren bunte Holzklötze immer höher. Wer zieht den Klotz, ohne dass der Turm fällt? 48 Klötze aus Buchenholz und ein Würfel, eine Runde dauert etwa 10 Minuten. Jetzt zugreifen!',
