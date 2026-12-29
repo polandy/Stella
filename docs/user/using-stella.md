@@ -1064,10 +1064,12 @@ From Home, the **Gift idea** form under the write field notes one without openin
   picture books? The third tab of the gift list, **Stock** (or *Gift stock* in the `⌘K` /
   `Ctrl-K` palette), keeps them. **Add to stock** — the **+ Stock** button on a phone, or
   *Add to stock* in the palette — asks what it is, how many (the − and + buttons), and where it
-  is kept (tap a place you used before, or *Somewhere else…*); **More** adds when and where you
+  is kept (tap a place you used before, or *Somewhere else…*). You can write a **Description** of
+  what it is, which the search finds it by; **Empty it** clears the field. **More** adds when and where you
   bought it, what one piece cost, the ages printed on the box, a note and a link. It works in the
   shop without a connection too: the item waits on your phone until Stella is reached. Each item
-  shows *3 bought · 3 free* and where it is; the pencil changes it, the cross removes it (with
+  shows *3 bought · 3 free*, where it is and the day it was bought, or added when no day of
+  purchase is set; the pencil changes it, the cross removes it (with
   *Undo*). An item can have one small picture, to recognise it by: **Photo** takes one with the
   phone's camera, **Choose a picture** picks one you have, and the ✕ on it takes it away; it is
   saved with the item. Tap a picture in the list to see it larger; a present taken from the stock

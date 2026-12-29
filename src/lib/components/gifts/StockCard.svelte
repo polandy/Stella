@@ -14,6 +14,7 @@
 	import { whenChip } from '#lib/when/labels.js';
 	import type { When } from '#lib/when/when.js';
 	import { useGiftCurrency } from '#lib/gifts/currency.svelte.js';
+	import { cardDay } from '#lib/gifts/stock.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { StockFormItem } from './stock-command.js';
 
@@ -60,14 +61,15 @@
 					? t('gifts.stock.ageTo', { to: item.ageTo })
 					: null
 	);
-	const bought = $derived(
-		[
-			item.boughtOn ? t('gifts.stock.boughtOn', { day: dayLabel(i18n, item.boughtOn) }) : null,
-			item.boughtAt ? t('gifts.stock.boughtAt', { shop: item.boughtAt }) : null
-		]
-			.filter((part) => part !== null)
-			.join(' ')
-	);
+	const shop = $derived(item.boughtAt ? t('gifts.stock.boughtAt', { shop: item.boughtAt }) : null);
+	// A purchase day and its shop read as one phrase; the capture day stands apart from the shop.
+	const days = $derived.by(() => {
+		const { kind, day } = cardDay(item);
+		const label = { day: dayLabel(i18n, day) };
+		if (kind === 'added')
+			return [shop, t('gifts.stock.addedOn', label)].filter((part) => part !== null);
+		return [[t('gifts.stock.boughtOn', label), shop].filter((part) => part !== null).join(' ')];
+	});
 </script>
 
 <article
@@ -131,7 +133,7 @@
 				{/if}
 				{#if ages}<span>{ages}</span>{/if}
 				{#if item.value !== null}<span>{currency.label(item.value)}</span>{/if}
-				{#if bought}<span>{bought}</span>{/if}
+				{#each days as part (part)}<span data-testid="stock-item-day">{part}</span>{/each}
 			</p>
 			{#if item.note}<p class="mt-1.5 text-sm break-words text-fg-muted">{item.note}</p>{/if}
 			{#if item.url}
