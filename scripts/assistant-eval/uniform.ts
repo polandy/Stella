@@ -54,7 +54,9 @@ for (const [language, messages] of Object.entries({ de, en })) {
 		const reading = readUniform(answer, text);
 		const raw = (answer as { description?: unknown } | undefined)?.description;
 		const said = reading.ok ? reading.text : typeof raw === 'string' ? raw : JSON.stringify(answer);
-		const verdict = reading.ok ? 'ok' : reading.why;
+		// A call that gave no answer is not an empty description.
+		const failed = typeof answer === 'object' && answer !== null && 'failed' in answer;
+		const verdict = reading.ok ? 'ok' : failed ? 'failed' : reading.why;
 		say(`| ${id} | ${seconds} | ${said?.length ?? 0} | ${verdict} | ${cell(said ?? '')} |`);
 	}
 }

@@ -116,6 +116,13 @@ describe('uniformDescription', () => {
 		}
 	);
 
+	it('counts and sends the form trimmed, as a saved one is', async () => {
+		const { deps, requests } = scripted();
+		const form = 'b'.repeat(DESCRIPTION_FORM_MAX);
+		await call(deps, 'x', `  ${form}\r\n`);
+		expect(requests[0]!.system).toBe(uniformPrompt(form, 'x').system);
+	});
+
 	it('refuses a form over its limit before the model is asked', async () => {
 		const { deps, requests } = scripted();
 		const failed = await call(deps, 'x', 'b'.repeat(DESCRIPTION_FORM_MAX + 1)).catch(

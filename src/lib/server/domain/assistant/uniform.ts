@@ -31,8 +31,8 @@ export async function uniformDescription(
 			phrase('errors.stock.longDescription', { max: STOCK_DESCRIPTION_MAX })
 		);
 	}
-	// A posted textarea breaks lines with CRLF; the page counts one character for each.
-	const wished = form.replaceAll('\r\n', '\n');
+	// Counted as a saved form is: trimmed, a posted CRLF as one character.
+	const wished = form.replaceAll('\r\n', '\n').trim();
 	if (wished.length > DESCRIPTION_FORM_MAX) {
 		throw new InvalidDescriptionFormError(
 			phrase('errors.form.long', { max: DESCRIPTION_FORM_MAX })

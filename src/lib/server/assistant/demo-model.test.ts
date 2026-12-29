@@ -531,6 +531,13 @@ describe('createDemoModel rewriting a description', () => {
 		expect(await rewrite(text)).toEqual({ description: first });
 	});
 
+	it.each(['a'.repeat(600), `${'a'.repeat(599)}!`])(
+		'keeps the answer to a full-length text within the limit',
+		async (text) => {
+			expect(await rewrite(text)).toEqual({ description: `${'a'.repeat(599)}.` });
+		}
+	);
+
 	it('plays a slow model on its cue', async () => {
 		await expect(rewrite(`Ein Spiel. ${DEMO_TOO_SLOW_CUE}`)).rejects.toBeInstanceOf(
 			AssistantTimedOutError
