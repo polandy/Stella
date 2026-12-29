@@ -40,6 +40,7 @@ import {
 	House,
 	Image,
 	Camera,
+	CameraOff,
 	KeyRound,
 	Lightbulb,
 	Link,
@@ -64,6 +65,7 @@ import {
 	Search,
 	RefreshCw,
 	RotateCcw,
+	ScanBarcode,
 	RotateCcwSquare,
 	RotateCwSquare,
 	Settings,
@@ -121,6 +123,9 @@ export const ICONS = {
 	connectionPath: Route,
 	photo: Image,
 	camera: Camera,
+	// The barcode scanner and a camera it may not use (docs/dev/02 §2.25.17).
+	scan: ScanBarcode,
+	cameraOff: CameraOff,
 	// Type an @ or # for its list, in a moment's full-window view (docs/dev/02 §2.20).
 	mention: AtSign,
 	hashtag: Hash,

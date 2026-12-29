@@ -11,8 +11,10 @@
 		strip: CodeStrip | 'edit';
 		answer: CodeAnswer | null;
 		oninput: (value: string) => void;
+		/** The field itself, for whoever puts the cursor into it. */
+		input?: HTMLInputElement | undefined;
 	}
-	let { value, strip, answer, oninput }: Props = $props();
+	let { value, strip, answer, oninput, input = $bindable() }: Props = $props();
 
 	const t = useTranslate();
 	const uid = $props.id();
@@ -58,6 +60,7 @@
 		{t('gifts.stock.code.label')}
 	</label>
 	<input
+		bind:this={input}
 		id="{uid}-code"
 		name="ean"
 		inputmode="numeric"

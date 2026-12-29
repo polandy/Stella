@@ -1064,7 +1064,11 @@ From Home, the **Gift idea** form under the write field notes one without openin
   picture books? The third tab of the gift list, **Stock** (or *Gift stock* in the `⌘K` /
   `Ctrl-K` palette), keeps them. **Add to stock** — the **+ Stock** button on a phone, or
   *Add to stock* in the palette — asks what it is, how many (the − and + buttons), and where it
-  is kept (tap a place you used before, or *Somewhere else…*). You can type the number under the
+  is kept (tap a place you used before, or *Somewhere else…*). **Scan a code** reads the
+  barcode with the camera: hold it inside the frame until the sheet closes by itself. The first time,
+  your browser asks whether Stella may use the camera. **Read from a picture** takes the code from a
+  photo you already have. No picture is saved or sent. The button only shows when Stella is opened over
+  HTTPS. You can also type the number under the
   barcode into **Code (EAN)**: with `4002051741938` Stella fills in *Abgestaubt! (Kosmos)*, and where
   the catalogue has them a picture and a description, each of which you can leave out. A code that is
   already in the stock offers **Count one more** instead. A code nothing is known about, or one typed

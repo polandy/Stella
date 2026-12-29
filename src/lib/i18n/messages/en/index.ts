@@ -18,6 +18,7 @@ import { gifts } from './gifts';
 import { giftsChristmas } from './gifts-christmas';
 import { giftsStockCode } from './gifts-stock-code';
 import { giftsStockForm } from './gifts-stock-form';
+import { giftsStockScan } from './gifts-stock-scan';
 import { home } from './home';
 import { immich } from './immich';
 import { importer } from './import';
@@ -61,6 +62,7 @@ export const en = {
 	...giftsChristmas,
 	...giftsStockCode,
 	...giftsStockForm,
+	...giftsStockScan,
 	...home,
 	...immich,
 	...importer,
