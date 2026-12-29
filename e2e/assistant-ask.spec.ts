@@ -3,7 +3,7 @@ import { appReady, mention } from './app';
 import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 import { expectFitsWidth } from './width';
 
-// One field for writing, changing and asking (docs/dev/02 §2.28.8) against the scripted stand-in (`STELLA_ASSISTANT_DEMO`); a question writes nothing.
+// One field for writing, changing and asking (docs/dev/02 §2.28.8, its lookups §2.28.9) against the scripted stand-in (`STELLA_ASSISTANT_DEMO`); a question writes nothing.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 const QUESTION = 'What about Noah?';
