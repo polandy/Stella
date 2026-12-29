@@ -192,7 +192,7 @@ describe('a note that replaces its earlier version', () => {
 		const last = aNote('Plays the viola', { visibility: 'private', isPinned: true });
 		await apply('note.add', 'b', { ...last, replaces: 'a' });
 		expect(notes()).toMatchObject([
-			{ body: 'Plays the viola', visibility: 'private', isPinned: true }
+			{ body: 'Plays the viola', visibility: 'private', isPinned: 1 }
 		]);
 	});
 
