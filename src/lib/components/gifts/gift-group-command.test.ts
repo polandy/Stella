@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { HOUSEHOLD_GIVER } from '#lib/gifts/gifts.js';
 import { giftGroupAddCommand, giftGroupPayload, groupNotedOf } from './gift-group-command';
 
 const formOf = (fields: Record<string, string>) => {
@@ -75,5 +76,22 @@ describe('groupNotedOf', () => {
 
 	it('fails loud on an answer that is not one', () => {
 		expect(() => groupNotedOf({ groupId: 'g' })).toThrow();
+	});
+});
+
+describe('who gives it', () => {
+	const fields = { title: 'Book', recipients: RECIPIENTS };
+
+	it('carries every giver the field posted, in the order named', () => {
+		const data = formOf(fields);
+		data.append('giver', 'emma');
+		data.append('giver', HOUSEHOLD_GIVER);
+		const command = giftGroupAddCommand(data, 'c1');
+		expect(command?.payload.giver).toEqual({ contactId: 'emma' });
+		expect(command?.payload.coGivers).toEqual([{ household: true }]);
+	});
+
+	it('names nobody where the field was left alone', () => {
+		expect(giftGroupPayload(formOf(fields))).toMatchObject({ giver: null, coGivers: [] });
 	});
 });

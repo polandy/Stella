@@ -947,6 +947,71 @@ describe('a gift with a giver for another member (§2.28.10)', () => {
 	});
 });
 
+describe('a gift for several with a giver (§2.25.11, §2.28.10)', () => {
+	const several = { key: 'g', action: 'gift_group', personIds: ['lea', 'tom'], text: 'Kite' };
+	const own = (contactId: string, member: string) =>
+		world.db
+			.update(schema.user)
+			.set({ selfContactId: contactId })
+			.where(eq(schema.user.id, member))
+			.run();
+	const stored = () =>
+		world.db
+			.select()
+			.from(gift)
+			.all()
+			.map((g) => [g.contactId, g.giverContactId, g.hiddenFromRecipient])
+			.sort();
+
+	it('writes the giver on each gift and shows it', async () => {
+		const { proposed } = await both([{ ...several, otherId: 'mia' }]);
+		expect(proposed.changes[0]?.fields.map((f) => f.name)).toEqual(['title', 'with', 'from']);
+		expect(stored()).toEqual([
+			['lea', 'mia', 0],
+			['tom', 'mia', 0]
+		]);
+		expect(world.db.select().from(giftCoGiver).all()).toEqual([]);
+	});
+
+	it('writes those giving with them, but none it is for', async () => {
+		world.db
+			.insert(contact)
+			.values({ id: 'oma', householdId: 'h1', createdBy: 'u1', displayName: 'Oma' })
+			.run();
+		await both([{ ...several, otherId: 'mia', coGiverIds: ['tom', 'oma'] }]);
+		expect(
+			world.db
+				.select()
+				.from(giftCoGiver)
+				.all()
+				.map((g) => g.contactId)
+		).toEqual(['oma', 'oma']);
+	});
+
+	it('is kept from the members it is for', async () => {
+		own('lea', 'u2');
+		const { proposed } = await both([{ ...several, otherId: 'mia' }]);
+		expect(proposed.changes[0]?.effects).toEqual([{ type: 'surprise' }]);
+		expect(stored().map(([, , hidden]) => hidden)).toEqual([1, 1]);
+	});
+
+	it('is no surprise where one of them is the asker: nobody keeps it from themselves', async () => {
+		own('lea', 'u2');
+		own('tom', 'u1');
+		const { proposed } = await both([{ ...several, otherId: 'mia' }]);
+		expect(proposed.changes[0]?.effects).toEqual([]);
+		expect(stored().map(([, , hidden]) => hidden)).toEqual([0, 0]);
+	});
+
+	it('refuses a giver who is one of those it is for, and one out of view', async () => {
+		expect(await refusal([{ ...several, otherId: 'tom' }])).toBe(
+			'g: a gift is not given by the one it is for'
+		);
+		expect(await refusal([{ ...several, otherId: 'eva' }])).not.toBeNull();
+		expect(stored()).toEqual([]);
+	});
+});
+
 describe('own moments, notes, a description and a gender (§2.28.16)', () => {
 	const moment = (id: string, createdBy = 'u1', visibility: 'shared' | 'private' = 'shared') => {
 		const entryDate = createdBy === 'u1' ? '2026-12-20' : '2026-12-19';

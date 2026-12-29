@@ -245,6 +245,35 @@ describe('createDrizzleGiftGroupRepository', () => {
 		]);
 	});
 
+	const beside = [{ contactId: 'julia', name: 'julia', leftName: null }];
+
+	it('keeps those giving with the first, noted and changed alike', async () => {
+		await repo.insert(group(), [giftFor('mia', { giverContactId: 'ben', coGivers: beside })]);
+		await repo.write({ insert: [giftFor('ben', { coGivers: beside })] });
+		const coGivers = async () =>
+			(await repo.findVisibleTo(andy, 'gg'))?.gifts.map((g) => g.coGivers);
+		expect(await coGivers()).toEqual([beside, beside]);
+		await repo.write({ update: [giftFor('mia', { giverContactId: 'ben' })] });
+		expect(await coGivers()).toEqual([beside, []]);
+	});
+
+	it('names a giver through the group only to whom the gift itself would', async () => {
+		db.update(schema.contact)
+			.set({ visibility: 'private' })
+			.where(eq(schema.contact.id, 'ben'))
+			.run();
+		await repo.insert(group(), [giftFor('mia', { giverContactId: 'ben' })]);
+		const gifts = createDrizzleGiftRepository(db);
+		for (const [viewer, name] of [
+			[andy, 'ben'],
+			[julia, null]
+		] as const) {
+			const read = (await repo.findVisibleTo(viewer, 'gg'))?.gifts[0];
+			expect(read?.giverName).toBe(name);
+			expect((await gifts.findVisibleTo(viewer, 'mia', 'g-mia'))?.giverName).toBe(name);
+		}
+	});
+
 	it('lets gifts go on alone, and the group goes with the last', async () => {
 		await repo.insert(group(), [giftFor('mia'), giftFor('ben')]);
 		await repo.write({ release: ['g-mia'] });
