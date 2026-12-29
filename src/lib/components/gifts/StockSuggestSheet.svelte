@@ -39,7 +39,7 @@
 		return person
 			? {
 					title: person.displayName,
-					beside: stockOccasionLabel(i18n, card),
+					below: stockOccasionLabel(i18n, card),
 					personId: person.id,
 					photoId: person.avatarPhotoId
 				}

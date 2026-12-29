@@ -193,51 +193,55 @@
 		</ul>
 	{/if}
 	<FormError message={error} variant="inline" />
-	<div class="flex flex-wrap items-center justify-end gap-1">
-		{#if item.free > 0}
-			<Button
-				variant="primary"
-				size="sm"
-				type="button"
-				icon="gift"
-				class={onSuggest ? '' : 'mr-auto'}
-				onclick={onAssign}
-				data-testid="stock-item-assign"
-			>
-				{t('gifts.stock.assign.open')}
-			</Button>
-			{#if onSuggest}
+	<!-- In a narrow card the question takes a row of its own, whatever its words, so losing the connection moves nothing. -->
+	<div class="@container">
+		<div class="flex flex-wrap items-center justify-end gap-1">
+			{#if item.free > 0}
 				<Button
-					variant="ghost"
+					variant="primary"
 					size="sm"
 					type="button"
-					icon="sparkle"
-					class="mr-auto"
-					disabled={!online}
-					onclick={onSuggest}
-					data-testid="stock-item-suggest"
+					icon="gift"
+					class={onSuggest ? 'mr-auto @sm:mr-0' : 'mr-auto'}
+					onclick={onAssign}
+					data-testid="stock-item-assign"
 				>
-					{online ? t('gifts.stock.suggest.open') : t('assistant.needsConnection')}
+					{t('gifts.stock.assign.open')}
 				</Button>
+				{#if onSuggest}
+					<div class="order-last w-full @sm:order-none @sm:mr-auto @sm:w-auto">
+						<Button
+							variant="ghost"
+							size="sm"
+							type="button"
+							icon="sparkle"
+							disabled={!online}
+							onclick={onSuggest}
+							data-testid="stock-item-suggest"
+						>
+							{online ? t('gifts.stock.suggest.open') : t('assistant.needsConnection')}
+						</Button>
+					</div>
+				{/if}
 			{/if}
-		{/if}
-		<Button
-			variant="ghost"
-			size="sm"
-			type="button"
-			icon="rename"
-			label={t('gifts.stock.form.edit', { title: item.title })}
-			onclick={onEdit}
-			data-testid="stock-item-edit"
-		/>
-		<RemoveButton
-			kind="stock"
-			id={item.id}
-			action="?/removeStock"
-			fields={{ stockItemId: item.id }}
-			label={t('gifts.stock.remove', { title: item.title })}
-			removed={t('gifts.stock.removed')}
-		/>
+			<Button
+				variant="ghost"
+				size="sm"
+				type="button"
+				icon="rename"
+				label={t('gifts.stock.form.edit', { title: item.title })}
+				onclick={onEdit}
+				data-testid="stock-item-edit"
+			/>
+			<RemoveButton
+				kind="stock"
+				id={item.id}
+				action="?/removeStock"
+				fields={{ stockItemId: item.id }}
+				label={t('gifts.stock.remove', { title: item.title })}
+				removed={t('gifts.stock.removed')}
+			/>
+		</div>
 	</div>
 	{#if enlarged && item.photoId}
 		<LightboxFrame label={pictureAlt} onclose={shrink} testid="stock-picture-lightbox">

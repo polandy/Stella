@@ -2,8 +2,8 @@
 	/** What a suggestion's row shows: the person, or the item. */
 	export interface SuggestionRow {
 		title: string;
-		/** Beside the title: what the present would be for. */
-		beside?: string | null;
+		/** Under the title: what the present would be for. */
+		below?: string | null;
 		/** A person's id, for their avatar; a stock item has none. */
 		personId?: string;
 		photoId: string | null;
@@ -135,12 +135,8 @@
 							</span>
 						{/if}
 						<div class="min-w-0 flex-1">
-							<p class="text-sm break-words">
-								<span class="font-medium">{row.title}</span>
-								{#if row.beside}
-									<span class="text-xs text-fg-subtle">· {row.beside}</span>
-								{/if}
-							</p>
+							<p class="text-sm font-medium break-words">{row.title}</p>
+							{#if row.below}<p class="text-xs text-fg-subtle">{row.below}</p>{/if}
 							<p class="mt-0.5 text-[0.8125rem] wrap-anywhere text-fg-muted">{card.reason}</p>
 						</div>
 						<Button size="sm" type="button" onclick={() => onAssign(card)}>
@@ -162,25 +158,25 @@
 	{:else}
 		<!-- One height for asking, waiting and failing: neither the seconds nor a failure moves the page. -->
 		<div class="mt-1 flex min-h-16 items-center gap-2">
-			<div class="flex min-w-0 flex-1 items-center gap-2 text-[0.8125rem] leading-[1.45]">
-				{#if note?.kind === 'failed'}
-					<FormError
-						message={note.message ?? t('assistant.error.unreachable')}
-						variant="inline"
-						size="xs"
-						data-testid="stock-suggest-note"
-					/>
-				{:else if note?.kind === 'reading' || note?.kind === 'still'}
-					<Spinner />
-					<p class="tabular-nums" aria-hidden="true" data-testid="stock-suggest-note">
-						{note.kind === 'still'
-							? t('gifts.stock.suggest.still', { seconds: note.seconds })
-							: t('gifts.stock.suggest.reading')}
-					</p>
-				{:else if hint}
-					<p class="text-xs text-fg-subtle">{hint}</p>
-				{/if}
-			</div>
+			{#if note}
+				<div class="flex min-w-0 flex-1 items-center gap-2 text-[0.8125rem] leading-[1.45]">
+					{#if note?.kind === 'failed'}
+						<FormError
+							message={note.message ?? t('assistant.error.unreachable')}
+							variant="inline"
+							size="xs"
+							data-testid="stock-suggest-note"
+						/>
+					{:else if note?.kind === 'reading' || note?.kind === 'still'}
+						<Spinner />
+						<p class="tabular-nums" aria-hidden="true" data-testid="stock-suggest-note">
+							{note.kind === 'still'
+								? t('gifts.stock.suggest.still', { seconds: note.seconds })
+								: t('gifts.stock.suggest.reading')}
+						</p>
+					{/if}
+				</div>
+			{/if}
 			<span bind:this={action} class="shrink-0">
 				<Button
 					variant={reading ? 'ghost' : 'secondary'}
@@ -194,5 +190,6 @@
 				</Button>
 			</span>
 		</div>
+		{#if hint}<p class="mt-1 text-xs text-fg-subtle">{hint}</p>{/if}
 	{/if}
 </section>

@@ -349,7 +349,7 @@ docs/dev/features/2.28-assistant.md §2.28.14 defines them, which a **read** tok
 | 11 | built: §2.28.1, §2.28.8 one field; `home.md`; `docs/user/using-stella.md` |
 | 12 | built: §2.28.10 propose and confirm, more reads; breaking for MCP clients; docs/dev/03; `docs/user/mcp.md` |
 | 13 | built: §2.28.15 archive, delete and merge a person, §2.28.2, §2.28.10, §2.2; docs/dev/04 §4.11.2; `docs/user/using-stella.md`, `docs/user/mcp.md` |
-| 14 | built: §2.28.2, §2.28.10, §2.28.14; §2.6, §2.25, §2.27, gift-stock.md, docs/dev/04 §4.3; `docs/user/using-stella.md`, `docs/user/mcp.md` |
+| 14 | built: §2.28.2, §2.28.10, §2.28.14; §2.6, §2.25, §2.27, docs/dev/04 §4.3; `docs/user/using-stella.md`, `docs/user/mcp.md` |
 | 15 | built: §2.28.16 own moments, notes, descriptions, gender and circles, §2.28.2, §2.28.5, §2.28.10, §2.28.12, §2.2, §2.4, §2.5, §2.20; `docs/user/using-stella.md`, `docs/user/mcp.md` |
 
 ## 11. Slice plan
@@ -467,7 +467,7 @@ Decided on 2026-12-22, with the approval of concept and mockup.
 - When do later kinds reach MCP? → in their own slice from 13 on (alternative: one catch-up slice at the
   end, which lets the two drift apart)
 - The suggestion over MCP without the sheet's shortlist? → slice 14 builds the shortlist rules of
-  gift-stock.md if its phase 3 has not (alternative: wait for phase 3)
+  the gift stock (§2.25.17) if its phase 3 has not (alternative: wait for phase 3)
 - Where does the evaluation get its address? → from the environment, else from a file in the home folder of
   the worker's account, never from the repo (alternative: whoever starts a slice sets it each time)
 - Where does the moment row stand, and when is it missing? → last of the rows that add or change, before the
