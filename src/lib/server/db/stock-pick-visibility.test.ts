@@ -65,7 +65,7 @@ const offered = async (viewer: Viewer, personId: string) => {
 		held: found.held,
 		count: found.count,
 		line: found.line !== null,
-		stocked: found.stocked
+		empty: found.empty
 	};
 };
 
@@ -102,14 +102,14 @@ describe('a surprise kept from the reader', () => {
 				held: [],
 				count: 0,
 				line: false,
-				stocked: false
+				empty: 'noStock'
 			});
 		expect(await offered(andy, 'julia')).toEqual({
 			ids: [],
 			held: [],
 			count: 0,
 			line: false,
-			stocked: true
+			empty: 'noneFree'
 		});
 	});
 
@@ -125,7 +125,7 @@ describe('a surprise kept from the reader', () => {
 describe('private and foreign records', () => {
 	it('keeps another member’s private item out of list, count and line', async () => {
 		addItem('Diary', { visibility: 'private' });
-		expect(await offered(julia, 'mia')).toMatchObject({ count: 0, line: false, stocked: false });
+		expect(await offered(julia, 'mia')).toMatchObject({ count: 0, line: false, empty: 'noStock' });
 		expect(await offered(andy, 'mia')).toMatchObject({ ids: ['Diary'], line: true });
 	});
 
@@ -142,7 +142,7 @@ describe('private and foreign records', () => {
 		expect(await offered(foreign, 'mia')).toMatchObject({
 			count: 0,
 			line: false,
-			stocked: false
+			empty: 'noStock'
 		});
 	});
 });

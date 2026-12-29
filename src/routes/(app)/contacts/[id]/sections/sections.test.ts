@@ -16,6 +16,7 @@ const input = {
 		tags: [],
 		contactCircles: [],
 		circleRolesByName: {},
+		stock: [],
 		gifts: [],
 		givenBy: [],
 		dateSources: [],
@@ -109,5 +110,40 @@ describe('giftsSection: the birthday a gift with no time is filed under (§2.25.
 
 	test('is none when only others have one', () => {
 		expect(giftBirthday([birthday('other', '1990-11-02')])).toBeNull();
+	});
+});
+
+describe('giftsSection: what the stock offers on a card (§2.25.17)', () => {
+	const item = {
+		id: 's1',
+		title: 'Kite',
+		count: 2,
+		free: 2,
+		ageFrom: null,
+		ageTo: null,
+		boughtOn: null,
+		createdAt: 0,
+		pieces: []
+	};
+	const pickOn = (contact: Record<string, unknown>, selfContactId: string | null = null) =>
+		giftsSection(
+			Object.assign({}, input, {
+				read: Object.assign({}, input.read, { stock: [item], gifts: [] }),
+				contact: Object.assign({}, input.contact, { isDeceased: false, archivedAt: null }, contact),
+				user: Object.assign({}, input.user, { selfContactId })
+			})
+		).stockPick;
+
+	test('offers the free items for a living person', () => {
+		expect(pickOn({})?.count).toBe(1);
+	});
+
+	test('offers nothing for somebody who died or is archived', () => {
+		expect(pickOn({ isDeceased: true })).toBeNull();
+		expect(pickOn({ archivedAt: 1 })).toBeNull();
+	});
+
+	test('keeps the quiet line off the reader’s own card', () => {
+		expect(pickOn({}, 'c1')).toMatchObject({ line: null, count: 1 });
 	});
 });

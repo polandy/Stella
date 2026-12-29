@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { nearPeople, stockPick, type PickableItem, type PickPerson } from './stock-pick';
+import {
+	nearPeople,
+	occasionOnTick,
+	stockPick,
+	type PickableItem,
+	type PickPerson
+} from './stock-pick';
 
 const TODAY = '2026-12-21';
 
@@ -54,7 +60,7 @@ describe('stockPick for a person', () => {
 		expect(ids(found.others)).toEqual(['toddler', 'eight']);
 		expect(found.others.map((one) => one.fits)).toEqual([false, false]);
 		expect(found.count).toBe(4);
-		expect(found.stocked).toBe(true);
+		expect(found.empty).toBeNull();
 	});
 
 	it('keeps what does not fit into the eight of the shortlist among the rest, as fitting', () => {
@@ -117,9 +123,12 @@ describe('stockPick for a person', () => {
 	});
 
 	it('has no line with no stock, none free, or all of it held', () => {
-		expect(pick([])).toMatchObject({ line: null, count: 0, stocked: false });
-		expect(pick([item('a', { free: 0 })])).toMatchObject({ line: null, count: 0, stocked: true });
-		expect(pick([item('a', { pieces: [held('mia')] })])).toMatchObject({ line: null, count: 0 });
+		expect(pick([])).toMatchObject({ line: null, count: 0, empty: 'noStock' });
+		expect(pick([item('a', { free: 0 })])).toMatchObject({ line: null, empty: 'noneFree' });
+		expect(pick([item('a', { pieces: [held('mia')] })])).toMatchObject({
+			line: null,
+			empty: 'allHeld'
+		});
 	});
 
 	it('has no line on the reader’s own card, and still lists what is free there', () => {
@@ -130,6 +139,16 @@ describe('stockPick for a person', () => {
 
 	it('is not offered at all for somebody who died or is archived', () => {
 		expect(stockPick([item('a')], person({ gone: true }), [], TODAY)).toBeNull();
+	});
+});
+
+describe('occasionOnTick', () => {
+	it.each([
+		['the first tick sets it', 0, false, 'christmas'],
+		['a second tick leaves it', 1, false, 'birthday'],
+		['a choice by hand stands', 0, true, 'birthday']
+	])('%s', (_, picked, chosenByHand, expected) => {
+		expect(occasionOnTick('birthday', { picked, chosenByHand }, 'christmas')).toBe(expected);
 	});
 });
 
