@@ -14,7 +14,7 @@
 	import { whenChip } from '#lib/when/labels.js';
 	import type { When } from '#lib/when/when.js';
 	import { useGiftCurrency } from '#lib/gifts/currency.svelte.js';
-	import { cardDay } from '#lib/gifts/stock.js';
+	import { cardDay, withoutName } from '#lib/gifts/stock.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { StockFormItem } from './stock-command.js';
 
@@ -107,6 +107,14 @@
 				{item.title}
 				{#if item.createdBy === viewerId && item.visibility === 'private'}
 					<PrivateMark class="ml-1 align-middle text-xs font-normal" />
+				{/if}
+				{#if withoutName(item)}
+					<span
+						class="ml-1 inline-block rounded-full bg-warning-soft px-2 py-0.5 align-middle text-[0.8125rem] font-normal whitespace-nowrap"
+						data-testid="stock-item-unnamed"
+					>
+						{t('gifts.stock.name.missing')}
+					</span>
 				{/if}
 			</h2>
 			<p class="mt-1 flex flex-wrap items-center gap-1.5 text-[0.8125rem]">

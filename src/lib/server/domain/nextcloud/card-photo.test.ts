@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { cardPicture, imageSize, pictureOfFile, storablePicture } from './card-photo';
+import { imageSize } from '../media/image-size';
+import { cardPicture, pictureOfFile, storablePicture } from './card-photo';
 
 /** A JPEG's header up to its frame: SOI, an APP0 segment, then SOF0 with height and width. */
 // prettier-ignore

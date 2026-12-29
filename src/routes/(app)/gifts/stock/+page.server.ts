@@ -11,6 +11,7 @@ import { requireViewer } from '#lib/server/auth/guards.js';
 import { systemClock } from '#lib/server/clock.js';
 import { giftPlaces } from '#lib/server/domain/gifts/bought.js';
 import { householdGiversOf } from '#lib/server/domain/gifts/giver.js';
+import { nameStockItems } from '#lib/server/domain/gifts/stock-name.js';
 import { listStock, StockItemGoneError } from '#lib/server/domain/gifts/stock.js';
 import { say } from '#lib/server/i18n/say.js';
 import { ANSWER_IN_PLACE, setIdOf } from '#lib/undo/saved-notice.js';
@@ -48,6 +49,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		stockFree: withSomethingFree(items),
 		places: stockPlaces(items, places),
 		householdGivers,
+		canLookUp: locals.services.gifts.stockCodeDeps.productSources !== null,
 		// `/gifts/stock?add` (the command palette's *Add to stock*) opens the form straight away.
 		adding: url.searchParams.has('add')
 	};
@@ -95,6 +97,18 @@ export const actions = {
 			TARGET,
 			addFailure
 		);
+	},
+
+	/** *Look up names* for the items saved by their code alone. */
+	nameStock: async ({ locals }) => {
+		const viewer = requireViewer(locals);
+		const { stockDeps, stockCodeDeps } = locals.services.gifts;
+		return {
+			nameStock: await nameStockItems(
+				{ ...stockDeps, ...stockCodeDeps, stock: stockDeps.stock },
+				{ userId: viewer.id, householdId: viewer.householdId }
+			)
+		};
 	},
 
 	/** An item rewritten; the count is the one the member is shown (§2.25.17). */
