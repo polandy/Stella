@@ -2,6 +2,12 @@
 languages: en, de
 since: 0.1.36
 
+## 0.1.37
+### en
+- **Unsaved moments wait for you.** What you typed in a journal is there again after a reload or on your next visit. `Person > Journal`
+### de
+- **Ein ungespeicherter Moment wartet.** Nach dem Neuladen oder beim nächsten Besuch steht dein Text wieder im Tagebuch. `Person > Tagebuch`
+
 ## 0.1.36
 ### en
 - **See what an update brought.** After an update, a card on Home shows once what is new; the full list stays in Settings. `Settings > About > What’s new?`

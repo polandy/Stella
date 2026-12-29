@@ -12,6 +12,7 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 
 The cases of #806, #808 and #819 (with #823) were written on the owner's sign-off of 2026-12-28,
 those of #821 and #856 on the owner's sign-off of 2026-12-29; neither had a hand test.
+The owner signed off #853 (`e2e/journal-draft.spec.ts`) on 2026-12-29 without a hand test.
 
 ## Signed off after the spec landed
 

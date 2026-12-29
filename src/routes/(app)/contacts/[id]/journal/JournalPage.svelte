@@ -139,6 +139,7 @@
 
 	<JournalCompose
 		open={showForm}
+		memberId={data.user.id}
 		contact={c}
 		{candidates}
 		tags={data.entryTags}
