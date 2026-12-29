@@ -4,6 +4,8 @@ import { createTranslator } from '../i18n/translate';
 import type { GiverView } from './giver';
 import {
 	agesLabel,
+	comingUpLabel,
+	stockOccasionLabel,
 	addedLabel,
 	alreadyGivenLabel,
 	storyGiftLabel,
@@ -322,5 +324,28 @@ describe('storyGiftLabel (§2.25.3)', () => {
 		expect(storyGiftLabel(de, 'given', { kind: 'none' })).toBe('Geschenkt');
 		expect(storyGiftLabel(en, 'given', { kind: 'household' })).toBe('Given');
 		expect(storyGiftLabel(en, 'received', { kind: 'none' })).toBe('Received');
+	});
+});
+
+describe('stockOccasionLabel and comingUpLabel', () => {
+	const en = { t: createTranslator('en'), intlLocale: INTL_LOCALES.en };
+	const de = { t: createTranslator('de'), intlLocale: INTL_LOCALES.de };
+
+	it('names the occasion with its day, and nothing for *now*', () => {
+		expect(stockOccasionLabel(en, { occasion: 'birthday', on: '2027-02-14' })).toBe(
+			'Birthday · 14 February 2027'
+		);
+		expect(stockOccasionLabel(de, { occasion: 'christmas', on: '2026-12-24' })).toBe(
+			'Weihnachten · 24. Dezember 2026'
+		);
+		expect(stockOccasionLabel(en, { occasion: 'now', on: null })).toBeNull();
+	});
+
+	it('adds the age they turn, left out where nobody knows it', () => {
+		const birthday = { occasion: 'birthday', on: '2027-02-14' } as const;
+		expect(comingUpLabel(en, { ...birthday, turns: 8 })).toBe(
+			'Birthday · 14 February 2027 · turns 8'
+		);
+		expect(comingUpLabel(en, { ...birthday, turns: null })).toBe('Birthday · 14 February 2027');
 	});
 });

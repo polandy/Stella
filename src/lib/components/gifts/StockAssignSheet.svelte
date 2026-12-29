@@ -7,6 +7,7 @@
 	import { syncModal } from '#lib/components/ui/modal.js';
 	import { dayLabel } from '#lib/dates/labels.js';
 	import { enhance } from '#lib/forms/enhance.js';
+	import { comingUpLabel } from '#lib/gifts/labels.js';
 	import type { GiverSuggestion } from '#lib/gifts/giver-suggestions.js';
 	import {
 		holdersOf,
@@ -45,7 +46,7 @@
 		selfContactId: string | null;
 		today: string;
 		error: string | null;
-		/** Opened from a person's card: they are picked already, for that occasion. */
+		/** Opened from a person's card or a suggestion: they are picked already, for that occasion. */
 		preset?: { contactId: string; occasion: StockOccasion } | null;
 		/** Who died, for the coming-up list to leave out. */
 		departed?: readonly string[];
@@ -119,16 +120,6 @@
 		await tick();
 		if (scroller) scroller.scrollTop += row.getBoundingClientRect().top - before;
 	}
-
-	const occasionLine = (near: NearPerson<SelectablePerson>) =>
-		[
-			near.occasion === 'birthday'
-				? t('gifts.stock.assign.birthdayOn', { day: dayLabel(i18n, near.on) })
-				: t('gifts.stock.assign.christmasOn', { day: dayLabel(i18n, near.on) }),
-			near.turns === null ? null : t('gifts.stock.assign.turns', { age: near.turns })
-		]
-			.filter(Boolean)
-			.join(' · ');
 
 	const lacking = $derived(withoutOccasion(occasion, picked, today));
 	const left = $derived(item ? Math.max(0, item.free - picked.length) : 0);
@@ -250,7 +241,7 @@
 											</span>
 											<span class="flex items-center gap-1 text-xs text-fg-subtle">
 												{#if near.occasion === 'birthday'}<Icon name="birthday" size={13} />{/if}
-												{occasionLine(near)}
+												{comingUpLabel(i18n, near)}
 											</span>
 										</span>
 										<input

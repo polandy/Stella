@@ -1,12 +1,21 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
+import { STOCK_MARKER } from '../../assistant/stock-prompt';
 import { UNIFORM_MARKER } from '../../assistant/uniform';
 import { addedOf } from './demo-added';
 import { sentTextOf } from './demo-model.text';
 import { ownOf } from './demo-model.own';
+import { matchesOf } from './demo-model.stock';
 import { uniformOf } from './demo-model.uniform';
 import type { ActionWord, Intent, RawChange } from '../../assistant/reading';
 import type { CompletionRequest, LanguageModel } from '../domain/assistant/ports';
-import { SAME_PERSON, wholePersonOf } from './demo-person-cues';
+import {
+	GODFATHER,
+	NOT_UNCLE,
+	SAME_PERSON,
+	SISTER,
+	SPLIT_UP,
+	wholePersonOf
+} from './demo-person-cues';
 
 // Scripted stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): fixed English and German cues, deterministic, names and words of time copied as the text writes them; *Ask* looks up once (date cue, else name, else longest word).
 
@@ -46,15 +55,6 @@ const LIVES_AT = /\b(?:wohnt jetzt|now lives)\s+(?:an der|am|im|in der|at)\s+(.+
 const WORKS = /\b(?:arbeitet jetzt|now works)\s+(.+)/i;
 const OLD_NUMBER = /\b(?:hat die Nummer|has the number)\s+(.+?)\s+(?:nicht mehr|no longer)$/i;
 const DIED = /\b(?:ist\s+(.*?)\s*gestorben|died\s*(.*))$/i;
-/** *Lea ist die Schwester von Ben*. */
-const SISTER = /\b(?:ist die Schwester von|is the sister of)\s+(.+)/i;
-/** *Elias ist nicht der Onkel, sondern der Götti von Theo*. */
-const GODFATHER =
-	/\b(?:ist nicht der Onkel, sondern der (?:Götti|Pate) von|is not the uncle but the godfather of)\s+(.+)/i;
-/** *Lea hat sich gestern von Ben getrennt*. */
-const SPLIT_UP = /\bhat sich (?:(\p{L}+) )?von\s+(.+?)\s+getrennt$/iu;
-/** *Elias ist nicht der Onkel von Theo*. */
-const NOT_UNCLE = /\b(?:ist nicht der Onkel von|is not the uncle of)\s+(.+)/i;
 /** *Lea ist nicht mehr im Kreis Chor*, *Lea trägt den Tag velo nicht mehr*. */
 const OUT_OF_CIRCLE = /\b(?:ist nicht mehr im Kreis|is no longer in the circle)\s+(.+)/i;
 const LOST_TAG = /\b(?:trägt den Tag|has the tag)\s+(.+?)\s+(?:nicht mehr|no longer)$/i;
@@ -340,6 +340,7 @@ export function createDemoModel(): LanguageModel {
 	return {
 		async complete({ system, user, schema }: CompletionRequest) {
 			if (system.startsWith(UNIFORM_MARKER)) return uniformOf(sentTextOf(user));
+			if (system.startsWith(STOCK_MARKER)) return matchesOf(user);
 			return system.startsWith(ASK_MARKER)
 				? answerQuestion(user, JSON.stringify(schema).includes('"lookups"'))
 				: readingOf(user);

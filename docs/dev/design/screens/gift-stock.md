@@ -5,7 +5,7 @@
 A member who bought presents ahead — in the shop, or in front of the cupboard — notes them in a
 few taps, and later sees what is still free and where it is kept (docs/dev/02 §2.25.17).
 Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock-assign.html`,
-`stock-scan.html`.
+`stock-scan.html`, `stock-suggest-item.html`, `person-from-stock.html`.
 
 ### Rules
 
@@ -85,6 +85,20 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   cake icon for a birthday, *Birthday · 14 Feb 2027 · turns 8*, and the tick box at the right end
   (checked row `bg-primary-soft`; unticked ones disabled once every free piece is taken). Ticking
   keeps the tapped row where it is when the chips above wrap.
+- **Who could this suit?** (`stock-item-suggest`, ghost with `sparkle`) stands beside *Assign…* on a card
+  with something free, only with an assistant; a card narrower than 24rem gives it a row of its own, so
+  *Needs a connection* never moves a neighbour. Its sheet (`StockSuggestSheet`) is a bottom sheet 720 px
+  high on a phone, 700 px and centred on wider screens, at most 88 % of the window, the middle scrolling:
+  title, present, free count and ages; *Coming up in the next 90 days* as a bordered list (28 px avatar,
+  name, *Birthday · 14 Feb 2027 · turns 8*, *Assign…*) or one line that nobody has an occasion; then the
+  assistant's block; at the foot *Suggestions only. Nothing is saved until you assign.*
+- **The assistant's block** (`StockSuggestions`, docs/dev/02 §2.28.18) is the same in the sheet and in the
+  picker: `bg-card` with a `--primary` border at 30 %, headed *Ask the assistant*, then *The assistant
+  suggests*, in `--primary` with `sparkle`. Asking, waiting and failing share one row at least 64 px high,
+  the text at the left and one button at the right (*Ask the assistant*, *Cancel*, *Try again*, *Needs a
+  connection*), so neither the seconds nor a failure moves the page. A suggestion shows the 32 px avatar or
+  the 36 px picture, the name, on a person the occasion under it, the reason and *Assign…*. In the picker a line under
+  the row says what is read.
 - **The quiet line** under the ideas of the Gifts card, `text-sm --fg-muted` with the box icon:
   *4 presents in the stock · Pick one for the birthday*, the second half a text button in
   `--primary`.
@@ -118,3 +132,6 @@ away. The free count is the one number the page is for, so it is the coloured ch
 Several boxes after a shopping trip are one tap each: the sheet stays open and the card answers where
 the camera already is, so the eyes need not move. A wrong name is rare and is changed in the item's
 form; a field on every card would slow all the others.
+
+The shortlist stands above the assistant's suggestions and never waits for them: a local model takes
+seconds, and the member who already knows whom to give it to should not.

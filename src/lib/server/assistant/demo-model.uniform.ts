@@ -1,7 +1,7 @@
 import { STOCK_DESCRIPTION_MAX } from '../../gifts/stock';
 
-/** A description holding this gets an answer the check refuses, to show that failure. */
-const DEMO_NONSENSE_CUE = '[demo: nonsense]';
+/** A text holding this gets an answer the check refuses, to show that failure. */
+export const DEMO_NONSENSE_CUE = '[demo: nonsense]';
 
 /** The stand-in's rewrite of a description (docs/dev/02 §2.28.17): its first sentence, ending in a full stop. */
 export function uniformOf(text: string): { description: string } {

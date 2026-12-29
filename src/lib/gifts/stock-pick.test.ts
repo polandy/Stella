@@ -4,6 +4,7 @@ import {
 	occasionOnTick,
 	presetOccasion,
 	stockPick,
+	suggestedOccasion,
 	type PickableItem,
 	type PickPerson
 } from './stock-pick';
@@ -210,5 +211,36 @@ describe('nearPeople of an item', () => {
 				'2026-03-01'
 			)
 		).toEqual([]);
+	});
+});
+
+describe('suggestedOccasion', () => {
+	const born = person({ recordedBirth: '2019-02-14' });
+	const birthday = { occasion: 'birthday', on: '2027-02-14' } as const;
+	const christmas = { occasion: 'christmas', on: '2026-12-24' } as const;
+
+	it('takes the one said when it lies within 90 days', () => {
+		expect(suggestedOccasion(born, 'birthday', TODAY)).toEqual(birthday);
+		expect(suggestedOccasion(born, 'christmas', TODAY)).toEqual(christmas);
+		expect(suggestedOccasion(born, 'now', TODAY)).toEqual({ occasion: 'now', on: null });
+	});
+
+	it('takes the next one where none is said, or the one said is too far or not on record', () => {
+		expect(suggestedOccasion(born, null, TODAY)).toEqual(christmas);
+		expect(suggestedOccasion(person({ recordedBirth: '2019-07-01' }), 'birthday', TODAY)).toEqual(
+			christmas
+		);
+		expect(suggestedOccasion(person({ recordedBirth: null }), 'birthday', TODAY)).toEqual(
+			christmas
+		);
+	});
+
+	it('starts as the sheet does with nothing within 90 days', () => {
+		const july = '2026-07-20';
+		expect(suggestedOccasion(born, 'christmas', july)).toEqual(birthday);
+		expect(suggestedOccasion(person({ recordedBirth: null }), 'christmas', july)).toEqual({
+			occasion: 'now',
+			on: null
+		});
 	});
 });

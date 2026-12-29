@@ -3,19 +3,21 @@
 	import StockAssignSheet from '#lib/components/gifts/StockAssignSheet.svelte';
 	import StockCard from '#lib/components/gifts/StockCard.svelte';
 	import StockNameLine from '#lib/components/gifts/StockNameLine.svelte';
+	import StockSuggestSheet from '#lib/components/gifts/StockSuggestSheet.svelte';
 	import StockSheet from '#lib/components/gifts/StockSheet.svelte';
 	import type { StockFormItem } from '#lib/components/gifts/stock-command.js';
 	import KeptItem from '#lib/components/pwa/KeptItem.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import type { StockOccasion } from '#lib/gifts/stock-assign.js';
 	import { placeFilter, shelves, withoutName } from '#lib/gifts/stock.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { isKept, type KeptOf } from '#lib/pwa/outbox.js';
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { ActionData, PageData } from './$types';
 
 	// The household's gift stock (docs/dev/02 §2.25.17): what is bought ahead and how much of it is still free; an item on its way out is gone while its undo window is open.
@@ -57,8 +59,10 @@
 	let assigningId = $state<string | null>(null);
 	let assignOpen = $state(false);
 	const assigning = $derived(items.find((item) => item.id === assigningId) ?? null);
-	function assign(id: string) {
+	let assignPreset = $state<{ contactId: string; occasion: StockOccasion } | null>(null);
+	function assign(id: string, preset: typeof assignPreset = null) {
 		assigningId = id;
+		assignPreset = preset;
 		assignOpen = true;
 	}
 	const assignError = $derived(
@@ -69,6 +73,15 @@
 	$effect(() => {
 		if (assignError) assignOpen = true;
 	});
+
+	// *Who could this suit?* stays open under *Assign…*, so a member can step back to the other suggestions.
+	let suggestingId = $state<string | null>(null);
+	const suggesting = $derived(
+		items.find((item) => item.id === suggestingId && item.free > 0) ?? null
+	);
+	let online = $state(true);
+	const watch = () => (online = navigator.onLine);
+	onMount(watch);
 
 	const itemError = (id: string) =>
 		form && 'stockError' in form && form.stockError?.stockItemId === id
@@ -87,6 +100,7 @@
 	});
 </script>
 
+<svelte:window ononline={watch} onoffline={watch} />
 <svelte:head><title>{t('common.pageTitle', { page: t('gifts.stock.title') })}</title></svelte:head>
 
 <main class="mx-auto flex w-full max-w-reading flex-col gap-4 px-4 py-6 pb-28 md:px-6 md:py-10">
@@ -169,6 +183,8 @@
 						error={itemError(item.id)}
 						onEdit={() => edit(item)}
 						onAssign={() => assign(item.id)}
+						onSuggest={data.assistant ? () => (suggestingId = item.id) : null}
+						{online}
 					/>
 				{/each}
 			</div>
@@ -233,6 +249,21 @@
 	error={sheetError}
 />
 
+{#if suggesting}
+	{#key suggesting.id}
+		<StockSuggestSheet
+			item={suggesting}
+			people={data.people}
+			selfContactId={data.user?.selfContactId ?? null}
+			departed={data.departedIds}
+			today={data.today}
+			{online}
+			onAssign={(preset) => assign(suggesting.id, preset)}
+			onClose={() => (suggestingId = null)}
+		/>
+	{/key}
+{/if}
+
 <StockAssignSheet
 	bind:open={assignOpen}
 	item={assigning}
@@ -242,4 +273,6 @@
 	today={data.today}
 	error={assignError}
 	departed={data.departedIds}
+	preset={assignPreset}
+	onAssigned={() => (suggestingId = null)}
 />

@@ -86,7 +86,7 @@ const ACTIVITY = [U1, U2, U3, U4].flatMap((actorId) =>
 );
 
 /** A migrated in-memory database with every row above and the memberships, relationships and activity built from them. */
-export function seedParityDb(): BunSQLiteDatabase<typeof schema> {
+export function seedParityDb(): BunSQLiteDatabase<typeof schema> & { $client: Database } {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	const db = drizzle(sqlite, { schema });

@@ -1108,6 +1108,11 @@ From Home, the **Gift idea** form under the write field notes one without openin
   presents whose ages fit first; **Assign…** on one opens the same sheet with them picked. With a
   birthday or Christmas within 90 days, a line under their ideas offers it too (*4 presents in the
   stock · Pick one for the birthday*). A present kept from you never shows in it.
+- **Let the assistant suggest.** With an assistant set up, **Who could this suit?** on an item lists
+  who has an occasion coming up, and under it whom the assistant suggests, each with a reason. On a
+  person, **Ask the assistant** in *From the stock…* suggests what suits them. It reads ideas, notes,
+  school and earlier gifts, never private notes or gifts. **Assign…** opens the usual sheet; nothing is saved
+  before you confirm it. If the assistant is slow or cannot be reached, the lists above it still work.
 - **Search everything** finds a gift by what it is or by its note — *Fotobuch* finds the photo
   book, whoever it was for. The hit says who it is for and whether it is an idea or was given or
   received on which day; tap it and you land on their Gifts card.

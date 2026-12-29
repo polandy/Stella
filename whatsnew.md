@@ -2,6 +2,12 @@
 languages: en, de
 since: 0.1.36
 
+## 0.1.38
+### en
+- **Who could this present suit?** The assistant suggests people for a present in stock, or a present for a person. You assign. `Gifts > Stock`
+### de
+- **Für wen passt das Geschenk?** Der Assistent schlägt Personen für ein Geschenk im Vorrat vor, oder eines für eine Person. Du vergibst. `Geschenke > Vorrat`
+
 ## 0.1.37
 ### en
 - **Unsaved moments wait for you.** What you typed in a journal is there again after a reload or on your next visit. `Person > Journal`

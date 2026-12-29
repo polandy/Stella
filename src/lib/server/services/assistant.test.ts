@@ -159,8 +159,9 @@ describe('createAssistantServices', () => {
 			services.sortItOutDeps.deadline();
 			services.askDeps.deadline();
 			services.uniformDeps.deadline();
+			services.suggestDeps.deadline();
 		}
-		expect(asked).toEqual([75_000, 75_000, 75_000, 60_000, 60_000, 60_000]);
+		expect(asked).toEqual([...Array(4).fill(75_000), ...Array(4).fill(60_000)]);
 	});
 
 	it('hands Settings the configuration with the key masked, never the key itself', () => {

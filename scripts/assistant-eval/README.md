@@ -67,3 +67,12 @@ texts and prints one table per default form; it reads the two values from the en
 ```sh
 EVAL_URL=… EVAL_MODEL=… bun scripts/assistant-eval/uniform.ts
 ```
+
+## Suggestions from the gift stock
+
+`stock.ts` measures the suggestions from the gift stock (docs/dev/02 §2.28.18): per case which pairs came,
+which were wanted, and which must not come. It reads the two values from the environment alone.
+
+```sh
+EVAL_URL=… EVAL_MODEL=… bun scripts/assistant-eval/stock.ts
+```
