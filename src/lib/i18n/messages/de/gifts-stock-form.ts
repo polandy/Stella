@@ -16,7 +16,7 @@ export const giftsStockForm: GiftsStockFormMessages = {
 	'gifts.stock.form.ageTo': 'Bis Alter',
 	'gifts.stock.form.valueHint': 'Pro Stück',
 	'gifts.stock.form.description': 'Beschreibung',
-	'gifts.stock.form.descriptionPlaceholder': 'Beschreib, was es ist.',
+	'gifts.stock.form.descriptionPlaceholder': 'Kommt mit dem Nachschlagen, oder schreib selbst.',
 	'gifts.stock.form.descriptionHint': 'Hilft beim Suchen.',
 	'gifts.stock.form.descriptionCount': (p) => `${p.n} von ${p.max} Zeichen`,
 	'gifts.stock.form.descriptionEmpty': 'Leeren',

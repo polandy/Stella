@@ -15,7 +15,7 @@ export const giftsStockForm = {
 	'gifts.stock.form.ageTo': 'To age',
 	'gifts.stock.form.valueHint': 'Per piece',
 	'gifts.stock.form.description': 'Description',
-	'gifts.stock.form.descriptionPlaceholder': 'Say what it is.',
+	'gifts.stock.form.descriptionPlaceholder': 'Comes with the lookup, or write your own.',
 	'gifts.stock.form.descriptionHint': 'Helps when searching.',
 	'gifts.stock.form.descriptionCount': (p: { n: number; max: number }) =>
 		`${p.n} of ${p.max} characters`,
