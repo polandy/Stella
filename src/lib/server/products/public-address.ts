@@ -10,9 +10,9 @@ export function pictureAddress(raw: string): URL | null {
 	}
 	if (url.protocol !== 'https:') return null;
 	if (url.username !== '' || url.password !== '' || url.port !== '') return null;
-	// A closing dot must not make a single word such as "localhost." pass.
+	// Two labels or more, none empty: no dot may make a single word such as "localhost.." pass.
 	const host = url.hostname.replace(/\.$/, '');
-	if (!host.includes('.') || /[:[]/.test(host) || /^[0-9.]+$/.test(host)) return null;
+	if (!/^[^.]+(\.[^.]+)+$/.test(host) || /[:[]/.test(host) || /^[0-9.]+$/.test(host)) return null;
 	return url;
 }
 
