@@ -28,6 +28,7 @@
 	import StockDescriptionField from './StockDescriptionField.svelte';
 	import StockMoreFields from './StockMoreFields.svelte';
 	import StockPictureRow from './StockPictureRow.svelte';
+	import StockPlaceField from './StockPlaceField.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import type { SubmitFunction } from '$app/forms';
 	import {
@@ -63,7 +64,6 @@
 
 	let count = $state(1);
 	let place = $state<string | null>(null);
-	let elsewhere = $state(false);
 	let moreOpen = $state(false);
 	let description = $state.raw(NO_DESCRIPTION);
 	let title = $state('');
@@ -111,7 +111,6 @@
 		syncModal(dialog, open, () => {
 			count = item?.count ?? 1;
 			place = item?.storedAt ?? null;
-			elsewhere = false;
 			description = { ...NO_DESCRIPTION, text: item?.description ?? '' };
 			title = item?.title ?? '';
 			touched = item !== null;
@@ -169,8 +168,6 @@
 	};
 
 	const LABEL = 'mb-1.5 block text-xs font-semibold tracking-wide text-fg-subtle uppercase';
-	const CHIP =
-		'rounded-full border border-border bg-bg px-3 py-1 text-[0.8125rem] text-fg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:font-medium aria-pressed:text-primary';
 </script>
 
 <svelte:window ononline={askIfNew} onoffline={askIfNew} />
@@ -254,47 +251,7 @@
 
 				<StockCountField bind:count />
 
-				<fieldset>
-					<legend class={LABEL}>{t('gifts.stock.form.where')}</legend>
-					<div class="flex flex-wrap gap-1.5" data-testid="stock-places">
-						{#each offered as offer (offer)}
-							<button
-								type="button"
-								class={CHIP}
-								aria-pressed={!elsewhere && place === offer}
-								onclick={() => {
-									elsewhere = false;
-									place = place === offer ? null : offer;
-								}}
-							>
-								{offer}
-							</button>
-						{/each}
-						<button
-							type="button"
-							class={CHIP}
-							aria-pressed={elsewhere}
-							onclick={() => {
-								elsewhere = !elsewhere;
-								place = null;
-							}}
-							data-testid="stock-elsewhere"
-						>
-							{t('gifts.stock.form.elsewhere')}
-						</button>
-					</div>
-					{#if elsewhere}
-						<input
-							name="storedAt"
-							class="{INPUT} mt-2 w-full"
-							aria-label={t('gifts.stock.form.where')}
-							autocomplete="off"
-							data-testid="stock-stored-at"
-						/>
-					{:else if place}
-						<input type="hidden" name="storedAt" value={place} />
-					{/if}
-				</fieldset>
+				<StockPlaceField {offered} bind:place />
 				<StockDescriptionField bind:field={description} disabled={stocked !== null} />
 
 				<StockMoreFields {item} {today} bind:open={moreOpen} />
@@ -343,8 +300,14 @@
 
 {#if open && scanning}
 	<ScanSheet
+		series={item === null && !lookup.isPrivate}
 		oncode={enterCode}
 		ontype={() => codeInput?.focus()}
-		onclose={() => (scanning = false)}
+		onclose={(added) => {
+			scanning = false;
+			if (added) close();
+		}}
+		{places}
+		before={endRemovalOf}
 	/>
 {/if}

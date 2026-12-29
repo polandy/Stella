@@ -4,18 +4,21 @@
 	import { STOCK_MAX_COUNT } from '#lib/gifts/stock.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	// *How many?* of the stock form (docs/dev/02 §2.25.17).
-	let { count = $bindable() }: { count: number } = $props();
+	// *How many?* of the stock form and the scan card (docs/dev/02 §2.25.17).
+	let { count = $bindable(), bare = false }: { count: number; bare?: boolean } = $props();
 
 	const t = useTranslate();
 	const uid = $props.id();
-	const step = (by: number) => (count = Math.min(STOCK_MAX_COUNT, Math.max(1, count + by)));
+	const step = (by: number) =>
+		(count = Math.min(STOCK_MAX_COUNT, Math.max(1, (Number(count) || 0) + by)));
 </script>
 
 <div>
 	<label
 		for="{uid}-count"
-		class="mb-1.5 block text-xs font-semibold tracking-wide text-fg-subtle uppercase"
+		class={bare
+			? 'sr-only'
+			: 'mb-1.5 block text-xs font-semibold tracking-wide text-fg-subtle uppercase'}
 	>
 		{t('gifts.stock.form.count')}
 	</label>

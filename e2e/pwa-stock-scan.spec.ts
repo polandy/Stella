@@ -26,7 +26,7 @@ test('a code is read without a connection, though the scanner was never opened b
 	const form = page.getByTestId('stock-sheet');
 	await form.getByTestId('stock-scan').click();
 	await page.getByTestId('scan-picture').setInputFiles(photo);
-	await expect(page.getByTestId('scan-sheet')).toHaveCount(0);
-	await expect(form.getByTestId('stock-code')).toHaveValue(CODE);
-	await expect(form.getByTestId('stock-code-line')).toHaveText(/^No connection/);
+	const card = page.getByTestId('scan-card');
+	await expect(card).toContainText(CODE);
+	await expect(card).toHaveAttribute('data-kind', 'later');
 });

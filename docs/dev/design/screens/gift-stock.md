@@ -62,6 +62,14 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock
   its foot *Type the code*). Without a camera the first box says why with the crossed-out camera on
   `bg-bg-sunken`, and the second holds *Code (EAN)* with the primary *Look up* where *Type the code* was.
   *Read from a picture* stands in the footer in both; *No barcode found in this picture.* in the result box.
+- **The scan card** (`ScanCard`, on a new item only) takes the result box, 252 px in every state, with the
+  primary *… · keep scanning* button at its foot so it never moves. On top a 56 px slot (the suggestion
+  with ✕, ↺ once dropped, the stored picture, or the box icon) beside the name and at most two lines; then
+  the stepper, and the place chips in one row that scrolls sideways (beside the stepper where nothing is
+  known or there is no connection; none for a box already in the stock). Under the box, one line: *Just added
+  · n · last: …* or the refusal. The footer has *Done* at the right; *Read from a picture* is disabled
+  while a card is open.
+  With *Only you see it* ticked there is no card: one code goes into the form.
 - **Assign** is a second `dialog` (`StockAssignSheet`), sheet on a phone, centred on a desktop:
   *Assign “Lego fire station”* with *1 of 3 free · Attic* under it; *For whom?* — the multiple
   `PersonSearchSelect` (chips), at most as many as are free; anyone holding an open piece is
@@ -90,3 +98,7 @@ The stock is visited a few times a year, so it stays out of the navigation and j
 list as a tab, where a member already thinks about presents. Adding is built for one thumb in a
 shop: only the title is needed, the count is a stepper, places are chips, and the rest folds
 away. The free count is the one number the page is for, so it is the coloured chip.
+
+Several boxes after a shopping trip are one tap each: the sheet stays open and the card answers where
+the camera already is, so the eyes need not move. A wrong name is rare and is changed in the item's
+form; a field on every card would slow all the others.

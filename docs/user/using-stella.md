@@ -1066,7 +1066,13 @@ From Home, the **Gift idea** form under the write field notes one without openin
   `Ctrl-K` palette), keeps them. **Add to stock** — the **+ Stock** button on a phone, or
   *Add to stock* in the palette — asks what it is, how many (the − and + buttons), and where it
   is kept (tap a place you used before, or *Somewhere else…*). **Scan a code** reads the
-  barcode with the camera: hold it inside the frame until the sheet closes by itself. The first time,
+  barcode with the camera: hold it inside the frame until a card appears under the picture. Choose how
+  many and where, tap **Add to stock · keep scanning**, and hold the next box in front of the camera;
+  the place stays chosen, and **Done** brings you back to the list. A box already in the stock offers
+  **Count one more · keep scanning**, and without a connection **Keep · keep scanning** notes the code
+  to be named later. Everything scanned this way is shared with the household; with *Only you see it* ticked, scanning
+  fills the form instead. In the form of an item
+  you are changing, scanning reads one code and closes. The first time,
   your browser asks whether Stella may use the camera. **Read from a picture** takes the code from a
   photo you already have. No picture is saved or sent. The button only shows when Stella is opened over
   HTTPS. You can also type the number under the

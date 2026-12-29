@@ -13,6 +13,10 @@ export interface CodeLookupDeps {
 	/** What must be done before the stock may be asked about `code`. */
 	before(code: string): Promise<void>;
 	report(error: unknown): void;
+	/** How long to wait before asking; `LOOKUP_DELAY_MS` if omitted. */
+	delayMs?: number;
+	/** When a request is given up as `unavailable`; never if omitted. */
+	timeoutMs?: number;
 }
 
 /** Tells `onAnswer` what Stella says about the typed code, null as soon as that answer no longer holds; `revisesFields` is false where what was suggested for this code stays. */
@@ -26,26 +30,43 @@ export function createCodeLookup(
 	let timer: unknown;
 	let request: AbortController | null = null;
 
+	let limit: unknown;
+
 	const cancel = () => {
 		deps.scheduler.clearTimeout(timer);
+		deps.scheduler.clearTimeout(limit);
 		request?.abort();
 		request = null;
 	};
 
-	async function send(code: string, isPrivate: boolean, signal: AbortSignal) {
+	function unanswered(error: unknown) {
+		deps.report(error);
+		asked = null;
+		onAnswer({ status: 'unavailable' }, false);
+	}
+
+	async function send(code: string, isPrivate: boolean, running: AbortController) {
+		const { signal } = running;
 		try {
 			await deps.before(code);
 			if (signal.aborted) return;
 			const query = `code=${code}${isPrivate ? '&private=1' : ''}`;
+			if (deps.timeoutMs !== undefined) {
+				limit = deps.scheduler.setTimeout(() => {
+					running.abort();
+					unanswered(new Error('The code lookup took too long'));
+				}, deps.timeoutMs);
+			}
 			const response = await deps.fetch(`/api/stock/lookup?${query}`, { signal });
 			if (!response.ok) throw new Error(`The code lookup answered ${response.status}`);
 			const answer: CodeAnswer = await response.json();
-			if (!signal.aborted) onAnswer(answer, true);
+			if (signal.aborted) return;
+			deps.scheduler.clearTimeout(limit);
+			onAnswer(answer, true);
 		} catch (error) {
 			if (signal.aborted) return;
-			deps.report(error);
-			asked = null;
-			onAnswer({ status: 'unavailable' }, false);
+			deps.scheduler.clearTimeout(limit);
+			unanswered(error);
 		}
 	}
 
@@ -62,11 +83,10 @@ export function createCodeLookup(
 			cancel();
 			onAnswer(null, newCode);
 			if (!code || !input.online) return;
-			request = new AbortController();
-			const { signal } = request;
+			const running = (request = new AbortController());
 			timer = deps.scheduler.setTimeout(
-				() => void send(code, input.isPrivate, signal),
-				LOOKUP_DELAY_MS
+				() => void send(code, input.isPrivate, running),
+				deps.delayMs ?? LOOKUP_DELAY_MS
 			);
 		},
 		stop(): void {
