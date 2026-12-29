@@ -152,6 +152,74 @@ describe('what a set makes', () => {
 		expect(all().stock).toHaveLength(1);
 	});
 
+	describe('a code the stock already carries', () => {
+		const CODE = '4002051741938';
+		const coded = (count: number) =>
+			commandWith('stock.add', { ...stocked.payload, ean: CODE, count });
+		const pieceOf = (id: string, contactId: string) =>
+			world.db
+				.insert(gift)
+				.values({
+					id,
+					contactId,
+					createdBy: 'u1',
+					state: 'bought',
+					title: 'Lego-Set',
+					stockItemId: 's1',
+					...times
+				})
+				.run();
+
+		it('is raised, and lowered again on undo, the item staying', async () => {
+			world.db
+				.insert(stockItem)
+				.values({ ...lego, ean: CODE })
+				.run();
+			const before = all().stock;
+			await apply({ command: coded(2), expect: '1' });
+			expect(all().stock.map((item) => [item.id, item.count])).toEqual([['s1', 3]]);
+			expect(await undo()).toEqual({ status: 'undone', kept: [] });
+			expect(all().stock).toEqual([{ ...before[0]!, updatedAt: world.clock.now() }]);
+		});
+
+		it('stays raised once the raised piece was handed out', async () => {
+			world.db
+				.insert(stockItem)
+				.values({ ...lego, ean: CODE })
+				.run();
+			await apply({ command: coded(1), expect: '1' });
+			pieceOf('g8', 'lea');
+			pieceOf('g9', 'tom');
+			expect(await undo()).toMatchObject({ kept: [{ type: 'stock.add', title: 'Lego-Set' }] });
+			expect(all().stock.map((item) => item.count)).toEqual([2]);
+		});
+
+		it('is refused as changed when the count moved since the preview', async () => {
+			world.db
+				.insert(stockItem)
+				.values({ ...lego, ean: CODE, count: 4 })
+				.run();
+			expect(await attempt({ command: coded(1), expect: '1' })).toEqual({
+				status: 'stale',
+				items: [{ index: 0, current: '4' }]
+			});
+		});
+
+		it('added twice in one set is one item, and undo takes it away whole', async () => {
+			await apply(adding(coded(1)), adding(coded(2)));
+			expect(all().stock.map((item) => item.count)).toEqual([3]);
+			expect(await undo()).toEqual({ status: 'undone', kept: [] });
+			expect(all().stock).toEqual([]);
+		});
+
+		it('keeps an item it made that was raised since', async () => {
+			await apply(adding(coded(1)));
+			await world.deps.handlers['stock.add']({ ...actor, userId: 'u2' }, coded(1).payload);
+			expect(await undo()).toMatchObject({ kept: [{ type: 'stock.add' }] });
+			expect(all().stock.map((item) => item.count)).toEqual([2]);
+		});
+	});
+
 	it('keeps every idea of a group once one was changed', async () => {
 		await apply(adding(group));
 		world.db.update(gift).set({ title: 'Zelt für zwei' }).run();

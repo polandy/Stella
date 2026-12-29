@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { readStockForm, stockAddCommand } from './stock-command';
+import { createTranslator, loadCatalog } from '#lib/i18n/translate.js';
+import { parseStockAdded, readStockForm, stockAddCommand, stockAddedText } from './stock-command';
 
 const formOf = (fields: Record<string, string>) => {
 	const data = new FormData();
@@ -120,5 +121,47 @@ describe('stockAddCommand', () => {
 		expect(stockAddCommand(formOf({ count: '2' }), 'c1')).toBeNull();
 		expect(stockAddCommand(formOf({ title: 'Kite', count: '0' }), 'c1')).toBeNull();
 		expect(stockAddCommand(formOf({ title: 'Kite', count: '1', value: 'a lot' }), 'c1')).toBeNull();
+	});
+});
+
+describe('stockAddedText', () => {
+	const items = [
+		{ id: 's1', title: 'Abgestaubt! (Kosmos)', storedAt: 'Attic, box 3' },
+		{ id: 's2', title: 'Kite', storedAt: null }
+	];
+	const said = (locale: 'en' | 'de', result: object) =>
+		stockAddedText(createTranslator(locale), parseStockAdded(result), 'Typed', items);
+
+	it.each([
+		[
+			's1',
+			1,
+			'One more of “Abgestaubt! (Kosmos)” · Attic, box 3',
+			'Noch eins von „Abgestaubt! (Kosmos)“ · Attic, box 3'
+		],
+		['s2', 1, 'One more of “Kite”', 'Noch eins von „Kite“'],
+		[
+			's1',
+			3,
+			'3 more of “Abgestaubt! (Kosmos)” · Attic, box 3',
+			'3 weitere von „Abgestaubt! (Kosmos)“ · Attic, box 3'
+		],
+		['s2', 12, '12 more of “Kite”', '12 weitere von „Kite“']
+	])(
+		'names the raised box %s by %i as stored, never as typed',
+		async (stockItemId, raisedBy, en, de) => {
+			await loadCatalog('de');
+			expect(said('en', { stockItemId, raisedBy })).toBe(en);
+			expect(said('de', { stockItemId, raisedBy })).toBe(de);
+		}
+	);
+
+	it('names a new item as typed, also for a result kept before there were raises', () => {
+		expect(said('en', { stockItemId: 's2', raisedBy: null })).toBe('In the stock: Typed');
+		expect(said('en', { stockItemId: 's2' })).toBe('In the stock: Typed');
+	});
+
+	it('says only that it is saved when the raised box is not on the page', () => {
+		expect(said('en', { stockItemId: 'gone', raisedBy: 1 })).toBe('Saved');
 	});
 });

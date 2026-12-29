@@ -94,7 +94,7 @@ function fakes() {
 			'giftGroup.dissolve': async () => ({ groupId: 'gg', giftIds: [] }),
 			'giftGroup.detach': async () => ({ groupId: 'gg', giftId: 'g' }),
 			'giftGroup.removeOpen': async () => ({ groupId: 'gg', giftIds: [] }),
-			'stock.add': async () => ({ stockItemId: 's' }),
+			'stock.add': async () => ({ stockItemId: 's', raisedBy: null }),
 			'stock.edit': async () => ({ stockItemId: 's' }),
 			'stock.remove': async () => ({ stockItemId: 's' }),
 			'stock.assign': async () => ({ giftIds: ['g'] }),
