@@ -128,7 +128,8 @@ describe('readUniform', () => {
 			['20 cards', 'twenty\none cards'],
 			['20 cards', 'twenty  one cards'],
 			['20 cards', 'twenty\u{a0}one cards'],
-			['20 cards', 'twenty\u{2011}one cards']
+			['20 cards', 'twenty\u{2011}one cards'],
+			['20 cards', 'twenty\u{2010}one cards']
 		] as const) {
 			expect(readUniform({ description }, source)).toEqual(no('number'));
 		}
