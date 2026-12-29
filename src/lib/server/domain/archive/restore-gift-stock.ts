@@ -8,7 +8,8 @@ import {
 } from '../../../gifts/stock';
 import { storedValueOf } from '../../../gifts/value';
 import type { RestoreContext } from './restore-context';
-import { int, records, str, visibilityOf, type Row } from './restore-fields';
+import { int, record, records, str, visibilityOf, type Row } from './restore-fields';
+import type { PhotoPlan } from './restore-photos';
 import { webLinkOf } from './restore-records';
 
 // The stock of presents bought ahead (docs/dev/02 §2.25.17): an item needs its name; a gift whose item is missing stays, from nowhere.
@@ -26,6 +27,7 @@ const ageOf = (row: Row, key: string): number | null => {
 export function planGiftStock(
 	document: Row,
 	gifts: readonly Row[],
+	photos: Pick<PhotoPlan, 'add'>,
 	ctx: RestoreContext
 ): { items: Row[]; gifts: Row[] } {
 	const written = new Map<string, Row>();
@@ -53,6 +55,13 @@ export function planGiftStock(
 	if (lost) ctx.warn({ code: 'stockItemMissing' });
 
 	const items = [...written].map(([id, item]) => {
+		const picture = record(item.photo);
+		if (picture) {
+			// One file for every size; who added it and when are the item's.
+			const { visibility, author, created_at } = item;
+			const row = { ...picture, thumb: picture.file, visibility, author, created_at };
+			photos.add(row, { stockItemId: id });
+		}
 		const raw = int(item, 'count') ?? 1;
 		const count = Math.min(STOCK_MAX_COUNT, Math.max(1, raw));
 		let ageFrom = ageOf(item, 'age_from');

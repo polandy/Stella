@@ -1,6 +1,6 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type * as schema from '../db/schema';
-import { gift, giftStockItem } from '../db/schema';
+import { gift, giftStockItem, photo } from '../db/schema';
 
 // The parity fixture's stock items (docs/dev/02 §2.25.17), each named for who may not see it and why; a piece is a gift naming it.
 
@@ -58,6 +58,24 @@ export function seedStockParity(
 			// Two pieces, one open to all: user 2 sees one of two.
 			{ id: 'st-mixed', householdId: H1, createdBy: U1, title: 'mixed', count: 2 }
 		])
+		.run();
+	// A picture each, `sp-<item>`; its own columns say shared, so only the item can hide it.
+	db.insert(photo)
+		.values(
+			db
+				.select()
+				.from(giftStockItem)
+				.all()
+				.map(({ id, householdId, createdBy }) => ({
+					id: `sp-${id}`,
+					householdId,
+					createdBy,
+					giftStockItemId: id,
+					filePath: `sp-${id}.jpg`,
+					thumbPath: `sp-${id}.jpg`,
+					mime: 'image/jpeg'
+				}))
+		)
 		.run();
 	db.insert(gift)
 		.values([

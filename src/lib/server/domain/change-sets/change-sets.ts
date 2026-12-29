@@ -5,7 +5,6 @@ import { phrase, type Phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 import { CommandFailedError, type CommandActor } from '../commands/dispatch';
 import type { PhotoShape } from '../journal/written';
-import type { MediaStore } from '../media/avatars';
 import type { UnitOfWork } from '../unit-of-work';
 import { currentValue, type ExpectationReads } from './expectations';
 import {
@@ -96,8 +95,6 @@ export interface ChangeSetDeps extends InverseDeps {
 	moments: MomentTakeBack;
 	reads: ExpectationReads;
 	uow: UnitOfWork;
-	/** Where the files of a photo no set can bring back any more are deleted. */
-	media: Pick<MediaStore, 'delete'>;
 }
 
 /** Deletes the sets past their day, then the photo files only they still kept; returns how many sets went. */
@@ -302,13 +299,16 @@ export async function applyChangeSet(
 	}
 }
 
-/** Takes back a set `actor` applied, last item first and all at once; what was changed since is left alone and named in `kept`, in the set's order. Anybody else's, an unknown, an undone and a day-old set are refused alike, and a death that may not be taken back refuses the whole set; a failing removal is thrown and takes nothing back. */
+/** Takes back a set `actor` applied, last item first and all at once; what was changed since is left alone and named in `kept`, in the set's order. Anybody else's, an unknown, an undone and a day-old set are refused alike, and a death that may not be taken back refuses the whole set; a failing removal is thrown and takes nothing back, a file that cannot be deleted is thrown once the undo stands. */
 export async function undoChangeSet(
 	deps: ChangeSetDeps,
 	actor: CommandActor,
 	{ id }: { id: string }
 ): Promise<UndoOutcome> {
-	const { changeSets, uow, clock } = deps;
+	const { changeSets, uow, clock, media } = deps;
+	const files: string[] = [];
+	// A file goes only once the undo is committed: a rolled-back one brings its row back.
+	const later = { ...deps, media: { delete: async (file: string) => void files.push(file) } };
 	const takeAll = async (): Promise<UndoOutcome> => {
 		const now = clock.now();
 		const set = await changeSets.find(actor.householdId, id);
@@ -325,7 +325,7 @@ export async function undoChangeSet(
 			kept.push({ index: inverses.length, type: 'moment.capture', contactId, title: '' });
 		}
 		for (const [index, inverse] of [...inverses.entries()].toReversed()) {
-			if (await takeBack(deps, actor, inverse)) continue;
+			if (await takeBack(later, actor, inverse)) continue;
 			const { type, contactId, title } = inverse;
 			kept.unshift({ index, type, contactId, title });
 		}
@@ -333,7 +333,9 @@ export async function undoChangeSet(
 		return { status: 'undone', kept };
 	};
 	try {
-		return await uow.run(takeAll);
+		const outcome = await uow.run(takeAll);
+		for (const file of files) await media.delete(file);
+		return outcome;
 	} catch (err) {
 		// Thrown so that the transaction rolls back: the set stays, to be undone once a tie is former.
 		if (err instanceof TakeBackRefusedError) return { status: 'refused', reason: err.phrase };

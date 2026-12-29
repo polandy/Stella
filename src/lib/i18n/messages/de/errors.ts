@@ -177,6 +177,7 @@ export const errors: ErrorsMessages = {
 		'Ein Produktcode hat 8, 12 oder 13 Ziffern. Prüfe die Nummer oder leere das Feld.',
 	'errors.stock.longDescription': (p: { max: number }) =>
 		`Eine Beschreibung fasst höchstens ${p.max} Zeichen.`,
+	'errors.stock.badPicture': 'Dieses Bild lässt sich nicht verwenden. Versuch ein anderes.',
 	'errors.stock.boughtLater': 'Der Kauftag kann nicht in der Zukunft liegen.',
 	'errors.stock.couldNotSave': 'Das Stück konnte nicht gespeichert werden.',
 	'errors.stock.noOneChosen': 'Wähle, für wen es ist.',

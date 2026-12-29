@@ -12,13 +12,15 @@ import { createDrizzleHomeReads } from '../db/home-repository';
 import { createDrizzleKinshipGraphReads } from '../db/kinship-graph-read';
 import { createDrizzleOccasionListStore } from '../db/occasion-list-repository';
 import { createDrizzleOwnPersonReads } from '../db/own-person-reads';
+import { createDrizzleStockPictureStore } from '../db/stock-picture-repository';
 import { createDrizzleStockRepository } from '../db/stock-repository';
 import type * as schema from '../db/schema';
 import type { GiftGroupDeps } from '../domain/gifts/gift-groups';
 import type { GiftDeps, GiftRepository } from '../domain/gifts/gifts';
 import type { GroupShortcutDeps } from '../domain/gifts/group-shortcuts';
 import type { OccasionListDeps } from '../domain/gifts/occasion-list';
-import type { StockDeps } from '../domain/gifts/stock';
+import type { StockPictureDeps } from '../domain/gifts/stock-picture';
+import type { MediaStore } from '../domain/media/avatars';
 import { convertHeldGifts, type HeldGiftsReport } from '../domain/gifts/held-gifts';
 import type { IdGenerator } from '../id';
 
@@ -31,8 +33,8 @@ export interface GiftServices {
 	giftGroupDeps: GiftGroupDeps;
 	/** The family, homes and circles that form offers at one tap; read-only. */
 	giftGroupShortcutDeps: GroupShortcutDeps;
-	/** The household's presents bought ahead (docs/dev/02 §2.25.17), on `/gifts/stock`. */
-	stockDeps: StockDeps;
+	/** The household's presents bought ahead (docs/dev/02 §2.25.17), on `/gifts/stock`, and their pictures. */
+	stockDeps: StockPictureDeps;
 	/** Who was put on or taken off the household's Christmas list by hand (docs/dev/02 §2.25.18). */
 	occasionListDeps: OccasionListDeps;
 	/** What a gift's value is counted in (docs/dev/02 §2.25.16); empty, the number alone. */
@@ -50,6 +52,8 @@ export interface GiftWiring {
 	ids: IdGenerator;
 	/** Whom a gift may be noted for; the people context owns the repository. */
 	contacts: GiftDeps['contacts'];
+	/** Where the picture of a stock item is kept: the media context's store. */
+	media: Pick<MediaStore, 'put' | 'delete'>;
 	/** From `GIFT_CURRENCY` (docs/dev/02 §2.25.16). */
 	currency: string;
 }
@@ -59,6 +63,7 @@ export function createGiftServices({
 	clock,
 	ids,
 	contacts,
+	media,
 	currency
 }: GiftWiring): GiftServices {
 	const gifts = createDrizzleGiftRepository(db);
@@ -76,7 +81,13 @@ export function createGiftServices({
 			ids,
 			clock
 		},
-		stockDeps: { stock: createDrizzleStockRepository(db), ids, clock },
+		stockDeps: {
+			stock: createDrizzleStockRepository(db),
+			pictures: createDrizzleStockPictureStore(db),
+			media,
+			ids,
+			clock
+		},
 		occasionListDeps: { occasionList: createDrizzleOccasionListStore(db), contacts, clock },
 		giftGroupShortcutDeps: {
 			kinship,

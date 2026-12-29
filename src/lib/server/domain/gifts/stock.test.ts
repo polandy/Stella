@@ -35,7 +35,7 @@ beforeEach(() => {
 	deps = {
 		stock: {
 			async insert(item) {
-				items.set(item.id, { item, hidden: 0, assigned: 0, given: 0 });
+				items.set(item.id, { item, hidden: 0, assigned: 0, given: 0, photoId: null });
 			},
 			async listVisibleTo() {
 				return [...items.values()];
@@ -50,15 +50,22 @@ beforeEach(() => {
 			async remove(_household, id) {
 				removed.push(id);
 				items.delete(id);
+				return null;
 			},
 			async piecesVisibleTo() {
 				return pieces;
 			}
 		},
+		media: { delete: unexpected },
 		ids: { next: () => `s${++counter}` },
 		clock: { now: () => NOW }
 	};
 });
+
+/** No picture is touched here: `stock-picture.test.ts` has them over the real rows. */
+function unexpected(): never {
+	throw new Error('A stock item without a picture touched one');
+}
 
 const lego: StockContent = {
 	title: ' Lego fire station ',
@@ -175,6 +182,7 @@ describe('entryOf: what a member is shown', () => {
 		hidden: 0,
 		assigned: 0,
 		given: 0,
+		photoId: null,
 		...over
 	});
 

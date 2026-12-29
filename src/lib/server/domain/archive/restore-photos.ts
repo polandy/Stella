@@ -5,7 +5,9 @@ import { int, ms, real, record, str, visibilityOf, type Row } from './restore-fi
 // Photos are added as planners meet them and finished once all are in, since a framing needs its photo restored too.
 
 export type PhotoOwner =
-	{ contactId: string; journalEntryId: string | null } | { circleId: string };
+	| { contactId: string; journalEntryId: string | null }
+	| { circleId: string }
+	| { stockItemId: string };
 
 export interface PhotoPlan {
 	add: (row: Row, owner: PhotoOwner) => void;
@@ -46,6 +48,7 @@ export function photoPlan(ctx: RestoreContext): PhotoPlan {
 			journal_entry_id: 'contactId' in owner ? owner.journalEntryId : null,
 			circle_id: 'circleId' in owner ? owner.circleId : null,
 			circle_role: 'circleId' in owner ? str(row, 'role') : null,
+			gift_stock_item_id: 'stockItemId' in owner ? owner.stockItemId : null,
 			created_by: ctx.author(row),
 			visibility: visibilityOf(row),
 			file_path: file,

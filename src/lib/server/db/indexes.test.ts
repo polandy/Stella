@@ -33,7 +33,8 @@ const LOOKUPS: [string, string][] = [
 	],
 	['the links of one relationship type', "SELECT id FROM relationship WHERE type_id = 'r'"],
 	['the sessions of a member', "SELECT id FROM session WHERE user_id = 'u'"],
-	['the photos of a circle', "SELECT id FROM photo WHERE circle_id = 'c'"]
+	['the photos of a circle', "SELECT id FROM photo WHERE circle_id = 'c'"],
+	['the picture of a stock item', "SELECT id FROM photo WHERE gift_stock_item_id = 's'"]
 ];
 
 describe('index-backed lookups', () => {

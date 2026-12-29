@@ -146,7 +146,7 @@ export function planRestore(
 		ctx
 	);
 	const giftGroups = planGiftGroups(document, personRecords.gifts, ctx);
-	const giftStock = planGiftStock(document, giftGroups.gifts, ctx);
+	const giftStock = planGiftStock(document, giftGroups.gifts, photos, ctx);
 	const occasionPeople = planOccasionList(document, knownPeople, ctx);
 	const { tags, contactTags } = planTags(document, people, knownPeople, target.tags, ctx);
 	const { circles, memberships } = planCircles(document, knownPeople, photos, ctx);

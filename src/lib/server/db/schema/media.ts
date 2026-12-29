@@ -29,6 +29,8 @@ export const photo = sqliteTable(
 		circleId: text('circle_id'),
 		// The role shown as picked, folded by case when matched; null = the circle as a whole, a cover candidate.
 		circleRole: text('circle_role'),
+		// The one picture of that stock item (docs/dev/02 §2.25.17); no foreign key as `circle_id`, the repository removes it with the item.
+		giftStockItemId: text('gift_stock_item_id'),
 		// A profile picture cut from that circle photo, now its own (docs/dev/02 §2.14), a reference not a copy; cleared by the repository when the group photo goes.
 		cutFrom: text('cut_from'),
 		// The chosen square, in the full-size picture's pixels, so choosing again starts there.
@@ -63,6 +65,7 @@ export const photo = sqliteTable(
 			.on(t.framingOf, t.contactId)
 			.where(sql`${t.framingOf} IS NOT NULL`),
 		index('photo_circle_idx').on(t.circleId),
+		uniqueIndex('photo_stock_item_idx').on(t.giftStockItemId),
 		// The photos taken on a day and month in every year, for *On this day* (docs/dev/02 §2.12.1).
 		index('photo_taken_month_day_idx').on(t.takenMonthDay)
 	]

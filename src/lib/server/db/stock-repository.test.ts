@@ -87,7 +87,8 @@ describe('reads', () => {
 			item: item(),
 			hidden: 0,
 			assigned: 0,
-			given: 0
+			given: 0,
+			photoId: null
 		});
 	});
 

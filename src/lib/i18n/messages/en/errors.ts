@@ -172,6 +172,7 @@ export const errors = {
 		'A product code has 8, 12 or 13 digits. Check the number or clear the field.',
 	'errors.stock.longDescription': (p: { max: number }) =>
 		`A description takes at most ${p.max} characters.`,
+	'errors.stock.badPicture': 'This picture cannot be used. Try another one.',
 	'errors.stock.boughtLater': 'The day it was bought cannot be in the future.',
 	'errors.stock.couldNotSave': 'Could not save the item.',
 	'errors.stock.noOneChosen': 'Choose whom it is for.',

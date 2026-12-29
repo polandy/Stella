@@ -57,14 +57,19 @@ const giftFrom = (contact_id: string, stock_item_id: string | null) => ({
 	created_at: CREATED
 });
 
-const snapshotWith = (stock: Record<string, unknown>[], gifts: Record<string, unknown>[]) =>
+const snapshotWith = (
+	stock: Record<string, unknown>[],
+	gifts: Record<string, unknown>[],
+	photos: Record<string, unknown>[] = []
+) =>
 	({
 		householdName: 'Familie Brunner',
 		mediaPaths: [],
 		tables: {
 			contact: ['mia', 'ben'].map((id) => ({ id, display_name: id, created_by: 'u-1' })),
 			gift_stock_item: stock,
-			gift: gifts
+			gift: gifts,
+			photo: photos
 		}
 	}) satisfies HouseholdSnapshot;
 
@@ -136,6 +141,82 @@ describe('the gift stock in an archive', () => {
 		const order = plan.tables.map((t) => t.table);
 		expect(order.indexOf('gift_stock_item')).toBeLessThan(order.indexOf('gift'));
 		expect(plan.warnings).toEqual([]);
+	});
+
+	describe('its picture', () => {
+		const picture = {
+			id: 'p-1',
+			household_id: 'h-old',
+			contact_id: null,
+			gift_stock_item_id: 'st-1',
+			created_by: 'u-1',
+			visibility: 'private',
+			file_path: 'p-1.jpg',
+			thumb_path: 'p-1.jpg',
+			view_path: null,
+			mime: 'image/jpeg',
+			width: 320,
+			height: 200,
+			size_bytes: 25_000,
+			created_at: CREATED + 5
+		};
+		const secret = { ...stockRow, visibility: 'private' };
+
+		it('is written with the item, and comes back on it as one file', () => {
+			const snapshot = snapshotWith([secret, { ...stockRow, id: 'st-2' }], [], [picture]);
+			const { gift_stock } = buildArchiveDocument(snapshot, clock.now());
+			expect(gift_stock.map((item) => item.photo)).toEqual([
+				{
+					id: 'p-1',
+					file: 'p-1.jpg',
+					mime: 'image/jpeg',
+					width: 320,
+					height: 200,
+					bytes: 25_000
+				},
+				undefined
+			]);
+
+			const plan = roundTrip(snapshot);
+			expect(tableOf(plan, 'photo')).toEqual([
+				expect.objectContaining({
+					id: 'p-1',
+					household_id: 'h-here',
+					gift_stock_item_id: 'st-1',
+					contact_id: null,
+					journal_entry_id: null,
+					circle_id: null,
+					created_by: 'u-1',
+					visibility: 'private',
+					file_path: 'p-1.jpg',
+					thumb_path: 'p-1.jpg',
+					view_path: null,
+					mime: 'image/jpeg',
+					width: 320,
+					height: 200,
+					size_bytes: 25_000,
+					created_at: CREATED
+				})
+			]);
+			expect(plan.mediaPaths).toEqual(['p-1.jpg']);
+			expect(plan.warnings).toEqual([]);
+		});
+
+		it('is refused when its path leaves the media folder; the item stays', () => {
+			const plan = roundTrip(
+				snapshotWith([stockRow], [], [{ ...picture, file_path: '../stella.db' }])
+			);
+			expect(tableOf(plan, 'photo')).toEqual([]);
+			expect(plan.mediaPaths).toEqual([]);
+			expect(plan.warnings).toEqual([{ code: 'photoBadPath', file: '../stella.db' }]);
+			expect(tableOf(plan, 'gift_stock_item')).toHaveLength(1);
+		});
+
+		it('is left out with an item without a name', () => {
+			const plan = roundTrip(snapshotWith([{ ...stockRow, title: null }], [], [picture]));
+			expect(tableOf(plan, 'photo')).toEqual([]);
+			expect(plan.mediaPaths).toEqual([]);
+		});
 	});
 
 	it('restores an archive from before the stock as it did, with none', () => {

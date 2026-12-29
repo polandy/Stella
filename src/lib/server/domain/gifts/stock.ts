@@ -15,6 +15,7 @@ import type { When } from '../../../when/when';
 import type { Visibility, Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
+import type { MediaStore } from '../media/avatars';
 import { orNull, viewerOf } from '../shared/idea-on-person';
 import { InvalidGiftError, titleOf, urlOf, type GiftActor } from './gifts';
 
@@ -53,6 +54,8 @@ export interface StockRead {
 	assigned: number;
 	/** Of those, the ones given. */
 	given: number;
+	/** Its picture, served to whoever sees the item. */
+	photoId: string | null;
 }
 
 /** A piece handed out, as the member may see its gift: for whom, for when, given or not. */
@@ -80,6 +83,7 @@ export type StockEntry = Omit<StockItem, 'householdId' | 'count'> & {
 	usedUp: boolean;
 	/** The calendar day it was first added, `YYYY-MM-DD`. */
 	addedOn: string;
+	photoId: string | null;
 	/** The pieces the member may see, open ones first. */
 	pieces: StockPiece[];
 };
@@ -90,15 +94,18 @@ export interface StockRepository {
 	/** The items the viewer may see, newest first. */
 	listVisibleTo(viewer: Viewer): Promise<StockRead[]>;
 	findVisibleTo(viewer: Viewer, id: string): Promise<StockRead | null>;
+	/** Its picture takes on the item's visibility. */
 	update(householdId: string, item: StockItem): Promise<void>;
-	/** Its gifts let go of it first and stay with their people; then the item goes. */
-	remove(householdId: string, id: string): Promise<void>;
+	/** Its gifts let go of it first and stay with their people; then the item goes with its picture, whose file is returned. */
+	remove(householdId: string, id: string): Promise<string | null>;
 	/** The gifts taken from these items that the viewer may see, open ones first, then by day given. */
 	piecesVisibleTo(viewer: Viewer, stockItemIds: readonly string[]): Promise<StockPiece[]>;
 }
 
 export interface StockDeps {
 	stock: StockRepository;
+	/** Where the file of a removed item's picture is deleted. */
+	media: Pick<MediaStore, 'delete'>;
 	ids: IdGenerator;
 	clock: Clock;
 }
@@ -200,7 +207,7 @@ function checked(content: StockContent, least: number, today: string) {
 
 /** The item as this member is shown it, with the pieces they may see. */
 export function entryOf(
-	{ item, hidden, assigned, given }: StockRead,
+	{ item, hidden, assigned, given, photoId }: StockRead,
 	pieces: readonly StockPiece[] = []
 ): StockEntry {
 	const { householdId: _household, count: stored, ...rest } = item;
@@ -214,6 +221,7 @@ export function entryOf(
 		given,
 		usedUp: free === 0 && given === assigned,
 		addedOn: dayOfInstant(item.createdAt),
+		photoId,
 		pieces: pieces.filter((piece) => piece.stockItemId === item.id)
 	};
 }
@@ -250,7 +258,7 @@ const capturedAt = (now: number, issuedAt: number | undefined): number =>
 
 /** Note presents bought ahead for nobody yet; a code the stock already shows the author raises that item's count by `raisedBy` and changes nothing else of it. */
 export async function addStockItem(
-	deps: StockDeps,
+	deps: Omit<StockDeps, 'media'>,
 	author: GiftActor,
 	input: StockContent,
 	issuedAt?: number
@@ -300,14 +308,15 @@ export async function editStockItem(
 	return { stockItemId: item.id };
 }
 
-/** Remove an item the member can see: its free pieces go, its gifts stay with their people. */
+/** Remove an item the member can see: its free pieces and its picture go, its gifts stay with their people. */
 export async function removeStockItem(
-	deps: Pick<StockDeps, 'stock'>,
+	deps: Pick<StockDeps, 'stock' | 'media'>,
 	actor: GiftActor,
 	input: { stockItemId: string }
 ): Promise<{ stockItemId: string }> {
 	const { item } = await requireVisibleStockItem(deps, actor, input.stockItemId);
-	await deps.stock.remove(actor.householdId, item.id);
+	const file = await deps.stock.remove(actor.householdId, item.id);
+	if (file !== null) await deps.media.delete(file);
 	return { stockItemId: item.id };
 }
 

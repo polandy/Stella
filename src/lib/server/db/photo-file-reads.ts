@@ -1,12 +1,16 @@
 import { and, eq, isNotNull, or } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { childRecordVisibleTo, circlePhotoVisibleTo } from '../access/query-scoping';
+import {
+	childRecordVisibleTo,
+	circlePhotoVisibleTo,
+	stockItemVisibleTo
+} from '../access/query-scoping';
 import type { Viewer } from '../access/visibility';
 import type { PhotoFile, PhotoFileReads, PhotoVariant } from '../domain/media/avatars';
 import type * as schema from './schema';
-import { circle, contact, photo } from './schema';
+import { circle, contact, giftStockItem, photo } from './schema';
 
-// Drizzle adapter for which file `/media/[id]` serves, scoped by `childRecordVisibleTo` so private media is never served to others (docs/dev/03 §3.7); a circle's photo by `circlePhotoVisibleTo`.
+// Drizzle adapter for which file `/media/[id]` serves, by the rule of the photo's owner so private media is never served to others (docs/dev/03 §3.7); a stock picture by its item alone.
 export function createDrizzlePhotoFileReads(db: BunSQLiteDatabase<typeof schema>): PhotoFileReads {
 	return {
 		async getVisiblePhotoFile(
@@ -27,12 +31,14 @@ export function createDrizzlePhotoFileReads(db: BunSQLiteDatabase<typeof schema>
 				.from(photo)
 				.leftJoin(contact, eq(photo.contactId, contact.id))
 				.leftJoin(circle, eq(photo.circleId, circle.id))
+				.leftJoin(giftStockItem, eq(photo.giftStockItemId, giftStockItem.id))
 				.where(
 					and(
 						eq(photo.id, photoId),
 						or(
 							and(isNotNull(photo.contactId), childRecordVisibleTo(viewer, owner)),
-							and(isNotNull(photo.circleId), circlePhotoVisibleTo(viewer, owner))
+							and(isNotNull(photo.circleId), circlePhotoVisibleTo(viewer, owner)),
+							and(isNotNull(photo.giftStockItemId), stockItemVisibleTo(viewer, giftStockItem))
 						)
 					)
 				)
