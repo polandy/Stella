@@ -39,3 +39,12 @@ export function groupPhotoRenditions(original: PixelSize): Renditions {
 	const view = Math.max(full.width, full.height) > PHOTO_EDGE ? fit(original, PHOTO_EDGE) : null;
 	return { full, view, thumb: fit(original, THUMB_EDGE) };
 }
+
+/** The longest edge of a stock item's picture, its only size. */
+const STOCK_PICTURE_EDGE = 320;
+
+/** A stock item's picture: one small size, to recognise it by. */
+export function stockPictureRenditions(original: PixelSize): Renditions {
+	const size = fit(original, STOCK_PICTURE_EDGE);
+	return { full: size, view: null, thumb: size };
+}

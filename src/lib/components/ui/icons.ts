@@ -39,6 +39,7 @@ import {
 	Hash,
 	House,
 	Image,
+	Camera,
 	KeyRound,
 	Lightbulb,
 	Link,
@@ -118,6 +119,7 @@ export const ICONS = {
 	// Its own glyph, as it sits next to "Open in the map" (docs/dev/02 §2.7).
 	connectionPath: Route,
 	photo: Image,
+	camera: Camera,
 	// Type an @ or # for its list, in a moment's full-window view (docs/dev/02 §2.20).
 	mention: AtSign,
 	hashtag: Hash,

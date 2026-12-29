@@ -36,7 +36,9 @@ export function fakeGifts(
 			return [...rows.values()].filter((g) => g.groupId === groupId);
 		},
 		async listForContactVisibleTo(viewer, contactId) {
-			return [...rows.values()].filter((g) => g.contactId === contactId && visible(viewer, g));
+			return [...rows.values()]
+				.filter((g) => g.contactId === contactId && visible(viewer, g))
+				.map((g) => ({ ...g, stockPhotoId: null }));
 		},
 		async listStoryPageForContactVisibleTo() {
 			return [];
