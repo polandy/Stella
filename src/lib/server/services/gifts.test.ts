@@ -202,7 +202,7 @@ describe('createGiftServices', () => {
 });
 
 describe('createServices', () => {
-	function services() {
+	function services(lookup: { productLookup?: boolean; seedDemo?: boolean } = {}) {
 		return createServices({
 			// Nothing here touches a file: the media store is lazy on disk.
 			config: {
@@ -215,6 +215,7 @@ describe('createServices', () => {
 				giftCurrency: 'CHF',
 				productLookup: false,
 				seedDemo: false,
+				...lookup,
 				updateFeedUrl: '',
 				mediaDir: '/nonexistent/stella-media'
 			},
@@ -230,6 +231,14 @@ describe('createServices', () => {
 		const all = services();
 		expect(all.gifts.giftDeps.gifts).toBe(all.gifts.gifts);
 		expect(all.gifts.giftDeps.contacts).toBe(all.people.contacts);
+	});
+
+	it('wires the lookup from `PRODUCT_LOOKUP` and `SEED_DEMO`', () => {
+		const sourcesOf = (lookup?: Parameters<typeof services>[0]) =>
+			services(lookup).gifts.stockCodeDeps.productSources;
+		expect(sourcesOf()).toBeNull();
+		expect(sourcesOf({ productLookup: true })).toHaveLength(2);
+		expect(sourcesOf({ seedDemo: true })).toEqual([demoSource]);
 	});
 
 	it('reads a given gift into the story from the gifts context’s repository', async () => {
