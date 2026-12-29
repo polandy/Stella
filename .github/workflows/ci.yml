@@ -161,7 +161,8 @@ jobs:
     needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.costly != 'false' }}
     runs-on: ubuntu-latest
-    # The slowest shard runs about three minutes; one still going at fifteen is stuck, not slow.
+    # The slowest shard runs about eleven minutes. The suite's own limit below ends a hang first, so
+    # that the run can still say where; this one is for a runner that no longer answers.
     timeout-minutes: 15
     strategy:
       # Serial within a shard, ~40 s fixed cost each. Measured: five shards leave the slowest at
@@ -191,7 +192,16 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       # No `--with-deps`: the runner image already ships Chromium's system libraries.
       - run: bunx playwright install chromium
-      - run: bunx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      # In milliseconds: thirteen minutes, which leaves the job two to set up and to upload.
+      - run: bunx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --global-timeout=780000
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: e2e-results-${{ matrix.shard }}-${{ github.run_attempt }}
+          path: test-results
+          # A test cut off by the limit leaves its trace in the hidden `.playwright-artifacts-*`.
+          include-hidden-files: true
+          retention-days: 7
 
   # Green only when the costly jobs succeeded or the plan's mode, derived again here, did not need
   # them, and the quick jobs are green on this commit; a skip never passes (docs/dev/08 §8.9).

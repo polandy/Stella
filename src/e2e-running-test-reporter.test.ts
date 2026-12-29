@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'bun:test';
 import { join } from 'node:path';
-import type { FullResult, TestCase, TestResult, TestStep } from '@playwright/test/reporter';
+import type { FullResult } from '@playwright/test/reporter';
 import RunningTestReporter from '../e2e/running-test-reporter';
 
 // What a shard says when it hits its time limit (docs/dev/08 §8.4).
-const testCase = (title: string, line: number) =>
-	({
-		location: { file: join(process.cwd(), 'e2e/gifts.spec.ts'), line, column: 1 },
-		titlePath: () => ['', 'chromium', 'gifts.spec.ts', title]
-	}) as unknown as TestCase;
-const attempt = () => ({}) as TestResult;
-const step = (title: string) => ({ title }) as TestStep;
-const ended = (status: FullResult['status']) => ({ status }) as FullResult;
+const testCase = (title: string, line: number) => ({
+	location: { file: join(process.cwd(), 'e2e/gifts.spec.ts'), line, column: 1 },
+	titlePath: () => ['', 'chromium', 'gifts.spec.ts', title]
+});
+const attempt = () => ({});
+const step = (title: string, line?: number) => ({
+	title,
+	...(line && { location: { file: join(process.cwd(), 'e2e/app.ts'), line, column: 1 } })
+});
+const ended = (status: FullResult['status']) => ({ status });
 
 function reporter() {
 	const lines: string[] = [];
@@ -25,7 +27,7 @@ describe('the running-test reporter', () => {
 		reports.onTestBegin(done, doneResult);
 		reports.onTestEnd(done, doneResult);
 		const [hung, result] = [testCase('gives 100%, twice: a gift', 12), attempt()];
-		const [outer, closed, inner] = [step('Fill the form'), step('Click Add'), step('Click Save')];
+		const [outer, closed, inner] = [step('Fill the form'), step('Click Add'), step('Click', 40)];
 		reports.onTestBegin(hung, result);
 		reports.onStepBegin(hung, result, outer);
 		reports.onStepBegin(hung, result, closed);
@@ -33,7 +35,18 @@ describe('the running-test reporter', () => {
 		reports.onStepBegin(hung, result, inner);
 		reports.onEnd(ended('timedout'));
 		expect(lines).toEqual([
-			'::error file=e2e/gifts.spec.ts,line=12,title=Still running at the time limit::chromium › gifts.spec.ts › gives 100%25, twice: a gift%0Ain step: Click Save'
+			'::error file=e2e/gifts.spec.ts,line=12,title=Still running at the time limit::chromium › gifts.spec.ts › gives 100%25, twice: a gift%0Ain step: Click (e2e/app.ts:40)'
+		]);
+	});
+
+	it('names a step without a source line by its title alone', () => {
+		const { lines, reports } = reporter();
+		const [hung, result] = [testCase('hangs', 7), attempt()];
+		reports.onTestBegin(hung, result);
+		reports.onStepBegin(hung, result, step('After Hooks'));
+		reports.onEnd(ended('timedout'));
+		expect(lines).toEqual([
+			'::error file=e2e/gifts.spec.ts,line=7,title=Still running at the time limit::chromium › gifts.spec.ts › hangs%0Ain step: After Hooks'
 		]);
 	});
 

@@ -133,7 +133,7 @@ describe('ci.yml', () => {
 		const upload = steps.findIndex((step) => step.uses?.startsWith('actions/upload-artifact@'));
 		expect(upload).toBeGreaterThan(suite);
 		expect(steps[upload]?.if).toBe('failure()');
-		// Playwright keeps the trace of an unfinished test in the hidden `.playwright-artifacts-0`.
+		// Playwright keeps the trace of an unfinished test in the hidden `.playwright-artifacts-*`.
 		expect(steps[upload]?.with).toMatchObject({
 			path: 'test-results',
 			'include-hidden-files': true
