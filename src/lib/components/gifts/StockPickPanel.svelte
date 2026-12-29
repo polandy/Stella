@@ -1,6 +1,8 @@
 <script lang="ts">
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { onMount } from 'svelte';
+	import StockSuggestions, { type SuggestionRow } from './StockSuggestions.svelte';
 	import { dayLabel } from '#lib/dates/labels.js';
 	import { agesLabel } from '#lib/gifts/labels.js';
 	import type { PickableItem, PickOf, StockPick } from '#lib/gifts/stock-pick.js';
@@ -12,12 +14,24 @@
 		pick: StockPick<PickableItem>;
 		onAssign: (id: string) => void;
 		onClose: () => void;
+		/** Whose card it is, for *Ask the assistant*; null without an assistant, or on one's own. */
+		askFor?: string | null;
 	}
-	let { pick, onAssign, onClose }: Props = $props();
+	let { pick, onAssign, onClose, askFor = null }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
 	const uid = $props.id();
+
+	let online = $state(true);
+	const watch = () => (online = navigator.onLine);
+	onMount(watch);
+
+	const offered = $derived([...pick.fitting, ...pick.others]);
+	const rowOf = ({ stockItemId }: { stockItemId: string }): SuggestionRow | null => {
+		const item = offered.find((one) => one.id === stockItemId);
+		return item ? { title: item.title, photoId: item.photoId } : null;
+	};
 
 	const EMPTY = {
 		noStock: 'gifts.stock.empty',
@@ -46,6 +60,8 @@
 			.filter(Boolean)
 			.join(' · ');
 </script>
+
+<svelte:window ononline={watch} onoffline={watch} />
 
 {#snippet rows(list: PickOf<PickableItem>[], heading: string, testid: string)}
 	<h4 class="mt-2 mb-1 text-xs text-fg-subtle">{heading}</h4>
@@ -107,6 +123,17 @@
 			{t(EMPTY[pick.empty])}
 			<a href="/gifts/stock" class="text-link hover:underline">{t('gifts.stock.pick.toStock')}</a>
 		</p>
+	{/if}
+	{#if askFor !== null && offered.length > 0}
+		<div class="mt-2.5">
+			<StockSuggestions
+				about={{ contactId: askFor }}
+				{online}
+				hint={t('gifts.stock.suggest.readsPerson')}
+				{rowOf}
+				onAssign={(card) => onAssign(card.stockItemId)}
+			/>
+		</div>
 	{/if}
 	{#if pick.held.length > 0}
 		<p class="mt-2 text-xs text-fg-subtle" data-testid="stock-pick-held">

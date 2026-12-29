@@ -1,6 +1,6 @@
 import type { AskAnswer } from '#lib/assistant/ask-answer.js';
 import { postAsk } from './ask-post';
-import { WaitClock } from './sort-it-out.svelte.js';
+import { WaitClock } from '#lib/assistant/wait-clock.svelte.js';
 
 // Nothing outlives the page; a newer answer replaces the old only once answered, so a failed retry keeps it (docs/dev/02 §2.28.8).
 export class Asker {

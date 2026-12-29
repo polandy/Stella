@@ -172,9 +172,9 @@ export async function editGiftGroup(
 
 export interface AssignGiftGroupGiverInput extends GiftGroupRef {
 	giver: GiverChoice;
-	coGivers?: GiverChoice[];
+	coGivers?: GiverChoice[] | undefined;
 	/** Kept from the members the gifts are for; only their author decides, absent keeps each as it is. */
-	hiddenFromRecipient?: boolean;
+	hiddenFromRecipient?: boolean | undefined;
 }
 
 /** Who gives every idea of the group nobody gives yet; a bought, given or taken one stays (§2.25.11). */
@@ -187,14 +187,20 @@ export async function assignGiftGroupGiver(
 	const waiting = found.gifts.filter((g) => awaitsGiver({ state: g.state, giver: giverViewOf(g) }));
 	if (waiting.length === 0) throw new InvalidGiftError(phrase('errors.giftGroup.noneToGive'));
 	const now = deps.clock.now();
+	// A surprise for one of them covers all that is set, or a sibling's card would tell (§2.25.11).
+	let surprises = false;
+	for (const { contactId } of waiting) {
+		const member = await deps.ownPeople.memberWhoseOwnPerson(actor.householdId, contactId);
+		if (member !== null && member !== actor.userId) surprises = true;
+	}
 	const update: Gift[] = [];
 	for (const gift of waiting) {
 		const givers = await giverOf(deps, actor, gift, input.giver, input.coGivers);
 		let hidden = gift.hiddenFromRecipient;
-		if (input.hiddenFromRecipient !== undefined && gift.createdBy === actor.userId) {
-			// Only another member's own person can be kept from anything (§2.25.10).
+		if (surprises && input.hiddenFromRecipient !== undefined && gift.createdBy === actor.userId) {
 			const member = await deps.ownPeople.memberWhoseOwnPerson(actor.householdId, gift.contactId);
-			if (member !== null && member !== actor.userId)
+			// Nobody keeps their own from themselves (§2.25.10).
+			if (member !== actor.userId)
 				hidden = gift.visibility === 'shared' && input.hiddenFromRecipient;
 		}
 		update.push({ ...stored(gift), ...givers, hiddenFromRecipient: hidden, updatedAt: now });

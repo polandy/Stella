@@ -518,11 +518,20 @@ describe('setting who gives all open gifts of a group', () => {
 		await expect(assign()).rejects.toBeInstanceOf(GiftGoneError);
 	});
 
-	it('keeps them from the members they are for, when the author asks, and only those', async () => {
+	it('keeps every idea it sets from the members it is for, so no sibling’s card tells them', async () => {
 		members = { andy: 'andy', ben: 'mama' };
 		set(giftFor('finn'));
 		await assign({ hiddenFromRecipient: true });
 		expect(gifts.get('g-ben')?.hiddenFromRecipient).toBe(true);
+		expect(gifts.get('g-finn')?.hiddenFromRecipient).toBe(true);
+		expect(gifts.get('g-lea')?.hiddenFromRecipient).toBe(false);
+	});
+
+	it('hides nothing where none of those set is another member’s own', async () => {
+		members = { andy: 'andy', lea: 'mama' };
+		set(giftFor('finn'));
+		await assign({ hiddenFromRecipient: true });
+		expect(gifts.get('g-ben')?.hiddenFromRecipient).toBe(false);
 		expect(gifts.get('g-finn')?.hiddenFromRecipient).toBe(false);
 	});
 

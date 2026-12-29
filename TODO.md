@@ -7,8 +7,3 @@ Open implementation work, in order. A finished item is deleted in the PR that fi
 `typescript` stays on 6.0.3 and `.github/dependabot.yml` ignores its major: SvelteKit 3 peers on
 TypeScript 6, and TypeScript 7 (the native compiler) has no `ts.sys`, which Kit's sync reads.
 Move once Kit supports it, and drop the ignore.
-
-## Gifts: givers, occasions and stock (owner study 2026-11, ADR-140)
-
-PR 1, the giver on a gift, PR 2, the card by occasion with *Erledigt* / *Besorgt…* and
-`stored_at`, PR 3, *Nachtragen…*, PR 4, `/gifts` by occasion, PR 5, the giver's *Schenkt* tab, PR 6, the rest of the card (docs/dev/02 §2.25.2, §2.25.3, §2.25.6, §2.25.9, §2.25.13–§2.25.15), and the stock with *Assign…* (§2.25.17), are done.

@@ -262,7 +262,8 @@ everything Stella wrote to it.
 *Continue* in the composer (the user guide, *Continue: let the assistant file the rest*) asks a
 language model what in a moment is worth keeping as a gift idea, a to-do, a date or a fact, and
 whether the text is a question; a question is answered from the records (*Ask*). It also rewrites a
-description in the gift stock into the household's form. It is optional; without
+description in the gift stock into the household's form, and suggests whom a present in the stock
+could suit. It is optional; without
 these lines it appears nowhere — no button, no Settings section.
 
 It is set in `.env`, never in the app: Settings only shows what is configured, with the key
@@ -330,6 +331,10 @@ go too, if their author continues with them. For *Ask*, the question, today's da
 it — the records the member may open, their own private entries included — go there too. For
 rewriting a description, that description and the household's form go there, and nothing else.
 An admin sets and tries that form in Settings, *Form of the description*.
+For *Who could this suit?* and *Ask the assistant* in the gift stock, the presents asked about go there
+with what helps to match them: people's first names, ages, next occasion, kinship, school, gift ideas,
+earlier gifts and notes. Private notes and private gifts are left out, your own included; a private
+present in the stock goes there only when its owner asks about it.
 Stella logs neither the text nor the answer. With a hosted provider all of that leaves the house and is subject to the provider's terms: choose one
 only if the household agrees.
 

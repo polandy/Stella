@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { buildAskPrompt, type Finding } from '../../assistant/ask-prompt';
 import { readingPrompt, readReading } from '../../assistant/reading';
+import { buildStockPrompt, readStockAnswer, type PromptItem } from '../../assistant/stock-prompt';
 import { readUniform, uniformPrompt } from '../../assistant/uniform';
 import { AssistantTimedOutError } from '../domain/assistant/ports';
 import { createDemoModel, DEMO_TOO_SLOW_CUE } from './demo-model';
@@ -566,5 +567,55 @@ describe('createDemoModel rewriting a description', () => {
 		const answer = await rewrite(text);
 		expect(answer).toEqual({ description: 'ab 99 Jahren' });
 		expect(readUniform(answer, text)).toEqual({ ok: false, why: 'number' });
+	});
+});
+
+describe('createDemoModel matching the gift stock', () => {
+	const person = (name: string, note?: string) => ({
+		...{ name, age: 7, next: null, kinship: [], ideas: [], given: [], school: null },
+		notes: note === undefined ? [] : [note]
+	});
+	const item = (title: string): PromptItem => ({
+		...{ title, note: null, ageFrom: null, ageTo: null, value: null, givenOn: null }
+	});
+	const ask = (
+		subject: 'item' | 'person',
+		people = ['Mia', 'Ben', 'Lea', 'Noah'].map((name) => person(name)),
+		items = [item('Kite')],
+		language: 'en' | 'de' = 'en'
+	) => {
+		const prompt = buildStockPrompt({ subject, people, items, today: '2026-12-20', language });
+		return createDemoModel().complete({ ...prompt, signal: new AbortController().signal });
+	};
+
+	it('suggests the first three, in the language asked for', async () => {
+		const read = readStockAnswer(await ask('item'));
+		expect(read?.matches.map((one) => `${one.person} ${one.item}`)).toEqual([
+			'P1 S1',
+			'P2 S1',
+			'P3 S1'
+		]);
+		expect(read?.matches[0]?.reason).toBe('Could suit Mia.');
+		const items = ['Kite', 'Candle'].map(item);
+		const german = readStockAnswer(await ask('person', [person('Mia')], items, 'de'));
+		expect(german?.matches.map((one) => [one.item, one.reason])).toEqual([
+			['S1', 'Könnte Mia gefallen.'],
+			['S2', 'Könnte Mia gefallen.']
+		]);
+	});
+
+	it('plays its failures on a cue in what is asked about, never in what is offered', async () => {
+		const slow = `Kite ${DEMO_TOO_SLOW_CUE}`;
+		await expect(ask('item', undefined, [item(slow)])).rejects.toBeInstanceOf(
+			AssistantTimedOutError
+		);
+		expect(
+			readStockAnswer(await ask('item', undefined, [item('Kite [demo: nonsense]')]))
+		).toBeNull();
+		const cued = await ask('person', [person('Mia')], [item(slow)]);
+		expect(readStockAnswer(cued)?.matches).toHaveLength(1);
+		await expect(ask('person', [person('Mia', DEMO_TOO_SLOW_CUE)])).rejects.toBeInstanceOf(
+			AssistantTimedOutError
+		);
 	});
 });

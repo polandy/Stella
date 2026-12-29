@@ -1,3 +1,4 @@
+import { GiftGoneError } from '../gifts/gifts';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import * as v from 'valibot';
@@ -955,6 +956,7 @@ describe('a gift for several with a giver (§2.25.11, §2.28.10)', () => {
 			.set({ selfContactId: contactId })
 			.where(eq(schema.user.id, member))
 			.run();
+	const groupId = async () => world.db.select().from(schema.giftGroup).all()[0]!.id;
 	const stored = () =>
 		world.db
 			.select()
@@ -1001,6 +1003,26 @@ describe('a gift for several with a giver (§2.25.11, §2.28.10)', () => {
 		const { proposed } = await both([{ ...several, otherId: 'mia' }]);
 		expect(proposed.changes[0]?.effects).toEqual([]);
 		expect(stored().map(([, , hidden]) => hidden)).toEqual([0, 0]);
+	});
+
+	it('lets the giver of its ideas be set later, never by the member it is kept from', async () => {
+		own('lea', 'u2');
+		await both([several]);
+		await handlers['giftGroup.assignGiver'](
+			actor,
+			{ groupId: await groupId(), giver: { contactId: 'mia' }, hiddenFromRecipient: true },
+			0
+		);
+		expect(stored()).toEqual([
+			['lea', 'mia', 1],
+			['tom', 'mia', 1]
+		]);
+		const theirs = handlers['giftGroup.assignGiver'](
+			other,
+			{ groupId: await groupId(), giver: { household: true } },
+			0
+		);
+		await expect(theirs).rejects.toBeInstanceOf(GiftGoneError);
 	});
 
 	it('refuses a giver who is one of those it is for, and one out of view', async () => {
