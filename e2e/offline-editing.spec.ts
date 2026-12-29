@@ -449,6 +449,60 @@ test.describe('signed in', () => {
 		await expect(field).toHaveValue(/could not be opened at first/);
 	});
 
+	test('Edit is refused once another tab sends the moment, also after a send of this tab failed to start', async ({
+		page,
+		context
+	}) => {
+		await shutStella(context);
+		const row = page.getByTestId('outbox').locator('article');
+		const refused = nextTurnedAway(page);
+		await mention(page, 'Lena', /Lena Brunner/);
+		await page.getByLabel('What happened?').pressSequentially('sent by another tab');
+		await page.getByRole('button', { name: /^Save/ }).click();
+		await refused;
+		await expect(row).toHaveAttribute('data-outbox-state', 'pending');
+
+		const failed = page.waitForEvent('console', (message) =>
+			message.text().startsWith('Could not send the outbox')
+		);
+		await page.evaluate(() => {
+			const put = IDBObjectStore.prototype.put;
+			IDBObjectStore.prototype.put = function () {
+				IDBObjectStore.prototype.put = put;
+				throw new DOMException('Full', 'QuotaExceededError');
+			};
+			window.dispatchEvent(new Event('online'));
+		});
+		await failed;
+		// The other tab takes it; this one has not read the list again and still offers *Edit*.
+		await page.evaluate(
+			() =>
+				new Promise<void>((resolve, reject) => {
+					const opening = indexedDB.open('stella-outbox');
+					opening.onerror = () => reject(opening.error);
+					opening.onsuccess = () => {
+						const change = opening.result.transaction('outbox', 'readwrite');
+						const store = change.objectStore('outbox');
+						const read = store.get('items');
+						read.onsuccess = () => {
+							const items = read.result as { state: string }[];
+							store.put(
+								items.map((item) => ({ ...item, state: 'sending' })),
+								'items'
+							);
+						};
+						change.oncomplete = () => {
+							opening.result.close();
+							resolve();
+						};
+					};
+				})
+		);
+		await row.getByRole('button', { name: 'Edit' }).click();
+		await expect(row).toHaveAttribute('data-outbox-state', 'sending');
+		await expect(page.getByLabel('What happened?')).toHaveValue('');
+	});
+
 	test('a note left open for editing offers no Edit on Home before its send is over', async ({
 		page,
 		context
