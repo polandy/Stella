@@ -134,6 +134,9 @@ describe('the stock page’s assistant host', () => {
 		const none = async () => [];
 		const services: FakeServices = {
 			assistant,
+			people: {
+				contactDirectoryDeps: { directory: { listDepartedIdsVisibleTo: none } } as never
+			},
 			gifts: {
 				stockDeps: { stock: { listVisibleTo: none, piecesVisibleTo: none } } as never,
 				stockCodeDeps: { productSources: null } as never,

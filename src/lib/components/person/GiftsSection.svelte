@@ -13,7 +13,6 @@
 	import {
 		GIFT_FORM_HEADING,
 		asksForGiftIdea,
-		byYear,
 		giftTabs,
 		splitIdeas,
 		type GiftTab
@@ -36,6 +35,8 @@
 	import GiftGivesForm from './GiftGivesForm.svelte';
 	import GiftsKept from './GiftsKept.svelte';
 	import GiftsMenu from './GiftsMenu.svelte';
+	import GiftStockPick from './GiftStockPick.svelte';
+	import GiftYears from './GiftYears.svelte';
 	import { createGroupSheet } from '#lib/components/gifts/group-sheet.svelte.js';
 	import GiftGroupPanel from '#lib/components/gifts/GiftGroupPanel.svelte';
 	import GiftRecordSheet from '#lib/components/gifts/GiftRecordSheet.svelte';
@@ -43,7 +44,6 @@
 	import { plannedOfPerson } from '#lib/gifts/record-given.js';
 	import { alsoFor, opensGiftGroup } from '#lib/gifts/group-panel.js';
 	import GiftIdeas from './GiftIdeas.svelte';
-	import GiftRow from './GiftRow.svelte';
 	import type { GroupLink, PersonPageData } from './types';
 
 	// The Gifts card (docs/dev/02 §2.25), one tab per kind; with nothing noted it is one line (docs/dev/05 §5.5) and *+ Given* joins the ⋯ menu.
@@ -111,7 +111,15 @@
 		)
 	);
 	const holdsSomething = $derived(shown.length > 0 || kept.length > 0 || data.gives.length > 0);
-	const line = $derived(cardShape('gifts', holdsSomething) === 'line');
+	// *From the stock…* (docs/dev/02 §2.25.17): the picker opens the card, also one that was a line.
+	let picking = $state(false);
+	const line = $derived(cardShape('gifts', holdsSomething) === 'line' && !picking);
+	const hasTabs = $derived(shown.length > 0 || data.gives.length > 0);
+	function pickFromStock(close?: () => void) {
+		close?.();
+		tab = 'ideas';
+		picking = true;
+	}
 
 	// Which form the card's one form slot holds; *+ Idea* is its own button, so it is the rest.
 	let adding = $state<AddableGiftState | 'gives'>('idea');
@@ -180,6 +188,10 @@
 	const planned = $derived(plannedOfPerson(shown, { id: c.id, name: c.displayName }, birth, today));
 </script>
 
+{#snippet stockSlot()}
+	<GiftStockPick bind:picking {data} {form} />
+{/snippet}
+
 <Section
 	id={sectionAnchor('gifts')}
 	title={t('gifts.title')}
@@ -209,12 +221,15 @@
 			onAdd={startAdding}
 			onRecord={(close) => startRecording(null, close)}
 			onGives={(close) => startAdding('gives', close)}
+			onStock={data.stockPick ? pickFromStock : undefined}
 		/>
 	{/snippet}
 
 	<GiftsKept {kept} />
 
-	{#if shown.length > 0 || data.gives.length > 0}
+	{#if picking && !hasTabs}{@render stockSlot()}{/if}
+
+	{#if hasTabs}
 		<Tabs
 			tabs={tabs.map((entry) => entry.tab)}
 			chosen={current}
@@ -252,42 +267,27 @@
 					householdGivers={householdGiverIds}
 					places={data.giftPlaces}
 					onRecord={(on) => startRecording(on)}
+					stock={stockSlot}
 				/>
 			{:else if current === 'gives'}
 				<GiftGives gives={data.gives} name={c.displayName} {today} />
 			{:else}
-				{@const list = current === 'given' ? given : received}
-				{#if list.length === 0}
-					<p class="py-2 text-sm text-fg-muted">{t('gifts.given.empty')}</p>
-				{:else}
-					{#each byYear(list) as year (year.year)}
-						<h3
-							class="mt-3 mb-0.5 text-xs font-semibold tracking-wide text-fg-subtle uppercase first:mt-0"
-						>
-							{year.year}
-						</h3>
-						<ul class="flex flex-col" data-testid="gift-year">
-							{#each year.gifts as gift (gift.id)}
-								<GiftRow
-									{gift}
-									gifts={shown}
-									{today}
-									{birth}
-									{nextDay}
-									{estimateHref}
-									error={rowError(gift.id)}
-									onGiven={() => (tab = 'given')}
-									name={c.displayName}
-									recipientIsMember={data.recipientIsMember}
-									group={groupOf(gift)}
-									{givers}
-									householdGivers={householdGiverIds}
-									places={data.giftPlaces}
-								/>
-							{/each}
-						</ul>
-					{/each}
-				{/if}
+				<GiftYears
+					list={current === 'given' ? given : received}
+					gifts={shown}
+					{today}
+					{birth}
+					{nextDay}
+					{estimateHref}
+					{rowError}
+					onGiven={() => (tab = 'given')}
+					name={c.displayName}
+					recipientIsMember={data.recipientIsMember}
+					{groupOf}
+					{givers}
+					householdGivers={householdGiverIds}
+					places={data.giftPlaces}
+				/>
 			{/if}
 		</div>
 	{/if}

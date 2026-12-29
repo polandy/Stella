@@ -9,6 +9,7 @@
 	import RemoveButton from '#lib/components/ui/RemoveButton.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import { dayLabel } from '#lib/dates/labels.js';
+	import { agesLabel } from '#lib/gifts/labels.js';
 	import type { GiftState } from '#lib/gifts/gifts.js';
 	import { contactSectionPath } from '#lib/people/sections.js';
 	import { whenChip } from '#lib/when/labels.js';
@@ -52,15 +53,7 @@
 		void tick().then(() => thumbnail?.focus());
 	};
 
-	const ages = $derived(
-		item.ageFrom !== null && item.ageTo !== null
-			? t('gifts.stock.ageRange', { from: item.ageFrom, to: item.ageTo })
-			: item.ageFrom !== null
-				? t('gifts.stock.ageFrom', { from: item.ageFrom })
-				: item.ageTo !== null
-					? t('gifts.stock.ageTo', { to: item.ageTo })
-					: null
-	);
+	const ages = $derived(agesLabel(i18n, item));
 	const shop = $derived(item.boughtAt ? t('gifts.stock.boughtAt', { shop: item.boughtAt }) : null);
 	// A purchase day and its shop read as one phrase; the capture day stands apart from the shop.
 	const days = $derived.by(() => {

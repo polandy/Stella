@@ -200,3 +200,14 @@ export function storyGiftLabel(
 		state === 'given' && giver.kind !== 'household' ? giverLabel(t, giver, 'given') : null;
 	return from === null ? t(`gifts.story.${state}`) : t('gifts.story.receivedFrom', { from });
 }
+
+/** The ages printed on a box (*6+*, *3–5*); null where it says none. */
+export function agesLabel(
+	{ t }: { t: Translate },
+	{ ageFrom, ageTo }: { ageFrom: number | null; ageTo: number | null }
+): string | null {
+	if (ageFrom !== null && ageTo !== null)
+		return t('gifts.stock.ageRange', { from: ageFrom, to: ageTo });
+	if (ageFrom !== null) return t('gifts.stock.ageFrom', { from: ageFrom });
+	return ageTo !== null ? t('gifts.stock.ageTo', { to: ageTo }) : null;
+}

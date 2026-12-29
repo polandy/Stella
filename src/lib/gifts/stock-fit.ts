@@ -118,14 +118,20 @@ export interface ItemFit<I> {
 	givenOn: string | null;
 }
 
-/** The free items that fit somebody, those waiting longest first, those they had already last. */
-export function itemsFor<I extends FitItem>(
+/** Whether an item's ages take somebody on a day. */
+export function fitsPerson(
+	item: Pick<FitItem, 'ageFrom' | 'ageTo'>,
 	person: Born,
+	on: string
+): boolean {
+	return fitsAges(item, birthOfDay(person), on);
+}
+
+/** The free items, those waiting longest first, those they had already last. */
+export function rankedFor<I extends FitItem>(
 	items: readonly I[],
-	given: readonly { title: string; givenOn: string | null }[],
-	today: string
+	given: readonly { title: string; givenOn: string | null }[]
 ): ItemFit<I>[] {
-	const birth = birthOfDay(person);
 	const records = given.map(({ title, givenOn }, index) => ({
 		id: String(index),
 		state: 'given' as const,
@@ -136,12 +142,23 @@ export function itemsFor<I extends FitItem>(
 	}));
 	const waiting = (one: I) => one.boughtOn ?? new Date(one.createdAt).toISOString().slice(0, 10);
 	return items
-		.filter((one) => one.free > 0 && fitsAges(one, birth, today))
+		.filter((one) => one.free > 0)
 		.map((item) => ({ item, givenOn: alreadyGiven(item.title, records)?.givenOn ?? null }))
 		.sort(
 			(a, b) =>
 				Number(a.givenOn !== null) - Number(b.givenOn !== null) ||
 				waiting(a.item).localeCompare(waiting(b.item))
-		)
+		);
+}
+
+/** The shortlist for somebody: the ranked items whose ages fit them. */
+export function itemsFor<I extends FitItem>(
+	person: Born,
+	items: readonly I[],
+	given: readonly { title: string; givenOn: string | null }[],
+	today: string
+): ItemFit<I>[] {
+	return rankedFor(items, given)
+		.filter(({ item }) => fitsPerson(item, person, today))
 		.slice(0, FIT_MOST);
 }

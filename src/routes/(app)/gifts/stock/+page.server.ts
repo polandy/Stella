@@ -10,6 +10,7 @@ import {
 import { UNIFORM_DEMO_HOST } from '#lib/gifts/uniform-form.js';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { systemClock } from '#lib/server/clock.js';
+import { listDepartedIds } from '#lib/server/domain/contacts/directory.js';
 import { giftPlaces } from '#lib/server/domain/gifts/bought.js';
 import { householdGiversOf } from '#lib/server/domain/gifts/giver.js';
 import { nameStockItems } from '#lib/server/domain/gifts/stock-name.js';
@@ -18,7 +19,7 @@ import { say } from '#lib/server/i18n/say.js';
 import { ANSWER_IN_PLACE, setIdOf } from '#lib/undo/saved-notice.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import { applyCommandFromForm, textOf, type CommandFormEdge } from '../../_shared/command-form';
-import { giversOf } from '../../_shared/gift-commands';
+import { assignStockFromForm } from '../../_shared/stock-assign-action';
 import { uniformAction } from './uniform';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -39,10 +40,11 @@ const STOCK_FORM: CommandFormEdge = {
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const viewer = requireViewer(locals);
-	const [items, places, householdGivers] = await Promise.all([
+	const [items, places, householdGivers, departedIds] = await Promise.all([
 		listStock(locals.services.gifts.stockDeps, viewer),
 		giftPlaces(locals.services.gifts.giftDeps, viewer),
-		householdGiversOf(locals.services.gifts.giftDeps, viewer)
+		householdGiversOf(locals.services.gifts.giftDeps, viewer),
+		listDepartedIds(locals.services.people.contactDirectoryDeps, viewer)
 	]);
 	return {
 		today: todayFor(systemClock),
@@ -51,6 +53,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		stockFree: withSomethingFree(items),
 		places: stockPlaces(items, places),
 		householdGivers,
+		departedIds,
 		canLookUp: locals.services.gifts.stockCodeDeps.productSources !== null,
 		assistantHost: assistantHost(locals),
 		// `/gifts/stock?add` (the command palette's *Add to stock*) opens the form straight away.
@@ -78,16 +81,6 @@ const addFailure = (message: string, status: number) => fail(status, { stockAddE
 /** A refusal of one item's form, said on that item. */
 const failure = (stockItemId: string) => (message: string, status: number) =>
 	fail(status, { stockError: { stockItemId, message } });
-
-const ASSIGN_FORM: CommandFormEdge = {
-	fieldErrors: {},
-	couldNotSave: 'errors.stock.couldNotAssign',
-	isGone: (error) => error instanceof StockItemGoneError
-};
-
-/** A refusal of the assign sheet, said in it. */
-const assignFailure = (stockItemId: string) => (message: string, status: number) =>
-	fail(status, { stockAssignError: { stockItemId, message } });
 
 /** The stock names no person; the form edge still wants one, and the payloads drop it. */
 const TARGET = { contactId: '', back: STOCK_PATH };
@@ -162,24 +155,7 @@ export const actions = {
 	},
 
 	/** *Assign…*: a gift of their own for each person picked (§2.25.17). */
-	assignStock: async ({ request, locals }) => {
-		const form = await request.formData();
-		const stockItemId = textOf(form, 'stockItemId') ?? '';
-		return applyCommandFromForm(
-			locals,
-			form,
-			'stock.assign',
-			{
-				stockItemId,
-				contactIds: form.getAll('for').map(String),
-				occasion: textOf(form, 'occasion'),
-				...giversOf(form)
-			},
-			ASSIGN_FORM,
-			TARGET,
-			assignFailure(stockItemId)
-		);
-	},
+	assignStock: ({ request, locals }) => assignStockFromForm(locals, request, STOCK_PATH),
 
 	/** The item leaves the stock; its gifts stay with their people. */
 	removeStock: async ({ request, locals }) => {

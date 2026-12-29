@@ -1,0 +1,136 @@
+import { dayParts } from '../dates/calendar';
+import type { SelectablePerson } from '../people/select';
+import type { GiftState } from './gifts';
+import { holdersOf } from './stock-assign';
+import {
+	FIT_MOST,
+	fitsPerson,
+	peopleFor,
+	rankedFor,
+	type FitItem,
+	type FitPerson
+} from './stock-fit';
+
+// The two shortlists a member sees (docs/dev/02 §2.25.17): the free items for a person, and the people with an occasion ahead for an item; pure, over `stock-fit`'s one rule.
+
+export interface PickablePiece {
+	contactId: string;
+	contactName: string;
+	state: GiftState;
+}
+
+/** A stock item as the reader is shown it. */
+export interface PickableItem extends FitItem {
+	count: number;
+	storedAt: string | null;
+	photoId: string | null;
+	pieces: readonly PickablePiece[];
+}
+
+export type PickPerson = Pick<
+	FitPerson,
+	'id' | 'recordedBirth' | 'birthYearEstimate' | 'own' | 'gone'
+>;
+
+export interface PickOccasion {
+	occasion: 'birthday' | 'christmas';
+	on: string;
+}
+
+export type PickOf<I> = I & {
+	/** When a gift of this title was given them already. */
+	givenOn: string | null;
+	/** Whether their age on the day is inside the item's ages. */
+	fits: boolean;
+};
+
+export interface StockPick<I> {
+	/** The occasion within 90 days, which the ages count on. */
+	next: PickOccasion | null;
+	/** What the quiet line names; null where there is none to show. */
+	line: PickOccasion | null;
+	/** The shortlist, then every other free item. */
+	fitting: PickOf<I>[];
+	others: PickOf<I>[];
+	/** How many are offered in all. */
+	count: number;
+	/** Free items left out because they hold an open piece. */
+	held: string[];
+	/** Whether the reader sees any stock at all. */
+	stocked: boolean;
+}
+
+const ANY_AGE = { ageFrom: null, ageTo: null };
+
+/** The free items for a person, out of those the reader sees; null for somebody who died or is archived. */
+export function stockPick<I extends PickableItem>(
+	items: readonly I[],
+	person: PickPerson,
+	given: readonly { title: string; givenOn: string | null }[],
+	today: string
+): StockPick<I> | null {
+	if (person.gone) return null;
+	const [fit] = peopleFor(ANY_AGE, [{ ...person, own: false, holds: false }], today);
+	const next = fit ? { occasion: fit.occasion, on: fit.on } : null;
+	const on = next?.on ?? today;
+
+	const free = items.filter((item) => item.free > 0);
+	const holds = (item: I) => holdersOf(item.pieces).includes(person.id);
+	const ranked = rankedFor(
+		free.filter((item) => !holds(item)),
+		given
+	).map(({ item, givenOn }): PickOf<I> => ({
+		...item,
+		givenOn,
+		fits: fitsPerson(item, person, on)
+	}));
+	const fitting = ranked.filter((item) => item.fits).slice(0, FIT_MOST);
+	const others = ranked.filter((item) => !fitting.includes(item));
+	const count = fitting.length + others.length;
+
+	return {
+		next,
+		line: !person.own && next && count > 0 ? next : null,
+		fitting,
+		others,
+		count,
+		held: free.filter(holds).map((item) => item.title),
+		stocked: items.length > 0
+	};
+}
+
+export interface NearPerson<P> {
+	person: P;
+	occasion: PickOccasion['occasion'];
+	on: string;
+	/** The age a birthday brings, where the year is known. */
+	turns: number | null;
+}
+
+/** The people with an occasion ahead whom an item could suit, soonest first. */
+export function nearPeople<P extends SelectablePerson>(
+	item: Pick<PickableItem, 'ageFrom' | 'ageTo' | 'pieces'>,
+	people: readonly P[],
+	{ selfContactId, departed }: { selfContactId: string | null; departed: readonly string[] },
+	today: string
+): NearPerson<P>[] {
+	const holders = holdersOf(item.pieces);
+	const candidates = people.map((person) => ({
+		id: person.id,
+		recordedBirth: person.recordedBirth ?? null,
+		birthYearEstimate: person.birthYearEstimate ?? null,
+		own: person.id === selfContactId,
+		gone: departed.includes(person.id),
+		holds: holders.includes(person.id),
+		person
+	}));
+	return peopleFor(item, candidates, today).map(({ person: { person }, occasion, on }) => {
+		const born = person.recordedBirth ? dayParts(person.recordedBirth)?.year : null;
+		return {
+			person,
+			occasion,
+			on,
+			turns: occasion === 'birthday' && born ? Number(on.slice(0, 4)) - born : null
+		};
+	});
+}
