@@ -1,5 +1,8 @@
 import { mentionToken } from '#lib/mentions/mentions.js';
 import { LINK_PARAM } from '#lib/stream/link-hint.js';
+import type { Viewer } from '#lib/server/access/visibility.js';
+import type { KinshipGraphReads } from '#lib/server/domain/relationships/suggestion-review.js';
+import { firstWithoutTie } from '#lib/server/domain/relationships/tie-between.js';
 
 // Plain data so it is tested without a request (docs/dev/08 §8.5); `+page.server.ts` asks the household for the people named.
 
@@ -27,12 +30,19 @@ export function peopleNamedBy(params: URLSearchParams): NamedPeople {
 	return { pair: [a, b], about, ids: [a, b, about].filter(Boolean) };
 }
 
-/** The hint only names people the viewer may see; anything else is silently dropped. */
-export function linkSuggestionAmong(named: NamedPeople, onList: readonly OnList[]) {
+/** The hint only names people the viewer may see and who are not linked since; anything else is silently dropped. */
+export async function linkSuggestionAmong(
+	kinship: KinshipGraphReads,
+	viewer: Viewer,
+	named: NamedPeople,
+	onList: readonly OnList[]
+) {
 	const nameOnList = new Map(onList.map((c) => [c.id, c.displayName]));
 	const [a, b] = named.pair;
 	const [nameA, nameB] = [nameOnList.get(a), nameOnList.get(b)];
-	return a && b && nameA && nameB ? { a: { id: a, name: nameA }, b: { id: b, name: nameB } } : null;
+	if (!nameA || !nameB) return null;
+	if (!(await firstWithoutTie(kinship, viewer, a, [b]))) return null;
+	return { a: { id: a, name: nameA }, b: { id: b, name: nameB } };
 }
 
 /** `?compose=tag`: the Tags page's empty state, whose moment starts with a tag. */

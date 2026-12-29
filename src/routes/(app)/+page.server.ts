@@ -133,7 +133,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		week: { dates, outings: plans.every, christmas },
 		todos,
 		memories: memoryBandForView(memories),
-		linkSuggestion: linkSuggestionAmong(named, onList),
+		linkSuggestion: await linkSuggestionAmong(
+			locals.services.relationships.kinship,
+			viewer,
+			named,
+			onList
+		),
 		welcome,
 		// Only asked while blur is on: with it off the hint cannot show (docs/dev/02 §2.10.1).
 		hasPrivateEntry: user.blurPrivate

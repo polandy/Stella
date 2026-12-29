@@ -141,6 +141,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		uow,
 		contacts: people.contacts,
 		directory: people.directory,
+		kinship: relationships.kinship,
 		media: media.store,
 		gifts: gifts.gifts,
 		todos: todos.todoDeps.todos,

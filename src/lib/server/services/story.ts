@@ -39,6 +39,8 @@ export interface StoryWiring {
 	contacts: CaptureMomentDeps['contacts'];
 	/** Whom a moment's handles can name; the people context owns the read model. */
 	directory: CaptureMomentDeps['directory'];
+	/** Who is linked already; the relationships context owns the read. */
+	kinship: CaptureMomentDeps['kinship'];
 	/** Where a deleted entry's photo bytes are unlinked; the media context owns the store. */
 	media: JournalDeps['media'];
 	/** The given and received gifts the story shows; the gifts context owns the repository. */
@@ -57,6 +59,7 @@ export function createStoryServices({
 	uow,
 	contacts,
 	directory,
+	kinship,
 	media,
 	gifts,
 	todos,
@@ -72,7 +75,7 @@ export function createStoryServices({
 		entryTags: createDrizzleEntryTagReads(db),
 		journalDeps: { journal, uow, media, ids, clock, log },
 		interactionDeps: { interactions, ids, clock },
-		captureMomentDeps: { contacts, directory, journal, uow, ids, clock },
+		captureMomentDeps: { contacts, directory, kinship, journal, uow, ids, clock },
 		storyDeps: { journal, interactions, gifts, todos, plans }
 	};
 }
