@@ -264,8 +264,9 @@ cannot be run alone is a bug. CI splits the suite across several runners
 A shard that hangs ends red inside Playwright (`--global-timeout` in `ci.yml`, below the job's
 limit): `e2e/running-test-reporter.ts` names the test that was running and its open step, and a
 red shard uploads `test-results` as an artifact. A test cut off that way leaves its raw trace
-under `.playwright-artifacts-*/traces`, not a `trace.zip`. A runner that stops answering still
-leaves no log: seen once, the job ended five minutes past its limit with the test step never closed.
+under `.playwright-artifacts-*/traces`, not a `trace.zip`. A runner that stops answering would
+still leave no log. That is the suspected, unproven reading of the one run seen so far: its job
+ended five minutes past its limit with the test step never closed.
 `test.describe.configure({ mode: 'serial' })` stays only where a case reads what the one before it
 wrote *by design* (an import after its export, a rename after its add), with the reason in the header.
 
