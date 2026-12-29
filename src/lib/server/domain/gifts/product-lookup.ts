@@ -82,7 +82,7 @@ export function productText(raw: string, max: number = DESCRIPTION_MAX): string 
 		.replace(/<[^>]*>/g, ' ')
 		.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, decodeEntity)
 		.replace(/[<>]/g, ' ')
-		.replace(/[\p{Cc}\p{Cf}]/gu, ' ')
+		.replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, ' ')
 		.replace(/\s+/g, ' ')
 		.trim();
 	if (text === '') return null;

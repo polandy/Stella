@@ -90,6 +90,19 @@ describe('readDnbAnswer', () => {
 		expect(readDnbAnswer(answer, C)).toEqual({ ...expected, source: 'dnb', pictures: COVER });
 	});
 
+	it.each([
+		['<dc:title>AC/DC : Live / X</dc:title>', 'AC/DC', null],
+		['<dc:title>&quot;Uno&quot; &apos;Junior&apos;</dc:title>', '"Uno" \'Junior\'', null],
+		[
+			'<dc:title>Kochen</dc:title><dc:publisher>München : Gräfe &amp; Unzer</dc:publisher>',
+			'Kochen',
+			'Gräfe & Unzer'
+		],
+		['<dc:title>Kochen</dc:title><dc:publisher>A : B : C</dc:publisher>', 'Kochen', 'C']
+	])('takes title and publisher from %p', (answer, title, brand) => {
+		expect(readDnbAnswer(answer, C)).toMatchObject({ title, brand });
+	});
+
 	it('finds nothing without a title', () => {
 		expect(readDnbAnswer('<dc:title> / Nobody</dc:title>', C)).toBeNull();
 	});
@@ -100,6 +113,7 @@ describe('readDnbIdn', () => {
 		[recorded, '1345329210'],
 		[unknown, null],
 		[idnElement('120240295X'), '120240295X'],
+		[idnElement(' 1345329210 '), '1345329210'],
 		[idnElement('../../x'), null],
 		[idnElement('12'), null]
 	])('reads the record number from %p', (answer, expected) => {
@@ -177,6 +191,34 @@ describe('createDnbSource', () => {
 		);
 
 		expect(await lookUp(fetch)).toEqual({ ...BARE, description: 'Spiel · Ein Kartenspiel' });
+	});
+
+	it('never takes the page saying there is no text for one', async () => {
+		const { fetch } = stubFetch((url) =>
+			url === BLURB_URL
+				? new Response('<p>Kein Text vorhanden</p>', { status: 404 })
+				: new Response(recorded)
+		);
+
+		expect(await lookUp(fetch)).toEqual(BARE);
+	});
+
+	it('keeps subtitle and content text together within the limit', async () => {
+		const { fetch } = stubFetch(
+			(url) => new Response(url === BLURB_URL ? 'x'.repeat(600) : recorded)
+		);
+
+		expect(await lookUp(fetch)).toEqual({ ...BARE, description: 'Spiel ·…' });
+	});
+
+	it('cuts the content text at its last source line only', async () => {
+		const page = '<div>Siehe Quelle/Source: im Heft. Quelle/Source: buchhandel.de</div>';
+		const { fetch } = stubFetch((url) => new Response(url === BLURB_URL ? page : recorded));
+
+		expect(await lookUp(fetch)).toEqual({
+			...BARE,
+			description: 'Spiel · Siehe Quelle/Source: im Heft.'
+		});
 	});
 
 	it('refuses a catalogue answer over 64 kB', async () => {

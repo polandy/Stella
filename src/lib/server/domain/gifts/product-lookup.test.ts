@@ -108,6 +108,29 @@ describe('productText', () => {
 		expect(productText('Ja. ' + 'x'.repeat(700))).toBe('Ja.…');
 	});
 
+	it.each([
+		['a&#x110000;b', 'a b'],
+		['a&constructor;b', 'a b'],
+		['&#X41;', 'A'],
+		['<script>a</script>Karten<script>b</script>', 'Karten'],
+		['<SCRIPT>x</SCRIPT>Karten', 'Karten'],
+		['a' + String.fromCharCode(0xd800), 'a']
+	])('cleans %p to %p', (raw, expected) => {
+		expect(productText(raw)).toBe(expected);
+	});
+
+	it('never exceeds the limit for a sentence ending right after it', () => {
+		expect(productText('x'.repeat(600) + '. a')).toBe('x'.repeat(599) + '…');
+	});
+
+	it.each(['!', '?', '…'])('cuts after a sentence ending in %p', (mark) => {
+		expect(productText('Sieben' + mark + ' Zwei drei', 12)).toBe('Sieben' + mark);
+	});
+
+	it('takes no decimal point for a sentence end', () => {
+		expect(productText('Es ist 2.5 Meter lang', 12)).toBe('Es ist 2.5…');
+	});
+
 	it('takes a shorter limit', () => {
 		expect(productText('Eins. Zwei. Drei.', 12)).toBe('Eins. Zwei.');
 	});

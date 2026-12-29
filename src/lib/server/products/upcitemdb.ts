@@ -36,6 +36,7 @@ export function readUpcitemdbAnswer(answer: unknown): ProductHit | null {
 	};
 }
 
+/** What the adapter is built from. */
 export interface UpcitemdbSourceOptions {
 	/** So the request identifies itself. */
 	version: string;

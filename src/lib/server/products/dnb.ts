@@ -70,6 +70,7 @@ async function readText(response: Response, maxBytes: number): Promise<string> {
 	return new TextDecoder().decode(await readCapped(response, maxBytes));
 }
 
+/** What the adapter is built from. */
 export interface DnbSourceOptions {
 	/** So the request identifies itself. */
 	version: string;

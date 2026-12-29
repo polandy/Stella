@@ -62,6 +62,10 @@ describe('readUpcitemdbAnswer', () => {
 			{ ...uno, description: 'The classic card game. For 2 to 10 players.' }
 		],
 		[{ title: 'Uno', description: 42 }, uno],
+		[
+			{ title: 'Uno', brand: ' Mattel ' },
+			{ ...uno, brand: 'Mattel' }
+		],
 		[{ title: 'Uno', description: '<br>' }, uno],
 		[
 			{ title: ' Lego Duplo 10914 ', brand: '' },
