@@ -6,6 +6,7 @@ import {
 	hold,
 	isKept,
 	letGoOfClosed,
+	putBack,
 	queue,
 	recallable,
 	recover,
@@ -34,6 +35,17 @@ const add = (items: OutboxItem[], id: string, memberId = 'u1') =>
 const states = (items: OutboxItem[]) => items.map((i) => [i.command.id, i.state]);
 
 describe('queue and takeBatch', () => {
+	it('puts back what a send leaves out before posting, unless it is held by then', () => {
+		const sent = takeBatch(add(add(add([], 'a'), 'b'), 'c'), 'u1', 10).items;
+		const after = putBack(hold(sent, 'b', 'tab-a', true)!, [moment('a'), moment('b')]);
+		expect(states(after)).toEqual([
+			['a', 'pending'],
+			['b', 'held'],
+			['c', 'sending']
+		]);
+		expect(after[0]!.unanswered).toBeUndefined();
+	});
+
 	it('sends a member’s pending items in the order they were written, and marks them in flight', () => {
 		const items = add(add(add([], 'a'), 'b', 'u2'), 'c');
 		const { items: after, batch } = takeBatch(items, 'u1', 10);
@@ -140,6 +152,16 @@ describe('editing before it is sent', () => {
 		expect(hold(sent, 'a')).toBeNull();
 		expect(discard(sent, 'a')).toBeNull();
 		expect(revise(sent, 'a', moment('a').payload, 'x')).toBeNull();
+	});
+
+	it('holds an item taken for a send that has not left yet, but none whose photos are being sent', () => {
+		const sent = takeBatch(add(add([], 'a'), 'b'), 'u1', 10).items;
+		expect(states(hold(sent, 'a', 'tab-a', true)!)).toEqual([
+			['a', 'held'],
+			['b', 'sending']
+		]);
+		expect(hold([{ ...sent[0]!, delivered: true }], 'a', 'tab-a', true)).toBeNull();
+		expect(hold(sent, 'gone', 'tab-a', true)).toBeNull();
 	});
 
 	it('discards an item the member no longer wants', () => {

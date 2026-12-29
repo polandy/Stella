@@ -4,11 +4,13 @@ import {
 	type CommandPayloads,
 	type JsonCommand
 } from '../commands/commands';
+import { EditFirst } from './edit-first';
 import {
 	discard,
 	discardAllOf,
 	hold,
 	letGoOfClosed,
+	putBack,
 	queue,
 	recover,
 	refuseLostEdits,
@@ -121,6 +123,8 @@ async function attempt(step: (list: OutboxItem[]) => OutboxItem[] | null): Promi
 	return done;
 }
 
+const editFirst = new EditFirst();
+
 export const outbox = {
 	/** This member's items, oldest first. */
 	get mine(): OutboxItem[] {
@@ -200,15 +204,18 @@ export const outbox = {
 	},
 
 	/** Open an item for editing; false when it is already on its way. */
-	hold: (id: string): Promise<boolean> => attempt((list) => hold(list, id, TAB)),
+	hold: (id: string): Promise<boolean> =>
+		editFirst.open(id, (isUnposted) => attempt((list) => hold(list, id, TAB, isUnposted()))),
 
 	/** Close an edit without saving. */
 	release: (id: string): Promise<void> => apply((list) => release(list, id)),
 
 	/** An edit is left, for another page or another item: close it without saving, and send, as a chance may have passed meanwhile. */
 	async leave(id: string): Promise<void> {
-		await outbox.release(id);
+		// Shown only after the send this starts: in between, its *Edit* would vanish under the finger.
+		await updateOutbox((list) => release(list, id));
 		await outbox.send();
+		await outbox.refresh();
 	},
 
 	/** `opened` takes the form over from `before`, which is left; one reopened on itself stays open. */
@@ -246,7 +253,8 @@ const sendInRounds = sendRounds({
 	async round() {
 		const member = memberId;
 		if (!member) return;
-		if (await sendCommands(member)) await sendPhotos(member);
+		const isAnswered = await sendCommands(member).finally(() => editFirst.roundOver());
+		if (isAnswered) await sendPhotos(member);
 	},
 	// Whatever is still watched got no answer that settles it: it stays kept on the device.
 	roundOver() {
@@ -264,11 +272,16 @@ async function sendCommands(member: string): Promise<boolean> {
 		await apply((list) => {
 			const taken = takeBatch(list, member, MAX_COMMAND_BATCH);
 			batch = taken.batch;
+			editFirst.took(batch);
 			return taken.items;
 		});
 		if (batch.length === 0) return true;
+		const posted = editFirst.toPost(batch);
+		const leftOut = batch.filter((command) => !posted.includes(command));
+		if (leftOut.length > 0) await apply((list) => putBack(list, leftOut));
+		if (posted.length === 0) continue;
 
-		const answers = await postCommands(member, batch);
+		const answers = await postCommands(member, posted);
 		if (!answers) {
 			await apply(unsend);
 			// The worker never sees a save, so it is told to look why nobody took this one.
