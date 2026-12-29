@@ -3,7 +3,7 @@ import { appReady, mention } from './app';
 import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 import { expectFitsWidth } from './width';
 
-// One field for writing, changing and asking (docs/dev/02 §2.28.8) against the scripted stand-in (`STELLA_ASSISTANT_DEMO`); a question writes nothing.
+// One field for writing, changing and asking (docs/dev/02 §2.28.8, its lookups §2.28.9) against the scripted stand-in (`STELLA_ASSISTANT_DEMO`); a question writes nothing.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 const QUESTION = 'What about Noah?';
@@ -16,6 +16,14 @@ const status = (page: Page) => page.getByTestId('sort-status');
 const proposals = (page: Page) => page.getByTestId('composer-proposals');
 const continueButton = (page: Page) => page.getByTestId('sort-it-out');
 const saveMoment = (page: Page) => page.getByRole('button', { name: 'Save as a moment' });
+
+/** Six letters no other attempt shares; none of them can spell a date cue the stand-in reads. */
+function runLetters(): string {
+	return Array.from(
+		crypto.getRandomValues(new Uint8Array(6)),
+		(byte) => 'fghjkmpqrvxz'[byte % 12]
+	).join('');
+}
 
 /** Writes a question in the one field, continues and waits for the answer. */
 async function askNoah(page: Page): Promise<void> {
@@ -79,6 +87,33 @@ test('the answer reads as the member: another member’s private note stays out'
 	const sources = answer(page).getByTestId('ask-sources');
 	await expect(sources).toContainText('Noah steht neu im Tor');
 	await expect(sources).not.toContainText('Vulkane');
+});
+
+test('a present in the stock is found: its source shows the stock icon and no person, and opens Gift stock', async ({
+	page
+}) => {
+	// The stand-in looks the longest word up, so it has to be the item's alone.
+	const word = `kaleidoscope${runLetters()}`;
+	const title = `Toy ${word}`;
+	await page.goto('/gifts/stock?add');
+	await appReady(page);
+	const sheet = page.getByTestId('stock-sheet');
+	await sheet.getByTestId('stock-title').fill(title);
+	await sheet.getByTestId('stock-save').click();
+	await expect(sheet).toBeHidden();
+
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(`Is there a ${word}?`);
+	await continueButton(page).click();
+
+	const source = answer(page).getByTestId('ask-sources').getByRole('link');
+	// The whole text: a person would follow the title after a middle dot.
+	await expect(source).toHaveText(title);
+	await expect(source.locator('svg.lucide-package')).toBeVisible();
+	await source.click();
+	await expect(page).toHaveURL(/\/gifts\/stock$/);
+	await expect(page.getByTestId('stock-item').filter({ hasText: title })).toBeVisible();
 });
 
 test('a change goes to the preview, which can be answered as a question instead, and back', async ({

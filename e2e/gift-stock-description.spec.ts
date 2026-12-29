@@ -24,6 +24,14 @@ async function openStock(page: Page): Promise<void> {
 	await appReady(page);
 }
 
+/** A valid EAN-13 the demo source does not know, so no other attempt has an item under it. */
+function runCode(): string {
+	const digits = Array.from(crypto.getRandomValues(new Uint8Array(10)), (byte) => byte % 10);
+	const body = [4, 0, ...digits];
+	const sum = body.reduce((total, digit, i) => total + digit * (i % 2 === 0 ? 1 : 3), 0);
+	return [...body, (10 - (sum % 10)) % 10].join('');
+}
+
 async function stockHits(page: Page, query: string) {
 	await page.goto(`/search?q=${encodeURIComponent(query)}`);
 	await expect(page.getByRole('heading', { name: 'Search', exact: true })).toBeVisible();
@@ -97,6 +105,39 @@ test('a description is typed, found by the search and emptied; the day is the ca
 	await expect(sheet.getByTestId('stock-added-on')).toHaveText(`Added on ${CAPTURED_DAY}`);
 
 	await expect(await stockHits(page, word)).toHaveCount(0);
+});
+
+test('a saved change keeps the code and the description', async ({ page }) => {
+	await page.setViewportSize(PHONE);
+	await signIn(page);
+	await openStock(page);
+	const letters = runLetters();
+	const title = `Marble run ${letters}`;
+	const word = `toadstool${letters}`;
+	const description = `Wooden ramps with a ${word}.`;
+	const code = runCode();
+	const sheet = page.getByTestId('stock-sheet');
+
+	await page.getByTestId('stock-add-fab').click();
+	await sheet.getByTestId('stock-code').fill(code);
+	await expect(sheet.getByTestId('stock-code-line')).toHaveText(/^Nothing is known/);
+	await sheet.getByTestId('stock-title').fill(title);
+	await sheet.getByTestId('stock-description').fill(description);
+	await sheet.getByTestId('stock-save').click();
+	await expect(sheet).toBeHidden();
+
+	const card = cardOf(page, title);
+	await card.getByTestId('stock-item-edit').click();
+	await sheet.getByTestId('stock-count').fill('4');
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await expect(sheet).toBeHidden();
+	await expect(card.getByTestId('stock-item-count')).toHaveText('4 bought');
+
+	await openStock(page);
+	await card.getByTestId('stock-item-edit').click();
+	await expect(sheet.getByTestId('stock-code')).toHaveValue(code);
+	await expect(sheet.getByTestId('stock-description')).toHaveValue(description);
+	await expect((await stockHits(page, word)).getByTestId('search-count')).toHaveText('1');
 });
 
 test('a waiting add shows no day; the sent item shows one', async ({ page, context }) => {

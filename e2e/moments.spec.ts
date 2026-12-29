@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
 import { appReady, mention, mentionNew, openPerson, signIn } from './app';
+import { LINK, seedHousehold } from './seed';
 import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // Moments and the household stream (docs/dev/02 §2.22); its people are absent from the demo, so "Create …" never meets a seeded contact.
@@ -60,6 +61,57 @@ test('creates the people it mentions and offers to link the first two', async ({
 	const added = page.locator('article', { hasText: 'New person' });
 	await expect(added.filter({ hasText: 'Zelda' })).toHaveCount(1);
 	await expect(added.filter({ hasText: 'Yorick' })).toHaveCount(1);
+});
+
+test('asks to link only people who are not linked yet, and not again once they are', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const [first, linked, stranger] = [`Ilva${letters}`, `Jorun${letters}`, `Kasimir${letters}`];
+	const family = `Zwirn${letters}`;
+	const [a, b, c] = [first, linked, stranger].map((name) => `${name} ${family}`);
+	await seedHousehold(page, [a, b, c], [{ from: a, to: b, type: LINK.friendOf }]);
+	await page.goto('/');
+	await appReady(page);
+	const field = page.getByLabel('What happened?');
+	const hint = page.getByRole('status').filter({ hasText: /^Link / });
+	const moment = page.locator('article').first();
+	const save = async (names: readonly string[], words: string) => {
+		for (const name of names) {
+			await mention(page, name, new RegExp(`^${name}`));
+			await field.pressSequentially('and ');
+		}
+		await field.pressSequentially(words);
+		await composerSave(page).click();
+		await expect(moment).toContainText(words);
+		await expect(field).toHaveValue('');
+	};
+
+	await save([first, linked], 'flew a kite');
+	await expect(hint).toHaveCount(0);
+
+	await save([first, linked, stranger], 'baked bread');
+	await expect(hint).toContainText(`Link ${a} and ${c}?`);
+	const asked = page.url();
+
+	await hint.getByRole('link', { name: 'Link' }).click();
+	const form = page
+		.locator('#section-relationships form')
+		.filter({ has: page.locator('select[name=typeChoice]') });
+	await form.locator('select[name=typeChoice]').selectOption({ label: 'Friend of' });
+	await form.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(page.getByTestId('relationship-list').locator('li', { hasText: c })).toBeVisible();
+
+	// The address still names the pair, as a reload of it would.
+	await page.goto(asked);
+	await appReady(page);
+	// The new link's own row heads the stream now.
+	const written = page
+		.locator('article')
+		.filter({ hasText: first })
+		.filter({ hasText: 'baked bread' });
+	await expect(written).toBeVisible();
+	await expect(hint).toHaveCount(0);
 });
 
 test('keeps a private moment marked as private', async ({ page }) => {
