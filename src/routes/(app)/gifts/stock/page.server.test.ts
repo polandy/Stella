@@ -173,6 +173,73 @@ describe('editStock', () => {
 	});
 });
 
+describe('editStock with a picture', () => {
+	const recording = (refuseEdit = false) => {
+		const sent: [string, unknown][] = [];
+		const services = commanding({
+			'stock.edit': async () => {
+				if (refuseEdit) throw new StockItemGoneError();
+				sent.push(['stock.edit', null]);
+				return { stockItemId: 's1' };
+			},
+			'stock.pictureFor': async (_actor, payload) => {
+				sent.push(['stock.pictureFor', payload]);
+				return { stockItemId: 's1', raisedBy: null };
+			},
+			'stock.photoRemove': async (_actor, payload) => {
+				sent.push(['stock.photoRemove', payload]);
+				return { stockItemId: 's1' };
+			}
+		});
+		return { sent, services };
+	};
+	const fields = { stockItemId: 's1', title: 'Kite', count: '1' };
+	const PARENT = '01JAAAAAAAAAAAAAAAAAAAAAAA';
+
+	it('announces a new picture after the change', async () => {
+		const { sent, services } = recording();
+		expect(await post('editStock', services, { ...fields, pictureForId: PARENT })).toEqual(BACK);
+		expect(sent).toEqual([
+			['stock.edit', null],
+			['stock.pictureFor', { stockItemId: 's1' }]
+		]);
+	});
+
+	it('removes the picture when asked to', async () => {
+		const { sent, services } = recording();
+		expect(await post('editStock', services, { ...fields, removePicture: 'yes' })).toEqual(BACK);
+		expect(sent).toEqual([
+			['stock.edit', null],
+			['stock.photoRemove', { stockItemId: 's1' }]
+		]);
+	});
+
+	it('touches no picture when the change is refused', async () => {
+		const { sent, services } = recording(true);
+		const extras: Record<string, string>[] = [{ pictureForId: PARENT }, { removePicture: 'yes' }];
+		for (const extra of extras)
+			expect(await post('editStock', services, { ...fields, ...extra })).toMatchObject({
+				kind: 'fail',
+				status: 404
+			});
+		expect(sent).toEqual([]);
+	});
+
+	it('says why when the picture cannot be removed', async () => {
+		const services = commanding({
+			'stock.edit': async () => ({ stockItemId: 's1' }),
+			'stock.photoRemove': async () => {
+				throw new StockItemGoneError();
+			}
+		});
+		expect(await post('editStock', services, { ...fields, removePicture: 'yes' })).toEqual({
+			kind: 'fail',
+			status: 404,
+			data: { stockError: { stockItemId: 's1', message: t('errors.stock.gone') } }
+		});
+	});
+});
+
 describe('removeStock', () => {
 	it('removes the item the form names', async () => {
 		const { sent, services } = nothingSent();

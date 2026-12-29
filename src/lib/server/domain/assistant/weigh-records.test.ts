@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { NO_ITEM } from '../../../assistant/person-proposals';
 import type { Proposal } from '../../../assistant/proposals';
-import type { Gift } from '../gifts/gifts';
+import type { ListedGift } from '../gifts/gifts';
 import type { Note } from '../notes/notes';
 import type { Plan } from '../plans/plans';
 import type { Todo } from '../todos/todos';
@@ -43,7 +43,7 @@ const gifts = [
 		]
 	},
 	{ ...base, ...nobody, id: 'g3', state: 'given', title: 'Teleskop', givenOn: '2025-12-24' }
-] as Gift[];
+] as ListedGift[];
 const todos = [{ ...base, id: 't1', title: 'Rezept senden', doneAt: null, doneOn: null }] as Todo[];
 const doneTodos = [
 	{ ...base, id: 't2', title: 'Rezept holen', doneAt: AT, doneOn: '2026-10-04' }
@@ -265,7 +265,7 @@ describe('the moment beside a hidden record of another stage', () => {
 		gifts: [
 			{ ...gifts[1]!, hiddenFromRecipient: true },
 			{ ...gifts[2]!, hiddenFromRecipient: true }
-		] as Gift[],
+		] as ListedGift[],
 		plans: [{ ...plans[1]!, hiddenFromPerson: true }] as Plan[]
 	};
 	const hidden: RecordReads = {
