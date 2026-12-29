@@ -1,5 +1,5 @@
 import { expect, FIXED_NOW, test, type Locator, type Page } from './test';
-import { appReady, releaseSelfClaim, sayIAm, serverToday, signIn } from './app';
+import { appReady, recordAction, releaseSelfClaim, sayIAm, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
@@ -16,6 +16,19 @@ function runLetters(): string {
 		String.fromCharCode(97 + (byte % 26))
 	).join('');
 }
+
+/** People seeded with a birthday today: left in place they would lead Home and the record sheet of later specs. */
+let bornToday: string[] = [];
+
+test.afterEach(async ({ page }) => {
+	for (const name of bornToday) {
+		await openPerson(page, name);
+		await recordAction(page, 'Archive');
+		await page.getByRole('button', { name: 'Archive this person' }).click();
+		await expect(page.getByTestId('archived-marker')).toBeVisible();
+	}
+	bornToday = [];
+});
 
 async function addToStock(page: Page, title: string, ageFrom?: number, count = 1): Promise<void> {
 	await page.goto('/gifts/stock?add');
@@ -58,6 +71,7 @@ test('the quiet line opens the picker; assigning from it puts the present under 
 	const mia = `Aaa Pick${letters}`;
 	const book = `Picture book ${letters}`;
 	const grown = `Whisky ${letters}`;
+	bornToday = [mia];
 	await seedHousehold(page, [mia], [], {}, [], [], [], {
 		[mia]: `${Number(today.slice(0, 4)) - 7}${today.slice(4)}`
 	});
@@ -115,6 +129,7 @@ test('no birthday, no line: the menu still opens the picker on an empty card, an
 	const mira = `Aaa Mira${letters} ${'Longname'.repeat(3)}`;
 	const born = `${Number(today.slice(0, 4)) - 5}${today.slice(4)}`;
 	const dora = `Aaa Dora${letters}`;
+	bornToday = [noah, mira, dora];
 	await seedHousehold(page, [lea, noah, mira, dora], [], {}, [], [], [dora], {
 		[noah]: born,
 		[mira]: born,
