@@ -1,5 +1,51 @@
 # Changelog
 
+## [0.1.37](https://github.com/polandy/Stella/compare/v0.1.36...v0.1.37) (2026-12-29)
+
+
+### Features
+
+* **assistant:** rewrite a description in the household's form ([#883](https://github.com/polandy/Stella/issues/883)) ([9a257a7](https://github.com/polandy/Stella/commit/9a257a71678155e1dd609f783e7b46b2deab5ff5))
+* **assistant:** the rules for one form of a description ([#876](https://github.com/polandy/Stella/issues/876)) ([c0f8fe0](https://github.com/polandy/Stella/commit/c0f8fe0009a92eeac669c858661dbd7b93294f11))
+* **assistant:** the stock's codes and descriptions for a model ([#882](https://github.com/polandy/Stella/issues/882)) ([05b694d](https://github.com/polandy/Stella/commit/05b694db4ab052b7bee13c32721c663ffe1d8ed6))
+* **gifts:** a description and the capture day on a stock item ([#873](https://github.com/polandy/Stella/issues/873)) ([995e656](https://github.com/polandy/Stella/commit/995e6566dc84571b965f1977ae4e22a82a470e07))
+* **gifts:** a picture on the stock card, in the form and on the gift ([9dd29a1](https://github.com/polandy/Stella/commit/9dd29a156a552d3a10cd1d2522e78ae85acf79e1))
+* **gifts:** a stock item keeps its product code and a description ([#863](https://github.com/polandy/Stella/issues/863)) ([da8a447](https://github.com/polandy/Stella/commit/da8a447ac6d4e7166876bf82a7ce80fa1160ceec))
+* **gifts:** a stock item keeps one small picture ([#865](https://github.com/polandy/Stella/issues/865)) ([e35b306](https://github.com/polandy/Stella/commit/e35b3062334b68d311f9307cf4603e29994283e9))
+* **gifts:** keep scanning, several articles in a row ([#888](https://github.com/polandy/Stella/issues/888)) ([623ae44](https://github.com/polandy/Stella/commit/623ae4423b3c3f4f0673389e941635e24c3e8d2a))
+* **gifts:** load a product picture safely ([#871](https://github.com/polandy/Stella/issues/871)) ([1b394b9](https://github.com/polandy/Stella/commit/1b394b98b0d8404bf1c6c5d0cc6ec840074d2cd1))
+* **gifts:** look a code up for the stock form ([#875](https://github.com/polandy/Stella/issues/875)) ([2bd9686](https://github.com/polandy/Stella/commit/2bd968666132a85708b3cfa0fa3686afe0b6a086))
+* **gifts:** look a product up by its code ([#860](https://github.com/polandy/Stella/issues/860)) ([a7052f2](https://github.com/polandy/Stella/commit/a7052f25e7783944ef338feeae87fac2ee20864e))
+* **gifts:** name the stock items without a name ([#885](https://github.com/polandy/Stella/issues/885)) ([a549e9d](https://github.com/polandy/Stella/commit/a549e9d5fe6250cbb152dd04d099235692c0930b))
+* **gifts:** put a description into our form in the stock form ([#887](https://github.com/polandy/Stella/issues/887)) ([947b3cc](https://github.com/polandy/Stella/commit/947b3cc0bf900baa937b2699d971230b23396010))
+* **gifts:** read and check a product code ([#858](https://github.com/polandy/Stella/issues/858)) ([fc05842](https://github.com/polandy/Stella/commit/fc058428e2fc58387c9b91ba859caa0d9fd92cac))
+* **gifts:** scan a code with the camera ([#884](https://github.com/polandy/Stella/issues/884)) ([0e45eb7](https://github.com/polandy/Stella/commit/0e45eb7d87201e40888aaa946c3b98aa4bda1c21))
+* **gifts:** send a picture for a stock item ([#866](https://github.com/polandy/Stella/issues/866)) ([e63e19f](https://github.com/polandy/Stella/commit/e63e19ff44a809d2e1ec7bdb569ad12c4278b249))
+* **gifts:** the rules of the stock form and of picture addresses ([#862](https://github.com/polandy/Stella/issues/862)) ([3cbe4b1](https://github.com/polandy/Stella/commit/3cbe4b169a8ae7a0ed9a838b7e6f59e88366ec5e))
+* **gifts:** the same code again counts one more ([#864](https://github.com/polandy/Stella/issues/864)) ([8b5a54e](https://github.com/polandy/Stella/commit/8b5a54e00dbffbde22778c6a21e7249420078b7d))
+* **gifts:** type a code in Add to stock ([#881](https://github.com/polandy/Stella/issues/881)) ([e1139d8](https://github.com/polandy/Stella/commit/e1139d874cf24ea15962eb6270b93eb3561e64ee))
+* **journal:** an unsaved moment survives a reload ([#853](https://github.com/polandy/Stella/issues/853)) ([eefbd20](https://github.com/polandy/Stella/commit/eefbd20122ece7e9f8504f7083168b9d7cb5e051))
+* **moments:** the moment form on Home and a person's page grows and has Focus ([#857](https://github.com/polandy/Stella/issues/857)) ([0eb4624](https://github.com/polandy/Stella/commit/0eb4624e3cdd349bff0da89eec9e2d0000fe3aa1))
+* **settings:** set and try the form of the description ([#886](https://github.com/polandy/Stella/issues/886)) ([9c168ef](https://github.com/polandy/Stella/commit/9c168ef232675cfa189c49bc8700c25434dac1c1))
+* **settings:** the household's form for a description ([#880](https://github.com/polandy/Stella/issues/880)) ([b03026c](https://github.com/polandy/Stella/commit/b03026c8956830ece223a108642d4f13d36fdda6))
+
+
+### Bug Fixes
+
+* **assistant:** let picked photos be removed beside a surprise ([#854](https://github.com/polandy/Stella/issues/854)) ([81eedf8](https://github.com/polandy/Stella/commit/81eedf8c18923a98ac6bd3cd71bc87c3a2621976))
+* **change-sets:** keep a command applied when a file delete fails after the commit ([#874](https://github.com/polandy/Stella/issues/874)) ([cc98f60](https://github.com/polandy/Stella/commit/cc98f60f3d53936f6391cf6e35954f54b913d4a0))
+* **ci:** a hanging browser shard ends with its cause ([#879](https://github.com/polandy/Stella/issues/879)) ([059baf3](https://github.com/polandy/Stella/commit/059baf3d54c693bc15936ca1d2cd30dac29952a9))
+* **gifts:** a bought gift keeps the new date it is given ([#856](https://github.com/polandy/Stella/issues/856)) ([b846813](https://github.com/polandy/Stella/commit/b846813d3b850a2be5f91a7cd2c5670987f24273))
+* **gifts:** keep a stock code and description an older page or change set lacks ([#891](https://github.com/polandy/Stella/issues/891)) ([5d22ba3](https://github.com/polandy/Stella/commit/5d22ba330c4ab21896622ddd5d5f3f0039d8aeb5))
+* **gifts:** removing, moving, deleting or merging never gives a surprise away ([#821](https://github.com/polandy/Stella/issues/821)) ([a263d88](https://github.com/polandy/Stella/commit/a263d88fd1cf7ac1f8852909785c9e0db1e44383))
+* **media:** a file that cannot be deleted no longer fails a finished delete ([#878](https://github.com/polandy/Stella/issues/878)) ([eb86180](https://github.com/polandy/Stella/commit/eb86180a812b58b9773d71bd544fcfb9972ae86c))
+* **mentions:** keep one person per place when a mention is picked twice ([#893](https://github.com/polandy/Stella/issues/893)) ([cadd1e2](https://github.com/polandy/Stella/commit/cadd1e2dee3894b7a1917b6eff067e436f4b2ab4))
+* **moments:** do not offer to link two people who are already linked ([#892](https://github.com/polandy/Stella/issues/892)) ([1956b01](https://github.com/polandy/Stella/commit/1956b019fafe633e9e95b49346917b848bcc430f))
+* **outbox:** an edit pressed on a kept entry as a send starts opens it ([#867](https://github.com/polandy/Stella/issues/867)) ([865245e](https://github.com/polandy/Stella/commit/865245e881f4fa91074c24fe2c24f48a93d1436d))
+* **outbox:** an edited kept entry is stored once, and kept entries show once the device store opens ([#870](https://github.com/polandy/Stella/issues/870)) ([468ad87](https://github.com/polandy/Stella/commit/468ad8723dd6cab70808c5e7bb27dbabd7a30f98))
+* **pwa:** kept entries say why, late removals hit their page, free chip tinted ([#889](https://github.com/polandy/Stella/issues/889)) ([4c323ac](https://github.com/polandy/Stella/commit/4c323ac034d310be6ac2ffffd01579589bc0ca0d))
+* **undo:** a Back with a removal's toast standing sends the removal and goes back one page ([4e375d4](https://github.com/polandy/Stella/commit/4e375d48030115802cc6cbb6e461292a1e9e3e2f))
+
 ## [0.1.36](https://github.com/polandy/Stella/compare/v0.1.35...v0.1.36) (2026-12-28)
 
 
