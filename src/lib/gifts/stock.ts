@@ -13,6 +13,10 @@ export const STOCK_DESCRIPTION_MAX = 600;
 export const descriptionText = (raw: string | null): string | null =>
 	raw?.replace(/\r\n?/g, '\n').trim() || null;
 
+/** An item saved by its code alone, waiting for a name. */
+export const withoutName = (item: { title: string; ean: string | null }): boolean =>
+	item.ean !== null && item.title === item.ean;
+
 /** The one day a stock card shows: the purchase day, else the day the item was captured. */
 export const cardDay = (item: {
 	boughtOn: string | null;

@@ -2,13 +2,14 @@
 	import GiftListTabs from '#lib/components/gifts/GiftListTabs.svelte';
 	import StockAssignSheet from '#lib/components/gifts/StockAssignSheet.svelte';
 	import StockCard from '#lib/components/gifts/StockCard.svelte';
+	import StockNameLine from '#lib/components/gifts/StockNameLine.svelte';
 	import StockSheet from '#lib/components/gifts/StockSheet.svelte';
 	import type { StockFormItem } from '#lib/components/gifts/stock-command.js';
 	import KeptItem from '#lib/components/pwa/KeptItem.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { placeFilter, shelves } from '#lib/gifts/stock.js';
+	import { placeFilter, shelves, withoutName } from '#lib/gifts/stock.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { isKept, type KeptOf } from '#lib/pwa/outbox.js';
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
@@ -123,6 +124,8 @@
 		aria-labelledby="gift-list-view-stock"
 		class="flex flex-col gap-4"
 	>
+		<StockNameLine count={items.filter(withoutName).length} canLookUp={data.canLookUp} />
+
 		{#if places.length > 0}
 			<div
 				class="flex flex-wrap gap-1.5"
