@@ -677,7 +677,7 @@ not a person's; a piece handed to a person is an ordinary `gift` of theirs namin
 | stored_at | text null | where it is kept; offered from the stock's places, then the gifts' |
 | ean | text null | product code, digits only: EAN-13 (a UPC-A with a leading 0) or EAN-8 with a valid check digit; not unique, not indexed |
 | description | text null | what the article is, at most 600 characters, line breaks kept; apart from `note`, the household's own |
-| created_at / updated_at | int | |
+| created_at / updated_at | int | `created_at` is when the member added it, for a kept add the command's `issuedAt` (docs/dev/02 §2.25.17); a raise by the same code moves only `count` and `updated_at` |
 
 *Free* (`count` less the gifts naming the item) and *used up* (nothing free, every piece given)
 are worked out on read, never stored, and counted per reader: a piece whose gift the reader may

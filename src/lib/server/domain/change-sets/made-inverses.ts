@@ -4,6 +4,7 @@ import type { CommandActor, CommandHandlers } from '../commands/dispatch';
 import type { GiftRepository } from '../gifts/gifts';
 import type { StockRepository } from '../gifts/stock';
 import { removeStockItem } from '../gifts/stock';
+import { takeBackRaise } from '../gifts/stock-raise';
 import { givesSurpriseAway } from '../gifts/surprise-group';
 import type { OwnPersonReads } from '../shared/idea-on-person';
 import type { IdGenerator } from '../../id';
@@ -11,7 +12,7 @@ import type { Clock } from '../../clock';
 import { removeInteraction, type InteractionRepository } from '../interactions/interactions';
 import { viewerOf } from './change-inverses';
 
-// What takes back a log entry, a present for the stock, a group of ideas and a piece handed out (docs/dev/02 §2.28.14): each new record goes while it is as the set left it.
+// What takes back a log entry, a present for the stock (or its raise), a group of ideas and a piece handed out (docs/dev/02 §2.28.14), while each is as the set left it.
 
 export const MADE_TYPES = [
 	'interaction.log',
@@ -47,6 +48,7 @@ const Gift = v.object({ contactId: v.string(), giftId: v.string(), written: v.st
 export const MadeSchema = v.variant('of', [
 	v.object({ of: v.literal('log'), written: v.string() }),
 	v.object({ of: v.literal('stock'), written: v.string() }),
+	v.object({ of: v.literal('stockRaise'), by: v.number() }),
 	v.object({ of: v.literal('gifts'), gifts: v.array(Gift) })
 ]);
 export type Made = v.InferOutput<typeof MadeSchema>;
@@ -94,6 +96,15 @@ const stockText = async ({ stock }: MadeStores, actor: CommandActor, id: string)
 		: null;
 };
 
+/** Whether both say the same item; its change time alone moves when a raise since is taken back. */
+const sameStock = (a: string, b: string): boolean => {
+	const timeless = (written: string) =>
+		JSON.stringify(JSON.parse(written), (key, value: unknown) =>
+			key === 'updatedAt' ? undefined : value
+		);
+	return timeless(a) === timeless(b);
+};
+
 /** Each of the new gifts as it was written, with whom it is for. */
 async function giftsMade(
 	stores: MadeStores,
@@ -138,14 +149,17 @@ async function writeMade(
 			};
 		}
 		case 'stock.add': {
-			const { stockItemId } = await handlers['stock.add'](actor, command.payload);
+			const { stockItemId, raisedBy } = await handlers['stock.add'](actor, command.payload);
 			const found = await stockText(stores, actor, stockItemId);
 			if (!found) gone(stockItemId);
 			return {
 				contactId: '',
 				recordId: stockItemId,
 				title: found.title,
-				made: { of: 'stock', written: found.written }
+				made:
+					raisedBy === null
+						? { of: 'stock', written: found.written }
+						: { of: 'stockRaise', by: raisedBy }
 			};
 		}
 		case 'giftGroup.add': {
@@ -210,10 +224,12 @@ export async function madeBack(
 		}
 		case 'stock': {
 			const found = await stockText(stores, actor, recordId);
-			if (found?.written !== made.written || found.taken > 0) return false;
+			if (!found || found.taken > 0 || !sameStock(found.written, made.written)) return false;
 			await removeStockItem(stores, actor, { stockItemId: recordId });
 			return true;
 		}
+		case 'stockRaise':
+			return takeBackRaise({ ...stores, clock }, actor, { stockItemId: recordId, by: made.by });
 		case 'gifts': {
 			for (const one of made.gifts) {
 				const found = await giftText(stores, actor, one.contactId, one.giftId);

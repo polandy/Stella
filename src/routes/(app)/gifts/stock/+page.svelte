@@ -218,6 +218,7 @@
 <StockSheet
 	bind:open={sheetOpen}
 	item={editing}
+	stock={data.items}
 	places={data.places}
 	today={data.today}
 	viewerId={data.viewerId}

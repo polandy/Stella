@@ -216,7 +216,8 @@ export function createCommandHandlers(
 		'giftGroup.removeOpen': (actor, payload) =>
 			removeOpenOfGiftGroup(gifts.giftGroupDeps, actor, payload),
 		// Added on a phone or online (docs/dev/02 §2.25.17); a rewrite or a removal waits for Stella.
-		'stock.add': (actor, payload) => addStockItem(gifts.stockDeps, actor, payload),
+		'stock.add': (actor, payload, issuedAt) =>
+			addStockItem(gifts.stockDeps, actor, payload, issuedAt),
 		'stock.edit': (actor, payload) => editStockItem(gifts.stockDeps, actor, payload),
 		'stock.remove': (actor, payload) => removeStockItem(gifts.stockDeps, actor, payload),
 		'stock.assign': (actor, payload) =>

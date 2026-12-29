@@ -1,4 +1,5 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
+import { RECEIPT_RETENTION_MS } from '../../commands/retention';
 import type { Clock } from '../clock';
 import { createCommandHandlers, type HandlerContexts } from '../commands/handlers';
 import { createDrizzleChangeSetRepository } from '../db/change-set-repository';
@@ -6,11 +7,7 @@ import { createDrizzleCommandReceiptRepository } from '../db/command-receipt-rep
 import { createDrizzleEntryOwnership } from '../db/entry-ownership';
 import type * as schema from '../db/schema';
 import { pruneChangeSets } from '../domain/change-sets/change-sets';
-import {
-	RECEIPT_RETENTION_MS,
-	type CommandDeps,
-	type CommandReceiptRepository
-} from '../domain/commands/dispatch';
+import type { CommandDeps, CommandReceiptRepository } from '../domain/commands/dispatch';
 import type { EntryOwnership } from '../domain/commands/photos';
 
 // The `offline` context (docs/dev/08 §8.3, docs/dev/04 §4.11.2): the command dispatcher every change goes through; its handlers call into the other contexts.

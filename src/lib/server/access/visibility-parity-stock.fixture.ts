@@ -4,6 +4,9 @@ import { gift, giftStockItem } from '../db/schema';
 
 // The parity fixture's stock items (docs/dev/02 §2.25.17), each named for who may not see it and why; a piece is a gift naming it.
 
+/** The code the items hidden from somebody carry: adding it must never reach one of them. */
+export const HIDDEN_STOCK_CODE = '4002051741938';
+
 /** The fixture's households and members, handed in so this file need not import the fixture back. */
 export interface ParityIds {
 	H1: string;
@@ -28,13 +31,28 @@ export function seedStockParity(
 				createdBy: U1,
 				visibility: 'private',
 				title: 'p',
-				count: 1
+				count: 1,
+				ean: HIDDEN_STOCK_CODE
 			},
-			{ id: 'st-foreign', householdId: H2, createdBy: U3, title: 'foreign', count: 1 },
+			{
+				id: 'st-foreign',
+				householdId: H2,
+				createdBy: U3,
+				title: 'foreign',
+				count: 1,
+				ean: HIDDEN_STOCK_CODE
+			},
 			// One piece of two kept from user 2: they see a box of one.
 			{ id: 'st-partly-surprise-u2', householdId: H1, createdBy: U1, title: 'half', count: 2 },
 			// Its only piece kept from user 2: they do not see the box at all.
-			{ id: 'st-surprise-u2', householdId: H1, createdBy: U1, title: 'all', count: 1 },
+			{
+				id: 'st-surprise-u2',
+				householdId: H1,
+				createdBy: U1,
+				title: 'all',
+				count: 1,
+				ean: HIDDEN_STOCK_CODE
+			},
 			// Its only piece on user 1's private person: user 2 does not see it.
 			{ id: 'st-on-priv-u1', householdId: H1, createdBy: U1, title: 'priv piece', count: 1 },
 			// Two pieces, one open to all: user 2 sees one of two.

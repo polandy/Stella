@@ -13,20 +13,27 @@
 	import { keepable } from '#lib/pwa/keepable.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
-	import { stockAddCommand, type StockFormItem } from './stock-command.js';
+	import {
+		parseStockAdded,
+		stockAddCommand,
+		stockAddedText,
+		type StockFormItem
+	} from './stock-command.js';
 
 	// *Add to stock* and changing an item (docs/dev/02 §2.25.17): a bottom sheet on a phone, a dialog on a desktop; adding saves through the outbox.
 	interface Props {
 		open: boolean;
 		/** The item being changed; null adds a new one. */
 		item: StockFormItem | null;
+		/** The stock as listed: an add that raised one of them names it. */
+		stock: readonly StockFormItem[];
 		/** Where stock and bought gifts already wait, offered as chips. */
 		places: readonly string[];
 		today: string;
 		viewerId: string;
 		error: string | null;
 	}
-	let { open = $bindable(), item, places, today, viewerId, error }: Props = $props();
+	let { open = $bindable(), item, stock, places, today, viewerId, error }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -71,12 +78,9 @@
 				toCommand: (data, id) => issueCommandOrNull(stockAddCommand(data, id)),
 				about: titleOf,
 				errorKey: 'stockAddError',
-				onApplied: (_result, command) => {
-					removals.notify(
-						t('gifts.stock.added', {
-							title: command.type === 'stock.add' ? command.payload.title : ''
-						})
-					);
+				onApplied: (result, command) => {
+					const typed = command.type === 'stock.add' ? command.payload.title : '';
+					removals.notify(stockAddedText(t, parseStockAdded(result), typed, stock));
 					close();
 				},
 				onKept: close

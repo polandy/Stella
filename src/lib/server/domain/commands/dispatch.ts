@@ -22,7 +22,9 @@ export type { CommandResults } from './results';
 export type CommandHandlers = {
 	[T in CommandType]: (
 		actor: CommandActor,
-		payload: CommandPayloads[T]
+		payload: CommandPayloads[T],
+		/** When the member did it; told to `stock.add` only. */
+		issuedAt?: number
 	) => Promise<CommandResults[T]>;
 };
 
@@ -38,9 +40,6 @@ export interface CommandReceipt {
 	result: unknown;
 	claimedAt: number;
 }
-
-/** How long a receipt is kept: a device offline longer than this may resend a command, and it is then applied again. */
-export const RECEIPT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** The receipt book. Receipts hold ids, not content, and are pruned after `RECEIPT_RETENTION_MS`. */
 export interface CommandReceiptRepository {
@@ -191,7 +190,7 @@ function apply(
 		case 'giftGroup.removeOpen':
 			return handlers[command.type](actor, command.payload);
 		case 'stock.add':
-			return handlers[command.type](actor, command.payload);
+			return handlers[command.type](actor, command.payload, command.issuedAt);
 		case 'stock.edit':
 			return handlers[command.type](actor, command.payload);
 		case 'stock.remove':
