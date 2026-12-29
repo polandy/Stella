@@ -8,7 +8,7 @@ import type {
 	CommandReceiptRepository,
 	CommandResults
 } from '../commands/dispatch';
-import { afterCommit } from '../commands/partially-applied';
+import { afterCommit, PartiallyAppliedError } from '../commands/partially-applied';
 import { removeInteraction, type InteractionDeps } from '../interactions/interactions';
 import type { NoteDeps } from '../notes/notes';
 import { removeNote } from '../notes/remove-note';
@@ -65,7 +65,7 @@ const takeMomentBack: TakeBack<'moment.capture'> = async (deps, actor, written) 
 	// Its set is a day old or undone: the receipt still tells the moment's own text.
 	if (digest === undefined) throw new EarlierVersionChangedError();
 	const own = { entryId, digest, contactId: moment.anchorContactId, immichAssetIds };
-	if ((await deps.moments.removeUntouched(actor, own)) === 'changed')
+	if ((await deps.moments.removeUntouched(actor, own, deps.media)) === 'changed')
 		throw new EarlierVersionChangedError();
 	// Writing the moment again would add them a second time.
 	for (const id of moment.createdContactIds)
@@ -105,7 +105,7 @@ export function replacingHandlers(
 			if (replaces === undefined) return handlers[type](actor, payload);
 			const files: string[] = [];
 			const media = { delete: async (path: string) => void files.push(path) };
-			const written = await deps.uow.run(async () => {
+			const replace = deps.uow.run(async () => {
 				const earlier = await deps.receipts.find(replaces);
 				// Never applied, or so long ago that its receipt is pruned (ADR-146): the edit is added.
 				if (earlier) {
@@ -114,6 +114,10 @@ export function replacingHandlers(
 					await takeBack({ ...deps, media }, actor, earlier.result, payload);
 				}
 				return handlersWith(media)[type](actor, payload);
+			});
+			// Rolled back, nothing of it is applied: the id is free to be sent again.
+			const written = await replace.catch((error: unknown) => {
+				throw error instanceof PartiallyAppliedError ? error.cause : error;
 			});
 			await afterCommit(async () => {
 				for (const path of files) await deps.media.delete(path);
