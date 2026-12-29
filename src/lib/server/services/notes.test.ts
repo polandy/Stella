@@ -106,6 +106,8 @@ describe('createServices', () => {
 				sessionSecret: 'a-session-secret',
 				updateCheck: false,
 				giftCurrency: 'CHF',
+				productLookup: false,
+				seedDemo: false,
 				updateFeedUrl: '',
 				mediaDir: '/nonexistent/stella-media'
 			},
