@@ -89,7 +89,7 @@ header or a bearer token.
 | `undo_changes` | read and write | takes those changes back, within 24 hours |
 
 Besides people, notes, gifts, to-dos, dates and relationships, a proposal can log a call or visit
-(`contact_log`), note one gift for several (`gift_group`), say who gives an idea (`gift_assign`), add to the
+(`contact_log`), note one gift for several (`gift_group`, with its giver as `otherId` and `coGiverIds` if you name one), say who gives an idea (`gift_assign`), add to the
 gift stock or hand a piece out (`stock_add`, which also takes a product code as `ean` and a `description`;
 a code already in the stock counts that item up, and the proposal says so; `stock_give`), and change or book what is there (`gift_change`,
 `todo_change`, `outing_change`, `outing_book`). It can also correct or remove a moment you wrote (`moment_change`,

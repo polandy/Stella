@@ -2,6 +2,12 @@
 languages: en, de
 since: 0.1.36
 
+## 0.1.38
+### en
+- **A giver for all at once.** Name who gives an idea for several when you note it, or later for each one nobody gives yet. `Gifts > For several`
+### de
+- **Wer schenkt, für alle auf einmal.** Nenn beim Notieren für mehrere, wer schenkt, oder später für alle, die noch niemand schenkt. `Geschenke > Für mehrere`
+
 ## 0.1.37
 ### en
 - **Unsaved moments wait for you.** What you typed in a journal is there again after a reload or on your next visit. `Person > Journal`

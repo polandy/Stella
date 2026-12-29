@@ -21,7 +21,12 @@ it, who still waits and for which day, and the few things done to all of them at
   `bg-bg-sunken`. *Mark as given…* opens `GiftGiveForm` in the row; a **⋯** at the right end.
   Given rows first, then the open ones soonest first (`panelOrder`). A row on its way out under
   *Undo* is hidden until the window closes.
-- **Footer**: *+ Person* and *Bought for everyone (n)*, disabled when no idea is open.
+- **Footer**: *+ Person*, *Assign…* (disabled when somebody gives every idea or none is left)
+  and *Bought for everyone (n)*, disabled when no idea is open; they wrap on a phone.
+- *Assign…* swaps the list for the giver field (`GiftGroupGiver`), one line in `text-fg-muted`
+  naming who is left as they are, *Keep it from …* where it applies, then *Cancel* / *Assign* at
+  the bottom. The form is at least `min-h-80` tall, so the search list opens downwards inside the
+  sheet rather than behind its header.
 - *+ Person* and ✎ swap the list for a form in the same panel (`GiftGroupAdd`,
   `GiftGroupEdit`), *Cancel* returning to it. The edit form previews a changed time per open
   idea; its scope radios (*for every open one* / *only for Mia*) sit at the right end.
