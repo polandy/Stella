@@ -98,19 +98,18 @@ export function isKept<T extends JsonCommand['type']>(
 	return item.command.type === type;
 }
 
-/** Take up to `max` pending items, oldest first as a later one may name an earlier one's creation; a newer build's item waits, as this server would drop its fields. One `isUnposted` was taken before but never posted. */
+/** Take up to `max` pending items, oldest first as a later one may name an earlier one's creation; a newer build's item waits, as this server would drop its fields. */
 export function takeBatch(
 	items: readonly OutboxItem[],
 	memberId: string,
-	max: number,
-	isUnposted: (id: string) => boolean = () => false
+	max: number
 ): { items: OutboxItem[]; batch: JsonCommand[] } {
 	const batch: JsonCommand[] = [];
 	const next = items.map((item) => {
 		if (
 			batch.length >= max ||
 			item.memberId !== memberId ||
-			!(item.state === 'pending' || (item.state === 'sending' && isUnposted(item.command.id))) ||
+			item.state !== 'pending' ||
 			item.delivered ||
 			item.schemaVersion > COMMAND_SCHEMA_VERSION
 		) {
@@ -171,6 +170,14 @@ export function refuseLostEdits(
 export function unsend(items: readonly OutboxItem[]): OutboxItem[] {
 	return items.map((item) =>
 		item.state === 'sending' ? { ...item, state: 'pending', unanswered: true } : item
+	);
+}
+
+/** The send that took `batch` leaves it out before posting: what is not held meanwhile waits again. */
+export function putBack(items: readonly OutboxItem[], batch: readonly JsonCommand[]): OutboxItem[] {
+	const ids = new Set(batch.map(({ id }) => id));
+	return items.map((item) =>
+		item.state === 'sending' && ids.has(item.command.id) ? { ...item, state: 'pending' } : item
 	);
 }
 

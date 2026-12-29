@@ -10,6 +10,7 @@ import {
 	discardAllOf,
 	hold,
 	letGoOfClosed,
+	putBack,
 	queue,
 	recover,
 	refuseLostEdits,
@@ -252,7 +253,8 @@ const sendInRounds = sendRounds({
 	async round() {
 		const member = memberId;
 		if (!member) return;
-		if (await sendCommands(member)) await sendPhotos(member);
+		const isAnswered = await sendCommands(member).finally(() => editFirst.roundOver());
+		if (isAnswered) await sendPhotos(member);
 	},
 	// Whatever is still watched got no answer that settles it: it stays kept on the device.
 	roundOver() {
@@ -268,16 +270,18 @@ async function sendCommands(member: string): Promise<boolean> {
 	for (;;) {
 		let batch: JsonCommand[] = [];
 		await apply((list) => {
-			const taken = takeBatch(list, member, MAX_COMMAND_BATCH, (id) => editFirst.isUnposted(id));
+			const taken = takeBatch(list, member, MAX_COMMAND_BATCH);
 			batch = taken.batch;
 			editFirst.took(batch);
 			return taken.items;
 		});
 		if (batch.length === 0) return true;
-		batch = editFirst.toPost(batch);
-		if (batch.length === 0) continue;
+		const posted = editFirst.toPost(batch);
+		const leftOut = batch.filter((command) => !posted.includes(command));
+		if (leftOut.length > 0) await apply((list) => putBack(list, leftOut));
+		if (posted.length === 0) continue;
 
-		const answers = await postCommands(member, batch);
+		const answers = await postCommands(member, posted);
 		if (!answers) {
 			await apply(unsend);
 			// The worker never sees a save, so it is told to look why nobody took this one.

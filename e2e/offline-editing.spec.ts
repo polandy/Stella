@@ -390,15 +390,13 @@ test.describe('signed in', () => {
 		});
 	}
 
-	test('Edit pressed on a kept moment as a send starts opens it, and the send leaves it out', async ({
-		page,
-		context
-	}) => {
+	/** Keeps a moment on Home, then presses its *Edit* just after a send has asked for the list; returns the row and how many sends left. */
+	async function pressEditAsSendStarts(page: Page, context: BrowserContext, text: string) {
 		await shutStella(context);
 		const row = page.getByTestId('outbox').locator('article');
 		const refused = nextTurnedAway(page);
 		await mention(page, 'Lena', /Lena Brunner/);
-		await page.getByLabel('What happened?').pressSequentially('pressed as a send starts');
+		await page.getByLabel('What happened?').pressSequentially(text);
 		await page.getByRole('button', { name: /^Save/ }).click();
 		await refused;
 		await expect(row).toHaveAttribute('data-outbox-state', 'pending');
@@ -411,10 +409,44 @@ test.describe('signed in', () => {
 		await page.evaluate(() => window.dispatchEvent(new Event('online')));
 		await row.getByRole('button', { name: 'Edit' }).click();
 		await letSavesGo();
+		return { row, sent: () => sent };
+	}
 
+	test('Edit pressed on a kept moment as a send starts opens it, and the send leaves it out', async ({
+		page,
+		context
+	}) => {
+		const { row, sent } = await pressEditAsSendStarts(page, context, 'pressed as a send starts');
 		await expect(page.getByLabel('What happened?')).toHaveValue(/pressed as a send starts/);
 		await expect(row).toHaveAttribute('data-outbox-state', 'held');
-		expect(sent).toBe(0);
+		expect(sent()).toBe(0);
+	});
+
+	test('a kept moment whose Edit the device could not store as a send starts waits again', async ({
+		page,
+		context
+	}) => {
+		// The first write that opens an item fails, as on a full device.
+		await page.evaluate(() => {
+			const put = IDBObjectStore.prototype.put;
+			IDBObjectStore.prototype.put = function (items: { state: string }[], key?: IDBValidKey) {
+				if (!items.some((item) => item.state === 'held')) return put.call(this, items, key);
+				IDBObjectStore.prototype.put = put;
+				throw new DOMException('Full', 'QuotaExceededError');
+			};
+		});
+		const { row, sent } = await pressEditAsSendStarts(
+			page,
+			context,
+			'could not be opened at first'
+		);
+		const field = page.getByLabel('What happened?');
+		// It is sent after all, and turned away.
+		await expect.poll(sent).toBe(1);
+		await expect(row).toHaveAttribute('data-outbox-state', 'pending');
+		await expect(field).toHaveValue('');
+		await row.getByRole('button', { name: 'Edit' }).click();
+		await expect(field).toHaveValue(/could not be opened at first/);
 	});
 
 	test('a note left open for editing offers no Edit on Home before its send is over', async ({

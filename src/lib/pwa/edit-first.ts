@@ -7,11 +7,6 @@ export class EditFirst {
 	/** What the round has taken but not posted. */
 	readonly #unposted = new Set<string>();
 
-	/** Whether a round took `id` and has not posted it. */
-	isUnposted(id: string): boolean {
-		return this.#unposted.has(id);
-	}
-
 	/** The round takes `batch`; called while the list is being changed. */
 	took(batch: readonly JsonCommand[]): void {
 		for (const { id } of batch) this.#unposted.add(id);
@@ -28,12 +23,15 @@ export class EditFirst {
 	async open(id: string, hold: (isUnposted: () => boolean) => Promise<boolean>): Promise<boolean> {
 		this.#opening.add(id);
 		try {
-			const opened = await hold(() => this.isUnposted(id));
-			// Not after a failure: the item is still taken, and the next round has to post it.
-			this.#unposted.delete(id);
-			return opened;
+			return await hold(() => this.#unposted.has(id));
 		} finally {
 			this.#opening.delete(id);
+			this.#unposted.delete(id);
 		}
+	}
+
+	/** The round is over, also one that threw: nothing is taken any more. */
+	roundOver(): void {
+		this.#unposted.clear();
 	}
 }

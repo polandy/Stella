@@ -52,21 +52,20 @@ describe('EditFirst', () => {
 		expect(pressEdit(first, 'a').isUnposted()).toBe(false);
 	});
 
-	it('forgets the item once its Edit is through', async () => {
+	it('forgets the item once its Edit is through, also when that failed', async () => {
 		const first = new EditFirst();
 		first.took(batch);
-		await first.open('a', () => Promise.resolve(true));
-		expect(first.isUnposted('a')).toBe(false);
+		await expect(first.open('a', () => Promise.reject(new Error('blocked')))).rejects.toThrow(
+			'blocked'
+		);
+		expect(pressEdit(first, 'a').isUnposted()).toBe(false);
+		expect(pressEdit(first, 'b').isUnposted()).toBe(true);
 	});
 
-	it('leaves an item whose Edit failed to the next round', async () => {
+	it('forgets what a round took that ended before it posted', () => {
 		const first = new EditFirst();
 		first.took(batch);
-		const failing = first.open('a', () => Promise.reject(new Error('blocked')));
-		expect(ids(first.toPost(batch))).toEqual(['b']);
-		await expect(failing).rejects.toThrow('blocked');
-		expect(first.isUnposted('a')).toBe(true);
-		expect(ids(first.toPost([moment('a')]))).toEqual(['a']);
-		expect(first.isUnposted('a')).toBe(false);
+		first.roundOver();
+		expect(pressEdit(first, 'a').isUnposted()).toBe(false);
 	});
 });
