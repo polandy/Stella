@@ -14,8 +14,8 @@ describe('in the field', () => {
 		expect(textKey(press('Tab'), at)).toEqual({ intent: 'choose', consumed: true });
 	});
 
-	it('closes the list on Escape and lets the key go on', () => {
-		expect(textKey(press('Escape'), at)).toEqual({ intent: 'closePicker', consumed: false });
+	it('closes the list on Escape and nothing around it', () => {
+		expect(textKey(press('Escape'), at)).toEqual({ intent: 'closePicker', consumed: true });
 	});
 
 	it('cancels on Escape with the list closed, when the page offers a Cancel', () => {

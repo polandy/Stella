@@ -126,7 +126,9 @@ test('tabbing out of the empty composer puts the line away', async ({ page }) =>
 	await field(page).click();
 	await expect(line(page)).toContainText('nobody yet');
 
-	// Back onto + Person, still inside the composer.
+	// Back past Focus onto + Person, still inside the composer.
+	await page.keyboard.press('Shift+Tab');
+	await expect(page.getByRole('button', { name: 'Focus', exact: true })).toBeFocused();
 	await page.keyboard.press('Shift+Tab');
 	await expect(
 		page.getByRole('button', { name: 'Add someone this moment is about' })

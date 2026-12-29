@@ -2,7 +2,6 @@
 	import NamesakeLine from '#lib/components/ui/NamesakeLine.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
-	import { listPlacement, type ListPlacement } from '#lib/mentions/picker.js';
 	import type { Distinction } from '#lib/people/namesakes.js';
 	import type { PickerRow } from '#lib/stream/composer-state.js';
 
@@ -16,10 +15,12 @@
 		namesakes: ReadonlyMap<string, Distinction>;
 		/** People created in this moment, marked as such. */
 		createdIds: ReadonlySet<string>;
-		/** The composer's form, which the list opens below or above. */
-		composer: HTMLElement;
 		onchoose: (index: number) => void;
 		onhighlight: (index: number) => void;
+		/** Where the list stands and how wide it is. */
+		class: string;
+		/** The most it may grow before it scrolls, in pixels. */
+		maxHeight: number;
 	}
 	let {
 		id,
@@ -28,44 +29,21 @@
 		optionId,
 		namesakes,
 		createdIds,
-		composer,
 		onchoose,
-		onhighlight
+		onhighlight,
+		class: className,
+		maxHeight
 	}: Props = $props();
 
 	const t = useTranslate();
-	let list: HTMLUListElement | undefined = $state();
-	let placement: ListPlacement = $state({ side: 'below', maxHeight: Number.POSITIVE_INFINITY });
-
-	/** Where the list starts below the composer's top edge (`top-16`), and its gap to a screen edge. */
-	const LIST_OFFSET = 64;
-	const EDGE_GAP = 8;
-
-	// Opens upwards when there is more room, as the phone sheet's composer sits at the bottom above the keyboard.
-	$effect(() => {
-		if (!list) return;
-		void rows.length;
-		const viewport = window.visualViewport;
-		const visibleTop = viewport?.offsetTop ?? 0;
-		const visibleBottom = visibleTop + (viewport?.height ?? window.innerHeight);
-		const top = composer.getBoundingClientRect().top;
-		placement = listPlacement(
-			{ above: top - visibleTop - EDGE_GAP, below: visibleBottom - top - LIST_OFFSET - EDGE_GAP },
-			list.scrollHeight
-		);
-	});
 </script>
 
 <ul
 	{id}
 	role="listbox"
 	aria-label={t('composer.people')}
-	bind:this={list}
-	style:max-height="{placement.maxHeight}px"
-	class="absolute left-14 z-10 w-[min(320px,calc(100%-4rem))] overflow-y-auto rounded-app border border-border bg-card p-1 shadow-pop {placement.side ===
-	'above'
-		? 'bottom-full mb-1'
-		: 'top-16'}"
+	style:max-height="{maxHeight}px"
+	class="absolute overflow-y-auto rounded-app border border-border bg-card p-1 shadow-pop {className}"
 >
 	<!-- A caption for the eye; the listbox carries the same words as its name. -->
 	<li
