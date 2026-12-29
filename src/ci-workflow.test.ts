@@ -128,7 +128,7 @@ describe('ci.yml', () => {
 		const limit = Number(/ --global-timeout=(\d+)$/.exec(steps[suite]?.run ?? '')?.[1]);
 		const jobLimit = (e2e['timeout-minutes'] ?? 0) * 60_000;
 		expect(limit).toBeGreaterThan(0);
-		// Setting up a shard without a cache takes over a minute.
+		// Set-up and post steps together took up to 66 s in 328 green shard jobs.
 		expect(jobLimit - limit).toBeGreaterThanOrEqual(120_000);
 		const upload = steps.findIndex((step) => step.uses?.startsWith('actions/upload-artifact@'));
 		expect(upload).toBeGreaterThan(suite);

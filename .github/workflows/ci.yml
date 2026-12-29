@@ -165,7 +165,7 @@ jobs:
     # that the run can still say where; this one is for a runner that no longer answers.
     timeout-minutes: 15
     strategy:
-      # Serial within a shard, ~40 s fixed cost each. Measured: five shards leave the slowest at
+      # Serial within a shard, ~40 s fixed cost each. Measured at 93 spec files: five shards leave the slowest at
       # ~3:50, eight at ~2:30; beyond that the overhead grows faster than the slowest shrinks.
       fail-fast: false
       matrix:
