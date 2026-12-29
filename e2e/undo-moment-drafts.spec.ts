@@ -261,20 +261,39 @@ test('leaving the person’s page with text waiting does not lead to Home', asyn
 	await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
 });
 
+const homeHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'What happened?' });
+
+// Each page is waited for before the next press: one overtaken while it loads never becomes a step of the history.
+async function openHome(page: Page): Promise<void> {
+	await follow(homeLink(page));
+	await expect(homeHeading(page)).toBeAttached();
+}
+
+/** From Home to `person` through the list, so that a step of two goes back to Home. */
+async function throughPeopleTo(page: Page, person: string): Promise<void> {
+	await follow(page.getByRole('link', { name: 'People' }).first());
+	await expect(page.getByTestId('people-directory')).toBeAttached();
+	await follow(page.locator(`a[href="${person}"]`).first());
+	await expect(page).toHaveURL(new RegExp(`${person}$`));
+}
+
+/** The address is Home's at once, while the person's page still stands until Home has loaded. */
+async function backToHome(page: Page): Promise<void> {
+	await page.evaluate(() => history.go(-2));
+	await expect(homeHeading(page)).toBeAttached();
+}
+
 test('a Back to Home on a window narrowed since keeps both texts for the sheet', async ({
 	page
 }) => {
 	const letters = await onNewPerson(page);
 	const person = new URL(page.url()).pathname;
-	await follow(homeLink(page));
+	await openHome(page);
 	await homeField(page).fill('Typed on Home');
-	await follow(page.getByRole('link', { name: 'People' }).first());
-	await follow(page.locator(`a[href="${person}"]`).first());
-	await expect(page).toHaveURL(new RegExp(`${person}$`));
+	await throughPeopleTo(page, person);
 	await undoWhileEditingOnPerson(page, letters);
 	await page.setViewportSize({ width: 412, height: 915 });
-	await page.evaluate(() => history.go(-2));
-	await expect(page).toHaveURL(/\/$/);
+	await backToHome(page);
 	await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
 	await expect(homeField(page)).toHaveValue(`Spaten ${letters}\n\nTyped on Home`);
 });
@@ -282,13 +301,11 @@ test('a Back to Home on a window narrowed since keeps both texts for the sheet',
 test('a Back to Home keeps both the text that waited and what Home held', async ({ page }) => {
 	const letters = await onNewPerson(page);
 	const person = new URL(page.url()).pathname;
-	await follow(homeLink(page));
+	await openHome(page);
 	await homeField(page).fill('Typed on Home');
-	await follow(page.getByRole('link', { name: 'People' }).first());
-	await follow(page.locator(`a[href="${person}"]`).first());
-	await expect(page).toHaveURL(new RegExp(`${person}$`));
+	await throughPeopleTo(page, person);
 	await undoWhileEditingOnPerson(page, letters);
-	await page.evaluate(() => history.go(-2));
+	await backToHome(page);
 	await expect(homeField(page)).toHaveValue(`Spaten ${letters}\n\nTyped on Home`);
 });
 
@@ -373,13 +390,10 @@ test.describe('on a phone', () => {
 	test('a Back to Home leaves the text that waited for the sheet', async ({ page }) => {
 		const letters = await onNewPerson(page);
 		const person = new URL(page.url()).pathname;
-		await follow(homeLink(page));
-		await follow(page.getByRole('link', { name: 'People' }).first());
-		await follow(page.locator(`a[href="${person}"]`).first());
-		await expect(page).toHaveURL(new RegExp(`${person}$`));
+		await openHome(page);
+		await throughPeopleTo(page, person);
 		await undoWhileEditingOnPerson(page, letters);
-		await page.evaluate(() => history.go(-2));
-		await expect(page).toHaveURL(/\/$/);
+		await backToHome(page);
 		await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
 		await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
 	});

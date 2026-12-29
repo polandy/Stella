@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { navigationTurns, repeatedSteps } from './navigation-turns';
+import { navigationTurns, repeatedSteps, stepsHome } from './navigation-turns';
 
 // Only the latest navigation may be reissued, or the reader is pulled back to where they no longer are.
 
@@ -39,5 +39,59 @@ describe('repeatedSteps', () => {
 		expect(gone).toBe(1);
 		expect(steps.wasRepeat()).toBe(true);
 		expect(steps.wasRepeat()).toBe(false);
+	});
+});
+
+describe('stepsHome', () => {
+	const PERSON = 'https://stella.test/contacts/lena';
+	const PEOPLE = 'https://stella.test/contacts';
+
+	/** Whether `settled` has resolved once everything already due has run. */
+	async function hasSettled(settled: Promise<void>): Promise<boolean> {
+		let done = false;
+		void settled.then(() => (done = true));
+		await Promise.resolve();
+		await Promise.resolve();
+		return done;
+	}
+
+	it('has nothing to wait for before a step', async () => {
+		const home = stepsHome();
+		expect(await hasSettled(home.settled())).toBe(true);
+		expect(home.landed(PERSON)).toBe(false);
+	});
+
+	it('waits until the router is back on the page that was held', async () => {
+		const home = stepsHome();
+		home.started(PERSON);
+		const settled = home.settled();
+		expect(await hasSettled(settled)).toBe(false);
+		expect(home.landed(PERSON)).toBe(true);
+		expect(await hasSettled(settled)).toBe(true);
+	});
+
+	it('takes a step to another page for the reader’s own and waits on', async () => {
+		const home = stepsHome();
+		home.started(PERSON);
+		expect(home.landed(PEOPLE)).toBe(false);
+		expect(await hasSettled(home.settled())).toBe(false);
+	});
+
+	it('lets every waiter go when a second Back is held before the first has landed', async () => {
+		const home = stepsHome();
+		home.started(PERSON);
+		const first = home.settled();
+		home.started(PERSON);
+		const second = home.settled();
+		expect(home.landed(PERSON)).toBe(true);
+		expect(await hasSettled(first)).toBe(true);
+		expect(await hasSettled(second)).toBe(true);
+	});
+
+	it('names the router’s step once, so the next one counts as the reader’s', () => {
+		const home = stepsHome();
+		home.started(PERSON);
+		expect(home.landed(PERSON)).toBe(true);
+		expect(home.landed(PERSON)).toBe(false);
 	});
 });
