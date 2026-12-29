@@ -131,6 +131,36 @@ describe('typing a mention', () => {
 		expect(reading(state).canSave).toBe(true);
 	});
 
+	it('counts a person once when the list opens again on their finished handle', () => {
+		const picked = choose(run(opened(), typed('@Ann')).state, 0).state;
+		const end = handleFor(anna).length;
+		const reopened = run(picked, { type: 'caretMoved', caret: end }).state;
+		const { state } = choose(reopened, 0, end);
+		expect(state.picks).toEqual([{ start: 0, end, id: 'anna' }]);
+		expect(draftOf(state).body).toBe('@{contact:anna}  ');
+	});
+
+	it('takes the namesake picked last on a finished handle, beside a mention left alone', () => {
+		let state = choose(run(opened(), typed('@Ann')).state, 0).state;
+		const start = state.body.length;
+		state = choose(run(state, typed(`${state.body}@Thomas`)).state, 0).state;
+		const end = start + '@Thomas'.length;
+		expect(state.picks.at(-1)).toEqual({ start, end, id: 't1' });
+		state = choose(run(state, { type: 'caretMoved', caret: end }).state, 1, end).state;
+		expect(state.picks).toEqual([
+			{ start: 0, end: handleFor(anna).length, id: 'anna' },
+			{ start, end, id: 't2' }
+		]);
+		expect(draftOf(state).body).toBe('@{contact:anna} @{contact:t2}  ');
+	});
+
+	it('hands a draft on with one token, even from a state that holds a pick twice', () => {
+		const once = choose(run(opened(), typed('@Ann')).state, 0).state;
+		const draft = draftOf({ ...once, picks: [...once.picks, ...once.picks] });
+		expect(draft.body).toBe('@{contact:anna} ');
+		expect(opened({ held: draft }).picks).toEqual(once.picks);
+	});
+
 	it('lets a pick go once its name is typed over', () => {
 		const picked = choose(run(opened(), typed('@Ann')).state, 0).state;
 		const { state } = run(picked, typed(picked.body.replace('Muster', 'M')));

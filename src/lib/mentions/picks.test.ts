@@ -73,6 +73,28 @@ describe('toStored', () => {
 	it('ignores a pick whose range no longer holds a handle', () => {
 		expect(toStored('with Thomas', [thomasHut])).toBe('with Thomas');
 	});
+
+	it('writes one token for two picks of the same person on one handle', () => {
+		expect(toStored('with @Thomas today', [thomasHut, { ...thomasHut }])).toBe(
+			'with @{contact:thomas-hut} today'
+		);
+	});
+
+	it('writes the latest of two people picked on one handle, whichever id is longer', () => {
+		const lenk: MentionPick = { ...thomasHut, id: 'thomas-lenk-in-the-valley' };
+		expect(toStored('with @Thomas today', [thomasHut, lenk])).toBe(
+			'with @{contact:thomas-lenk-in-the-valley} today'
+		);
+		expect(toStored('with @Thomas today', [lenk, thomasHut])).toBe(
+			'with @{contact:thomas-hut} today'
+		);
+	});
+
+	it('keeps a good pick that a later one without a handle overlaps', () => {
+		expect(toStored('with @Thomas', [thomasHut, { start: 0, end: 7, id: 'lena' }])).toBe(
+			'with @{contact:thomas-hut}'
+		);
+	});
 });
 
 describe('toEditable', () => {
