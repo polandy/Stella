@@ -1,3 +1,4 @@
+import type { UniformReading } from '../../../assistant/uniform';
 import { TranslatableError } from '../../../i18n/translatable';
 import { phrase } from '../../../i18n/phrase';
 
@@ -43,9 +44,14 @@ export function abortFailure(signal: AbortSignal): unknown {
 		: reason;
 }
 
-/** The model answered, but nothing that reads as suggestions. */
+type UniformRefusal = Extract<UniformReading, { ok: false }>['why'];
+
+/** The model answered, but nothing that reads as what was asked. */
 export class AssistantAnswerUnreadableError extends TranslatableError {
-	constructor() {
+	constructor(
+		/** Why a rewritten description was refused, which the try-out says. */
+		readonly why?: UniformRefusal
+	) {
 		super(phrase('assistant.error.unreadable'), 'AssistantAnswerUnreadableError');
 	}
 }

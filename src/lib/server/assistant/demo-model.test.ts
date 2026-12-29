@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { buildAskPrompt, type Finding } from '../../assistant/ask-prompt';
 import { readingPrompt, readReading } from '../../assistant/reading';
+import { readUniform, uniformPrompt } from '../../assistant/uniform';
 import { AssistantTimedOutError } from '../domain/assistant/ports';
 import { createDemoModel, DEMO_TOO_SLOW_CUE } from './demo-model';
 
@@ -509,5 +510,44 @@ describe('createDemoModel, asked a question', () => {
 		expect(await question('What about Lea?', [], true)).toMatchObject({
 			answer: 'I found nothing about that in your records.'
 		});
+	});
+});
+
+describe('createDemoModel rewriting a description', () => {
+	const rewrite = (text: string) => {
+		const { signal } = new AbortController();
+		return createDemoModel().complete({ ...uniformPrompt('Kurz.', text), signal });
+	};
+
+	it.each([
+		['Ein Spiel. Mit Karten.', 'Ein Spiel.'],
+		['Was für ein Spiel! Toll.', 'Was für ein Spiel.'],
+		['Who wins? You.', 'Who wins.'],
+		['Ab 2.5 Jahren. Bunt.', 'Ab 2.5 Jahren.'],
+		['Nur ein Satz.', 'Nur ein Satz.'],
+		['Ein Spiel ohne Punkt', 'Ein Spiel ohne Punkt.'],
+		['Ein <b>Spiel</b>', 'Ein ‹b›Spiel‹/b›.']
+	])('answers the first sentence of %j', async (text, first) => {
+		expect(await rewrite(text)).toEqual({ description: first });
+	});
+
+	it.each(['a'.repeat(600), `${'a'.repeat(599)}!`])(
+		'keeps the answer to a full-length text within the limit',
+		async (text) => {
+			expect(await rewrite(text)).toEqual({ description: `${'a'.repeat(599)}.` });
+		}
+	);
+
+	it('plays a slow model on its cue', async () => {
+		await expect(rewrite(`Ein Spiel. ${DEMO_TOO_SLOW_CUE}`)).rejects.toBeInstanceOf(
+			AssistantTimedOutError
+		);
+	});
+
+	it('gives an answer the check refuses on its cue', async () => {
+		const text = 'Ein Spiel. [demo: nonsense]';
+		const answer = await rewrite(text);
+		expect(answer).toEqual({ description: 'ab 99 Jahren' });
+		expect(readUniform(answer, text)).toEqual({ ok: false, why: 'number' });
 	});
 });

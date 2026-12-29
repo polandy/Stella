@@ -6,10 +6,12 @@ import { fakeOwnPeople } from '../domain/shared/idea-on-person.fixture';
 import { inMemoryContactDirectory, somebody } from '../domain/testing/contacts';
 import { sortItOut } from '../domain/assistant/sort-it-out';
 import type { AskRecord } from '../../assistant/ask-records';
+import { uniformPrompt } from '../../assistant/uniform';
 import { createAssistantServices, type AssistantWiring } from './assistant';
 import { eq, like } from 'drizzle-orm';
 import type { Proposal } from '../../assistant/proposals';
 import { contact, journalEntry } from '../db/schema';
+import { uniformDescription } from '../domain/assistant/uniform';
 import { demoServicesWiring } from '../testing/demo-services';
 import { createServices } from './app-services';
 
@@ -107,6 +109,29 @@ describe('createAssistantServices', () => {
 		expect(bodies[0]).not.toMatch(/Brunner|2026-12-01|"tools"/);
 	});
 
+	it('gives a rewrite the model and the deadline and nothing else', async () => {
+		const http = {
+			mode: 'http',
+			url: 'http://model/v1',
+			model: 'm',
+			apiKey: null,
+			temperature: 0,
+			reasoningEffort: 'none',
+			timeoutSeconds: 75
+		} as const;
+		for (const assistant of [http, { mode: 'demo' } as const]) {
+			const services = createAssistantServices({
+				config: { assistant },
+				directory,
+				contextReads,
+				reads,
+				ownPeople
+			})!;
+			expect(Object.keys(services.uniformDeps).sort()).toEqual(['deadline', 'model']);
+			expect(services.uniformDeps.model).toBe(services.askDeps.model);
+		}
+	});
+
 	it('gives each request one deadline of the configured seconds, the demo the default', () => {
 		const asked: number[] = [];
 		const timeout = (ms: number) => {
@@ -133,8 +158,9 @@ describe('createAssistantServices', () => {
 			})!;
 			services.sortItOutDeps.deadline();
 			services.askDeps.deadline();
+			services.uniformDeps.deadline();
 		}
-		expect(asked).toEqual([75_000, 75_000, 60_000, 60_000]);
+		expect(asked).toEqual([75_000, 75_000, 75_000, 60_000, 60_000, 60_000]);
 	});
 
 	it('hands Settings the configuration with the key masked, never the key itself', () => {
@@ -326,6 +352,52 @@ describe('Ask’s lookups over the demo household', () => {
 		const forAdmin = await sortItOut(sortItOutDeps, admin, input);
 		expect(JSON.stringify(forAdmin)).not.toContain('demo-c-noah');
 		expect(JSON.stringify(forAdmin)).not.toContain('Noah Brunner');
+	});
+});
+
+describe('a description rewritten over the demo household', () => {
+	it('sends the form and the text to the model, and no name of the household', async () => {
+		const bodies: string[] = [];
+		const stub = async (_url: unknown, init?: RequestInit) => {
+			bodies.push(String(init?.body));
+			const content = JSON.stringify({ description: 'Zweitwort.' });
+			return Response.json({ choices: [{ message: { content } }] });
+		};
+		fetched = spyOn(globalThis, 'fetch').mockImplementation(
+			Object.assign(stub, { preconnect: fetch.preconnect })
+		);
+		const wiring = demoServicesWiring();
+		const names = wiring.db
+			.select()
+			.from(contact)
+			.all()
+			.flatMap((person) => person.displayName.split(' '));
+		const { uniformDeps } = createServices({
+			...wiring,
+			config: {
+				...wiring.config,
+				assistant: {
+					mode: 'http',
+					url: 'http://model/v1',
+					model: 'm',
+					apiKey: null,
+					temperature: 0,
+					reasoningEffort: 'none',
+					timeoutSeconds: 75
+				}
+			}
+		}).assistant!;
+		await uniformDescription(uniformDeps, {
+			text: 'Zweitwort',
+			form: 'Erstwort',
+			signal: new AbortController().signal
+		});
+		expect(bodies).toHaveLength(1);
+		const sent = JSON.parse(bodies[0]!) as { messages: { content: string }[] };
+		const { system, user } = uniformPrompt('Erstwort', 'Zweitwort');
+		expect(sent.messages.map((message) => message.content)).toEqual([system, user]);
+		expect(names.length).toBeGreaterThan(5);
+		for (const name of names) expect(bodies[0]).not.toContain(name);
 	});
 });
 
