@@ -208,14 +208,40 @@ describe('an edit made after a send went unanswered', () => {
 		expect(states(items)).toEqual([['a', 'refused']]);
 	});
 
-	it('is sent as a new command once the member corrects the refused item again', () => {
+	/** 'a' as Stella has it, edited, refused for that and edited again: now 'a-new'. */
+	const savedAgain = () => {
 		let items = unsend(takeBatch(add([], 'a'), 'u1', 10).items);
 		items = round(edited(items, 'a'), [{ id: 'a', status: 'applied', result: {}, repeated: true }]);
-		items = edited(items, 'a');
+		return edited(items, 'a');
+	};
+	const replaced = (items: OutboxItem[]) =>
+		items.map(({ command }) => [
+			command.id,
+			'replaces' in command.payload ? command.payload.replaces : undefined
+		]);
 
-		expect(items[0].command.id).toBe('a-new');
+	it('names the version it replaces once the member saves the refused item again', () => {
+		const items = savedAgain();
+		expect(replaced(items)).toEqual([['a-new', 'a']]);
+		expect(round(items, [{ id: 'a-new', status: 'applied', result: {} }])).toEqual([]);
+	});
+
+	it('still names it after another edit, and after a refusal for another reason', () => {
+		const again = edited(savedAgain(), 'a-new');
+		expect(replaced(again)).toEqual([['a-new', 'a']]);
+		const refused = round(again, [{ id: 'a-new', status: 'refused', reason: 'nobody' }]);
+		expect(replaced(edited(refused, 'a-new'))).toEqual([['a-new-new', 'a']]);
+	});
+
+	it('names the replacement instead once Stella has that one too', () => {
+		let items = edited(unsend(takeBatch(savedAgain(), 'u1', 10).items), 'a-new');
 		items = round(items, [{ id: 'a-new', status: 'applied', result: {}, repeated: true }]);
-		expect(items).toEqual([]);
+		expect(replaced(edited(items, 'a-new'))).toEqual([['a-new-new', 'a-new']]);
+	});
+
+	it('names nothing when Stella refused an item it never had', () => {
+		const items = round(add([], 'a'), [{ id: 'a', status: 'refused', reason: 'nobody' }]);
+		expect(replaced(edited(items, 'a'))).toEqual([['a-new', undefined]]);
 	});
 });
 

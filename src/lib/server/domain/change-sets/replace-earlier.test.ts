@@ -1,0 +1,247 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+import { eq } from 'drizzle-orm';
+import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
+import { inEnglish } from '../../../i18n/phrase';
+import * as schema from '../../db/schema';
+import { createServices } from '../../services/app-services';
+import { dispatchCommand } from '../commands/dispatch';
+import { changeSetDb } from '../testing/change-set-db';
+import { CHANGE_SET_RETENTION_MS } from './store';
+
+// An edit of an entry Stella already had takes that version's place (docs/dev/02 §2.18.2).
+
+const actor = { userId: 'u1', householdId: 'h1', locale: 'en' as const };
+const { contact, interaction, journalEntry, note } = schema;
+const CHANGED = /can no longer be replaced/;
+
+let world: ReturnType<typeof changeSetDb>;
+beforeEach(() => {
+	world = changeSetDb(createServices);
+	world.db
+		.insert(contact)
+		.values({ id: 'tom', householdId: 'h1', createdBy: 'u1', displayName: 'Tom' })
+		.run();
+});
+
+const dispatch = <T extends CommandType>(
+	type: T,
+	id: string,
+	payload: CommandPayloads[T],
+	by = actor
+) =>
+	dispatchCommand(world.commandDeps, by, {
+		id,
+		type,
+		payload,
+		issuedAt: world.clock.now()
+	} as Command);
+
+async function apply<T extends CommandType>(type: T, id: string, payload: CommandPayloads[T]) {
+	const outcome = await dispatch(type, id, payload);
+	if (outcome.status !== 'applied')
+		throw new Error(outcome.status === 'refused' ? inEnglish(outcome.reason) : outcome.status);
+	return outcome.result;
+}
+
+async function refusal(outcome: ReturnType<typeof dispatch>): Promise<string> {
+	const answer = await outcome;
+	if (answer.status !== 'refused') throw new Error(`Not refused but ${answer.status}`);
+	return inEnglish(answer.reason);
+}
+
+type Moment = CommandPayloads['moment.capture'];
+const moment = (body: string, over: Partial<Moment> = {}): Moment => ({
+	body,
+	entryDate: '2026-12-20',
+	visibility: 'shared',
+	newPeople: [],
+	anchorId: 'lea',
+	...over
+});
+const aNote = (body: string, over: Partial<CommandPayloads['note.add']> = {}) => ({
+	contactId: 'lea',
+	body,
+	visibility: 'shared' as const,
+	isPinned: false,
+	...over
+});
+const call = (title: string, over: Partial<CommandPayloads['interaction.log']> = {}) => ({
+	contactId: 'lea',
+	kind: 'call' as const,
+	happenedAt: '2026-12-20',
+	title,
+	description: null,
+	visibility: 'shared' as const,
+	participantIds: [],
+	...over
+});
+
+const bodies = () =>
+	world.db
+		.select()
+		.from(journalEntry)
+		.all()
+		.map((one) => one.body);
+const notes = () => world.db.select().from(note).all();
+const names = () =>
+	world.db
+		.select()
+		.from(contact)
+		.all()
+		.map((one) => one.displayName)
+		.toSorted();
+
+describe('a moment that replaces its earlier version', () => {
+	it('leaves one entry with the last text', async () => {
+		await apply('moment.capture', 'a', moment('Skated'));
+		await apply('moment.capture', 'b', moment('Skated far', { replaces: 'a' }));
+		expect(bodies()).toEqual(['Skated far']);
+	});
+
+	it('moves with its day, its people and who sees it', async () => {
+		await apply('moment.capture', 'a', moment('Skated'));
+		await apply(
+			'moment.capture',
+			'b',
+			moment('Swam', {
+				replaces: 'a',
+				anchorId: 'tom',
+				entryDate: '2026-12-21',
+				visibility: 'private'
+			})
+		);
+		expect(world.db.select().from(journalEntry).all()).toMatchObject([
+			{ body: 'Swam', contactId: 'tom', entryDate: '2026-12-21', visibility: 'private' }
+		]);
+	});
+
+	it('takes only its own text out of a day that said something before', async () => {
+		await apply('moment.capture', 'day', moment('Breakfast'));
+		await apply('moment.capture', 'a', moment('Skated'));
+		expect(bodies()).toEqual(['Breakfast\n\nSkated']);
+		await apply('moment.capture', 'b', moment('Skated far', { replaces: 'a' }));
+		expect(bodies()).toEqual(['Breakfast\n\nSkated far']);
+	});
+
+	it('adds the person it names for the first time once', async () => {
+		const newPeople = [{ key: 'k', firstName: 'Nora', lastName: 'Berg', description: '' }];
+		await apply('moment.capture', 'a', moment('Met @{contact:new:k}', { newPeople }));
+		await apply(
+			'moment.capture',
+			'b',
+			moment('Met @{contact:new:k} again', { newPeople, replaces: 'a' })
+		);
+		expect(names()).toEqual(['Lea', 'Nora Berg', 'Tom']);
+		expect(bodies()).toHaveLength(1);
+		expect(bodies()[0]).toEndWith(' again');
+	});
+
+	it('replaces the replacement in turn', async () => {
+		await apply('moment.capture', 'a', moment('one'));
+		await apply('moment.capture', 'b', moment('two', { replaces: 'a' }));
+		await apply('moment.capture', 'c', moment('three', { replaces: 'b' }));
+		expect(bodies()).toEqual(['three']);
+	});
+
+	it('still does after the day an undo is offered', async () => {
+		await apply('moment.capture', 'a', moment('Skated'));
+		world.clock.advance(CHANGE_SET_RETENTION_MS + 1);
+		await apply('moment.capture', 'b', moment('Skated far', { replaces: 'a' }));
+		expect(bodies()).toEqual(['Skated far']);
+	});
+
+	it('is refused when a person the first version added can no longer be taken back', async () => {
+		const newPeople = [{ key: 'k', firstName: 'Nora', lastName: 'Berg', description: '' }];
+		await apply('moment.capture', 'a', moment('Met @{contact:new:k}', { newPeople }));
+		world.clock.advance(CHANGE_SET_RETENTION_MS + 1);
+		const again = moment('Met @{contact:new:k} again', { newPeople, replaces: 'a' });
+		expect(await refusal(dispatch('moment.capture', 'b', again))).toMatch(CHANGED);
+		expect(names()).toEqual(['Lea', 'Nora Berg', 'Tom']);
+		expect(bodies()).toHaveLength(1);
+		expect(bodies()[0]).not.toEndWith(' again');
+	});
+
+	it('is refused, with nothing written, when the entry says something else since', async () => {
+		await apply('moment.capture', 'a', moment('Skated'));
+		world.db.update(journalEntry).set({ body: 'Corrected in Stella' }).run();
+		const edit = moment('Skated far', { replaces: 'a' });
+		expect(await refusal(dispatch('moment.capture', 'b', edit))).toMatch(CHANGED);
+		expect(bodies()).toEqual(['Corrected in Stella']);
+	});
+
+	it('keeps the first version when the new text is refused', async () => {
+		await apply('moment.capture', 'a', moment('Skated'));
+		const edit = moment('Skated far', { replaces: 'a', anchorId: 'nobody' });
+		expect(await refusal(dispatch('moment.capture', 'b', edit))).not.toMatch(CHANGED);
+		expect(bodies()).toEqual(['Skated']);
+	});
+
+	it('is added when the first version was removed or never arrived', async () => {
+		await apply('moment.capture', 'a', moment('Skated'));
+		world.db.delete(journalEntry).run();
+		await apply('moment.capture', 'b', moment('Skated far', { replaces: 'a' }));
+		await apply('note.add', 'n', aNote('Plays the cello', { replaces: 'never' }));
+		expect(bodies()).toEqual(['Skated far']);
+		expect(notes()).toHaveLength(1);
+	});
+});
+
+describe('a note that replaces its earlier version', () => {
+	it('leaves one note with the last text, audience and pin', async () => {
+		await apply('note.add', 'a', aNote('Plays the cello'));
+		const last = aNote('Plays the viola', { visibility: 'private', isPinned: true });
+		await apply('note.add', 'b', { ...last, replaces: 'a' });
+		expect(notes()).toMatchObject([
+			{ body: 'Plays the viola', visibility: 'private', isPinned: true }
+		]);
+	});
+
+	it('is refused when the note was edited in Stella since', async () => {
+		await apply('note.add', 'a', aNote('Plays the cello'));
+		const [{ id }] = notes();
+		world.clock.advance(1);
+		await apply('note.edit', 'e', {
+			contactId: 'lea',
+			noteId: id,
+			title: null,
+			body: 'Plays the cello well'
+		});
+		const edit = aNote('Plays the viola', { replaces: 'a' });
+		expect(await refusal(dispatch('note.add', 'b', edit))).toMatch(CHANGED);
+		expect(notes()).toMatchObject([{ body: 'Plays the cello well' }]);
+	});
+
+	it('never touches what another member or another kind of command wrote', async () => {
+		await apply('note.add', 'a', aNote('Plays the cello'));
+		const edit = aNote('Plays the viola', { replaces: 'a' });
+		const other = { ...actor, userId: 'u2' };
+		expect(await refusal(dispatch('note.add', 'b', edit, other))).toMatch(CHANGED);
+		expect(
+			await refusal(dispatch('interaction.log', 'c', call('Cello', { replaces: 'a' })))
+		).toMatch(CHANGED);
+		expect(notes()).toMatchObject([{ body: 'Plays the cello' }]);
+	});
+});
+
+describe('a call that replaces its earlier version', () => {
+	it('leaves one call with the last words, day and audience', async () => {
+		await apply('interaction.log', 'a', call('Birthday'));
+		const last = call('Christmas', { happenedAt: '2026-12-22', visibility: 'private' });
+		await apply('interaction.log', 'b', { ...last, replaces: 'a' });
+		expect(world.db.select().from(interaction).all()).toMatchObject([
+			{ title: 'Christmas', happenedAt: '2026-12-22', visibility: 'private' }
+		]);
+	});
+
+	it('is refused when the call was edited in Stella since', async () => {
+		await apply('interaction.log', 'a', call('Birthday'));
+		world.db
+			.update(interaction)
+			.set({ title: 'Corrected', updatedAt: world.clock.now() + 1 })
+			.where(eq(interaction.contactId, 'lea'))
+			.run();
+		const edit = call('Christmas', { replaces: 'a' });
+		expect(await refusal(dispatch('interaction.log', 'b', edit))).toMatch(CHANGED);
+		expect(world.db.select().from(interaction).all()).toMatchObject([{ title: 'Corrected' }]);
+	});
+});
