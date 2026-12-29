@@ -108,6 +108,22 @@ describe('a moment saved by hand', () => {
 		expect(deleted.toSorted()).toEqual(files.toSorted());
 	});
 
+	it('its photo files go only once the undo is committed, not when it is rolled back', async () => {
+		const { id, setId } = await capture();
+		await attach(id);
+		const before = everything();
+		const inTransaction: boolean[] = [];
+		world.deps.media.delete = async () => void inTransaction.push(world.db.$client.inTransaction);
+		const { markUndone } = world.deps.changeSets;
+		world.deps.changeSets.markUndone = () => Promise.reject(new Error('locked'));
+		await expect(undo(setId)).rejects.toThrow('locked');
+		expect(everything()).toEqual(before);
+		expect(inTransaction).toEqual([]);
+		world.deps.changeSets.markUndone = markUndone;
+		expect(await undo(setId)).toEqual({ status: 'undone', kept: [] });
+		expect(inTransaction).toEqual([false, false]);
+	});
+
 	it('undoing it takes away the person it added', async () => {
 		const before = everything();
 		const { setId } = await capture({ body: 'Met @ZoeBerg', newPeople: ['Zoe Berg'] });
@@ -281,6 +297,24 @@ describe('a moment edited by hand', () => {
 		expect(await pruneChangeSets(world.deps)).toBe(1);
 		expect(deleted.toSorted()).toEqual([gone!.filePath, gone!.thumbPath].toSorted());
 		expect(world.db.select().from(photo).where(eq(photo.id, stays!.id)).all()).toHaveLength(1);
+	});
+
+	it('logs a file the prune cannot delete and goes on with the others', async () => {
+		const { id, entryId } = await capture();
+		await attach(id);
+		const [gone] = everything().photos;
+		await edit(entryId, { dropPhotos: [gone!.id] });
+		world.clock.advance(CHANGE_SET_RETENTION_MS + 1);
+		const cause = new Error('EIO');
+		world.deps.media.delete = async (file) => {
+			if (file === gone!.filePath) throw cause;
+			deleted.push(file);
+		};
+		const logged: unknown[] = [];
+		world.deps.log.error = (...line) => void logged.push(line);
+		expect(await pruneChangeSets(world.deps)).toBe(1);
+		expect(deleted).toEqual([gone!.thumbPath]);
+		expect(logged).toEqual([['deleting a media file failed', { file: gone!.filePath }, cause]]);
 	});
 
 	it('keeps those files while a later set can still bring the photo back', async () => {
