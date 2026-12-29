@@ -207,7 +207,7 @@ describe('a note that replaces its earlier version', () => {
 
 	it('is refused when the note was edited in Stella since', async () => {
 		await apply('note.add', 'a', aNote('Plays the cello'));
-		const [{ id }] = notes();
+		const id = notes()[0]!.id;
 		world.clock.advance(1);
 		await apply('note.edit', 'e', {
 			contactId: 'lea',

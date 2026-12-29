@@ -139,7 +139,7 @@
 	"src/lib/pwa/outbox-photos.test.ts": 3,
 	"src/lib/pwa/outbox-photos.ts": 1,
 	"src/lib/pwa/outbox-schema.test.ts": 6,
-	"src/lib/pwa/outbox.test.ts": 17,
+	"src/lib/pwa/outbox.test.ts": 16,
 	"src/lib/relationships/add-command.ts": 2,
 	"src/lib/relationships/exclusions.test.ts": 3,
 	"src/lib/relationships/lives-at.ts": 2,

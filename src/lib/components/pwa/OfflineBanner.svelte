@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { copyAge } from '#lib/pwa/copy-age.js';
 	import { editedFields } from '#lib/pwa/edited-fields.js';
+	import { outbox } from '#lib/pwa/outbox.svelte.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
 	import { onMount } from 'svelte';
 	import Button from '../ui/Button.svelte';
@@ -19,6 +21,11 @@
 					when: copyAge(i18n, reachability.keptAt, deviceClock.now(), zone)
 				})
 	);
+
+	// This line stands on every page, so here a device store that did not open is asked again (docs/dev/02 §2.18.1).
+	afterNavigate(({ from }) => {
+		if (from) void outbox.pageOpened();
+	});
 
 	const fields = editedFields();
 	/** A field on its way to being edited; a press on a tick box or a file field focuses it too. */

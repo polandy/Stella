@@ -1,3 +1,4 @@
+import * as v from 'valibot';
 import { TranslatableError } from '../../../i18n/translatable';
 import { phrase } from '../../../i18n/phrase';
 import type { CommandPayloads } from '../../../commands/commands';
@@ -29,17 +30,31 @@ export interface ReplaceDeps extends ChangeSetDeps {
 }
 
 type ReplacingType = 'moment.capture' | 'note.add' | 'interaction.log';
+/** Takes back what the earlier command's receipt says it wrote. */
 type TakeBack<T extends ReplacingType> = (
 	deps: ReplaceDeps,
 	actor: CommandActor,
-	written: CommandResults[T],
+	written: unknown,
 	payload: CommandPayloads[T]
 ) => Promise<void>;
+
+const WrittenMoment = v.object({
+	entryId: v.string(),
+	anchorContactId: v.string(),
+	createdContactIds: v.array(v.string()),
+	writtenDigest: v.optional(v.string()),
+	changeSetId: v.optional(v.string())
+});
+const WrittenNote = v.object({ noteId: v.string() });
+const WrittenCall = v.object({ interactionId: v.string() });
 
 const removerOf = (actor: CommandActor) => ({ ...viewerOf(actor), isAdmin: false });
 
 const takeMomentBack: TakeBack<'moment.capture'> = async (deps, actor, written) => {
-	const { changeSetId, entryId, anchorContactId, writtenDigest, createdContactIds } = written;
+	const { changeSetId, entryId, anchorContactId, writtenDigest, createdContactIds } = v.parse(
+		WrittenMoment,
+		written
+	);
 	if (changeSetId) {
 		const undone = await undoChangeSet(deps, actor, { id: changeSetId });
 		if (undone.status === 'undone') {
@@ -58,7 +73,8 @@ const takeMomentBack: TakeBack<'moment.capture'> = async (deps, actor, written) 
 			throw new EarlierVersionChangedError();
 };
 
-const takeNoteBack: TakeBack<'note.add'> = async (deps, actor, { noteId }, { contactId }) => {
+const takeNoteBack: TakeBack<'note.add'> = async (deps, actor, written, { contactId }) => {
+	const { noteId } = v.parse(WrittenNote, written);
 	const all = await deps.notes.notes.listForContactVisibleTo(viewerOf(actor), contactId);
 	const found = all.find(({ id }) => id === noteId);
 	if (!found) return;
@@ -67,12 +83,13 @@ const takeNoteBack: TakeBack<'note.add'> = async (deps, actor, { noteId }, { con
 };
 
 const takeCallBack: TakeBack<'interaction.log'> = async (deps, actor, written, { contactId }) => {
+	const { interactionId } = v.parse(WrittenCall, written);
 	const { interactions } = deps.interactions;
 	const all = await interactions.listForContactVisibleTo(viewerOf(actor), contactId);
-	const found = all.find(({ id }) => id === written.interactionId);
+	const found = all.find(({ id }) => id === interactionId);
 	if (!found) return;
 	if (found.updatedAt !== found.createdAt) throw new EarlierVersionChangedError();
-	await removeInteraction(deps.interactions, removerOf(actor), written.interactionId);
+	await removeInteraction(deps.interactions, removerOf(actor), interactionId);
 };
 
 /** `handlers` as the dispatcher calls them: one whose payload names an earlier version takes its place. */
@@ -88,7 +105,7 @@ export function replacingHandlers(deps: ReplaceDeps, handlers: CommandHandlers):
 				if (earlier) {
 					const isOwn = earlier.memberId === actor.userId && earlier.type === type;
 					if (!isOwn || earlier.status !== 'applied') throw new EarlierVersionChangedError();
-					await takeBack(deps, actor, earlier.result as CommandResults[T], payload);
+					await takeBack(deps, actor, earlier.result, payload);
 				}
 				return handlers[type](actor, payload);
 			});
