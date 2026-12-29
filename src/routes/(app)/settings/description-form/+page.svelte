@@ -71,6 +71,8 @@
 			{t('assistant.form.count', { n: field.length, max: DESCRIPTION_FORM_MAX })}
 			{#if data.isAdmin && card.line}· {t(LINE[card.line])}{/if}
 		</p>
+		<!-- Announces a save (WCAG 4.1.3); the line above would read its count out on every key. -->
+		<p role="status" class="sr-only">{justSaved ? t('assistant.form.saved') : ''}</p>
 		{#if data.isAdmin}
 			<div class="flex flex-wrap justify-end gap-2">
 				<Button

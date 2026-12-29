@@ -55,6 +55,8 @@ test('an admin changes the form, tries it, saves it and goes back to the default
 
 	await save(page).click();
 	await expect(line(page)).toContainText('The form is saved.');
+	// Said to a screen reader too: the line itself holds the count, so it is no live region.
+	await expect(page.getByRole('status').filter({ hasText: 'The form is saved.' })).toHaveCount(1);
 	await page.reload();
 	await appReady(page);
 	await expect(field(page)).toHaveValue(OWN_FORM);
