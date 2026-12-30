@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.38](https://github.com/polandy/Stella/compare/v0.1.37...v0.1.38) (2026-12-30)
+
+
+### Features
+
+* **assistant:** suggest from the gift stock ([#897](https://github.com/polandy/Stella/issues/897)) ([c472250](https://github.com/polandy/Stella/commit/c472250b1928d6ce27da149eca429696bf9dbd4d))
+* **gifts:** pick from the stock on a person's card ([#890](https://github.com/polandy/Stella/issues/890)) ([b862d47](https://github.com/polandy/Stella/commit/b862d479e7f19536954d4500c404d354ede9b9ff))
+* **gifts:** set the giver of an idea for several ([c4f8de4](https://github.com/polandy/Stella/commit/c4f8de419aba6a4fd0761d48061daa9fbfbd5aa2))
+
+
+### Bug Fixes
+
+* **outings:** say when an undo of a kept step comes too late ([#896](https://github.com/polandy/Stella/issues/896)) ([adf7524](https://github.com/polandy/Stella/commit/adf7524d5dca3c3f933c8bbf9cf07b2149e4496a))
+
 ## [0.1.37](https://github.com/polandy/Stella/compare/v0.1.36...v0.1.37) (2026-12-29)
 
 
