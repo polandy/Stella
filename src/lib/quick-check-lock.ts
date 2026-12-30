@@ -11,7 +11,7 @@ const RULES =
 const TEST_SUPPORT =
 	/^src\/lib\/(?:quick-check|pr-check|changed-coverage|types-ratchet|spec-coverage|ci-reuse)[^/]*\.ts$|\/testing\/|fixtures?\b|-(?:preload|testing)\.ts$|\/(?:test|fake)-[^/]*\.ts$|^src\/lib\/design\/css-tokens\.ts$|^e2e\//;
 const SILENCED =
-	/eslint-disable|\/\*\s*eslint\s|prettier-ignore|@ts-(?:ignore|expect-error|nocheck)|\/\/\s*untested:/g;
+	/eslint-disable|\/\*\s*eslint(?=\s)|prettier-ignore|@ts-(?:ignore|expect-error|nocheck)|\/\/\s*untested:/g;
 // A member is `.name` or `['name']`, and may stand on the next line.
 const SWITCHED_OFF =
 	/\b(?:test|it|describe)(?:\s*(?:\??\.\w+|(?:\?\.)?\[\s*(['"`])\w+\1\s*\]))*?\s*(?:\??\.(?:skip|only|todo|skipIf|todoIf|if|failing|fixme)\b|(?:\?\.)?\[\s*(['"`])(?:skip|only|todo|skipIf|todoIf|if|failing|fixme)\2\s*\])|\bx(?:it|test|describe)\b/g;

@@ -160,6 +160,12 @@ describe('lockFailures', () => {
 		expect(written('docs/dev/x.md', 'prettier-ignore', 'eslint-disable')).toEqual([]);
 	});
 
+	it('does not blame the line after an old config comment', () => {
+		const text = '/* eslint\nno-var: 0 */';
+
+		expect(lockFailures([], [{ path: 'src/a.ts', text, lines: [2] }], false, [])).toEqual([]);
+	});
+
 	it('refuses a config comment that begins on the line before', () => {
 		expect(written('src/a.ts', 'run();', '/*', 'eslint no-var: 0 */')).toEqual(['src/a.ts:2']);
 	});
