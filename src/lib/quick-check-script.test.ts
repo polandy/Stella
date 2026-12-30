@@ -9,6 +9,7 @@ import {
 	realpathSync,
 	renameSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -100,7 +101,7 @@ describe('quick-check.ts', () => {
 		const { code, text } = repo.check();
 
 		expect(text).toMatch(
-			/^quick check GREEN: 1 changed file, .*affected\(1\) guards\(1\) coverage/
+			/^quick check GREEN: 1 changed file, .*affected\(2\) guards\(2\) coverage/
 		);
 		expect(text).toContain('NOT checked: the whole unit suite, e2e');
 		expect(text.trim().split('\n')).toHaveLength(1);
@@ -165,6 +166,8 @@ describe('quick-check.ts', () => {
 		const { code, text } = repo.check();
 
 		expect(text).toContain("src/sign.test.ts  Cannot find module './sign'");
+		expect(text).toContain('NOT checked: coverage, e2e');
+		expect(text).not.toContain('the tool failed');
 		expect(code).toBe(1);
 	});
 
@@ -223,6 +226,31 @@ describe('quick-check.ts', () => {
 		expect(text).toContain('NOT FINISHED');
 		expect(text).toContain('lint  timed out');
 		expect(code).not.toBe(0);
+	});
+
+	it('starts no further tool after the time limit', () => {
+		const repo = repository();
+		repo.write(NEXT);
+		repo.tool('svelte-kit', 'trap "" TERM; tail -f /dev/null');
+		repo.tool('svelte-check', 'tail -f /dev/null');
+
+		const { code, text } = repo.check({ QUICK_CHECK_TIMEOUT_MS: '1500' });
+
+		expect(text).toContain('types  timed out');
+		expect(code).toBe(2);
+		expect(existsSync(repo.path('.git/args-svelte-check'))).toBe(false);
+	});
+
+	it('is not finished, rather than red, when the check itself fails', () => {
+		const repo = repository();
+		repo.write(NEXT);
+		symlinkSync('nowhere', repo.path('src/dangling.ts'));
+
+		const { code, text } = repo.check();
+
+		expect(text).toContain('NOT FINISHED');
+		expect(text).toContain('dangling.ts');
+		expect(code).toBe(2);
 	});
 
 	it('is not finished without a merge base, and says how to get one', () => {
@@ -363,6 +391,15 @@ describe('quick-check.ts with STELLA_LOCK_FROM', () => {
 		const sideways = repo.check({ STELLA_LOCK_FROM: ahead });
 		expect(sideways.text).toContain('not an ancestor of HEAD');
 		expect(sideways.code).toBe(1);
+	});
+
+	it('is not blinded by an external diff tool', () => {
+		const repo = locked();
+		repo.git('config', 'diff.external', 'true');
+		repo.write({ 'src/twice.ts': 'export const twice = (n: number) => n * 2; // @ts-ignore\n' });
+		repo.commit('feat: twice');
+
+		expect(repo.judge().text).toContain('lock  src/twice.ts:1');
 	});
 
 	it('changes nothing without the variable', () => {

@@ -412,6 +412,52 @@ A case that needs another season starts from a second clock, not a moved one: a 
 A width check uses `e2e/width.ts` (`atPhoneLooks`, or `expectNoSidewaysScroll` for one look), never a loop of its own. It measures against
 `documentElement.clientWidth`, because under mobile emulation `window.innerWidth` grows with the overflow.
 
+### 8.4.3 The quick check (`bun run verify:changed`)
+
+One command checks what the branch and the working tree changed since the merge base with
+`origin/main`: formatting and lint of the changed files, the types of the whole project (`check` and
+`types:ratchet`), the affected unit tests, the guard tests that read files, and the coverage of
+changed lines. It takes about half a minute and no network. Rules are in `src/lib/quick-check.ts`, the
+running of the tools in `scripts/quick-check.ts`.
+
+- **Exit 0 is green** (or nothing changed), **1 red**, **2 not finished**: a tool crashed or gave no
+  result, 240 seconds passed, there is no merge base, the code changed meanwhile, or another run is in
+  the same checkout. Not finished is never green.
+- **Green does not mean CI passes.** The line names what was not checked: the whole unit suite, e2e,
+  `pr-check`. Affected tests are those that import a changed file (`bun test --changed`); a test that
+  starts a program is run only if its own text shows that it reads files or starts processes.
+- A deleted code file, a migration, `package.json`, the lockfile, a tsconfig, a test preload or a
+  non-code file under `src/` runs the whole suite instead, since no import leads from it to its tests.
+- On red it prints place, cause and the command that runs the one failure alone, cut to 40 lines; the
+  full output is in the file it names. "Not in your diff" marks a failure that may have been there
+  before: then end with `BLOCKED: red before my change` rather than repair foreign files.
+
+**Tests first, then locked.** One author commits the tests, another makes them pass with
+`STELLA_LOCK_FROM=<commit of the tests>` set. The check is then also red, committed or not, for:
+
+- a changed, deleted or renamed test that exists in that commit, and the same for what tests rest on
+  (`testing/` folders, fixtures, preloads, `e2e/`, the Vite and Playwright config, the check's own code);
+- any change to a rule file: the ESLint, Prettier, Bun and TypeScript config, `eslint-rules/`,
+  `scripts/`, `.claude/`, `.github/`, the baselines, `.gitignore`, `CLAUDE.md`, `AGENTS.md`, the scripts of `package.json`;
+- an added `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` or `// untested:`, and a
+  skipped, focused or todo test.
+
+New tests and new helpers stay allowed. So the author of the tests **commits the fakes and fixtures they need
+with them**. Do not merge `main` while locked: it changes tests; lock again from the new commit
+afterwards. A baseline that has to shrink cannot be updated under the lock: end with
+`BLOCKED: baseline must shrink`, and the reviewer commits it.
+
+**The one who starts the task runs the check a last time; this is mandatory**, whatever the worker
+reports, and with the script of a clean checkout of the lock commit, from the worker's worktree:
+
+```
+git worktree add --detach ../stella-lock <commit> && STELLA_LOCK_FROM=<commit> bun ../stella-lock/scripts/quick-check.ts
+```
+
+The lock is a help against mistakes, **not a security boundary**. It does not see a weak assertion, a
+new dependency, or code that recognises its test, and the tools still run from the worker's
+`node_modules`. The reviewer checks the same rules on the diff.
+
 ## 8.5 What is and isn't unit-tested
 
 - **Unit-tested (test-first, always):** access-control/visibility rules, session lifecycle

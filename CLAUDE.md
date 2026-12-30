@@ -31,7 +31,8 @@ suite is the **source of truth**; this file only routes, and every coding agent 
 
 ## Commands
 
-`bun run test` (unit: `bun test src`) · `bun run test:coverage && bun run coverage:changed` (CI
+**`bun run verify:changed`** checks what you changed, in about half a minute; run it before you say done
+(§8.4.3; it is not the whole CI) · `bun run test` (unit: `bun test src`) · `bun run test:coverage && bun run coverage:changed` (CI
 fails a changed line no unit test runs, §8.4) · `bun run test:e2e` (Playwright — the whole suite
 only in CI; a new or changed spec runs alone locally first, `./e2e/run.sh e2e/<spec>.spec.ts`,
 and is pushed once green) · `scripts/ci-failures.sh <PR>` (only the failures of a red run). The
@@ -61,6 +62,9 @@ Bun · SvelteKit (Svelte 5, runes) · SQLite WAL + Drizzle · Tailwind v4 + Catp
 | `src/lib/design/tokens.ts`, `src/app.css` | the token table and its three layers — the only places that build a colour token |
 
 ## Docs index — open the single relevant one
+
+Never open whole, `grep` for the heading: `docs/user/using-stella.md`, the decision log
+(`docs/dev/architecture/4.9-*`), mockup HTML.
 
 All under `docs/dev/` (`docs/user/` holds the user and operator guides).
 `01` vision · `02` features · `03` data-model · `04` architecture · `05` ui-design-system ·

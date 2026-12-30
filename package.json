@@ -25,6 +25,7 @@
 		"test": "bun test src eslint-rules",
 		"test:coverage": "bun test src eslint-rules --coverage --coverage-reporter=lcov --coverage-dir=coverage",
 		"coverage:changed": "bun scripts/changed-coverage.ts",
+		"verify:changed": "bun scripts/quick-check.ts",
 		"pr-check": "./scripts/pr-check.sh",
 		"test:watch": "bun test src eslint-rules --watch",
 		"test:e2e": "./e2e/run.sh",

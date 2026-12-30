@@ -6,6 +6,7 @@ import {
 	formatStep,
 	lintStep,
 	lockFailures,
+	lockStep,
 	parseNameStatus,
 	planFor,
 	render,
@@ -269,6 +270,25 @@ describe('bunTestStep', () => {
 		});
 	});
 
+	// Under load `bun test --parallel` prints an error below the header of another file.
+	it('takes the file from the error, not from the header above it', () => {
+		const step = bunTestStep(
+			'suite',
+			ran(FAILED.replaceAll('.test.ts:\n', '.other.test.ts:\n'), 1),
+			'/repo'
+		);
+
+		expect(step.failures.map((f) => f.where)).toEqual(['src/lib/b.test.ts', 'src/lib/a.test.ts:4']);
+	});
+
+	it('reads a path below a route group', () => {
+		const out = FAILED.replaceAll('src/lib/a.test.ts', 'src/routes/(app)/[id]/a.test.ts');
+
+		expect(bunTestStep('guards', ran(out, 1), '/repo').failures[1]?.where).toBe(
+			'src/routes/(app)/[id]/a.test.ts:4'
+		);
+	});
+
 	it('names a test that failed without an error, such as a timeout', () => {
 		const out = 'src/a.test.ts:\n(fail) waits [5000.00ms]\n\nRan 1 test across 1 file. [5.00s]';
 
@@ -444,6 +464,13 @@ describe('lockFailures', () => {
 	});
 });
 
+describe('lockStep', () => {
+	it('is red for any breach and green for none', () => {
+		expect(lockStep([failure('src/a.test.ts')]).state).toBe('red');
+		expect(lockStep([]).state).toBe('ok');
+	});
+});
+
 describe('render', () => {
 	const ok = (name: string, count?: number): Step => ({ name, state: 'ok', failures: [], count });
 	const red = (name: string, ...failures: Step['failures']): Step => ({
@@ -525,6 +552,13 @@ describe('render', () => {
 		expect(text).toContain('src/other.ts:3 (not in your diff)  wrong');
 		expect(text).toContain('src/a.ts:1  wrong');
 		expect(text).toContain('BLOCKED: red before my change');
+	});
+
+	it('marks a failing guard outside the diff, but not a test the change reaches', () => {
+		const failed = failure('src/other.test.ts:3');
+
+		expect(render([red('guards', failed)], facts)).toContain('(not in your diff)');
+		expect(render([red('affected', failed)], facts)).not.toContain('not in your diff');
 	});
 
 	it('says who shrinks a baseline while locked', () => {
