@@ -8,6 +8,7 @@ import {
 	readdirSync,
 	readFileSync,
 	readlinkSync,
+	realpathSync,
 	rmSync,
 	statSync,
 	writeFileSync
@@ -83,24 +84,22 @@ function lockState(): string {
 }
 
 /** The installed packages and tools by inode, time and size: cheap, and blind to an edit inside a package. */
-function installed(folder = 'node_modules'): string[] {
-	if (!existsSync(folder)) return [];
+function installed(folder = 'node_modules', seen = new Set<string>()): string[] {
+	const list = (path: string) =>
+		existsSync(path) && statSync(path).isDirectory() ? readdirSync(path).sort() : [];
+	if (!existsSync(folder) || seen.has(realpathSync(folder))) return []; // Links may lead in a circle.
+	seen.add(realpathSync(folder));
 	const mark = (path: string) => {
 		const file = existsSync(path) ? statSync(path) : null;
 		return `${path} ${file?.ino} ${file?.mtimeMs} ${file?.size}`;
 	};
-	return readdirSync(folder)
-		.sort()
-		.flatMap((name) => {
-			const path = join(folder, name);
-			if (name === '.bin')
-				return readdirSync(path)
-					.sort()
-					.map((tool) => mark(join(path, tool)));
-			if (name.startsWith('.')) return []; // A tool's own cache.
-			if (name.startsWith('@')) return installed(path);
-			return [mark(join(path, 'package.json')), ...installed(join(path, 'node_modules'))];
-		});
+	return list(folder).flatMap((name) => {
+		const path = join(folder, name);
+		if (name === '.bin') return list(path).map((tool) => mark(join(path, tool)));
+		if (name.startsWith('.')) return []; // A tool's own cache.
+		if (name.startsWith('@')) return installed(path, seen);
+		return [mark(join(path, 'package.json')), ...installed(join(path, 'node_modules'), seen)];
+	});
 }
 
 /** Names the base, the lock, every changed file (documents too, as tests read them) and the install; not what git ignores or is told to skip. */
