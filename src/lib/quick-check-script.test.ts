@@ -300,6 +300,19 @@ describe('quick-check.ts', () => {
 		expect(code).toBe(2);
 	});
 
+	it('finds the untested line of a file git is told not to diff', () => {
+		const repo = repository();
+		repo.write({
+			'.gitattributes': '*.ts -diff\n',
+			'src/sign.ts': `${SIGN}export function unused() {\n\treturn 2;\n}\n`
+		});
+
+		const { code, text } = repo.check();
+
+		expect(text).toContain('no unit test runs changed line');
+		expect(code).toBe(1);
+	});
+
 	it('asks no test for a file that only moved', () => {
 		const repo = repository();
 		repo.write({ 'src/alone.ts': 'export const alone = () => 1;\n' });
@@ -476,6 +489,13 @@ describe('quick-check.ts with STELLA_LOCK_FROM', () => {
 		repo.commit('feat: twice');
 
 		expect(repo.judge().text).toContain('lock  src/twice.ts:1');
+	});
+
+	it('sees an added line of a file git is told not to diff', () => {
+		const repo = locked();
+		repo.write({ '.git/info/attributes': '*.ts -diff\n', 'src/sign.ts': `${SIGN}// @ts-ignore\n` });
+
+		expect(repo.judge().text).toContain('lock  src/sign.ts:2');
 	});
 
 	it('changes nothing without the variable', () => {

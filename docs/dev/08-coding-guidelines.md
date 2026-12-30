@@ -439,7 +439,7 @@ running of the tools in `scripts/quick-check.ts`.
 - a changed, deleted or renamed test that exists in that commit, and the same for what tests rest on
   (`testing/` folders, fixtures, preloads, files named `test-*`, `fake-*` or `*-testing`, `e2e/`, the Vite and Playwright config, the check's own code);
 - any change to a rule file: the ESLint, Prettier, Bun and TypeScript config, `eslint-rules/`,
-  `scripts/`, `.claude/`, `.github/`, the baselines, `.gitignore`, `CLAUDE.md`, `AGENTS.md`
+  `scripts/`, `.claude/`, `.github/`, the baselines, `.gitignore`, `.gitattributes`, `CLAUDE.md`, `AGENTS.md`
   (a config file also below a folder), and `package.json` but for its version and packages;
 - an added `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` or `// untested:`, and a
   skipped, focused or todo test.

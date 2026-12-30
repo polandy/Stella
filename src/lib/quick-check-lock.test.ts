@@ -76,7 +76,10 @@ describe('lockFailures', () => {
 		'src/lib/.gitignore',
 		'src/.editorconfig',
 		'src/prettier.config.js',
-		'src/tsconfig.json'
+		'src/tsconfig.json',
+		'.gitattributes',
+		'src/lib/.gitattributes',
+		'src/lib/package.json'
 	])('refuses the rule file %s, new or changed', (path) => {
 		expect(wheres([{ status: 'A', path }])).toEqual([path]);
 		expect(wheres(changed(path))).toEqual([path]);

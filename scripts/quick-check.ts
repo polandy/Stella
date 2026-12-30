@@ -103,7 +103,9 @@ function contentOf(path: string): string | Buffer {
 
 /** The lines written since the commit; `renames` is `-M` to follow a moved file or `--no-renames`. */
 function writtenSince(commit: string, renames: string): ChangedFile[] {
-	const tracked = addedLines(diff('-U0', renames, '--src-prefix=a/', '--dst-prefix=b/', commit));
+	const tracked = addedLines(
+		diff('-U0', '--text', renames, '--src-prefix=a/', '--dst-prefix=b/', commit)
+	);
 	return [
 		...[...tracked].map(([path, lines]) => ({ path, text: String(contentOf(path)), lines })),
 		...untracked().map((path) => {
