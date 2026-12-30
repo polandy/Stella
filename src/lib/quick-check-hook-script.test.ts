@@ -1,6 +1,7 @@
 // Runs .claude/hooks/quick-check.ts as Claude Code does, in a throwaway repo with a stand-in for the check.
 import { afterAll, describe, expect, it } from 'bun:test';
 import {
+	chmodSync,
 	cpSync,
 	existsSync,
 	mkdirSync,
@@ -162,6 +163,51 @@ describe('the Stop hook', () => {
 
 		expect(s.stop()).toEqual(SILENT);
 		expect(s.runs()).toBe(1);
+	});
+
+	describe('what makes a state another one', () => {
+		/** A session with one more file on main, its own edit found green, and a check that is red from now on. */
+		const greenOnce = () => {
+			const s = session();
+			s.write('src/b.ts', 'export const b = 1;\n');
+			s.commit('chore: b');
+			s.git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+			s.start();
+			s.write('src/b.ts', 'export const b = 2;\n');
+			s.write('src/a-new.ts', EDIT);
+			s.verdict(0);
+			expect(s.stop()).toEqual(SILENT);
+			s.verdict(1);
+			return s;
+		};
+
+		it('is not the order in which git lists new and changed files', () => {
+			const s = greenOnce();
+			s.commit('feat: both');
+
+			expect(s.stop()).toEqual(SILENT);
+			expect(s.runs()).toBe(1);
+		});
+
+		it('is a file that became executable', () => {
+			const s = greenOnce();
+			chmodSync(s.path('src/b.ts'), 0o755);
+
+			expect(s.stop().reason).toContain(RED);
+		});
+
+		it('is a newer main below the same change', () => {
+			const s = greenOnce();
+			s.commit('feat: both');
+			s.git('checkout', '-q', '-b', 'newer', 'origin/main');
+			s.write('src/a.ts', 'export const a = 7;\n');
+			s.commit('feat: by someone else');
+			s.git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+			s.git('checkout', '-q', 'main');
+			s.git('merge', '-q', '--no-edit', 'origin/main');
+
+			expect(s.stop().reason).toContain(RED);
+		});
 	});
 
 	it('does not trust a green from before a document changed, as tests read documents', () => {
@@ -358,6 +404,14 @@ describe('the Stop hook', () => {
 			s.start();
 			writeFileSync(s.file, EDIT);
 			s.gitAt(LATER, s.other, 'commit', '-qam', 'feat: mine');
+
+			expect(s.inside().reason).toContain(RED);
+		});
+
+		it('sees a file deleted there', () => {
+			const s = elsewhere();
+			s.start();
+			rmSync(s.file);
 
 			expect(s.inside().reason).toContain(RED);
 		});
