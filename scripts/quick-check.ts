@@ -1,4 +1,4 @@
-// Checks only what the branch and the working tree changed against origin/main (docs/dev/08 §8.4.3); rules in src/lib/quick-check.ts.
+// Checks only what the branch and the working tree changed against origin/main (docs/dev/08 §8.4.3); rules in src/lib/quick-check.ts and quick-check-lock.ts.
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -21,6 +21,7 @@ import {
 	type ChangedFile
 } from '../src/lib/changed-coverage';
 import * as check from '../src/lib/quick-check';
+import { lockFailures, lockStep } from '../src/lib/quick-check-lock';
 
 const LIMIT_MS = Number(process.env.QUICK_CHECK_TIMEOUT_MS ?? 240_000);
 const lockCommit = process.env.STELLA_LOCK_FROM;
@@ -120,9 +121,7 @@ function stateSince(commit: string): string {
 
 function judgeLock(commit: string): check.Step {
 	const about = (text: string) =>
-		check.lockStep([
-			{ where: 'STELLA_LOCK_FROM', text, alone: `git log -1 ${check.quote(commit)}` }
-		]);
+		lockStep([{ where: 'STELLA_LOCK_FROM', text, alone: `git log -1 ${check.quote(commit)}` }]);
 	const succeeds = (...args: string[]) => Bun.spawnSync(['git', ...args]).exitCode === 0;
 	if (!succeeds('rev-parse', '--verify', '--quiet', '--end-of-options', `${commit}^{commit}`)) {
 		return about(`"${commit}" is not a commit here`);
@@ -134,8 +133,8 @@ function judgeLock(commit: string): check.Step {
 		JSON.stringify({ ...JSON.parse(text), version: 0, dependencies: 0, devDependencies: 0 });
 	const now = existsSync('package.json') ? steering(readFileSync('package.json', 'utf8')) : '';
 	const manifestChanged = now !== steering(git('show', `${commit}:package.json`));
-	return check.lockStep(
-		check.lockFailures(changesSince(commit), writtenSince(commit, '--no-renames'), manifestChanged)
+	return lockStep(
+		lockFailures(changesSince(commit), writtenSince(commit, '--no-renames'), manifestChanged)
 	);
 }
 

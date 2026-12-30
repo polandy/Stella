@@ -418,7 +418,7 @@ One command checks what the branch and the working tree changed since the merge 
 `origin/main`: formatting and lint of the changed files, the types of the whole project (`check` and
 `types:ratchet`), the affected unit tests, the guard tests that read files, and the coverage of
 changed lines. It takes half a minute on an idle
-machine, up to one and a half on a busy one, and no network. Rules are in `src/lib/quick-check.ts`, the
+machine, up to one and a half on a busy one, and no network. Rules are in `src/lib/quick-check.ts` and `quick-check-lock.ts`, the
 running of the tools in `scripts/quick-check.ts`.
 
 - **Exit 0 is green** (or nothing changed), **1 red**, **2 not finished**: a tool crashed or gave no
