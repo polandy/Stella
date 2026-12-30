@@ -86,7 +86,7 @@ function lockState(): string {
 function installed(folder = 'node_modules'): string[] {
 	if (!existsSync(folder)) return [];
 	const mark = (path: string) => {
-		const file = statSync(path, { throwIfNoEntry: false });
+		const file = existsSync(path) ? statSync(path) : null;
 		return `${path} ${file?.ino} ${file?.mtimeMs} ${file?.size}`;
 	};
 	return readdirSync(folder)

@@ -235,10 +235,11 @@ describe('the Stop hook', () => {
 
 	describe('a green under the lock', () => {
 		/** The lock on a second commit, and a green found with it. */
-		const greenLocked = (name: (sha: string) => string) => {
+		const greenLocked = (name: (sha: string) => string, tag?: string) => {
 			const s = session();
 			s.write('src/b.ts', 'export const b = 1;\n');
 			s.commit('test: b');
+			if (tag) s.git('tag', tag);
 			const lock = { STELLA_LOCK_FROM: name(s.git('rev-parse', 'HEAD')) };
 			s.start();
 			s.write('src/a.ts', EDIT);
@@ -254,8 +255,8 @@ describe('the Stop hook', () => {
 		});
 
 		it('ends when the name of the lock means another commit', () => {
-			const s = greenLocked(() => 'v1');
-			s.git('tag', 'v1', 'HEAD~1');
+			const s = greenLocked(() => 'v1', 'v1');
+			s.git('tag', '-f', 'v1', 'HEAD~1');
 
 			expect(s.judge().reason).toContain(RED);
 		});
@@ -312,6 +313,13 @@ describe('the Stop hook', () => {
 			const less = greenInstalled();
 			rmSync(less.path('node_modules/@types'), { recursive: true });
 			expect(less.stop().reason).toContain(RED);
+		});
+
+		it('takes a plain file there for no package', () => {
+			const s = greenInstalled();
+			s.write('node_modules/stray', '1');
+
+			expect(s.stop().reason).toContain(RED);
 		});
 
 		it('holds through what a tool keeps there for itself', () => {
