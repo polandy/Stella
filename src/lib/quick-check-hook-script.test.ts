@@ -323,18 +323,22 @@ describe('the Stop hook', () => {
 			expect(s.stop().reason).toContain(RED);
 		});
 
-		it.each(['node_modules/@stray', 'node_modules/.bin'])('is read with %s as a plain file', (file) => {
-			const s = greenInstalled();
-			rmSync(s.path(file), { recursive: true, force: true });
-			s.write(file, '1');
-			s.write('src/a.ts', 'export const a = 3;\n');
+		it.each(['node_modules/@stray', 'node_modules/.bin'])(
+			'is read with %s as a plain file',
+			(file) => {
+				const s = greenInstalled();
+				rmSync(s.path(file), { recursive: true, force: true });
+				s.write(file, '1');
+				s.write('src/a.ts', 'export const a = 3;\n');
 
-			expect(s.stop().reason).toContain(RED);
-		});
+				expect(s.stop().reason).toContain(RED);
+			}
+		);
 
 		it('is read with links that lead in a circle', () => {
 			const s = greenInstalled();
-			for (const name of ['one', 'two', '@three']) symlinkSync('..', s.path(`node_modules/${name}`));
+			for (const name of ['one', 'two', '@three'])
+				symlinkSync('..', s.path(`node_modules/${name}`));
 
 			expect(s.stop().reason).toContain(RED);
 		});
