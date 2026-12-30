@@ -18,10 +18,12 @@ import {
 	diff,
 	forgetGreen,
 	git,
+	isBehindHead,
 	lockCommit,
 	mergeBase,
 	ownFolder,
 	rememberGreen,
+	resolveCommit,
 	stateKey,
 	untracked
 } from './quick-check-state';
@@ -49,10 +51,10 @@ let timedOut = false;
 const logs: string[] = [];
 
 /** Runs a tool in its own process group, so that the time limit ends its children too. */
-function run(command: string, args: readonly string[]): Promise<check.Ran> {
+function run(command: string, args: readonly string[], extra = {}): Promise<check.Ran> {
 	return new Promise((done) => {
 		if (timedOut) return done({ code: null, out: '', stdout: '', broke: 'timed out' });
-		const env = { ...process.env, NO_COLOR: '1', FORCE_COLOR: undefined };
+		const env = { ...process.env, NO_COLOR: '1', FORCE_COLOR: undefined, ...extra };
 		const child = spawn(command, args, { detached: true, env, stdio: ['ignore', 'pipe', 'pipe'] });
 		const [all, stdout]: [Buffer[], Buffer[]] = [[], []];
 		const end = (code: number | null, broke?: string) => {
@@ -88,23 +90,48 @@ function writtenSince(commit: string, renames: string): ChangedFile[] {
 	];
 }
 
-function judgeLock(commit: string): check.Step {
+function judgeLock(name: string): check.Step {
 	const about = (text: string) =>
-		lockStep([{ where: 'STELLA_LOCK_FROM', text, alone: `git log -1 ${check.quote(commit)}` }]);
-	const succeeds = (...args: string[]) => Bun.spawnSync(['git', ...args]).exitCode === 0;
-	if (!succeeds('rev-parse', '--verify', '--quiet', '--end-of-options', `${commit}^{commit}`)) {
-		return about(`"${commit}" is not a commit here`);
-	}
-	if (!succeeds('merge-base', '--is-ancestor', commit, 'HEAD')) {
-		return about(`"${commit}" is not an ancestor of HEAD`);
-	}
+		lockStep([{ where: 'STELLA_LOCK_FROM', text, alone: `git log -1 ${check.quote(name)}` }]);
+	const commit = resolveCommit(name);
+	if (commit === null) return about(`"${name}" is not a commit here`);
+	if (!isBehindHead(commit)) return about(`"${name}" is not an ancestor of HEAD`);
+	const inTree = git('ls-tree', '-r', '-z', '--name-only', commit).split('\0');
 	const steering = (text: string) =>
 		JSON.stringify({ ...JSON.parse(text), version: 0, dependencies: 0, devDependencies: 0 });
+	const locked = steering(git('show', `${commit}:package.json`));
+
 	const now = existsSync('package.json') ? steering(readFileSync('package.json', 'utf8')) : '';
-	const manifestChanged = now !== steering(git('show', `${commit}:package.json`));
-	return lockStep(
-		lockFailures(changesSince(commit), writtenSince(commit, '--no-renames'), manifestChanged)
+	const written = writtenSince(commit, '--no-renames');
+	const here = lockFailures(changesSince(commit), written, now !== locked, inTree);
+
+	const options = ['--no-renames', '--src-prefix=a/', '--dst-prefix=b/', commit, 'HEAD'];
+	const committed = check.parseNameStatus(diff('--name-status', '-z', ...options));
+	const atHead = (path: string) => git('show', `HEAD:${path}`);
+	const inHead = lockFailures(
+		committed,
+		[...addedLines(diff('-U0', '--text', ...options))].map(([path, lines]) => ({
+			path,
+			text: atHead(path),
+			lines
+		})),
+		committed.some(({ path, status }) => {
+			if (path !== 'package.json') return false;
+			return status === 'D' || steering(atHead(path)) !== locked;
+		}),
+		inTree
 	);
+	const fileOf = ({ where }: check.Failure) => where.replace(/:\d+$/, '');
+	const known = new Set(here.map(fileOf));
+	const onlyThere = inHead.filter((failure) => !known.has(fileOf(failure)));
+	return lockStep([
+		...here,
+		...onlyThere.map((failure) => ({
+			where: failure.where,
+			text: `HEAD: ${failure.text}, and commit that`,
+			alone: failure.alone.replace(' -- ', ' HEAD -- ')
+		}))
+	]);
 }
 
 /** One run per checkout: they would share the coverage report. Returns the holder's pid if there is one. */
@@ -192,7 +219,8 @@ async function testing(suite: boolean, base: string): Promise<check.Step[]> {
 	const guardReport = join(own, 'guards');
 	for (const old of ['coverage', guardReport]) rmSync(join(old, 'lcov.info'), { force: true });
 	const step = async (name: string, ...args: string[]) =>
-		check.bunTestStep(name, await run(process.execPath, ['test', ...args]), root);
+		// In CI mode bun refuses `.only`, which would hide the other tests.
+		check.bunTestStep(name, await run(process.execPath, ['test', ...args], { CI: 'true' }), root);
 	const all = ['src', 'eslint-rules', ...coverageTo('coverage')];
 	const steps = await Promise.all(
 		suite
@@ -222,12 +250,16 @@ function covering(base: string): check.Step {
 	}
 }
 
-function unchecked(suite: boolean, steps: readonly check.Step[]): string {
+function unchecked(
+	suite: boolean,
+	steps: readonly check.Step[],
+	changes: readonly check.Change[]
+): string {
 	const list = Bun.spawnSync(['bash', '.claude/skills/feature-review/affected-specs.sh']);
 	const specs = list.stdout.toString().split('\n').filter(Boolean).length;
 	const e2e = list.exitCode === 0 ? `affected-specs.sh lists ${specs}` : 'affected specs unknown';
 	const coverage = steps.some((step) => step.name === 'coverage') ? '' : 'coverage, ';
-	return `${coverage}${suite ? '' : 'the whole unit suite, '}e2e (${e2e}), pr-check`;
+	return `${coverage}${suite ? '' : 'the whole unit suite, '}e2e (${e2e}), ${['pr-check', ...check.uncheckedJobs(changes)].join(', ')}`;
 }
 
 async function main(): Promise<number> {
@@ -262,7 +294,7 @@ async function main(): Promise<number> {
 	const facts = {
 		diff: changes.map((change) => change.path),
 		locked: lockCommit !== undefined,
-		unchecked: unchecked(plan.suite, steps),
+		unchecked: unchecked(plan.suite, steps, changes),
 		log,
 		seconds: Math.round((performance.now() - started) / 1000)
 	};

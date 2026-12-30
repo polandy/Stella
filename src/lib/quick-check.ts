@@ -47,8 +47,8 @@ export function parseNameStatus(out: string): Change[] {
 }
 
 export const CODE = /\.(?:[cm]?[jt]s|svelte)$/;
-const FORMATTED = /\.(?:[cm]?[jt]s|svelte|css|json|ya?ml|html)$|^\.prettierrc$/;
-const TYPED = /\.(?:[jt]s|svelte|json)$/;
+export const FORMATTED = /\.(?:[cm]?[jt]s|svelte|css|json|ya?ml|html)$|^\.prettierrc$/;
+const TYPED = /\.(?:[jt]s|svelte|json)$|^bun\.lock$/;
 const FORMAT_RULES = /^(?:\.prettierrc|\.prettierignore|bun\.lock)$/;
 const LINT_RULES =
 	/^(?:eslint\.config\.js|eslint-rules\/.*|long-files\.json|comment-style-files\.json|bun\.lock)$/;
@@ -71,6 +71,19 @@ export function planFor(changes: readonly Change[]): Plan {
 		)
 	};
 }
+
+// The CI jobs the quick check leaves out, and the files that decide them.
+const CI_JOBS: readonly (readonly [string, RegExp])[] = [
+	['workflow lint', /^\.github\/|^scripts\/lint-workflows\.sh$/],
+	[
+		'image',
+		/^(?:Dockerfile|\.dockerignore|vite\.config\.ts|bun\.lock|package\.json|scripts\/(?:scan-image|backup|restore|backup-restore-check)\.sh)$/
+	],
+	['dev smoke', /^(?:vite\.config\.ts|bun\.lock|package\.json|scripts\/dev-smoke\.sh)$/]
+];
+
+export const uncheckedJobs = (changes: readonly Change[]): string[] =>
+	CI_JOBS.filter(([, files]) => changes.some(({ path }) => files.test(path))).map(([job]) => job);
 
 export const quote = (path: string) => `'${path.replaceAll("'", `'\\''`)}'`;
 

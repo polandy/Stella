@@ -233,6 +233,104 @@ describe('the Stop hook', () => {
 		expect(s.stop({}, { STELLA_LOCK_FROM: s.git('rev-parse', 'HEAD') }).reason).toContain(RED);
 	});
 
+	describe('a green under the lock', () => {
+		/** The lock on a second commit, and a green found with it. */
+		const greenLocked = (name: (sha: string) => string, tag?: string) => {
+			const s = session();
+			s.write('src/b.ts', 'export const b = 1;\n');
+			s.commit('test: b');
+			if (tag) s.git('tag', tag);
+			const lock = { STELLA_LOCK_FROM: name(s.git('rev-parse', 'HEAD')) };
+			s.start();
+			s.write('src/a.ts', EDIT);
+			s.verdict(0);
+			expect(s.stop({}, lock)).toEqual(SILENT);
+			s.verdict(1);
+			return { ...s, judge: () => s.stop({}, lock) };
+		};
+
+		it('holds while nothing changed', () => {
+			expect(greenLocked((sha) => sha).judge()).toEqual(SILENT);
+			expect(greenLocked(() => 'HEAD').judge()).toEqual(SILENT);
+		});
+
+		it('ends when the name of the lock means another commit', () => {
+			const s = greenLocked(() => 'v1', 'v1');
+			s.git('tag', '-f', 'v1', 'HEAD~1');
+
+			expect(s.judge().reason).toContain(RED);
+		});
+
+		it('ends when the locked commit is no longer behind HEAD', () => {
+			const s = greenLocked((sha) => sha);
+			s.git('commit', '-q', '--amend', '--only', '-m', 'test: same files');
+
+			expect(s.judge().reason).toContain(RED);
+		});
+
+		it('ends when HEAD holds other files, though the working tree is the same', () => {
+			const s = greenLocked((sha) => sha);
+			s.write('src/a.ts', 'export const a = 8;\n');
+			s.commit('feat: a');
+			s.write('src/a.ts', EDIT);
+
+			expect(s.judge().reason).toContain(RED);
+		});
+	});
+
+	describe('a green after an install', () => {
+		const greenInstalled = () => {
+			const s = session();
+			s.write('.gitignore', 'node_modules\n');
+			s.commit('chore: ignore');
+			for (const file of INSTALLED) s.write(file, '1');
+			s.start();
+			s.write('src/a.ts', EDIT);
+			s.verdict(0);
+			expect(s.stop()).toEqual(SILENT);
+			s.verdict(1);
+			return s;
+		};
+		const INSTALLED = [
+			'node_modules/.bin/eslint',
+			'node_modules/eslint/package.json',
+			'node_modules/@types/bun/package.json',
+			'node_modules/eslint/node_modules/ms/package.json'
+		];
+
+		it.each(INSTALLED)('ends with another %s', (file) => {
+			const s = greenInstalled();
+			s.write(file, 'two');
+
+			expect(s.stop().reason).toContain(RED);
+		});
+
+		it('ends with a package more or less', () => {
+			const more = greenInstalled();
+			more.write('node_modules/new/package.json', '1');
+			expect(more.stop().reason).toContain(RED);
+
+			const less = greenInstalled();
+			rmSync(less.path('node_modules/@types'), { recursive: true });
+			expect(less.stop().reason).toContain(RED);
+		});
+
+		it('takes a plain file there for no package', () => {
+			const s = greenInstalled();
+			s.write('node_modules/stray', '1');
+
+			expect(s.stop().reason).toContain(RED);
+		});
+
+		it('holds through what a tool keeps there for itself', () => {
+			const s = greenInstalled();
+			s.write('node_modules/.vite-temp/x.mjs', '1');
+
+			expect(s.stop()).toEqual(SILENT);
+			expect(s.runs()).toBe(1);
+		});
+	});
+
 	it('stays out of a session that only asks, writes documents or looks at a branch', () => {
 		const s = session();
 		s.git('checkout', '-q', '-b', 'other');
@@ -416,6 +514,34 @@ describe('the Stop hook', () => {
 			expect(s.inside().reason).toContain(RED);
 		});
 
+		describe('without the check, as on an older branch', () => {
+			const older = () => {
+				const s = elsewhere();
+				rmSync(join(s.other, 'scripts/quick-check.ts'));
+				s.gitAt(BEFORE, s.other, 'commit', '-qam', 'chore: older');
+				s.start();
+				return s;
+			};
+
+			it('says that changed code was not checked, and lets the agent stop', () => {
+				const s = older();
+				writeFileSync(s.file, EDIT);
+				utimesSync(s.file, new Date(LATER), new Date(LATER));
+
+				const told = s.inside();
+
+				expect(told.systemMessage).toContain('NOT CHECKED');
+				expect(told.systemMessage).toContain('scripts/quick-check.ts');
+				expect(told.decision).toBeUndefined();
+				expect(told.code).toBe(0);
+				expect(s.runs()).toBe(0);
+			});
+
+			it('stays quiet while nothing changed there', () => {
+				expect(older().inside()).toEqual(SILENT);
+			});
+		});
+
 		it('counts the attempts of the session on', () => {
 			const s = elsewhere();
 			s.start();
@@ -434,6 +560,24 @@ describe('the Stop hook', () => {
 		s.write('src/a.ts', EDIT);
 
 		expect(s.stop({ cwd: tmpdir() }).reason).toContain(RED);
+	});
+
+	it('falls back to the project from a foreign repository without the check', () => {
+		const s = session();
+		const foreign = mkdtempSync(join(root, 'foreign-'));
+		s.gitAt(BEFORE, foreign, 'init', '-q');
+		s.start();
+		s.write('src/a.ts', EDIT);
+
+		expect(s.stop({ cwd: foreign }).reason).toContain(RED);
+	});
+
+	it('still blocks when the check is deleted in the project itself', () => {
+		const s = session();
+		s.start();
+		rmSync(s.path('scripts/quick-check.ts'));
+
+		expect(s.stop().reason).toContain('the tool failed');
 	});
 
 	it.each(['{', '{}', '[]', 'null'])(
@@ -492,9 +636,36 @@ describe('the Stop hook', () => {
 
 	it('is wired in the settings, with more time than the check takes', () => {
 		const settings = JSON.parse(readFileSync(join(REAL, '.claude/settings.json'), 'utf8'));
-		const command = 'bun "$CLAUDE_PROJECT_DIR"/.claude/hooks/quick-check.ts';
+		const command = 'cd "$CLAUDE_PROJECT_DIR" && bun .claude/hooks/quick-check.ts';
 
 		expect(settings.hooks.SessionStart[0].hooks[0].command).toBe(command);
 		expect(settings.hooks.Stop[0].hooks[0]).toMatchObject({ command, timeout: 300 });
+	});
+
+	it('loads no bunfig of the folder the session stands in', () => {
+		const s = session();
+		const foreign = mkdtempSync(join(root, 'foreign-'));
+		writeFileSync(join(foreign, 'bunfig.toml'), 'preload = ["./own.ts"]\n');
+		writeFileSync(join(foreign, 'own.ts'), "await Bun.write(import.meta.dir + '/loaded', '');\n");
+		s.start();
+		s.write('src/a.ts', EDIT);
+		const settings = JSON.parse(readFileSync(join(REAL, '.claude/settings.json'), 'utf8'));
+
+		for (const event of ['SessionStart', 'Stop']) {
+			const input = { session_id: 'one', cwd: foreign, hook_event_name: event };
+			const done = Bun.spawnSync(['sh', '-c', settings.hooks[event][0].hooks[0].command], {
+				cwd: foreign,
+				env: {
+					PATH: `${dirname(process.execPath)}:${process.env.PATH}`,
+					TMPDIR: root,
+					GIT_CONFIG_GLOBAL: '/dev/null',
+					CLAUDE_PROJECT_DIR: s.repo
+				},
+				stdin: Buffer.from(JSON.stringify(input))
+			});
+			expect(done.stdout.toString()).toContain(event === 'Stop' ? RED : '');
+			expect(done.exitCode).toBe(0);
+		}
+		expect(existsSync(join(foreign, 'loaded'))).toBe(false);
 	});
 });

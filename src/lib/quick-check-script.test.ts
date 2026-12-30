@@ -139,6 +139,29 @@ describe('quick-check.ts', () => {
 		expect(code).toBe(0);
 	});
 
+	it('refuses a focused test, which would hide the failing one beside it', () => {
+		const repo = repository();
+		repo.write({
+			'src/sign.ts': 'export const sign = (n: number) => n + 1;\n',
+			'src/sign.test.ts': `${testOf('sign', 1)}it.only('y', () => {});\n`
+		});
+
+		const { code, text } = repo.check();
+
+		expect(text).toContain('src/sign.test.ts:6  .only is disabled');
+		expect(code).toBe(1);
+	});
+
+	it('names the CI jobs the changed files belong to as not checked', () => {
+		const repo = repository();
+		repo.write({ ...NEXT, '.github/workflows/ci.yml': 'on: push\n', Dockerfile: 'FROM x\n' });
+
+		const { code, text } = repo.check();
+
+		expect(text).toMatch(/GREEN.* NOT checked: .*pr-check, workflow lint, image\.$/m);
+		expect(code).toBe(0);
+	});
+
 	it('asks for a test for a new file no test loads', () => {
 		const repo = repository();
 		repo.write({ 'src/extra.ts': 'export const extra = () => 1;\n' });
@@ -300,6 +323,18 @@ describe('quick-check.ts', () => {
 		expect(code).toBe(2);
 	});
 
+	it('is not finished when a program becomes a link to its own text', () => {
+		const repo = repository();
+		repo.write({ ...NEXT, 'run.sh': 'Logo.svelte' });
+		chmodSync(repo.path('run.sh'), 0o755);
+		repo.tool('eslint', `ln -sf Logo.svelte run.sh; ${TOOLS.eslint}`);
+
+		const { code, text } = repo.check();
+
+		expect(text).toContain('the code changed during the run');
+		expect(code).toBe(2);
+	});
+
 	it('finds the untested line of a file git is told not to diff', () => {
 		const repo = repository();
 		repo.write({
@@ -392,6 +427,19 @@ describe('the known green state', () => {
 		expect(readFileSync(repo.path(GREEN), 'utf8')).not.toBe(first);
 	});
 
+	it('tells two files from one that holds the text of both', () => {
+		const repo = repository();
+		repo.write({ ...NEXT, p: 'X', q: 'Y' });
+		repo.check();
+		const two = readFileSync(repo.path(GREEN), 'utf8');
+
+		rmSync(repo.path('q'));
+		repo.write({ p: 'X\0q\0' + '0\0Y' });
+		repo.check();
+
+		expect(readFileSync(repo.path(GREEN), 'utf8')).not.toBe(two);
+	});
+
 	it.each(['exit 0', 'kill -9 $$'])('is dropped by a run that does not end green (%s)', (body) => {
 		const repo = repository();
 		repo.write(NEXT);
@@ -436,6 +484,60 @@ describe('quick-check.ts with STELLA_LOCK_FROM', () => {
 		const committed = repo.judge();
 		expect(committed.text).toContain('lock  src/twice.test.ts');
 		expect(committed.code).toBe(1);
+	});
+
+	it('is red for what HEAD holds, though the working tree put it back', () => {
+		const repo = locked();
+		repo.write({
+			'src/twice.test.ts': testOf('twice', 3),
+			'src/sign.ts': `${SIGN}// @ts-ignore\n`,
+			'package.json': '{"version":"1","scripts":{"a":"true"}}'
+		});
+		repo.commit('feat: twice');
+		repo.write({
+			'src/twice.test.ts': testOf('twice', 2),
+			'src/sign.ts': SIGN,
+			'package.json': '{"version":"1","scripts":{"a":"b"}}'
+		});
+
+		const { code, text } = repo.judge();
+
+		expect(text).toContain('lock  src/twice.test.ts  HEAD: ');
+		expect(text).toContain('lock  src/sign.ts:2  HEAD: ');
+		expect(text).toContain('lock  package.json  HEAD: ');
+		expect(text).toContain(`git diff "$STELLA_LOCK_FROM" HEAD -- 'src/twice.test.ts'`);
+		expect(code).toBe(1);
+
+		repo.commit('fix: put it back');
+		expect(repo.judge().code).toBe(0);
+	});
+
+	it('names a breach once that is in HEAD and in the working tree', () => {
+		const repo = locked();
+		repo.write({ 'src/twice.test.ts': `${testOf('twice', 2)}// more\n` });
+		repo.commit('feat: twice');
+
+		expect(repo.judge().text).not.toContain('HEAD: ');
+	});
+
+	it('is red when HEAD has lost package.json', () => {
+		const repo = locked();
+		repo.git('rm', '-q', '--cached', 'package.json');
+		repo.git('commit', '-q', '-m', 'feat: gone');
+
+		expect(repo.judge().text).toContain('lock  package.json  HEAD: ');
+	});
+
+	it('refuses a new file that an import would find instead of a locked fake', () => {
+		const repo = repository();
+		repo.write({ 'src/testing/clock.ts': 'export const now = 1;\n' });
+		const commit = repo.commit('test: clock');
+		repo.write({ 'src/testing/clock.tsx': 'export const now = 2;\n' });
+
+		const { code, text } = repo.check({ STELLA_LOCK_FROM: commit });
+
+		expect(text).toContain('lock  src/testing/clock.tsx');
+		expect(code).toBe(1);
 	});
 
 	it('allows a new test, but not a switched-off one', () => {
