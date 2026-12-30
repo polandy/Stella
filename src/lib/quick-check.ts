@@ -77,7 +77,7 @@ const CI_JOBS: readonly (readonly [string, RegExp])[] = [
 	['workflow lint', /^\.github\/|^scripts\/lint-workflows\.sh$/],
 	[
 		'image',
-		/^(?:Dockerfile|\.dockerignore|bun\.lock|package\.json|scripts\/(?:scan-image|backup|restore|backup-restore-check)\.sh)$/
+		/^(?:Dockerfile|\.dockerignore|vite\.config\.ts|bun\.lock|package\.json|scripts\/(?:scan-image|backup|restore|backup-restore-check)\.sh)$/
 	],
 	['dev smoke', /^(?:vite\.config\.ts|bun\.lock|package\.json|scripts\/dev-smoke\.sh)$/]
 ];

@@ -104,7 +104,7 @@ describe('uncheckedJobs', () => {
 		['.github/workflows/ci.yml', ['workflow lint']],
 		['scripts/lint-workflows.sh', ['workflow lint']],
 		['scripts/dev-smoke.sh', ['dev smoke']],
-		['vite.config.ts', ['dev smoke']],
+		['vite.config.ts', ['image', 'dev smoke']],
 		['Dockerfile', ['image']],
 		['.dockerignore', ['image']],
 		['scripts/scan-image.sh', ['image']],
