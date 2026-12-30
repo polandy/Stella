@@ -5,7 +5,7 @@ import { lockFailures, lockStep } from './quick-check-lock';
 const changed = (...paths: string[]): Change[] => paths.map((path) => ({ status: 'M', path }));
 
 describe('lockFailures', () => {
-	const wheres = (changes: Change[]) => lockFailures(changes, [], false).map((f) => f.where);
+	const wheres = (changes: Change[]) => lockFailures(changes, [], false, []).map((f) => f.where);
 
 	it.each(['M', 'D', 'T'])('refuses status %s on a test of the locked commit', (status) => {
 		expect(wheres([{ status, path: 'src/lib/a.test.ts' }])).toEqual(['src/lib/a.test.ts']);
@@ -79,22 +79,60 @@ describe('lockFailures', () => {
 		'src/tsconfig.json',
 		'.gitattributes',
 		'src/lib/.gitattributes',
-		'src/lib/package.json'
+		'src/lib/package.json',
+		'vite.config.js',
+		'svelte.config.js',
+		'playwright.config.mjs',
+		'package.yaml',
+		'.env.test'
 	])('refuses the rule file %s, new or changed', (path) => {
 		expect(wheres([{ status: 'A', path }])).toEqual([path]);
 		expect(wheres(changed(path))).toEqual([path]);
 	});
 
+	describe('a new file beside locked test support', () => {
+		const LOCKED = [
+			'src/lib/testing/clock.ts',
+			'src/lib/testing/index.ts',
+			'src/lib/fixtures/people.json',
+			'src/lib/plain.ts'
+		];
+		const added = (path: string) =>
+			lockFailures([{ status: 'A', path }], [], false, LOCKED).map((f) => f.where);
+
+		it.each([
+			'src/lib/testing/clock.tsx',
+			'src/lib/testing/clock.js',
+			'src/lib/testing/clock.mts',
+			'src/lib/testing/clock/index.ts',
+			'src/lib/testing.ts',
+			'src/lib/fixtures/people.ts'
+		])('refuses %s, which an import could find instead', (path) => {
+			expect(added(path)).toEqual([path]);
+		});
+
+		it.each([
+			'src/lib/testing/clocks.ts',
+			'src/lib/testing/clock.test.ts',
+			'src/lib/testing/clock.md',
+			'src/lib/other/clock.ts',
+			'src/lib/plain.tsx'
+		])('allows %s', (path) => {
+			expect(added(path)).toEqual([]);
+		});
+	});
+
 	it('refuses package.json only for what steers the tools', () => {
-		expect(lockFailures(changed('package.json'), [], false)).toEqual([]);
-		expect(lockFailures(changed('package.json'), [], true)[0]?.where).toBe('package.json');
+		expect(lockFailures(changed('package.json'), [], false, [])).toEqual([]);
+		expect(lockFailures(changed('package.json'), [], true, [])[0]?.where).toBe('package.json');
 	});
 
 	const written = (path: string, ...lines: string[]) =>
 		lockFailures(
 			[],
 			[{ path, text: lines.join('\n'), lines: lines.map((_, i) => i + 1) }],
-			false
+			false,
+			[]
 		).map((f) => f.where);
 
 	it.each([
@@ -102,9 +140,57 @@ describe('lockFailures', () => {
 		'// @ts-ignore',
 		'// @ts-expect-error wrong',
 		'// @ts-nocheck',
-		'run(); // untested: the browser only'
+		'run(); // untested: the browser only',
+		'/* eslint no-var: "off" */',
+		'/*eslint no-var: 0*/',
+		'// prettier-ignore'
 	])('refuses the added line %s', (line) => {
 		expect(written('src/lib/a.ts', 'const a = 1;', line)).toEqual(['src/lib/a.ts:2']);
+	});
+
+	it.each(['src/a.css', 'src/a.json', 'src/a.yaml', 'src/a.html', 'src/A.svelte'])(
+		'refuses prettier-ignore in %s',
+		(path) => {
+			expect(written(path, 'a', 'prettier-ignore')).toEqual([`${path}:2`]);
+		}
+	);
+
+	it('leaves a comment that only speaks of eslint, and documents, alone', () => {
+		expect(written('src/a.ts', '// eslint finds this', '/* eslintrc */')).toEqual([]);
+		expect(written('docs/dev/x.md', 'prettier-ignore', 'eslint-disable')).toEqual([]);
+	});
+
+	it('refuses a config comment that begins on the line before', () => {
+		expect(written('src/a.ts', 'run();', '/*', 'eslint no-var: 0 */')).toEqual(['src/a.ts:2']);
+	});
+
+	it.each([
+		"test['skip']('x', () => {});",
+		'it["only"]("x", () => {});',
+		'describe[`todo`]("x");',
+		"test.concurrent['skip']('x', () => {});",
+		"test['concurrent'].skip('x', () => {});",
+		"it?.skip('x', () => {});"
+	])('refuses the bracketed or optional %s', (line) => {
+		expect(written('src/lib/new.test.ts', line)).toEqual(['src/lib/new.test.ts:1']);
+	});
+
+	it('refuses a switch over two lines when either line is added', () => {
+		const text = "run();\nit\n\t.skip('x', () => {});\nrun();";
+		const at = (...lines: number[]) =>
+			lockFailures([], [{ path: 'src/a.test.ts', text, lines }], false, []).map((f) => f.where);
+
+		expect(at(1, 2, 3, 4)).toEqual(['src/a.test.ts:2']);
+		expect(at(3)).toEqual(['src/a.test.ts:3']);
+		expect(at(1, 4)).toEqual([]);
+	});
+
+	it('names a line once, and every line that has one', () => {
+		const twice = 'it.skip("x"); it.only("y"); // @ts-ignore';
+		expect(written('src/a.test.ts', twice, '', 'xit("z");')).toEqual([
+			'src/a.test.ts:1',
+			'src/a.test.ts:3'
+		]);
 	});
 
 	it.each([
@@ -126,18 +212,21 @@ describe('lockFailures', () => {
 			written('src/lib/a.ts', 'row.todo.dueOn;', "t('contact.home.only');", 'it.skip();')
 		).toEqual([]);
 		expect(written('src/lib/a.test.ts', 'expect(row.todo.only).toBe(1);')).toEqual([]);
+		expect(written('src/lib/a.test.ts', "it('reads it. only then', f);", "row['only'];")).toEqual(
+			[]
+		);
 	});
 
 	it('judges added lines, not the old ones around them', () => {
 		const text = '// @ts-ignore\nconst a = 1;';
 
-		expect(lockFailures([], [{ path: 'src/a.ts', text, lines: [2] }], false)).toEqual([]);
+		expect(lockFailures([], [{ path: 'src/a.ts', text, lines: [2] }], false, [])).toEqual([]);
 	});
 });
 
 describe('lockStep', () => {
 	it('is red for any breach and green for none', () => {
-		expect(lockStep(lockFailures(changed('src/a.test.ts'), [], false)).state).toBe('red');
+		expect(lockStep(lockFailures(changed('src/a.test.ts'), [], false, [])).state).toBe('red');
 		expect(lockStep([]).state).toBe('ok');
 	});
 });

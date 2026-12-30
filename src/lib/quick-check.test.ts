@@ -10,6 +10,7 @@ import {
 	render,
 	strictStep,
 	typesStep,
+	uncheckedJobs,
 	type Change,
 	type Ran,
 	type Step
@@ -76,7 +77,7 @@ describe('planFor', () => {
 		expect(planFor(changed(path)).suite).toBe(true);
 	});
 
-	it.each(['src/lib/a.js', 'src/lib/a.json', 'vite.config.ts'])(
+	it.each(['src/lib/a.js', 'src/lib/a.json', 'vite.config.ts', 'bun.lock'])(
 		'checks the types for %s',
 		(path) => {
 			expect(planFor(changed(path)).types).toBe(true);
@@ -96,6 +97,32 @@ describe('planFor', () => {
 			expect(planFor(changed(path)).format).toEqual(['.']);
 		}
 	);
+});
+
+describe('uncheckedJobs', () => {
+	it.each([
+		['.github/workflows/ci.yml', ['workflow lint']],
+		['scripts/lint-workflows.sh', ['workflow lint']],
+		['scripts/dev-smoke.sh', ['dev smoke']],
+		['vite.config.ts', ['dev smoke']],
+		['Dockerfile', ['image']],
+		['.dockerignore', ['image']],
+		['scripts/scan-image.sh', ['image']],
+		['scripts/backup-restore-check.sh', ['image']],
+		['scripts/backup.sh', ['image']],
+		['scripts/restore.sh', ['image']],
+		['bun.lock', ['image', 'dev smoke']],
+		['package.json', ['image', 'dev smoke']]
+	])('names for %s the jobs only CI runs', (path, jobs) => {
+		expect(uncheckedJobs(changed(path))).toEqual(jobs);
+	});
+
+	it('names a job once, also for a deleted file, and none for ordinary code', () => {
+		const gone = { status: 'D', path: 'scripts/restore.sh' };
+		expect(uncheckedJobs([...changed('Dockerfile'), gone])).toEqual(['image']);
+		expect(uncheckedJobs(changed('src/lib/a.ts', 'src/lib/package.json', 'docs/x.md'))).toEqual([]);
+		expect(uncheckedJobs([])).toEqual([]);
+	});
 });
 
 describe('formatStep', () => {
