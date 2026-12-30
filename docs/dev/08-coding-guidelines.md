@@ -252,7 +252,8 @@ Vite never reaches it and it is not built.
 `bun run test:e2e` (`e2e/run.sh`) builds the app, starts it on `127.0.0.1:4173` against a
 **fresh** `./data/e2e` database with `SEED_DEMO=true`, and drives it from the pinned
 `mcr.microsoft.com/playwright` image with `--network host`, so the browser build and `TZ` are
-pinned regardless of host. The image tag must match the `@playwright/test` version in `package.json`.
+pinned regardless of host. The image tag must match the `@playwright/test` version in `package.json`
+(`src/playwright-version.test.ts`).
 
 A `setup` project signs in through the one-click demo button once and stores the session; every
 other spec starts from it, which is a page load and a form post saved per test (`signIn()` in
