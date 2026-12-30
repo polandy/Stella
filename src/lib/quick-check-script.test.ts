@@ -296,10 +296,37 @@ describe('quick-check.ts', () => {
 		expect(busy.text).toContain(`another quick check (process ${process.pid}) is running`);
 		expect(busy.code).toBe(2);
 
-		repo.write({ [lock]: String(Bun.spawnSync(['true']).pid) });
-		expect(repo.check().code).toBe(0);
-		expect(existsSync(repo.path(lock))).toBe(false);
+		for (const dead of [String(Bun.spawnSync(['true']).pid), '', 'x']) {
+			repo.write({ [lock]: dead });
+			expect(repo.check().code).toBe(0);
+			expect(existsSync(repo.path(lock))).toBe(false);
+		}
 	});
+
+	it('passes over a repository nested in the checkout, as git does', () => {
+		const repo = repository();
+		repo.write({ ...NEXT, 'nested/a.ts': 'export const a = 1;\n' });
+		repo.git('init', '-q', 'nested');
+
+		expect(repo.check().text).toContain('GREEN: 1 changed file,');
+	});
+
+	it.each(['SIGINT', 'SIGTERM'] as const)(
+		'leaves nothing behind when %s ends it',
+		async (signal) => {
+			const repo = repository();
+			repo.write(NEXT);
+			repo.tool(
+				'eslint',
+				'kill -$SIGNAL $(cat .git/stella-quick-check/running); tail -f /dev/null'
+			);
+
+			const { code } = repo.check({ SIGNAL: signal.slice(3) });
+
+			expect(code).toBe(signal === 'SIGINT' ? 130 : 143);
+			expect(existsSync(repo.path('.git/stella-quick-check/running'))).toBe(false);
+		}
+	);
 });
 
 describe('quick-check.ts with STELLA_LOCK_FROM', () => {

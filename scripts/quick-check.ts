@@ -2,7 +2,7 @@
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { addedLines, type ChangedFile } from '../src/lib/changed-coverage';
@@ -65,8 +65,10 @@ function run(command: string, args: readonly string[]): Promise<check.Ran> {
 
 const tool = (name: string, ...args: string[]) => run(join('node_modules/.bin', name), args);
 
+/** Without nested repositories, which git lists as a folder. */
 function untracked(): string[] {
-	return git('ls-files', '-z', '--others', '--exclude-standard').split('\0').filter(Boolean);
+	const listed = git('ls-files', '-z', '--others', '--exclude-standard').split('\0');
+	return listed.filter((path) => path && !path.endsWith('/'));
 }
 
 /** What differs from the commit, committed or not; a rename is a deletion and an addition. */
@@ -117,18 +119,25 @@ function judgeLock(commit: string): check.Step {
 
 /** One run per checkout: they would share the coverage report. Returns the holder's pid if there is one. */
 function claim(file: string): number | null {
+	const mine = `${file}.${process.pid}`;
+	writeFileSync(mine, String(process.pid));
 	try {
-		writeFileSync(file, String(process.pid), { flag: 'wx' });
-		return null;
+		linkSync(mine, file); // Fails if it exists, and never shows a file without its pid.
 	} catch {
 		const holder = Number(readFileSync(file, 'utf8'));
-		try {
-			process.kill(holder, 0);
-			return holder;
-		} catch {
-			writeFileSync(file, String(process.pid));
-			return null;
-		}
+		if (isAlive(holder)) return holder;
+		writeFileSync(file, String(process.pid));
+	} finally {
+		rmSync(mine);
+	}
+	return null;
+}
+
+function isAlive(pid: number): boolean {
+	try {
+		return pid > 0 && process.kill(pid, 0);
+	} catch {
+		return false;
 	}
 }
 

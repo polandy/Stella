@@ -398,6 +398,10 @@ describe('lockFailures', () => {
 		'src/lib/server/domain/gifts/gifts.fixture.ts',
 		'src/lib/import/fixtures/card.vcf',
 		'src/lib/i18n/test-preload.ts',
+		'src/lib/graph/phone-tree-testing.ts',
+		'src/lib/server/domain/immich/test-library.ts',
+		'src/lib/server/immich/fake-gateway.ts',
+		'src/lib/design/css-tokens.ts',
 		'e2e/app.ts',
 		'vite.config.ts',
 		'playwright.config.ts'

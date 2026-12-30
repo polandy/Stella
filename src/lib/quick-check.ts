@@ -221,7 +221,7 @@ const RULES =
 	/^(?:eslint\.config\.js|(?:eslint-rules|scripts|\.claude|\.github)\/.*|CLAUDE\.md|AGENTS\.md|tsconfig[^/]*\.json|types-baseline\.json|long-files\.json|comment-style-files\.json|bunfig\.toml|\.prettierrc|\.prettierignore|\.gitignore)$/;
 // Not tests, but they decide what a test or this check says.
 const TEST_SUPPORT =
-	/^src\/lib\/(?:quick-check|pr-check|changed-coverage|types-ratchet|spec-coverage|ci-reuse)[^/]*\.ts$|\/testing\/|fixtures?\b|-preload\.ts$|^e2e\/|^(?:vite|playwright)\.config\.ts$/;
+	/^src\/lib\/(?:quick-check|pr-check|changed-coverage|types-ratchet|spec-coverage|ci-reuse)[^/]*\.ts$|\/testing\/|fixtures?\b|-(?:preload|testing)\.ts$|\/(?:test|fake)-[^/]*\.ts$|^src\/lib\/design\/css-tokens\.ts$|^e2e\/|^(?:vite|playwright)\.config\.ts$/;
 const SILENCED = /eslint-disable|@ts-(?:ignore|expect-error|nocheck)|\/\/\s*untested:/;
 const SWITCHED_OFF =
 	/\b(?:test|it|describe)(?:\.\w+)*\.(?:skip|only|todo|skipIf|todoIf|if|failing|fixme)\b/;

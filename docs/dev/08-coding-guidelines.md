@@ -417,7 +417,7 @@ A width check uses `e2e/width.ts` (`atPhoneLooks`, or `expectNoSidewaysScroll` f
 One command checks what the branch and the working tree changed since the merge base with
 `origin/main`: formatting and lint of the changed files, the types of the whole project (`check` and
 `types:ratchet`), the affected unit tests, the guard tests that read files, and the coverage of
-changed lines. It takes about half a minute and no network. Rules are in `src/lib/quick-check.ts`, the
+changed lines. It takes under a minute and no network. Rules are in `src/lib/quick-check.ts`, the
 running of the tools in `scripts/quick-check.ts`.
 
 - **Exit 0 is green** (or nothing changed), **1 red**, **2 not finished**: a tool crashed or gave no
@@ -436,7 +436,7 @@ running of the tools in `scripts/quick-check.ts`.
 `STELLA_LOCK_FROM=<commit of the tests>` set. The check is then also red, committed or not, for:
 
 - a changed, deleted or renamed test that exists in that commit, and the same for what tests rest on
-  (`testing/` folders, fixtures, preloads, `e2e/`, the Vite and Playwright config, the check's own code);
+  (`testing/` folders, fixtures, preloads, files named `test-*`, `fake-*` or `*-testing`, `e2e/`, the Vite and Playwright config, the check's own code);
 - any change to a rule file: the ESLint, Prettier, Bun and TypeScript config, `eslint-rules/`,
   `scripts/`, `.claude/`, `.github/`, the baselines, `.gitignore`, `CLAUDE.md`, `AGENTS.md`, the scripts of `package.json`;
 - an added `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` or `// untested:`, and a
@@ -451,8 +451,10 @@ afterwards. A baseline that has to shrink cannot be updated under the lock: end 
 reports, and with the script of a clean checkout of the lock commit, from the worker's worktree:
 
 ```
-git worktree add --detach ../stella-lock <commit> && STELLA_LOCK_FROM=<commit> bun ../stella-lock/scripts/quick-check.ts
+git worktree add --detach ../stella-lock <commit> && (STELLA_LOCK_FROM=<commit> bun ../stella-lock/scripts/quick-check.ts; code=$?; git worktree remove ../stella-lock; exit $code)
 ```
+
+It is for a POSIX shell; its exit code is that of the check.
 
 The lock is a help against mistakes, **not a security boundary**. It does not see a weak assertion, a
 new dependency, or code that recognises its test, and the tools still run from the worker's
