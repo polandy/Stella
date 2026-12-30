@@ -2,10 +2,24 @@
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	linkSync,
+	lstatSync,
+	mkdirSync,
+	readFileSync,
+	readlinkSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
 import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
-import { addedLines, type ChangedFile } from '../src/lib/changed-coverage';
+import {
+	addedLines,
+	parseLcov,
+	untestedProblems,
+	type ChangedFile
+} from '../src/lib/changed-coverage';
 import * as check from '../src/lib/quick-check';
 
 const LIMIT_MS = Number(process.env.QUICK_CHECK_TIMEOUT_MS ?? 240_000);
@@ -18,7 +32,9 @@ function git(...args: string[]): string {
 	return run.stdout.toString();
 }
 
-const diff = (...args: string[]) => git('diff', '--no-ext-diff', '--no-renames', ...args);
+/** The user's own git settings must not change what is read here. */
+const diff = (...args: string[]) =>
+	git('diff', '--no-ext-diff', '--no-textconv', '--no-color', ...args);
 
 function stop(why: string): never {
 	console.log(`quick check NOT FINISHED, this is not green: ${why}`);
@@ -74,26 +90,31 @@ function untracked(): string[] {
 /** What differs from the commit, committed or not; a rename is a deletion and an addition. */
 function changesSince(commit: string): check.Change[] {
 	return [
-		...check.parseNameStatus(diff('--name-status', '-z', commit)),
+		...check.parseNameStatus(diff('--name-status', '--no-renames', '-z', commit)),
 		...untracked().map((path) => ({ status: 'A', path }))
 	];
 }
 
-function writtenSince(commit: string): ChangedFile[] {
-	const read = (path: string) => readFileSync(path, 'utf8');
-	const tracked = addedLines(diff('-U0', '--src-prefix=a/', '--dst-prefix=b/', commit));
+/** Of a link its target path, as git stores it. */
+function contentOf(path: string): string | Buffer {
+	return lstatSync(path).isSymbolicLink() ? readlinkSync(path) : readFileSync(path);
+}
+
+/** The lines written since the commit; `renames` is `-M` to follow a moved file or `--no-renames`. */
+function writtenSince(commit: string, renames: string): ChangedFile[] {
+	const tracked = addedLines(diff('-U0', renames, '--src-prefix=a/', '--dst-prefix=b/', commit));
 	return [
-		...[...tracked].map(([path, lines]) => ({ path, text: read(path), lines })),
+		...[...tracked].map(([path, lines]) => ({ path, text: String(contentOf(path)), lines })),
 		...untracked().map((path) => {
-			const text = read(path);
+			const text = String(contentOf(path));
 			return { path, text, lines: text.split('\n').map((_, i) => i + 1) };
 		})
 	];
 }
 
 function stateSince(commit: string): string {
-	const hash = createHash('sha256').update(diff('--binary', commit));
-	for (const path of untracked()) hash.update(`\0${path}\0`).update(readFileSync(path));
+	const hash = createHash('sha256').update(diff('--binary', '--no-renames', commit));
+	for (const path of untracked()) hash.update(`\0${path}\0`).update(contentOf(path));
 	return hash.digest('hex');
 }
 
@@ -109,11 +130,12 @@ function judgeLock(commit: string): check.Step {
 	if (!succeeds('merge-base', '--is-ancestor', commit, 'HEAD')) {
 		return about(`"${commit}" is not an ancestor of HEAD`);
 	}
-	const scripts = (text: string) => JSON.stringify(JSON.parse(text).scripts);
-	const now = existsSync('package.json') ? scripts(readFileSync('package.json', 'utf8')) : '';
-	const scriptsChanged = now !== scripts(git('show', `${commit}:package.json`));
+	const steering = (text: string) =>
+		JSON.stringify({ ...JSON.parse(text), version: 0, dependencies: 0, devDependencies: 0 });
+	const now = existsSync('package.json') ? steering(readFileSync('package.json', 'utf8')) : '';
+	const manifestChanged = now !== steering(git('show', `${commit}:package.json`));
 	return check.lockStep(
-		check.lockFailures(changesSince(commit), writtenSince(commit), scriptsChanged)
+		check.lockFailures(changesSince(commit), writtenSince(commit, '--no-renames'), manifestChanged)
 	);
 }
 
@@ -173,6 +195,10 @@ async function linting(files: readonly string[]): Promise<check.Step[]> {
 async function typing(): Promise<check.Step[]> {
 	const sync = await tool('svelte-kit', 'sync');
 	if (sync.code !== 0) return [check.crashed('types', sync)];
+	// The ratchet calls `bunx`, which would fetch a missing tool.
+	if (!existsSync('node_modules/.bin/svelte-check')) {
+		return [check.typesStep(await tool('svelte-check'))];
+	}
 	const options = ['--tsconfig', './tsconfig.json', '--output', 'machine', '--threshold', 'error'];
 	return Promise.all([
 		tool('svelte-check', ...options).then(check.typesStep),
@@ -215,9 +241,17 @@ async function testing(suite: boolean, base: string): Promise<check.Step[]> {
 	}
 	// Failing tests may leave no report; they are what to fix first.
 	if (!existsSync(REPORT) && check.exitCodeOf(steps) === 1) return steps;
-	const script = join(import.meta.dir, 'changed-coverage.ts');
-	const judge = await run(process.execPath, [script, base]);
-	return [...steps, check.coverageStep(judge, lockCommit !== undefined)];
+	return [...steps, covering(base)];
+}
+
+function covering(base: string): check.Step {
+	try {
+		const coverage = parseLcov(readFileSync(REPORT, 'utf8'));
+		const problems = untestedProblems(writtenSince(base, '-M'), coverage);
+		return check.coverageStep(problems, lockCommit !== undefined);
+	} catch (error) {
+		return check.crashed('coverage', { code: 1, out: String(error), stdout: '' });
+	}
 }
 
 function unchecked(suite: boolean, steps: readonly check.Step[]): string {
@@ -275,6 +309,7 @@ process.on('exit', () => {
 	killAll();
 	rmSync(running, { force: true });
 });
+process.on('SIGHUP', () => process.exit(129));
 process.on('SIGINT', () => process.exit(130));
 process.on('SIGTERM', () => process.exit(143));
 setTimeout(() => {

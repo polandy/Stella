@@ -417,7 +417,8 @@ A width check uses `e2e/width.ts` (`atPhoneLooks`, or `expectNoSidewaysScroll` f
 One command checks what the branch and the working tree changed since the merge base with
 `origin/main`: formatting and lint of the changed files, the types of the whole project (`check` and
 `types:ratchet`), the affected unit tests, the guard tests that read files, and the coverage of
-changed lines. It takes under a minute and no network. Rules are in `src/lib/quick-check.ts`, the
+changed lines. It takes half a minute on an idle
+machine, up to one and a half on a busy one, and no network. Rules are in `src/lib/quick-check.ts`, the
 running of the tools in `scripts/quick-check.ts`.
 
 - **Exit 0 is green** (or nothing changed), **1 red**, **2 not finished**: a tool crashed or gave no
@@ -438,7 +439,8 @@ running of the tools in `scripts/quick-check.ts`.
 - a changed, deleted or renamed test that exists in that commit, and the same for what tests rest on
   (`testing/` folders, fixtures, preloads, files named `test-*`, `fake-*` or `*-testing`, `e2e/`, the Vite and Playwright config, the check's own code);
 - any change to a rule file: the ESLint, Prettier, Bun and TypeScript config, `eslint-rules/`,
-  `scripts/`, `.claude/`, `.github/`, the baselines, `.gitignore`, `CLAUDE.md`, `AGENTS.md`, the scripts of `package.json`;
+  `scripts/`, `.claude/`, `.github/`, the baselines, `.gitignore`, `CLAUDE.md`, `AGENTS.md`
+  (a config file also below a folder), and `package.json` but for its version and packages;
 - an added `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` or `// untested:`, and a
   skipped, focused or todo test.
 

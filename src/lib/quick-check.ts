@@ -205,32 +205,35 @@ export function bunTestStep(name: string, ran: Ran, root: string): Step {
 	return verdict(name, ran, name === 'affected' ? count >= 0 : count > 0, failures, count);
 }
 
-export function coverageStep(ran: Ran, locked: boolean): Step {
-	const failures = [
-		...ran.out.matchAll(/^changed-coverage: (.+?): (no unit test runs changed line (\d+).*)$/gm)
-	].map(([, path, text = '', line]) => ({
-		where: `${path}:${line}`,
-		text: locked ? text.replace(/, or mark them `[^`]*`/, '') : text,
-		alone: 'bun run test:coverage && bun run coverage:changed'
-	}));
-	return verdict('coverage', ran, ran.out.includes('changed-coverage: ok'), failures);
+/** Reads the problems of `untestedProblems`. */
+export function coverageStep(problems: readonly string[], locked: boolean): Step {
+	const failures = problems.map((problem) => {
+		const [, path, text = problem, line] = /^(.+?): (.* line (\d+).*)$/.exec(problem) ?? [];
+		return {
+			where: `${path}:${line}`,
+			text: locked ? text.replace(/, or mark them `[^`]*`/, '') : text,
+			alone: 'bun run test:coverage && bun run coverage:changed'
+		};
+	});
+	return { name: 'coverage', state: failures.length > 0 ? 'red' : 'ok', failures };
 }
 
 const TEST = /\.(?:test|spec)\.[jt]s$/;
+// A config file also counts below a folder, where it overrules the one at the root.
 const RULES =
-	/^(?:eslint\.config\.js|(?:eslint-rules|scripts|\.claude|\.github)\/.*|CLAUDE\.md|AGENTS\.md|tsconfig[^/]*\.json|types-baseline\.json|long-files\.json|comment-style-files\.json|bunfig\.toml|\.prettierrc|\.prettierignore|\.gitignore)$/;
+	/^(?:eslint-rules|scripts|\.claude|\.github)\/|^(?:types-baseline|long-files|comment-style-files)\.json$|(?:^|\/)(?:CLAUDE\.md|AGENTS\.md|(?:eslint|prettier)\.config\.[^/]*|tsconfig[^/]*\.json|bunfig\.toml|\.prettierrc[^/]*|\.prettierignore|\.editorconfig|\.gitignore)$/;
 // Not tests, but they decide what a test or this check says.
 const TEST_SUPPORT =
 	/^src\/lib\/(?:quick-check|pr-check|changed-coverage|types-ratchet|spec-coverage|ci-reuse)[^/]*\.ts$|\/testing\/|fixtures?\b|-(?:preload|testing)\.ts$|\/(?:test|fake)-[^/]*\.ts$|^src\/lib\/design\/css-tokens\.ts$|^e2e\/|^(?:vite|playwright)\.config\.ts$/;
 const SILENCED = /eslint-disable|@ts-(?:ignore|expect-error|nocheck)|\/\/\s*untested:/;
 const SWITCHED_OFF =
-	/\b(?:test|it|describe)(?:\.\w+)*\.(?:skip|only|todo|skipIf|todoIf|if|failing|fixme)\b/;
+	/\b(?:test|it|describe)(?:\.\w+)*\.(?:skip|only|todo|skipIf|todoIf|if|failing|fixme)\b|\bx(?:it|test|describe)\b/;
 
 /** The breaches of the lock, from what differs from the locked commit (docs/dev/08 §8.4.3). */
 export function lockFailures(
 	changes: readonly Change[],
 	written: readonly ChangedFile[],
-	scriptsChanged: boolean
+	manifestChanged: boolean
 ): Failure[] {
 	const breach = (where: string, text: string, path: string): Failure => ({
 		where,
@@ -257,10 +260,16 @@ export function lockFailures(
 					breach(`${path}:${number}`, 'switches a check or a test off: fix the cause', path)
 				);
 		});
-	const scripts = scriptsChanged
-		? [breach('package.json', 'its scripts are locked: put them back', 'package.json')]
+	const manifest = manifestChanged
+		? [
+				breach(
+					'package.json',
+					'all but its version and packages is locked: put it back',
+					'package.json'
+				)
+			]
 		: [];
-	return [...files, ...scripts, ...lines];
+	return [...files, ...manifest, ...lines];
 }
 
 export const lockStep = (failures: readonly Failure[]): Step => ({

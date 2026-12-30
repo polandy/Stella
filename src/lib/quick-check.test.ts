@@ -331,10 +331,9 @@ describe('bunTestStep', () => {
 });
 
 describe('coverageStep', () => {
-	const unrun = ran(
-		'changed-coverage: src/a.ts: no unit test runs changed line 3-5, 9; add a test that fails without them, or mark them `// untested: <reason>` (docs/dev/08 §8.4).',
-		1
-	);
+	const unrun = [
+		'src/a.ts: no unit test runs changed line 3-5, 9; add a test that fails without them, or mark them `// untested: <reason>` (docs/dev/08 §8.4).'
+	];
 
 	it('gives the first line no test runs', () => {
 		expect(coverageStep(unrun, false).failures[0]).toMatchObject({
@@ -349,12 +348,8 @@ describe('coverageStep', () => {
 		);
 	});
 
-	it('is green on ok alone, and a crash on anything else', () => {
-		expect(coverageStep(ran('changed-coverage: ok'), false).state).toBe('ok');
-		expect(coverageStep(ran(''), false).state).toBe('crashed');
-		expect(coverageStep(ran('error: the coverage report names no file', 1), false).state).toBe(
-			'crashed'
-		);
+	it('is green without a problem', () => {
+		expect(coverageStep([], false).state).toBe('ok');
 	});
 });
 
@@ -424,13 +419,19 @@ describe('lockFailures', () => {
 		'bunfig.toml',
 		'.prettierrc',
 		'.prettierignore',
-		'.gitignore'
+		'.gitignore',
+		'src/lib/.prettierrc',
+		'src/lib/.prettierignore',
+		'src/lib/.gitignore',
+		'src/.editorconfig',
+		'src/prettier.config.js',
+		'src/tsconfig.json'
 	])('refuses the rule file %s, new or changed', (path) => {
 		expect(wheres([{ status: 'A', path }])).toEqual([path]);
 		expect(wheres(changed(path))).toEqual([path]);
 	});
 
-	it('refuses package.json for its scripts alone', () => {
+	it('refuses package.json only for what steers the tools', () => {
 		expect(lockFailures(changed('package.json'), [], false)).toEqual([]);
 		expect(lockFailures(changed('package.json'), [], true)[0]?.where).toBe('package.json');
 	});
@@ -458,7 +459,10 @@ describe('lockFailures', () => {
 		'describe.todo("x");',
 		'describe.concurrent.skip("x", () => {});',
 		'it.skipIf(true)("x", () => {});',
-		'test.failing("x", () => {});'
+		'test.failing("x", () => {});',
+		'xit("x", () => {});',
+		'xtest.each([1])("x", () => {});',
+		'xdescribe("x", () => {});'
 	])('refuses the switched-off test %s in a new test file', (line) => {
 		expect(written('src/lib/new.test.ts', line)).toEqual(['src/lib/new.test.ts:1']);
 	});

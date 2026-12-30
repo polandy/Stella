@@ -225,7 +225,7 @@ describe('quick-check.ts', () => {
 
 		expect(text).toContain('NOT FINISHED');
 		expect(text).toContain('lint  timed out');
-		expect(code).not.toBe(0);
+		expect(code).toBe(2);
 	});
 
 	it('starts no further tool after the time limit', () => {
@@ -241,16 +241,40 @@ describe('quick-check.ts', () => {
 		expect(existsSync(repo.path('.git/args-svelte-check'))).toBe(false);
 	});
 
-	it('is not finished, rather than red, when the check itself fails', () => {
+	it('reads an untracked link as a link, wherever it leads', () => {
 		const repo = repository();
 		repo.write(NEXT);
-		symlinkSync('nowhere', repo.path('src/dangling.ts'));
+		symlinkSync('src', repo.path('folder-link'));
+		symlinkSync('nowhere', repo.path('dangling-link'));
+
+		expect(repo.check().text).toContain('GREEN: 3 changed files,');
+	});
+
+	it('starts no strict check without svelte-check, as that would fetch one', () => {
+		const repo = repository();
+		repo.write({ ...NEXT, 'scripts/types-ratchet.ts': "await Bun.write('.git/fetched', '');\n" });
+		rmSync(repo.path('node_modules/.bin/svelte-check'));
+
+		expect(repo.check().code).toBe(2);
+		expect(existsSync(repo.path('.git/fetched'))).toBe(false);
+	});
+
+	it.each([
+		['color.diff', 'always'],
+		['color.ui', 'always'],
+		['diff.external', 'true']
+	])('finds the untested line whatever %s says', (key, value) => {
+		const repo = repository();
+		repo.git('config', key, value);
+		repo.write({
+			'src/sign.ts': `${SIGN}export function unused() {\n\treturn 2;\n}\n`
+		});
 
 		const { code, text } = repo.check();
 
-		expect(text).toContain('NOT FINISHED');
-		expect(text).toContain('dangling.ts');
-		expect(code).toBe(2);
+		expect(text).toContain('src/sign.ts:');
+		expect(text).toContain('no unit test runs changed line');
+		expect(code).toBe(1);
 	});
 
 	it('is not finished without a merge base, and says how to get one', () => {
@@ -274,6 +298,16 @@ describe('quick-check.ts', () => {
 		expect(text).toContain('the code changed during the run');
 		expect(text).not.toContain('GREEN');
 		expect(code).toBe(2);
+	});
+
+	it('asks no test for a file that only moved', () => {
+		const repo = repository();
+		repo.write({ 'src/alone.ts': 'export const alone = () => 1;\n' });
+		repo.commit('chore: alone');
+		repo.git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+		repo.git('mv', 'src/alone.ts', 'src/moved.ts');
+
+		expect(repo.check().text).toContain('GREEN');
 	});
 
 	it('does not take the coverage of an earlier run', () => {
@@ -311,22 +345,20 @@ describe('quick-check.ts', () => {
 		expect(repo.check().text).toContain('GREEN: 1 changed file,');
 	});
 
-	it.each(['SIGINT', 'SIGTERM'] as const)(
-		'leaves nothing behind when %s ends it',
-		async (signal) => {
-			const repo = repository();
-			repo.write(NEXT);
-			repo.tool(
-				'eslint',
-				'kill -$SIGNAL $(cat .git/stella-quick-check/running); tail -f /dev/null'
-			);
+	it.each([
+		['HUP', 129],
+		['INT', 130],
+		['TERM', 143]
+	])('leaves nothing behind when SIG%s ends it', (signal, exit) => {
+		const repo = repository();
+		repo.write(NEXT);
+		repo.tool('eslint', 'kill -$SIGNAL $(cat .git/stella-quick-check/running); tail -f /dev/null');
 
-			const { code } = repo.check({ SIGNAL: signal.slice(3) });
+		const { code } = repo.check({ SIGNAL: signal });
 
-			expect(code).toBe(signal === 'SIGINT' ? 130 : 143);
-			expect(existsSync(repo.path('.git/stella-quick-check/running'))).toBe(false);
-		}
-	);
+		expect(code).toBe(exit);
+		expect(existsSync(repo.path('.git/stella-quick-check/running'))).toBe(false);
+	});
 });
 
 describe('quick-check.ts with STELLA_LOCK_FROM', () => {
@@ -386,12 +418,15 @@ describe('quick-check.ts with STELLA_LOCK_FROM', () => {
 		expect(text).not.toContain('untested:');
 	});
 
-	it('tells the scripts of package.json from the rest of it', () => {
+	it('tells the version and packages of package.json from what steers the tools', () => {
 		const repo = locked();
 		repo.write({ 'package.json': '{"version":"2","scripts":{"a":"b"}}' });
 		expect(repo.judge().code).toBe(0);
 
 		repo.write({ 'package.json': '{"version":"1","scripts":{"a":"true"}}' });
+		expect(repo.judge().text).toContain('lock  package.json');
+
+		repo.write({ 'package.json': '{"version":"1","scripts":{"a":"b"},"imports":{"#lib":"./x"}}' });
 		expect(repo.judge().text).toContain('lock  package.json');
 	});
 
@@ -420,9 +455,23 @@ describe('quick-check.ts with STELLA_LOCK_FROM', () => {
 		expect(sideways.code).toBe(1);
 	});
 
-	it('is not blinded by an external diff tool', () => {
+	it('is not finished, rather than red, when the check itself fails', () => {
 		const repo = locked();
-		repo.git('config', 'diff.external', 'true');
+		repo.write({ 'package.json': '{' });
+
+		const { code, text } = repo.judge();
+
+		expect(text).toStartWith('quick check NOT FINISHED');
+		expect(code).toBe(2);
+	});
+
+	it.each([
+		['diff.external', 'true'],
+		['color.diff', 'always'],
+		['color.ui', 'always']
+	])('is not blinded by %s', (key, value) => {
+		const repo = locked();
+		repo.git('config', key, value);
 		repo.write({ 'src/twice.ts': 'export const twice = (n: number) => n * 2; // @ts-ignore\n' });
 		repo.commit('feat: twice');
 
