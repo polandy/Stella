@@ -123,7 +123,8 @@ async function answer(input: Input): Promise<{ block?: string; message?: string 
 	const outcome = rules.beforeRun(now, memory) ?? rules.afterRun(now, memory, check());
 	writeFileSync(file, JSON.stringify({ start, memory: outcome.memory }));
 	const message = [outcome.message, missing].filter(Boolean).join('\n');
-	return { block: outcome.block, message };
+	const block = outcome.block && unchecked ? `Judged in ${judged}. ${outcome.block}` : outcome.block;
+	return { block, message };
 }
 
 /** True once per session: a mark outside the project, which may be what is broken. */
