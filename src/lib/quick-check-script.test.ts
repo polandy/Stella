@@ -374,6 +374,35 @@ describe('quick-check.ts', () => {
 	});
 });
 
+describe('the known green state', () => {
+	const GREEN = '.git/stella-quick-check/green';
+
+	it('is kept for this code alone, through a commit', () => {
+		const repo = repository();
+		repo.write(NEXT);
+		repo.check();
+		const first = readFileSync(repo.path(GREEN), 'utf8');
+
+		repo.commit('feat: next');
+		repo.check();
+		expect(readFileSync(repo.path(GREEN), 'utf8')).toBe(first);
+
+		repo.write({ 'notes.md': '# more\n' });
+		repo.check();
+		expect(readFileSync(repo.path(GREEN), 'utf8')).not.toBe(first);
+	});
+
+	it.each(['exit 0', 'kill -9 $$'])('is dropped by a run that does not end green (%s)', (body) => {
+		const repo = repository();
+		repo.write(NEXT);
+		repo.check();
+		repo.tool('eslint', body);
+		repo.check();
+
+		expect(existsSync(repo.path(GREEN))).toBe(false);
+	});
+});
+
 describe('quick-check.ts with STELLA_LOCK_FROM', () => {
 	const locked = () => {
 		const repo = repository();
