@@ -476,7 +476,7 @@ it going with the failures while the check is red. Rules are in `src/lib/quick-c
 | A subagent or workflow still runs; or a shell command, once this state was found red | lets it wait, and says so |
 | Red | keeps it going; the same state is not run again, but counts as an attempt |
 | Red for the 5th time since the last green, or kept going 15 times in the session | asks for a last message `BLOCKED: quick check red after … attempts, the work goes to Claude`, then always lets it stop |
-| Changed code in a worktree without `scripts/quick-check.ts`, such as an older branch | lets it stop and tells the user "NOT CHECKED" |
+| Changed code in a worktree without `scripts/quick-check.ts`, such as an older branch | tells the user "NOT CHECKED"; from such a worktree the project is judged too, and its red keeps it going |
 | The check crashed | keeps it going once; the next time it lets go with "NOT CHECKED" |
 | The hook itself failed | tells the agent once in a session, then only the user |
 

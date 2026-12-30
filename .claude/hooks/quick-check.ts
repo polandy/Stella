@@ -23,24 +23,25 @@ const CHECK = 'scripts/quick-check.ts';
 // Above the check's own limit of 240 s and below the 300 s in the settings: a hook that times out counts as a pass.
 const LIMIT_MS = 270_000;
 
-/** Goes to the checkout the session stands in, or else to the project; says whether it is a worktree without the check. */
-function enter(cwd: string): { lacksCheck: boolean } {
+/** The checkout to judge, the session's or else the project, and a worktree it stands in that has no check. */
+function folders(cwd: string): { folder: string; unchecked?: string } {
 	const project = process.env.CLAUDE_PROJECT_DIR || cwd;
 	const ask = (folder: string, ...what: string[]) =>
 		Bun.spawnSync(['git', '-C', folder, 'rev-parse', '--path-format=absolute', ...what])
 			.stdout.toString()
 			.trim();
-	const top = ask(cwd, '--show-toplevel');
-	const hasCheck = top !== '' && existsSync(join(top, CHECK));
+	const top = ask(cwd, '--show-toplevel'); // Empty inside a .git folder.
+	if (top !== '' && existsSync(join(top, CHECK))) return { folder: top };
 	const isWorktree =
+		top !== '' &&
 		top !== ask(project, '--show-toplevel') &&
 		ask(cwd, '--git-common-dir') === ask(project, '--git-common-dir');
-	process.chdir(top && (hasCheck || isWorktree) ? top : project);
-	return { lacksCheck: !hasCheck && isWorktree };
+	return { folder: project, unchecked: isWorktree ? top : undefined };
 }
 
 async function answer(input: Input): Promise<{ block?: string; message?: string }> {
-	const { lacksCheck } = enter(input.cwd);
+	const { folder: judged, unchecked } = folders(input.cwd);
+	process.chdir(judged);
 	const state = await import('../../scripts/quick-check-state');
 	const rules = await import('../../src/lib/quick-check-hook');
 
@@ -74,10 +75,11 @@ async function answer(input: Input): Promise<{ block?: string; message?: string 
 		}
 	};
 	const saved = read();
-	const root = process.cwd();
 	if (input.hook_event_name === 'SessionStart') {
 		// `compact` and `resume` arrive with the same id; the beginning stays the beginning.
 		const at = Date.now() / 1000;
+		if (unchecked) process.chdir(unchecked);
+		const root = process.cwd();
 		const start = { at, root, uncommitted: state.hashOf(uncommitted()), reflog: reflog().length };
 		if (!saved) writeFileSync(file, JSON.stringify({ start, memory: rules.FRESH }));
 		return {};
@@ -88,6 +90,7 @@ async function answer(input: Input): Promise<{ block?: string; message?: string 
 		memory: rules.FRESH
 	};
 	const changedHere = () => {
+		const root = process.cwd();
 		const entries = reflog();
 		if (start.root === root) {
 			const added = entries.slice(0, Math.max(0, entries.length - start.reflog));
@@ -98,6 +101,12 @@ async function answer(input: Input): Promise<{ block?: string; message?: string 
 			status === 'D' || lstatSync(path).mtimeMs / 1000 >= start.at;
 		return uncommitted().some(isNew) || entries.some((e) => e.at >= start.at && isOwnCode(e));
 	};
+	let missing: string | undefined;
+	if (unchecked) {
+		process.chdir(unchecked);
+		if (changedHere()) missing = `Quick check: NOT CHECKED, ${process.cwd()} has no ${CHECK}.`;
+		process.chdir(judged);
+	}
 	const key = state.stateKey();
 	const now = {
 		changedCode: changedHere(),
@@ -111,12 +120,11 @@ async function answer(input: Input): Promise<{ block?: string; message?: string 
 		const text = `${ran.stdout.toString()}${ran.stderr.toString()}`.trim().slice(0, 7000);
 		return { code: ran.exitCode, text };
 	};
-	const missing = `Quick check: NOT CHECKED, ${root} has no ${CHECK}.`;
-	const outcome =
-		rules.beforeRun(now, memory) ??
-		(lacksCheck ? { memory, message: missing } : rules.afterRun(now, memory, check()));
+	const outcome = rules.beforeRun(now, memory) ?? rules.afterRun(now, memory, check());
 	writeFileSync(file, JSON.stringify({ start, memory: outcome.memory }));
-	return outcome;
+	const message = [outcome.message, missing].filter(Boolean).join('\n');
+	const block = outcome.block && unchecked ? `Judged in ${judged}. ${outcome.block}` : outcome.block;
+	return { block, message };
 }
 
 /** True once per session: a mark outside the project, which may be what is broken. */
@@ -135,8 +143,11 @@ try {
 	input = JSON.parse(await Bun.stdin.text()) as Input;
 	const { block, message } = await answer(input);
 	// JSON, not exit code 2: that is ignored when the text contains "No such file".
-	if (block) console.log(JSON.stringify({ decision: 'block', reason: block }));
-	else if (message) console.log(JSON.stringify({ systemMessage: message }));
+	const said = {
+		...(block ? { decision: 'block', reason: block } : {}),
+		...(message ? { systemMessage: message } : {})
+	};
+	if (block || message) console.log(JSON.stringify(said));
 } catch (error) {
 	const text = `The Stop hook itself failed, the code is NOT checked: ${error}`;
 	if (input?.hook_event_name === 'Stop' && isFirstFailure(input.session_id)) {
