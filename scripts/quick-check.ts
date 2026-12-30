@@ -156,7 +156,8 @@ async function formatting(files: readonly string[]): Promise<check.Step[]> {
 
 async function linting(files: readonly string[]): Promise<check.Step[]> {
 	if (files.length === 0) return [];
-	const options = ['--quiet', '--no-warn-ignored', '--format', 'json', '--'];
+	// Not `--quiet`: that leaves clean files out of the result, so their count would prove nothing.
+	const options = ['--no-warn-ignored', '--format', 'json', '--'];
 	return [check.lintStep(await tool('eslint', ...options, ...files), root)];
 }
 

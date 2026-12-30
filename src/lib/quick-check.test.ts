@@ -148,7 +148,10 @@ describe('lintStep', () => {
 	});
 
 	it('gives file, line and rule', () => {
-		const out = result([{ line: 7, message: 'No any.', ruleId: 'no-any' }]);
+		const out = result([
+			{ severity: 1, line: 3, message: 'Magic string.', ruleId: 'magic' },
+			{ severity: 2, line: 7, message: 'No any.', ruleId: 'no-any' }
+		]);
 
 		expect(lintStep(ran(out, 1), '/repo')).toMatchObject({
 			state: 'red',
@@ -160,6 +163,12 @@ describe('lintStep', () => {
 				}
 			]
 		});
+	});
+
+	it('does not fail for a warning', () => {
+		const out = result([{ severity: 1, line: 3, message: 'Magic string.', ruleId: 'magic' }]);
+
+		expect(lintStep(ran(out), '/repo').state).toBe('ok');
 	});
 
 	it('is a crash without a readable result, or with a failing exit and no finding', () => {

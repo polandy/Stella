@@ -109,7 +109,8 @@ export function formatStep(ran: Ran): Step {
 
 interface LintResult {
 	filePath: string;
-	messages: { line?: number; message: string; ruleId: string | null }[];
+	/** Severity 2 is an error; warnings do not fail the lint. */
+	messages: { severity: number; line?: number; message: string; ruleId: string | null }[];
 }
 
 function lintResults(json: string): LintResult[] | null {
@@ -124,7 +125,8 @@ export function lintStep(ran: Ran, root: string): Step {
 	const results = lintResults(ran.stdout);
 	const failures = (results ?? []).flatMap(({ filePath, messages }) => {
 		const path = filePath.replace(`${root}/`, '');
-		return messages.map(({ line, message, ruleId }) => ({
+		const errors = messages.filter(({ severity }) => severity === 2);
+		return errors.map(({ line, message, ruleId }) => ({
 			where: `${path}:${line ?? 1}`,
 			text: `${oneLine(message)} (${ruleId ?? 'parser'})`,
 			alone: `bunx eslint --quiet ${quote(path)}`
