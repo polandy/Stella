@@ -570,6 +570,7 @@ describe('the Stop hook', () => {
 
 				expect(red.decision).toBe('block');
 				expect(red.reason).toContain(RED);
+				expect(red.reason).toContain(`Judged in ${s.repo}`);
 				expect(red.systemMessage).toBeUndefined();
 			});
 
@@ -584,6 +585,23 @@ describe('the Stop hook', () => {
 				expect(both.reason).toContain(RED);
 				expect(both.systemMessage).toContain(`NOT CHECKED, ${s.other} has no`);
 				expect(s.runs()).toBe(1);
+			});
+
+			it('tells both that the project was not run and that the code there was not checked', () => {
+				const s = older();
+				s.write('src/a.ts', EDIT);
+				writeFileSync(s.file, EDIT);
+				utimesSync(s.file, new Date(LATER), new Date(LATER));
+
+				const told = s.send(
+					{ hook_event_name: 'Stop', last_assistant_message: 'BLOCKED: which name?' },
+					{},
+					s.other
+				);
+
+				expect(told.systemMessage).toContain('not known to be green');
+				expect(told.systemMessage).toContain('NOT CHECKED');
+				expect(told.decision).toBeUndefined();
 			});
 
 			it('leaves alone what was half done there before a session that began there', () => {
