@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/quick-check.ts"
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun .claude/hooks/quick-check.ts"
           }
         ]
       }
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/quick-check.ts",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun .claude/hooks/quick-check.ts",
             "timeout": 300,
             "statusMessage": "Quick check of the changed code"
           }

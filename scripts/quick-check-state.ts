@@ -1,7 +1,17 @@
 // What a checkout holds, for the quick check and its Stop hook (docs/dev/08 §8.4.3, §8.4.4); all of it reads the current folder.
 
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	lstatSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	readlinkSync,
+	rmSync,
+	statSync,
+	writeFileSync
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseNameStatus, type Change } from '../src/lib/quick-check';
 
@@ -45,17 +55,59 @@ export function mergeBase(): string | null {
 export function hashOf(changes: readonly Change[]): string {
 	const hash = createHash('sha256');
 	for (const { status, path } of [...changes].sort((a, b) => (a.path < b.path ? -1 : 1))) {
-		hash.update(`\0${path}\0`);
-		if (status === 'D') hash.update('deleted');
-		else hash.update(`${lstatSync(path).mode & 0o111}\0`).update(contentOf(path));
+		const file = status === 'D' ? null : lstatSync(path);
+		const kind = !file ? 'deleted' : file.isSymbolicLink() ? 'link' : `file ${file.mode & 0o111}`;
+		const content = Buffer.from(file ? contentOf(path) : '');
+		// With the lengths, no two sets of files give the same bytes.
+		hash.update(`${kind} ${Buffer.byteLength(path)} ${content.length}\0${path}`).update(content);
 	}
 	return hash.digest('hex');
 }
 
-/** Names everything the check judges: the base, the lock and every file, documents too, as tests read them. */
+/** The full id of a commit, or null if there is none of that name. */
+export function resolveCommit(name: string): string | null {
+	const wanted = ['--verify', '--quiet', '--end-of-options', `${name}^{commit}`];
+	const run = Bun.spawnSync(['git', 'rev-parse', ...wanted]);
+	return run.exitCode === 0 ? run.stdout.toString().trim() : null;
+}
+
+export const isBehindHead = (commit: string) =>
+	Bun.spawnSync(['git', 'merge-base', '--is-ancestor', commit, 'HEAD']).exitCode === 0;
+
+/** What the lock judges besides the working tree: the commit meant, and what HEAD holds. */
+function lockState(): string {
+	if (lockCommit === undefined) return '-';
+	const commit = resolveCommit(lockCommit);
+	if (commit === null) return 'unknown';
+	return `${commit} ${isBehindHead(commit)} ${git('rev-parse', 'HEAD^{tree}').trim()}`;
+}
+
+/** The installed packages and tools by inode, time and size: cheap, and blind to an edit inside a package. */
+function installed(folder = 'node_modules'): string[] {
+	if (!existsSync(folder)) return [];
+	const mark = (path: string) => {
+		const file = statSync(path, { throwIfNoEntry: false });
+		return `${path} ${file?.ino} ${file?.mtimeMs} ${file?.size}`;
+	};
+	return readdirSync(folder)
+		.sort()
+		.flatMap((name) => {
+			const path = join(folder, name);
+			if (name === '.bin')
+				return readdirSync(path)
+					.sort()
+					.map((tool) => mark(join(path, tool)));
+			if (name.startsWith('.')) return []; // A tool's own cache.
+			if (name.startsWith('@')) return installed(path);
+			return [mark(join(path, 'package.json')), ...installed(join(path, 'node_modules'))];
+		});
+}
+
+/** Names the base, the lock, every changed file (documents too, as tests read them) and the install; not what git ignores or is told to skip. */
 export function stateKey(): string {
 	const base = mergeBase() ?? 'HEAD';
-	return `${base} ${lockCommit ?? '-'} ${hashOf(changesSince(base))}`;
+	const install = createHash('sha256').update(installed().join('\n')).digest('hex');
+	return `${base} ${lockState()} ${hashOf(changesSince(base))} ${install}`;
 }
 
 /** The check's own folder in the git directory of this worktree. */

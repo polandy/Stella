@@ -425,7 +425,7 @@ running of the tools in `scripts/quick-check.ts`.
   result, 240 seconds passed, there is no merge base, the code changed meanwhile, or another run is in
   the same checkout. Not finished is never green.
 - **Green does not mean CI passes.** The line names what was not checked: the whole unit suite, e2e,
-  `pr-check`. Affected tests are those that import a changed file (`bun test --changed`); a test that
+  `pr-check`, and workflow lint, image and dev smoke when their files changed. Affected tests are those that import a changed file (`bun test --changed`); a test that
   starts a program is run only if its own text shows that it reads files or starts processes.
 - A deleted code file, a migration, `package.json`, the lockfile, a tsconfig, a test preload or a
   non-code file under `src/` runs the whole suite instead, since no import leads from it to its tests.
@@ -434,14 +434,15 @@ running of the tools in `scripts/quick-check.ts`.
   before: then end with `BLOCKED: red before my change` rather than repair foreign files.
 
 **Tests first, then locked.** One author commits the tests, another makes them pass with
-`STELLA_LOCK_FROM=<commit of the tests>` set. The check is then also red, committed or not, for:
+`STELLA_LOCK_FROM=<commit of the tests>` set. The check is then also red, in the working tree or in `HEAD`, for:
 
 - a changed, deleted or renamed test that exists in that commit, and the same for what tests rest on
-  (`testing/` folders, fixtures, preloads, files named `test-*`, `fake-*` or `*-testing`, `e2e/`, the Vite and Playwright config, the check's own code);
-- any change to a rule file: the ESLint, Prettier, Bun and TypeScript config, `eslint-rules/`,
+  (`testing/` folders, fixtures, preloads, files named `test-*`, `fake-*` or `*-testing`, `e2e/`, the check's own code), and a new file
+  that an import could find instead of such support (`clock.tsx` beside `clock.ts`);
+- any change to a rule file: the ESLint, Prettier, Bun, TypeScript, Vite, Svelte and Playwright config, `.env.test`, `eslint-rules/`,
   `scripts/`, `.claude/`, `.github/`, the baselines, `.gitignore`, `.gitattributes`, `CLAUDE.md`, `AGENTS.md`
   (a config file also below a folder), and `package.json` but for its version and packages;
-- an added `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` or `// untested:`, and a
+- an added `eslint-disable`, `/* eslint … */`, `prettier-ignore`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` or `// untested:`, and a
   skipped, focused or todo test.
 
 New tests and new helpers stay allowed. So the author of the tests **commits the fakes and fixtures they need
@@ -475,6 +476,7 @@ it going with the failures while the check is red. Rules are in `src/lib/quick-c
 | A subagent or workflow still runs; or a shell command, once this state was found red | lets it wait, and says so |
 | Red | keeps it going; the same state is not run again, but counts as an attempt |
 | Red for the 5th time since the last green, or kept going 15 times in the session | asks for a last message `BLOCKED: quick check red after … attempts, the work goes to Claude`, then always lets it stop |
+| Changed code in a worktree without `scripts/quick-check.ts`, such as an older branch | lets it stop and tells the user "NOT CHECKED" |
 | The check crashed | keeps it going once; the next time it lets go with "NOT CHECKED" |
 | The hook itself failed | tells the agent once in a session, then only the user |
 
@@ -482,6 +484,8 @@ it going with the failures while the check is red. Rules are in `src/lib/quick-c
   cherry-pick, rebase, revert or `am` since then. Documents do not count, unless the tests are locked.
   In a worktree other than the one the session began in, it is what was written or committed since then;
   a file deleted there counts always.
+- **"Exactly this state"** is the changed files, the merge base, the installed packages and, under the lock, the
+  locked commit and what `HEAD` holds. Files git ignores and an edit inside an installed package are not in it.
 - The start and the attempts are in the git directory, the last green in that of the worktree (`stella-quick-check/`).
   Compacting or resuming a session keeps them; `/clear` begins a new one.
 - An agent that was only to write the tests ends with `BLOCKED: tests ready`. In a checkout shared

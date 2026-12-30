@@ -23,15 +23,24 @@ const CHECK = 'scripts/quick-check.ts';
 // Above the check's own limit of 240 s and below the 300 s in the settings: a hook that times out counts as a pass.
 const LIMIT_MS = 270_000;
 
-/** The checkout the session stands in, or else the one it began in. */
-function enter(cwd: string): void {
-	const found = Bun.spawnSync(['git', '-C', cwd, 'rev-parse', '--show-toplevel']);
-	const top = found.stdout.toString().trim();
-	process.chdir(top && existsSync(join(top, CHECK)) ? top : process.env.CLAUDE_PROJECT_DIR || cwd);
+/** Goes to the checkout the session stands in, or else to the project; says whether it is a worktree without the check. */
+function enter(cwd: string): { lacksCheck: boolean } {
+	const project = process.env.CLAUDE_PROJECT_DIR || cwd;
+	const ask = (folder: string, ...what: string[]) =>
+		Bun.spawnSync(['git', '-C', folder, 'rev-parse', '--path-format=absolute', ...what])
+			.stdout.toString()
+			.trim();
+	const top = ask(cwd, '--show-toplevel');
+	const hasCheck = top !== '' && existsSync(join(top, CHECK));
+	const isWorktree =
+		top !== ask(project, '--show-toplevel') &&
+		ask(cwd, '--git-common-dir') === ask(project, '--git-common-dir');
+	process.chdir(top && (hasCheck || isWorktree) ? top : project);
+	return { lacksCheck: !hasCheck && isWorktree };
 }
 
 async function answer(input: Input): Promise<{ block?: string; message?: string }> {
-	enter(input.cwd);
+	const { lacksCheck } = enter(input.cwd);
 	const state = await import('../../scripts/quick-check-state');
 	const rules = await import('../../src/lib/quick-check-hook');
 
@@ -102,7 +111,10 @@ async function answer(input: Input): Promise<{ block?: string; message?: string 
 		const text = `${ran.stdout.toString()}${ran.stderr.toString()}`.trim().slice(0, 7000);
 		return { code: ran.exitCode, text };
 	};
-	const outcome = rules.beforeRun(now, memory) ?? rules.afterRun(now, memory, check());
+	const missing = `Quick check: NOT CHECKED, ${root} has no ${CHECK}.`;
+	const outcome =
+		rules.beforeRun(now, memory) ??
+		(lacksCheck ? { memory, message: missing } : rules.afterRun(now, memory, check()));
 	writeFileSync(file, JSON.stringify({ start, memory: outcome.memory }));
 	return outcome;
 }
