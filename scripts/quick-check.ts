@@ -1,19 +1,9 @@
 // Checks only what the branch and the working tree changed against origin/main (docs/dev/08 §8.4.3); rules in src/lib/quick-check.ts and quick-check-lock.ts.
 
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import {
-	existsSync,
-	linkSync,
-	lstatSync,
-	mkdirSync,
-	readFileSync,
-	readlinkSync,
-	rmSync,
-	writeFileSync
-} from 'node:fs';
+import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import {
 	addedLines,
 	parseLcov,
@@ -22,20 +12,22 @@ import {
 } from '../src/lib/changed-coverage';
 import * as check from '../src/lib/quick-check';
 import { lockFailures, lockStep } from '../src/lib/quick-check-lock';
+import {
+	changesSince,
+	contentOf,
+	diff,
+	forgetGreen,
+	git,
+	lockCommit,
+	mergeBase,
+	ownFolder,
+	rememberGreen,
+	stateKey,
+	untracked
+} from './quick-check-state';
 
 const LIMIT_MS = Number(process.env.QUICK_CHECK_TIMEOUT_MS ?? 240_000);
-const lockCommit = process.env.STELLA_LOCK_FROM;
 const started = performance.now();
-
-function git(...args: string[]): string {
-	const run = Bun.spawnSync(['git', '-c', 'core.quotepath=false', '--literal-pathspecs', ...args]);
-	if (run.exitCode !== 0) throw new Error(`git ${args[0]}: ${run.stderr.toString().trim()}`);
-	return run.stdout.toString();
-}
-
-/** The user's own git settings must not change what is read here. */
-const diff = (...args: string[]) =>
-	git('diff', '--no-ext-diff', '--no-textconv', '--no-color', ...args);
 
 function stop(why: string): never {
 	console.log(`quick check NOT FINISHED, this is not green: ${why}`);
@@ -82,25 +74,6 @@ function run(command: string, args: readonly string[]): Promise<check.Ran> {
 
 const tool = (name: string, ...args: string[]) => run(join('node_modules/.bin', name), args);
 
-/** Without nested repositories, which git lists as a folder. */
-function untracked(): string[] {
-	const listed = git('ls-files', '-z', '--others', '--exclude-standard').split('\0');
-	return listed.filter((path) => path && !path.endsWith('/'));
-}
-
-/** What differs from the commit, committed or not; a rename is a deletion and an addition. */
-function changesSince(commit: string): check.Change[] {
-	return [
-		...check.parseNameStatus(diff('--name-status', '--no-renames', '-z', commit)),
-		...untracked().map((path) => ({ status: 'A', path }))
-	];
-}
-
-/** Of a link its target path, as git stores it. */
-function contentOf(path: string): string | Buffer {
-	return lstatSync(path).isSymbolicLink() ? readlinkSync(path) : readFileSync(path);
-}
-
 /** The lines written since the commit; `renames` is `-M` to follow a moved file or `--no-renames`. */
 function writtenSince(commit: string, renames: string): ChangedFile[] {
 	const tracked = addedLines(
@@ -113,12 +86,6 @@ function writtenSince(commit: string, renames: string): ChangedFile[] {
 			return { path, text, lines: text.split('\n').map((_, i) => i + 1) };
 		})
 	];
-}
-
-function stateSince(commit: string): string {
-	const hash = createHash('sha256').update(diff('--binary', '--no-renames', commit));
-	for (const path of untracked()) hash.update(`\0${path}\0`).update(contentOf(path));
-	return hash.digest('hex');
 }
 
 function judgeLock(commit: string): check.Step {
@@ -166,7 +133,7 @@ function isAlive(pid: number): boolean {
 
 process.chdir(git('rev-parse', '--show-toplevel').trim());
 const root = process.cwd();
-const own = resolve(git('rev-parse', '--git-path', 'stella-quick-check').trim());
+const own = ownFolder();
 const log = join(own, 'last.log');
 const REPORT = 'coverage/lcov.info';
 const coverageTo = (dir: string) => [
@@ -264,12 +231,10 @@ function unchecked(suite: boolean, steps: readonly check.Step[]): string {
 }
 
 async function main(): Promise<number> {
-	const mergeBase = Bun.spawnSync(['git', 'merge-base', 'origin/main', 'HEAD']);
-	if (mergeBase.exitCode !== 0) {
-		stop('no merge base with origin/main; run `git fetch origin main`');
-	}
-	const base = mergeBase.stdout.toString().trim();
-	const before = stateSince(base);
+	const base = mergeBase();
+	if (base === null) stop('no merge base with origin/main; run `git fetch origin main`');
+	const before = stateKey();
+	forgetGreen();
 	const changes = changesSince(base);
 	const lock = lockCommit === undefined ? [] : [judgeLock(lockCommit)];
 	if (changes.length === 0 && check.exitCodeOf(lock) === 0) {
@@ -289,8 +254,11 @@ async function main(): Promise<number> {
 		).flat()
 	];
 	writeFileSync(log, logs.join('\n'));
-	const moved = stateSince(base) !== before;
-	if (moved && check.exitCodeOf(steps) === 0) stop('the code changed during the run; run it again');
+	const code = check.exitCodeOf(steps);
+	if (code === 0) {
+		if (stateKey() !== before) stop('the code changed during the run; run it again');
+		rememberGreen(before);
+	}
 	const facts = {
 		diff: changes.map((change) => change.path),
 		locked: lockCommit !== undefined,
@@ -299,10 +267,9 @@ async function main(): Promise<number> {
 		seconds: Math.round((performance.now() - started) / 1000)
 	};
 	console.log(check.render(steps, facts));
-	return check.exitCodeOf(steps);
+	return code;
 }
 
-mkdirSync(own, { recursive: true });
 const running = join(own, 'running');
 const holder = claim(running);
 if (holder !== null) stop(`another quick check (process ${holder}) is running here`);

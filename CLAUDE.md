@@ -32,7 +32,8 @@ suite is the **source of truth**; this file only routes, and every coding agent 
 ## Commands
 
 **`bun run verify:changed`** checks what you changed; run it before you say done
-(§8.4.3; it is not the whole CI) · `bun run test` (unit: `bun test src`) · `bun run test:coverage && bun run coverage:changed` (CI
+(§8.4.3; it is not the whole CI). A Stop hook asks for it; to stop without green, end with `BLOCKED: <why>`,
+e.g. `BLOCKED: tests ready` (§8.4.4) · `bun run test` (unit: `bun test src`) · `bun run test:coverage && bun run coverage:changed` (CI
 fails a changed line no unit test runs, §8.4) · `bun run test:e2e` (Playwright — the whole suite
 only in CI; a new or changed spec runs alone locally first, `./e2e/run.sh e2e/<spec>.spec.ts`,
 and is pushed once green) · `scripts/ci-failures.sh <PR>` (only the failures of a red run). The
