@@ -9,6 +9,7 @@ import {
 	readFileSync,
 	realpathSync,
 	rmSync,
+	symlinkSync,
 	utimesSync,
 	writeFileSync
 } from 'node:fs';
@@ -322,6 +323,22 @@ describe('the Stop hook', () => {
 			expect(s.stop().reason).toContain(RED);
 		});
 
+		it.each(['node_modules/@stray', 'node_modules/.bin'])('is read with %s as a plain file', (file) => {
+			const s = greenInstalled();
+			rmSync(s.path(file), { recursive: true, force: true });
+			s.write(file, '1');
+			s.write('src/a.ts', 'export const a = 3;\n');
+
+			expect(s.stop().reason).toContain(RED);
+		});
+
+		it('is read with links that lead in a circle', () => {
+			const s = greenInstalled();
+			for (const name of ['one', 'two', '@three']) symlinkSync('..', s.path(`node_modules/${name}`));
+
+			expect(s.stop().reason).toContain(RED);
+		});
+
 		it('holds through what a tool keeps there for itself', () => {
 			const s = greenInstalled();
 			s.write('node_modules/.vite-temp/x.mjs', '1');
@@ -540,6 +557,43 @@ describe('the Stop hook', () => {
 			it('stays quiet while nothing changed there', () => {
 				expect(older().inside()).toEqual(SILENT);
 			});
+
+			it('still blocks on a red project, though nothing changed there', () => {
+				const s = older();
+				s.write('src/a.ts', EDIT);
+
+				const red = s.inside();
+
+				expect(red.decision).toBe('block');
+				expect(red.reason).toContain(RED);
+				expect(red.systemMessage).toBeUndefined();
+			});
+
+			it('blocks on a red project and says that the changed code there was not checked', () => {
+				const s = older();
+				s.write('src/a.ts', EDIT);
+				writeFileSync(s.file, EDIT);
+				utimesSync(s.file, new Date(LATER), new Date(LATER));
+
+				const both = s.inside();
+
+				expect(both.reason).toContain(RED);
+				expect(both.systemMessage).toContain(`NOT CHECKED, ${s.other} has no`);
+				expect(s.runs()).toBe(1);
+			});
+
+			it('leaves alone what was half done there before a session that began there', () => {
+				const s = older();
+				writeFileSync(s.file, EDIT);
+				const id = { session_id: 'there' };
+				s.send({ ...id, hook_event_name: 'SessionStart' }, {}, s.other);
+				const stop = () =>
+					s.send({ ...id, hook_event_name: 'Stop', last_assistant_message: 'Done.' }, {}, s.other);
+
+				expect(stop()).toEqual(SILENT);
+				writeFileSync(s.file, 'export const a = 4;\n');
+				expect(stop().systemMessage).toContain('NOT CHECKED');
+			});
 		});
 
 		it('counts the attempts of the session on', () => {
@@ -560,6 +614,17 @@ describe('the Stop hook', () => {
 		s.write('src/a.ts', EDIT);
 
 		expect(s.stop({ cwd: tmpdir() }).reason).toContain(RED);
+	});
+
+	it.each(['.git', '.git/refs'])('judges the project while the session stands in %s', (folder) => {
+		const s = session();
+		s.start();
+		s.write('src/a.ts', EDIT);
+
+		const red = s.stop({ cwd: s.path(folder) });
+
+		expect(red.reason).toContain(RED);
+		expect(red.systemMessage).toBeUndefined();
 	});
 
 	it('falls back to the project from a foreign repository without the check', () => {
