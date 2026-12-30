@@ -1,8 +1,8 @@
 // SessionStart remembers where a session began; Stop keeps the agent going until the quick check is green (docs/dev/08 §8.4.4).
 // The project's modules load inside the try: the agent may have broken them.
 
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 interface Input {
@@ -12,6 +12,11 @@ interface Input {
 	stop_hook_active?: boolean;
 	last_assistant_message?: string;
 	background_tasks?: { type: string }[];
+}
+
+interface Session {
+	readonly start: { at: number; root: string; uncommitted: string; reflog: number };
+	readonly memory: import('../../src/lib/quick-check-hook').Memory;
 }
 
 const CHECK = 'scripts/quick-check.ts';
@@ -32,50 +37,61 @@ async function answer(input: Input): Promise<{ block?: string; message?: string 
 
 	const isCode = (path: string) =>
 		state.lockCommit !== undefined || !(path.startsWith('docs/') || path.endsWith('.md'));
-	const uncommitted = () => {
-		const hash = createHash('sha256');
-		for (const { status, path } of state.changesSince('HEAD')) {
-			if (!isCode(path)) continue;
-			hash.update(`\0${path}\0`).update(status === 'D' ? 'deleted' : state.contentOf(path));
-		}
-		return hash.digest('hex');
-	};
+	const uncommitted = () => state.changesSince('HEAD').filter(({ path }) => isCode(path));
+	/** Newest first: commit, second, what was done. */
 	const reflog = () =>
-		state.git('reflog', 'show', '--format=%H %gs', 'HEAD', '--').split('\n').filter(Boolean);
-	const isOwnCode = (entry: string) => {
-		const [commit = '', ...said] = entry.split(' ');
-		if (!rules.isOwnWork(said.join(' '))) return false;
+		state
+			.git('reflog', 'show', '--date=unix', '--format=%H %gd %gs', 'HEAD', '--')
+			.split('\n')
+			.map((line) => /^(\w+) \S*@\{(\d+)\} (.*)$/.exec(line))
+			.flatMap((found) => (found ? [{ commit: found[1]!, at: Number(found[2]), did: found[3]! }] : []));
+	const isOwnCode = ({ commit, did }: { commit: string; did: string }) => {
+		if (!rules.isOwnWork(did)) return false;
 		const paths = state.git('show', '-m', '--format=', '--name-only', '-z', commit).split('\0');
 		return paths.some((path) => path.trim() !== '' && isCode(path.trim()));
 	};
 
-	const file = join(
-		state.ownFolder(),
-		`session-${input.session_id.replaceAll(/[^\w-]/g, '_')}.json`
-	);
-	const read = () => {
+	// In the shared git directory: a session that moves to another worktree keeps its attempts.
+	const shared = state.git('rev-parse', '--path-format=absolute', '--git-common-dir').trim();
+	const folder = join(shared, 'stella-quick-check');
+	mkdirSync(folder, { recursive: true });
+	const file = join(folder, `session-${input.session_id.replaceAll(/[^\w-]/g, '_')}.json`);
+	const read = (): Session | null => {
 		try {
 			const saved = JSON.parse(readFileSync(file, 'utf8'));
-			return typeof saved?.memory?.attempts === 'number' ? saved : null;
+			return typeof saved?.memory?.attempts === 'number' && saved.start ? saved : null;
 		} catch {
 			return null; // Missing or damaged: then all that is there counts as this session's.
 		}
 	};
 	const saved = read();
+	const root = process.cwd();
 	if (input.hook_event_name === 'SessionStart') {
 		// `compact` and `resume` arrive with the same id; the beginning stays the beginning.
-		const start = { uncommitted: uncommitted(), reflog: reflog().length };
+		const at = Date.now() / 1000;
+		const start = { at, root, uncommitted: state.hashOf(uncommitted()), reflog: reflog().length };
 		if (!saved) writeFileSync(file, JSON.stringify({ start, memory: rules.FRESH }));
 		return {};
 	}
 
-	const start = saved?.start ?? { uncommitted: createHash('sha256').digest('hex'), reflog: 0 };
-	const memory = saved?.memory ?? rules.FRESH;
-	const entries = reflog();
-	const added = entries.slice(0, Math.max(0, entries.length - start.reflog));
+	const { start, memory } = saved ?? {
+		start: { at: 0, root: '', uncommitted: '', reflog: 0 },
+		memory: rules.FRESH
+	};
+	const changedHere = () => {
+		const entries = reflog();
+		if (start.root === root) {
+			const added = entries.slice(0, Math.max(0, entries.length - start.reflog));
+			return state.hashOf(uncommitted()) !== start.uncommitted || added.some(isOwnCode);
+		}
+		// Not where the session began, so only the time tells its work from what was there.
+		const isNew = ({ status, path }: { status: string; path: string }) =>
+			status === 'D' || lstatSync(path).mtimeMs / 1000 >= start.at;
+		return uncommitted().some(isNew) || entries.some((e) => e.at >= start.at && isOwnCode(e));
+	};
 	const key = state.stateKey();
 	const now = {
-		changedCode: uncommitted() !== start.uncommitted || added.some(isOwnCode),
+		changedCode: changedHere(),
 		green: state.isKnownGreen(key),
 		state: key,
 		answer: input.last_assistant_message ?? '',
@@ -91,6 +107,17 @@ async function answer(input: Input): Promise<{ block?: string; message?: string 
 	return outcome;
 }
 
+/** True once per session: a mark outside the project, which may be what is broken. */
+function isFirstFailure(session: string): boolean {
+	try {
+		const mark = `stella-stop-hook-failed-${session.replaceAll(/[^\w-]/g, '_')}`;
+		writeFileSync(join(tmpdir(), mark), '', { flag: 'wx' });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 let input: Input | null = null;
 try {
 	input = JSON.parse(await Bun.stdin.text()) as Input;
@@ -100,7 +127,7 @@ try {
 	else if (message) console.log(JSON.stringify({ systemMessage: message }));
 } catch (error) {
 	const text = `The Stop hook itself failed, the code is NOT checked: ${error}`;
-	if (input?.hook_event_name === 'Stop' && !input.stop_hook_active) {
+	if (input?.hook_event_name === 'Stop' && isFirstFailure(input.session_id)) {
 		const reason = `${text}\n\nIf you broke it, repair it; then finish. Otherwise end with \`BLOCKED: Stop hook broken\`.`;
 		console.log(JSON.stringify({ decision: 'block', reason }));
 	} else {

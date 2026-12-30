@@ -8,6 +8,7 @@ import {
 	readFileSync,
 	realpathSync,
 	rmSync,
+	utimesSync,
 	writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,18 +22,23 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 // Counts its runs, then answers what `.git/verdict` says; on green it remembers the state as the real one does.
 const CHECK = `import { appendFileSync, readFileSync } from 'node:fs';
-import { rememberGreen, stateKey } from './quick-check-state';
-appendFileSync('.git/runs', 'x');
-const code = Number(readFileSync('.git/verdict', 'utf8'));
+import { git, rememberGreen, stateKey } from './quick-check-state';
+const dir = git('rev-parse', '--path-format=absolute', '--git-common-dir').trim();
+appendFileSync(dir + '/runs', 'x');
+const code = Number(readFileSync(dir + '/verdict', 'utf8'));
 if (code === 0) rememberGreen(stateKey());
 console.log(['quick check GREEN: ok', 'quick check RED: No such file or directory', 'quick check NOT FINISHED: lint'][code]);
 process.exit(code);
 `;
 
+const BEFORE = '2001-01-01T00:00:00Z';
+const LATER = '2099-01-01T00:00:00Z';
+
 function session() {
 	const repo = mkdtempSync(join(root, 'repo-'));
 	const env: Record<string, string | undefined> = {
 		PATH: process.env.PATH,
+		TMPDIR: root,
 		GIT_CONFIG_GLOBAL: '/dev/null',
 		GIT_AUTHOR_NAME: 't',
 		GIT_AUTHOR_EMAIL: 't@example.org',
@@ -40,11 +46,14 @@ function session() {
 		GIT_COMMITTER_EMAIL: 't@example.org'
 	};
 	const path = (file: string) => join(repo, file);
-	const git = (...args: string[]) => {
-		const done = Bun.spawnSync(['git', ...args], { cwd: repo, env });
+	/** `at` is the time the reflog shows. */
+	const gitAt = (at: string, cwd: string, ...args: string[]) => {
+		const dated = { ...env, GIT_COMMITTER_DATE: at };
+		const done = Bun.spawnSync(['git', ...args], { cwd, env: dated });
 		if (done.exitCode !== 0) throw new Error(done.stderr.toString());
 		return done.stdout.toString().trim();
 	};
+	const git = (...args: string[]) => gitAt(BEFORE, repo, ...args);
 	const write = (file: string, content: string) => {
 		mkdirSync(dirname(path(file)), { recursive: true });
 		writeFileSync(path(file), content);
@@ -97,9 +106,11 @@ function session() {
 	commit('chore: base');
 	git('update-ref', 'refs/remotes/origin/main', 'HEAD');
 	verdict(1);
-	return { repo, path, git, write, commit, verdict, runs, send, start, stop };
+	return { repo, path, git, gitAt, write, commit, verdict, runs, send, start, stop };
 }
 
+// A crash also blocks, so a test of a block names the red.
+const RED = 'quick check RED: No such file or directory';
 const EDIT = 'export const a = 2;\n';
 const SILENT = {
 	code: 0,
@@ -140,6 +151,19 @@ describe('the Stop hook', () => {
 		expect(s.runs()).toBe(1);
 	});
 
+	it('keeps the green of a new file when it is committed', () => {
+		const s = session();
+		s.start();
+		s.write('src/new.ts', EDIT);
+		s.verdict(0);
+		s.stop();
+		s.verdict(1);
+		s.commit('feat: new');
+
+		expect(s.stop()).toEqual(SILENT);
+		expect(s.runs()).toBe(1);
+	});
+
 	it('does not trust a green from before a document changed, as tests read documents', () => {
 		const s = session();
 		s.start();
@@ -149,7 +173,7 @@ describe('the Stop hook', () => {
 		s.write('docs/dev/x.md', '# x\n');
 		s.verdict(1);
 
-		expect(s.stop().decision).toBe('block');
+		expect(s.stop().reason).toContain(RED);
 	});
 
 	it('does not trust a green without the lock once the lock is set', () => {
@@ -160,7 +184,7 @@ describe('the Stop hook', () => {
 		s.stop();
 		s.verdict(1);
 
-		expect(s.stop({}, { STELLA_LOCK_FROM: s.git('rev-parse', 'HEAD') }).decision).toBe('block');
+		expect(s.stop({}, { STELLA_LOCK_FROM: s.git('rev-parse', 'HEAD') }).reason).toContain(RED);
 	});
 
 	it('stays out of a session that only asks, writes documents or looks at a branch', () => {
@@ -187,7 +211,7 @@ describe('the Stop hook', () => {
 		expect(s.stop()).toEqual(SILENT);
 
 		s.write('src/a.ts', 'export const a = 3;\n');
-		expect(s.stop().decision).toBe('block');
+		expect(s.stop().reason).toContain(RED);
 	});
 
 	it('sees work that is already committed', () => {
@@ -196,7 +220,7 @@ describe('the Stop hook', () => {
 		s.write('src/a.ts', EDIT);
 		s.commit('feat: a');
 
-		expect(s.stop().decision).toBe('block');
+		expect(s.stop().reason).toContain(RED);
 	});
 
 	it('counts a rule document as code while the tests are locked', () => {
@@ -206,7 +230,7 @@ describe('the Stop hook', () => {
 		s.write('CLAUDE.md', '# x\n');
 
 		expect(s.stop()).toEqual(SILENT);
-		expect(s.stop({}, lock).decision).toBe('block');
+		expect(s.stop({}, lock).reason).toContain(RED);
 	});
 
 	it.each(['compact', 'resume'])('remembers the start of the session through %s', (source) => {
@@ -215,7 +239,7 @@ describe('the Stop hook', () => {
 		s.write('src/a.ts', EDIT);
 		s.start(source);
 
-		expect(s.stop().decision).toBe('block');
+		expect(s.stop().reason).toContain(RED);
 	});
 
 	it('lets a question through without a run', () => {
@@ -292,19 +316,62 @@ describe('the Stop hook', () => {
 		expect(s.stop().reason).toContain('the tool failed');
 	});
 
-	it('follows the session into another worktree', () => {
-		const s = session();
-		s.start();
-		const other = join(root, `tree-${s.git('rev-parse', '--short', 'HEAD')}-${s.repo.slice(-6)}`);
-		s.git('worktree', 'add', '-q', '--detach', other);
-		const verdict = join(s.path('.git/worktrees'), other.split('/').at(-1) ?? '');
-		expect(existsSync(verdict)).toBe(true);
-		const inside = (over: object = {}) =>
-			s.send({ hook_event_name: 'Stop', last_assistant_message: 'Done.', ...over }, {}, other);
-		expect(inside()).toEqual(SILENT);
+	describe('in another worktree than the session began in', () => {
+		const elsewhere = () => {
+			const s = session();
+			const other = `${s.repo}-other`;
+			s.git('worktree', 'add', '-q', '-b', 'other', other);
+			writeFileSync(join(other, 'src/a.ts'), 'export const a = 9;\n');
+			s.gitAt(BEFORE, other, 'commit', '-qam', 'feat: by someone else');
+			const file = join(other, 'src/a.ts');
+			return {
+				...s,
+				other,
+				file,
+				inside: () =>
+					s.send({ hook_event_name: 'Stop', last_assistant_message: 'Done.' }, {}, other)
+			};
+		};
 
-		writeFileSync(join(other, 'src/a.ts'), EDIT);
-		expect(inside().decision).toBe('block');
+		it('stays quiet about what was there before, committed or not', () => {
+			const s = elsewhere();
+			writeFileSync(s.file, EDIT);
+			utimesSync(s.file, new Date(BEFORE), new Date(BEFORE));
+			s.start();
+
+			expect(s.inside()).toEqual(SILENT);
+			expect(s.runs()).toBe(0);
+		});
+
+		it('sees a file written since', () => {
+			const s = elsewhere();
+			s.start();
+			writeFileSync(s.file, EDIT);
+			utimesSync(s.file, new Date(LATER), new Date(LATER));
+
+			expect(s.inside().reason).toContain(RED);
+			expect(s.runs()).toBe(1);
+		});
+
+		it('sees a commit made since', () => {
+			const s = elsewhere();
+			s.start();
+			writeFileSync(s.file, EDIT);
+			s.gitAt(LATER, s.other, 'commit', '-qam', 'feat: mine');
+
+			expect(s.inside().reason).toContain(RED);
+		});
+
+		it('counts the attempts of the session on', () => {
+			const s = elsewhere();
+			s.start();
+			s.write('src/a.ts', EDIT);
+			for (let i = 1; i <= 4; i++) s.stop();
+			writeFileSync(s.file, EDIT);
+			utimesSync(s.file, new Date(LATER), new Date(LATER));
+
+			expect(s.inside().reason).toContain('Stop fixing');
+		});
 	});
 
 	it('falls back to the project when the session stands outside of it', () => {
@@ -312,7 +379,7 @@ describe('the Stop hook', () => {
 		s.start();
 		s.write('src/a.ts', EDIT);
 
-		expect(s.stop({ cwd: tmpdir() }).decision).toBe('block');
+		expect(s.stop({ cwd: tmpdir() }).reason).toContain(RED);
 	});
 
 	it.each(['{', '{}', '[]', 'null'])(
@@ -323,7 +390,7 @@ describe('the Stop hook', () => {
 			s.write('src/a.ts', EDIT);
 			s.write('.git/stella-quick-check/session-one.json', content);
 
-			expect(s.stop().decision).toBe('block');
+			expect(s.stop().reason).toContain(RED);
 		}
 	);
 
@@ -339,14 +406,27 @@ describe('the Stop hook', () => {
 		s.start();
 		s.write('src/lib/quick-check-hook.ts', 'export const = ;\n');
 
-		const first = s.stop();
+		const id = { session_id: `broken-${s.repo.slice(-6)}` };
+		const first = s.stop(id);
 		expect(first.decision).toBe('block');
 		expect(first.reason).toContain('The Stop hook itself failed');
 
-		const again = s.stop({ stop_hook_active: true });
+		const again = s.stop({ ...id, stop_hook_active: true });
 		expect(again.code).toBe(1);
 		expect(again.decision).toBeUndefined();
 		expect(again.stderr).toContain('The Stop hook itself failed');
+	});
+
+	it('tells the agent once too when it breaks after a block', () => {
+		const s = session();
+		s.start(undefined, `late-${s.repo.slice(-6)}`);
+		s.write('src/a.ts', EDIT);
+		const again = { stop_hook_active: true, session_id: `late-${s.repo.slice(-6)}` };
+		expect(s.stop(again).reason).toContain(RED);
+		s.write('src/lib/quick-check-hook.ts', 'export const = ;\n');
+
+		expect(s.stop(again).reason).toContain('The Stop hook itself failed');
+		expect(s.stop(again).code).toBe(1);
 	});
 
 	it('reports unreadable input instead of blocking on it', () => {

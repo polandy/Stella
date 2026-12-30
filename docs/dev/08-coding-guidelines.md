@@ -476,18 +476,21 @@ it going with the failures while the check is red. Rules are in `src/lib/quick-c
 | Red | keeps it going; the same state is not run again, but counts as an attempt |
 | Red for the 5th time since the last green, or kept going 15 times in the session | asks for a last message `BLOCKED: quick check red after … attempts, the work goes to Claude`, then always lets it stop |
 | The check crashed | keeps it going once; the next time it lets go with "NOT CHECKED" |
-| The hook itself failed | tells the agent once, then the user |
+| The hook itself failed | tells the agent once in a session, then only the user |
 
 - **"Changed code"** is uncommitted code that differs from the start of the session, or a commit, amend,
   cherry-pick, rebase, revert or `am` since then. Documents do not count, unless the tests are locked.
-- The start, the attempts and the last green are in the git directory of the worktree (`stella-quick-check/`).
+  In a worktree other than the one the session began in, it is what was written or committed since then;
+  a file deleted there counts always.
+- The start and the attempts are in the git directory, the last green in that of the worktree (`stella-quick-check/`).
   Compacting or resuming a session keeps them; `/clear` begins a new one.
 - An agent that was only to write the tests ends with `BLOCKED: tests ready`. In a checkout shared
   with another session: `BLOCKED: not my change`.
 - **Every `BLOCKED:` means "not green"** to whoever started the task.
 
 **What it does not cover:** a session that edits a sibling worktree while it stands in another checkout;
-other tools, such as opencode, which have no such hook; an agent that ends with a false `BLOCKED:`; a
+subagents, whose work the session
+that started them answers for; other tools, such as opencode, which have no such hook; an agent that ends with a false `BLOCKED:`; a
 missing `bun`, which Claude Code only reports. So the last run of §8.4.3 stays mandatory.
 
 ## 8.5 What is and isn't unit-tested

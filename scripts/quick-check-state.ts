@@ -41,13 +41,21 @@ export function mergeBase(): string | null {
 	return run.exitCode === 0 ? run.stdout.toString().trim() : null;
 }
 
+/** By content alone, so that adding or committing a file changes nothing. */
+export function hashOf(changes: readonly Change[]): string {
+	const hash = createHash('sha256');
+	for (const { status, path } of [...changes].sort((a, b) => (a.path < b.path ? -1 : 1))) {
+		hash.update(`\0${path}\0`);
+		if (status === 'D') hash.update('deleted');
+		else hash.update(`${lstatSync(path).mode & 0o111}\0`).update(contentOf(path));
+	}
+	return hash.digest('hex');
+}
+
 /** Names everything the check judges: the base, the lock and every file, documents too, as tests read them. */
 export function stateKey(): string {
 	const base = mergeBase() ?? 'HEAD';
-	const hash = createHash('sha256').update(`${base}\0${lockCommit ?? ''}\0`);
-	hash.update(diff('--binary', '--no-renames', base));
-	for (const path of untracked()) hash.update(`\0${path}\0`).update(contentOf(path));
-	return hash.digest('hex');
+	return `${base} ${lockCommit ?? '-'} ${hashOf(changesSince(base))}`;
 }
 
 /** The check's own folder in the git directory of this worktree. */

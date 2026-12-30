@@ -47,9 +47,9 @@ export function isBlockedAnswer(answer: string): boolean {
 	return MARK.test(text) || end.split('\n').some((line) => MARK.test(line));
 }
 
-/** Reflog entries that write; a checkout, a pull or a clean merge brings the work of others. */
+/** Reflog entries that write; a checkout, a pull, a clean merge or the start of a rebase brings the work of others. */
 export const isOwnWork = (entry: string) =>
-	/^(?:commit|cherry-pick|rebase|revert|am)\b/.test(entry);
+	/^(?:commit|cherry-pick|revert|am)\b|^rebase\b[^(:]*\((?!start|finish|abort)/.test(entry);
 
 const WAKES_UP = new Set(['subagent', 'workflow', 'teammate']);
 

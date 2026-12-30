@@ -56,6 +56,8 @@ describe('isOwnWork', () => {
 		'commit (merge): Merge branch',
 		'cherry-pick: x',
 		'rebase (pick): x',
+		'rebase (continue): x',
+		'rebase -i (reword): x',
 		'revert: Revert "x"',
 		'am: x'
 	])('counts the reflog entry %j', (entry) => {
@@ -66,6 +68,8 @@ describe('isOwnWork', () => {
 		'checkout: moving from a to b',
 		'merge origin/main: Fast-forward',
 		'pull: Fast-forward',
+		'rebase (start): checkout origin/main',
+		'rebase (finish): returning to refs/heads/x',
 		'reset: moving to HEAD~1',
 		'clone: from x',
 		''
