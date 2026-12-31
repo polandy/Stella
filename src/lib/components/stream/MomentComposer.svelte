@@ -1054,7 +1054,7 @@
 								clearTimeout(closingPicker);
 							}}
 							onblur={closePickerSoon}
-							class="block min-h-14 w-full resize-none overflow-hidden bg-transparent font-serif text-fg outline-none! placeholder:text-fg-subtle {isFull
+							class="block min-h-14 w-full resize-none overflow-hidden bg-transparent font-serif text-fg outline-hidden! placeholder:text-fg-subtle {isFull
 								? 'text-[1.1875rem] leading-[1.6]'
 								: 'text-[17px] leading-relaxed'}"></textarea>
 						{#if creating || !textarea}
