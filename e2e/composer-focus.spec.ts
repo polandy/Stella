@@ -868,13 +868,23 @@ for (const { width, height, touch } of HEAD_LOOKS) {
 				.toContain(`${quiet} 0px 0px 0px 2px`);
 		});
 
-		test('the cursor in the text keeps a frame where the system draws its own colours', async ({
+		test('only the cursor in the text gives it a frame where the system draws its own colours', async ({
 			page
 		}) => {
 			await page.emulateMedia({ forcedColors: 'active' });
-			await field(page).click();
-			await expect(field(page)).toHaveCSS('outline-style', 'solid');
-			await expect(field(page)).toHaveCSS('outline-width', '2px');
+			const framedOnlyWithCursor = async () => {
+				await field(page).click();
+				await expect(field(page)).toHaveCSS('outline-style', 'solid');
+				await expect(field(page)).toHaveCSS('outline-width', '2px');
+				const photos = form(page).getByRole('button', { name: 'Add photos' });
+				await photos.focus();
+				await expect(photos).toBeFocused();
+				await expect(field(page)).toHaveCSS('outline-style', 'none');
+			};
+			await framedOnlyWithCursor();
+			await enter(page).click();
+			await expect(full(page)).toBeVisible();
+			await framedOnlyWithCursor();
 		});
 
 		test('in the page the search takes the whole width under the line and Focus', async ({
