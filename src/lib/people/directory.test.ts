@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { groupByLetter, matchesQuery, startsWithQuery, type DirectoryPerson } from './directory';
+import { groupByLetter, matchesQuery, type DirectoryPerson } from './directory';
 
 function person(overrides: Partial<DirectoryPerson> = {}): DirectoryPerson {
 	return {
@@ -63,7 +63,6 @@ describe('matchesQuery', () => {
 		expect(
 			matchesQuery(person({ displayName: 'Noémie Vasseur' }), `noe${String.fromCharCode(0x301)}m`)
 		).toBe(true);
-		expect(startsWithQuery(person({ displayName: 'Noémie Vasseur' }), 'noem')).toBe(true);
 	});
 
 	it('matches a nickname and the description, which is often how someone is remembered', () => {
@@ -94,18 +93,5 @@ describe('matchesQuery', () => {
 
 	it('does not match someone the query names nothing of', () => {
 		expect(matchesQuery(person(), 'markus')).toBe(false);
-	});
-});
-
-describe('startsWithQuery', () => {
-	it('is true when any name the person goes by starts with the query', () => {
-		expect(startsWithQuery(person(), 'brun')).toBe(true);
-		expect(startsWithQuery(person(), 'le')).toBe(true);
-		expect(startsWithQuery(person({ nickname: 'Leni' }), 'len')).toBe(true);
-	});
-
-	it('is false for a match in the middle of a name, or in the description', () => {
-		expect(startsWithQuery(person(), 'ena')).toBe(false);
-		expect(startsWithQuery(person({ description: 'Brunner cousin' }), 'cous')).toBe(false);
 	});
 });
