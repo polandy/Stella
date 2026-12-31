@@ -325,18 +325,14 @@ describe('the Stop hook', () => {
 			expect(s.stop().reason).toContain(RED);
 		});
 
-		it.each(['node_modules/@stray', 'node_modules/.bin'])(
-			'is read with %s as a plain file',
-			(file) => {
-				const s = greenInstalled();
-				rmSync(s.path(file), { recursive: true, force: true });
-				s.write(file, '1');
+		it('is read with node_modules/@stray as a plain file', () => {
+			const s = greenInstalled();
+			s.write('node_modules/@stray', '1');
 
-				// Nothing else changed, so only noticing the plain file here can end the remembered green.
-				expect(s.stop().reason).toContain(RED);
-				expect(s.runs()).toBe(2);
-			}
-		);
+			// Nothing else changed, so only the plain file's own line can end the remembered green.
+			expect(s.stop().reason).toContain(RED);
+			expect(s.runs()).toBe(2);
+		});
 
 		it('is read with links that lead in a circle', () => {
 			const s = greenInstalled();
@@ -391,14 +387,14 @@ describe('the Stop hook', () => {
 			expect(s.stop().reason).toContain(RED);
 		});
 
-		it('ends when a scope that was there is made a plain file', () => {
+		it('ends when a plain file is put where the scope folder was', () => {
 			const s = greenInstalled(noScope);
 			s.write('node_modules/@types', '1');
 
 			expect(s.stop().reason).toContain(RED);
 		});
 
-		it('ends when a .bin that was there is made a plain file', () => {
+		it('ends when a plain file is put where the .bin folder was', () => {
 			const s = greenInstalled(noBin);
 			s.write('node_modules/.bin', '1');
 

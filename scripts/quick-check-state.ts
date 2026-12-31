@@ -98,13 +98,14 @@ function installed(folder = 'node_modules', seen = new Set<string>()): string[] 
 	if (instead.length > 0) return instead;
 	if (!existsSync(folder)) return [];
 	const real = realpathSync(folder);
-	if (seen.has(real)) return [`${folder} ${real}`]; // Links may lead in a circle.
+	// Seen already: a circle among links, or the same folder under a second name. One line tells them apart.
+	if (seen.has(real)) return [`${folder} ${real}`];
 	seen.add(real);
 	return list(folder).flatMap((name) => {
 		const path = join(folder, name);
 		if (name === '.bin') {
-			const file = plainFile(path);
-			return file.length > 0 ? file : list(path).map((tool) => mark(join(path, tool)));
+			const lines = plainFile(path);
+			return lines.length > 0 ? lines : list(path).map((tool) => mark(join(path, tool)));
 		}
 		if (name.startsWith('.')) return []; // A tool's own cache.
 		if (name.startsWith('@')) return installed(path, seen);
