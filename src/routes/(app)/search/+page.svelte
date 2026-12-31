@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { FIELD } from '#lib/components/ui/field.js';
+	import FoundTextLine from '#lib/components/people/FoundTextLine.svelte';
 	import FormerlyMark from '#lib/components/people/FormerlyMark.svelte';
 	import FoundByJobMark from '#lib/components/people/FoundByJobMark.svelte';
 	import JobLine from '#lib/components/people/JobLine.svelte';
@@ -18,6 +19,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { useVeil } from '#lib/privacy/veil.svelte.js';
 	import type { Visibility } from '#lib/server/access/visibility.js';
+	import type { FoundContact } from '#lib/server/domain/search/search.js';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -26,6 +28,8 @@
 	const t = i18n.t;
 	const veil = useVeil();
 	const hasQuery = $derived(data.q.length > 0);
+	const byNameContacts = $derived(data.results.contacts.filter((c) => c.byName));
+	const inDetailsContacts = $derived(data.results.contacts.filter((c) => !c.byName));
 	const total = $derived(
 		data.results.contacts.length +
 			data.results.notes.length +
@@ -61,6 +65,30 @@
 	{#if hit.hiddenFromPerson}
 		<Icon name="surprise" size={12} label={t('gifts.surprise.inline', { name: hit.contactName })} />
 	{/if}
+{/snippet}
+
+{#snippet personRow(c: FoundContact)}
+	<li>
+		<a
+			href="/contacts/{c.id}"
+			class="flex items-center gap-3 rounded-app px-3 py-2 transition-colors hover:bg-card hover:shadow-card"
+		>
+			<Avatar id={c.id} name={c.displayName} avatarPhotoId={c.avatarPhotoId} size={32} />
+			<span class="flex min-w-0 flex-col">
+				<span class="flex min-w-0 items-center gap-1">
+					<span class="shrink-0 text-fg">
+						{c.displayName}<FormerlyMark name={c.formerly} /><FoundByJobMark found={c.foundByJob} />
+					</span>
+					{#if !c.foundText && c.description}<span class="truncate text-sm text-fg-muted">
+							· {c.description}
+						</span>{/if}
+				</span>
+				{#if c.foundText}<FoundTextLine found={c.foundText} />{/if}
+				<!-- The job gets its own line under the name and description (docs/dev/02 §2.9). -->
+				<JobLine job={c} />
+			</span>
+		</a>
+	</li>
 {/snippet}
 
 <svelte:head><title>{t('common.pageTitle', { page: t('search.title') })}</title></svelte:head>
@@ -107,37 +135,23 @@
 							{data.results.contacts.length}
 						</span>
 					</h2>
-					<ul class="flex flex-col gap-1">
-						{#each data.results.contacts as c (c.id)}
-							<li>
-								<a
-									href="/contacts/{c.id}"
-									class="flex items-center gap-3 rounded-app px-3 py-2 transition-colors hover:bg-card hover:shadow-card"
-								>
-									<Avatar
-										id={c.id}
-										name={c.displayName}
-										avatarPhotoId={c.avatarPhotoId}
-										size={32}
-									/>
-									<!-- The job gets its own line under the name and description (docs/dev/02 §2.9). -->
-									<span class="flex min-w-0 flex-col">
-										<span class="flex min-w-0 items-center gap-1">
-											<span class="shrink-0 text-fg">
-												{c.displayName}<FormerlyMark name={c.formerly} /><FoundByJobMark
-													found={c.foundByJob}
-												/>
-											</span>
-											{#if c.description}<span class="truncate text-sm text-fg-muted">
-													· {c.description}
-												</span>{/if}
-										</span>
-										<JobLine job={c} />
-									</span>
-								</a>
-							</li>
-						{/each}
-					</ul>
+					{#if byNameContacts.length > 0}
+						<ul class="flex flex-col gap-1">
+							{#each byNameContacts as c (c.id)}
+								{@render personRow(c)}
+							{/each}
+						</ul>
+					{/if}
+					{#if inDetailsContacts.length > 0}
+						<h3 class="px-3 pt-2 text-xs font-medium text-fg-muted">
+							{t('components.foundInDetails')}
+						</h3>
+						<ul class="flex flex-col gap-1" data-testid="search-in-details">
+							{#each inDetailsContacts as c (c.id)}
+								{@render personRow(c)}
+							{/each}
+						</ul>
+					{/if}
 				</section>
 			{/if}
 

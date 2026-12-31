@@ -5,6 +5,7 @@ export const components: ComponentsMessages = {
 	'components.foundByFormerName': (p) => `(früher ${p.name})`,
 	'components.foundByJob': 'Beruf',
 	'components.foundByJobHint': 'Über Beruf oder Firma gefunden',
+	'components.foundInDetails': 'Treffer in den Angaben',
 	'components.saved': 'Gespeichert',
 	'components.photo.add': 'Foto hinzufügen',
 	'components.photo.change': 'Foto ändern',

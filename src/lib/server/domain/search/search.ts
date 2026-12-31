@@ -1,7 +1,8 @@
 import type { GiftState } from '../../../gifts/gifts';
 import { foundByFormerName } from '../../../people/former-name';
 import { foundByJob } from '../../../people/job';
-import { nameFirst } from '../../../people/name-first';
+import { foundText, type FoundText } from '../../../people/found-text';
+import { matchedByName, nameFirst } from '../../../people/name-first';
 import { foldForSearch } from '../../../search/fold';
 import type { Viewer, Visibility } from '../../access/visibility';
 import { searchedTag, toFtsQuery } from './query';
@@ -34,6 +35,10 @@ export interface ContactMatch extends ContactHit {
 export interface FoundContact extends ContactHit {
 	formerly: string | null;
 	foundByJob: boolean;
+	/** Whether a name explains the match (docs/dev/02 §2.9). */
+	byName: boolean;
+	/** The detail-field snippet that explains the match, or null (docs/dev/02 §2.9). */
+	foundText: FoundText | null;
 }
 
 export interface NoteHit {
@@ -205,6 +210,8 @@ export async function search(
 			formerName: hit.formerName,
 			jobTitle: hit.jobTitle,
 			company: hit.company,
+			byName: matchedByName(hit, input),
+			foundText: foundText(hit, input),
 			formerly: foundByFormerName(hit, input),
 			foundByJob: foundByJob(hit, input)
 		})),

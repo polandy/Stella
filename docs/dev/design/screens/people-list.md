@@ -10,7 +10,9 @@ the person is there. It is a place to find people, not a to-do list.
 - Under the header stands the strip of People's three views, *List* chosen (§5.4); the archived
   and tag-filtered lists keep it.
 - A find-as-you-type field, tag chips, then **letter groups** by surname, each under a sticky
-  letter heading.
+  letter heading. While something is typed the letters hold whoever is matched by a name; the
+  others follow under one more heading of the same look, *Found in their details*, by surname, the
+  description showing the words that matched (docs/dev/02 §2.9).
 - Each row is the avatar, the name (a lock for a private person), the description, the job on
   its own line behind a briefcase (truncated), and **last written about** on the right (*3
   weeks ago*, the date in its tooltip) — only when something has been; the row otherwise ends

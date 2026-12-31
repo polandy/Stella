@@ -49,3 +49,15 @@ export function nameFirst<T extends NamedPerson>(people: readonly T[], query: st
 		.sort((a, b) => a.rank - b.rank)
 		.map(({ person }) => person);
 }
+
+/** The people found, parted into those a name explains and the others, each in the order they came; an empty query leaves no others. */
+export function splitByName<T extends NamedPerson>(
+	people: readonly T[],
+	query: string
+): { named: T[]; others: T[] } {
+	if (query.trim() === '') return { named: [...people], others: [] };
+	const named: T[] = [];
+	const others: T[] = [];
+	for (const person of people) (matchedByName(person, query) ? named : others).push(person);
+	return { named, others };
+}
