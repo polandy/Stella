@@ -110,8 +110,9 @@
 	</button>
 {/snippet}
 
-<div class="flex flex-col gap-2 px-3 pt-3 text-xs text-fg-subtle">
-	<div class="flex flex-wrap items-center gap-1.5" data-anchor>
+<!-- `contents`: the composer's grid lays out its parts, the first beside *Focus*, the rest under both. -->
+<div class="contents text-xs text-fg-subtle">
+	<div class="col-start-1 row-start-1 flex flex-wrap items-center gap-1.5 pt-3" data-anchor>
 		{#if !onPersonPage}
 			<span>{t('composer.about')}</span>
 			{#if nobody}<span>{t('composer.aboutNobody')}</span>{/if}
@@ -186,7 +187,7 @@
 
 	{#each offers as offer (offer.homeId)}
 		<p
-			class="flex flex-wrap items-center gap-1.5 rounded-control bg-bg px-2 py-1.5"
+			class="col-span-2 flex flex-wrap items-center gap-1.5 rounded-control bg-bg px-2 py-1.5"
 			data-home-offer
 		>
 			<Icon name="home" size={14} />
@@ -210,17 +211,19 @@
 	{/each}
 
 	{#if picking}
-		<PersonSearchSelect
-			id="{uid}-find"
-			people={pool}
-			name="subjectPick"
-			bind:selectedIds={pickedIds}
-			placeholder={t('composer.findPerson')}
-			onPick={(person) => {
-				onadd([person.id]);
-				pickedIds = [];
-				picking = false;
-			}}
-		/>
+		<div class="col-span-2">
+			<PersonSearchSelect
+				id="{uid}-find"
+				people={pool}
+				name="subjectPick"
+				bind:selectedIds={pickedIds}
+				placeholder={t('composer.findPerson')}
+				onPick={(person) => {
+					onadd([person.id]);
+					pickedIds = [];
+					picking = false;
+				}}
+			/>
+		</div>
 	{/if}
 </div>

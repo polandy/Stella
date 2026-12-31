@@ -311,7 +311,7 @@
 	const localError = $derived(errorText(ui.error));
 
 	const anchorPerson = $derived(anchor ?? candidates.find((c) => c.id === anchorId) ?? null);
-	/** Set by the field's focus only: a line appearing under a pressed button would eat its click. */
+	/** Set by the field's focus only: a button of the bar brings no line. */
 	let inUse = $state(false);
 	onMount(() => {
 		inUse = document.activeElement === textarea;
@@ -942,7 +942,7 @@
 		bind:clientHeight={height}
 		class="relative {quickForm ? 'hidden' : 'flex'} flex-col bg-card {isFull
 			? 'h-full'
-			: 'rounded-app shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40'}"
+			: 'rounded-app shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40 has-[textarea:focus-visible]:ring-focus-ring'}"
 	>
 		{#if isFull}
 			<FocusTop onleave={() => (isFull = false)}>{@render primary()}</FocusTop>
@@ -950,21 +950,34 @@
 		<!-- Boxes around the field only where it is laid out for the window: it is never drawn anew. -->
 		<div class={isFull ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-1' : 'contents'}>
 			<div class={isFull ? 'mx-auto w-full max-w-[37.5rem]' : 'contents'} onfocusin={showFocused}>
-				{#if subjectsAnchor || subjectIds.length > 0 || body.trim() || inUse}
-					<ComposerSubjects
-						anchor={subjectsAnchor}
-						anchorChosen={!anchor && anchorPerson !== null}
-						onPersonPage={anchor !== null}
-						{body}
-						referencedIds={reading.referenced.map((c) => c.id)}
-						{subjectIds}
-						{candidates}
-						{homes}
-						{visibility}
-						onadd={addAbout}
-						onremove={(id) => void dispatch({ type: 'aboutRemoved', id })}
-					/>
-				{/if}
+				<!-- One row for whom it is about and *Focus*, so the people arriving with the cursor move nothing. -->
+				<div
+					class="gap-2 px-3 {showText && !isFull
+						? 'grid grid-cols-[minmax(0,1fr)_auto] pb-1'
+						: 'flex flex-col'}"
+				>
+					{#if subjectsAnchor || subjectIds.length > 0 || body.trim() || inUse}
+						<ComposerSubjects
+							anchor={subjectsAnchor}
+							anchorChosen={!anchor && anchorPerson !== null}
+							onPersonPage={anchor !== null}
+							{body}
+							referencedIds={reading.referenced.map((c) => c.id)}
+							{subjectIds}
+							{candidates}
+							{homes}
+							{visibility}
+							onadd={addAbout}
+							onremove={(id) => void dispatch({ type: 'aboutRemoved', id })}
+						/>
+					{/if}
+					{#if showText && !isFull}
+						<!-- Its icon, not its padding, ends where the field ends; `z-1` keeps a finger's square over the field. -->
+						<div class="relative z-1 col-start-2 row-start-1 -mr-1.75 -mb-0.75 pt-2.25">
+							<FocusOpen iconOnly onopen={() => (isFull = true)} />
+						</div>
+					{/if}
+				</div>
 				{#if stepped && review}
 					<!-- A phone's sheet holds either the text or the proposals; this switches between them. -->
 					<div
@@ -994,9 +1007,6 @@
 					</div>
 				{/if}
 
-				<div class="{showText && !isFull ? 'flex' : 'hidden'} justify-end px-3 pt-2">
-					<FocusOpen onopen={() => (isFull = true)} />
-				</div>
 				<div
 					class="{showText ? 'flex' : 'hidden'} items-start gap-3 px-3 pb-2 {isFull
 						? 'pt-3'
@@ -1044,8 +1054,8 @@
 								clearTimeout(closingPicker);
 							}}
 							onblur={closePickerSoon}
-							class="block min-h-14 w-full resize-none overflow-hidden bg-transparent font-serif text-fg outline-none placeholder:text-fg-subtle {isFull
-								? 'text-[1.1875rem] leading-[1.6] outline-none!'
+							class="block min-h-14 w-full resize-none overflow-hidden bg-transparent font-serif text-fg outline-none! placeholder:text-fg-subtle {isFull
+								? 'text-[1.1875rem] leading-[1.6]'
 								: 'text-[17px] leading-relaxed'}"></textarea>
 						{#if creating || !textarea}
 							<!-- The new person's panel stands below. -->

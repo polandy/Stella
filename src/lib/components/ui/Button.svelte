@@ -14,6 +14,8 @@
 		href?: string;
 		/** Accessible name — required when the button shows an icon and no text. */
 		label?: string;
+		/** Override the icon size; defaults to 14 for `sm`, 16 otherwise. */
+		iconSize?: number;
 		disabled?: boolean;
 		class?: string;
 		children?: Snippet;
@@ -26,6 +28,7 @@
 		icon,
 		href,
 		label,
+		iconSize,
 		disabled = false,
 		class: className = '',
 		children,
@@ -33,11 +36,11 @@
 	}: Props = $props();
 
 	const iconOnly = $derived(icon !== undefined && children === undefined);
-	const iconSize = $derived(size === 'sm' ? 14 : 16);
+	const drawnIconSize = $derived(iconSize ?? (size === 'sm' ? 14 : 16));
 </script>
 
 {#snippet content()}
-	{#if icon}<Icon name={icon} size={iconSize} />{/if}
+	{#if icon}<Icon name={icon} size={drawnIconSize} />{/if}
 	{@render children?.()}
 {/snippet}
 

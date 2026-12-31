@@ -5,8 +5,10 @@ since: 0.1.36
 ## 0.1.39
 ### en
 - **The page stays whole after typing.** On an iPad the lower half no longer stays empty once the keyboard has closed. `everywhere`
+- **Focus is the frame icon now.** At the top right of the text field, without its word; it still gives your text the whole window. `Home`
 ### de
 - **Nach dem Tippen bleibt alles da.** Auf dem iPad bleibt die untere Hälfte nicht mehr leer, wenn die Tastatur zugegangen ist. `überall`
+- **Fokus ist jetzt das Rahmen-Symbol.** Oben rechts am Textfeld, ohne Wort; es gibt deinem Text weiterhin das ganze Fenster. `Start`
 
 ## 0.1.38
 ### en

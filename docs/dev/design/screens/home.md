@@ -15,8 +15,10 @@ household has written lately, to see whose date comes up next, and what is still
 - Under the capture field's card, one muted line *Or use a form:* with the chips *Gift idea*
   (`gift`), *To-do* (`todo`) and *New person* (`addPerson`). A form takes the card's place; its choices are radios drawn as
   chips that wrap, every control 44 px on touch (docs/dev/02 §2.22.1).
-- The field grows with its text, with no scroll of its own. *Focus* (ghost, small) stands above it at
-  the right and lets the composer fill the window (*Composer in Focus*, docs/dev/05 §5.7).
+- The field grows with its text, with no scroll of its own. *Focus* (ghost, small, its icon
+  alone at 16 px) stands above it at the right and lets the composer fill the window (*Composer in
+  Focus*, docs/dev/05 §5.7). The icon, not the button's padding, ends where the field ends; a finger
+  hits the whole 44 px square around it (§5.9).
 - Home has no search field of its own: a phone's *Search* tab opens the one finder
   (docs/dev/05 §5.4).
 - While *Save* is off and something is typed or a photo added, the composer's status line says
@@ -29,7 +31,9 @@ household has written lately, to see whose date comes up next, and what is still
   nor a suggestion (docs/dev/02 §2.22.1). The home offer follows once a person is there, as on
   the person page (§2.20.3). A click or a *Tab* out of the empty composer puts the line away; a
   mere blur does not, since some browsers give a tapped button no focus. The bar's buttons never
-  bring it: it would push them from under the pointer before the click lands. The line wraps.
+  bring it. The line shares its row with *Focus*, so nothing moves as it comes and goes. Many people
+  wrap left of the icon, which stays on the first line; the home offer and the person search take the
+  full width below.
 - With the assistant on (docs/dev/02 §2.28), the bar's one primary is **Continue** with the
   `sparkle` icon and a ghost **Save as a moment** stands left of it; once the preview is shown the
   primary is *Save N items* again and the ghost button is gone. Offline Continue is off and reads
