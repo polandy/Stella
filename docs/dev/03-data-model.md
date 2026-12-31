@@ -1368,6 +1368,10 @@ parity test.
   touches nothing. That is the upgrade path — no version number to bump by hand.
 - Query layer unions results, applies visibility filtering **after** the FTS match, and
   returns snippets with highlight.
+- People are not ranked by the index: `contact_fts` holds one text per person, so `bm25` cannot
+  tell a name from a description, and it weighs words by how often they occur in records the
+  viewer may not see. The query answers with everyone matching and visible; the use-case orders
+  them (names first, then A to Z, docs/dev/02 §2.9) and cuts to 20.
 - Tokenizer: `unicode61` with diacritics folding (so "Jose" matches "José").
 
 ## 3.6 Seed data

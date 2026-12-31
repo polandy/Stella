@@ -1,6 +1,8 @@
 import type { GiftState } from '../../../gifts/gifts';
 import { foundByFormerName } from '../../../people/former-name';
 import { foundByJob } from '../../../people/job';
+import { nameFirst } from '../../../people/name-first';
+import { foldForSearch } from '../../../search/fold';
 import type { Viewer, Visibility } from '../../access/visibility';
 import { searchedTag, toFtsQuery } from './query';
 
@@ -17,6 +19,15 @@ export interface ContactHit {
 	/** What they do and where, which the index matches too and the row shows (docs/dev/02 §2.2). */
 	jobTitle: string | null;
 	company: string | null;
+}
+
+/** A hit as the index answers it: also what it matched but no row shows, which stays in here. */
+export interface ContactMatch extends ContactHit {
+	firstName: string | null;
+	lastName: string | null;
+	nickname: string | null;
+	howWeMet: string | null;
+	metPlace: string | null;
 }
 
 /** A person found, the former name that matched if it was that, and whether only their job explains the match (docs/dev/02 §2.9). */
@@ -121,7 +132,8 @@ export interface SearchResults {
 }
 
 export interface SearchRepository {
-	searchContacts(viewer: Viewer, ftsQuery: string, limit: number): Promise<ContactHit[]>;
+	/** Everyone matching, unlimited: which of them come first is decided here, not by the index. */
+	searchContacts(viewer: Viewer, ftsQuery: string): Promise<ContactMatch[]>;
 	searchNotes(viewer: Viewer, ftsQuery: string, limit: number): Promise<NoteHit[]>;
 	searchGifts(viewer: Viewer, ftsQuery: string, limit: number): Promise<GiftHit[]>;
 	searchMoments(viewer: Viewer, ftsQuery: string, limit: number): Promise<MomentHit[]>;
@@ -152,6 +164,15 @@ export const NOTHING_FOUND: SearchResults = {
 	tag: null
 };
 
+/** By name first, equals from A to Z; cut only then, so no name falls behind a page of descriptions. */
+function ranked(matches: readonly ContactMatch[], input: string): ContactMatch[] {
+	const byAlphabet = matches
+		.map((match) => ({ match, key: foldForSearch(match.displayName) }))
+		.sort((a, b) => a.key.localeCompare(b.key))
+		.map(({ match }) => match);
+	return nameFirst(byAlphabet, input).slice(0, RESULT_LIMIT);
+}
+
 export async function search(
 	deps: SearchDeps,
 	viewer: Viewer,
@@ -166,7 +187,7 @@ export async function search(
 	if (ftsQuery === '') return NOTHING_FOUND;
 
 	const [contacts, notes, gifts, moments, todos, plans, stock] = await Promise.all([
-		deps.search.searchContacts(viewer, ftsQuery, RESULT_LIMIT),
+		deps.search.searchContacts(viewer, ftsQuery),
 		deps.search.searchNotes(viewer, ftsQuery, RESULT_LIMIT),
 		deps.search.searchGifts(viewer, ftsQuery, RESULT_LIMIT),
 		deps.search.searchMoments(viewer, ftsQuery, RESULT_LIMIT),
@@ -175,8 +196,15 @@ export async function search(
 		deps.search.searchStock(viewer, ftsQuery, RESULT_LIMIT)
 	]);
 	return {
-		contacts: contacts.map((hit) => ({
-			...hit,
+		// Listed one by one: a spread would hand on fields no row shows.
+		contacts: ranked(contacts, input).map((hit) => ({
+			id: hit.id,
+			displayName: hit.displayName,
+			description: hit.description,
+			avatarPhotoId: hit.avatarPhotoId,
+			formerName: hit.formerName,
+			jobTitle: hit.jobTitle,
+			company: hit.company,
 			formerly: foundByFormerName(hit, input),
 			foundByJob: foundByJob(hit, input)
 		})),

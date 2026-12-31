@@ -93,7 +93,7 @@ export function createDrizzleSearchRepository(
 			.all();
 
 	return {
-		async searchContacts(viewer: Viewer, ftsQuery: string, limit: number) {
+		async searchContacts(viewer: Viewer, ftsQuery: string) {
 			return db
 				.select({
 					id: contact.id,
@@ -102,13 +102,17 @@ export function createDrizzleSearchRepository(
 					avatarPhotoId: contact.avatarPhotoId,
 					formerName: contact.formerName,
 					jobTitle: contact.jobTitle,
-					company: contact.company
+					company: contact.company,
+					firstName: contact.firstName,
+					lastName: contact.lastName,
+					nickname: contact.nickname,
+					howWeMet: contact.howWeMet,
+					metPlace: contact.metPlace
 				})
 				.from(contactFts)
 				.innerJoin(contact, eq(contactFts.contactId, contact.id))
 				.where(and(sql`contact_fts MATCH ${ftsQuery}`, contactBrowsableBy(viewer)))
-				.orderBy(sql`bm25(contact_fts)`)
-				.limit(limit)
+				.orderBy(asc(contact.displayName), asc(contact.id))
 				.all();
 		},
 
