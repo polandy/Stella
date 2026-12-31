@@ -33,7 +33,7 @@ household has written lately, to see whose date comes up next, and what is still
   mere blur does not, since some browsers give a tapped button no focus. The bar's buttons never
   bring it. The line shares its row with *Focus*, so nothing moves as it comes and goes. Many people
   wrap left of the icon, which stays on the first line; the home offer and the person search take the
-  full width below.
+  full width below. The Tab key takes them before *Focus*, so the line and what it opened stay together.
 - With the assistant on (docs/dev/02 §2.28), the bar's one primary is **Continue** with the
   `sparkle` icon and a ghost **Save as a moment** stands left of it; once the preview is shown the
   primary is *Save N items* again and the ghost button is gone. Offline Continue is off and reads
