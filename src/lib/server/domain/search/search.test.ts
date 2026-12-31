@@ -230,12 +230,12 @@ describe('the order of the people found', () => {
 			],
 			'anna'
 		);
-		expect(contacts.map((c) => c.displayName)).toEqual([
-			'Anna Bär',
-			'Anna Zeller',
-			'Émile Abt',
-			'Fritz Frei',
-			'Urs Zaugg'
+		expect(contacts.map((c) => [c.displayName, c.byName])).toEqual([
+			['Anna Bär', true],
+			['Anna Zeller', true],
+			['Émile Abt', false],
+			['Fritz Frei', false],
+			['Urs Zaugg', false]
 		]);
 	});
 
@@ -256,12 +256,17 @@ describe('the order of the people found', () => {
 		expect(contacts[0]?.displayName).toBe('Zita Anna');
 	});
 
-	it('hands on no field the row does not show', async () => {
+	it('carries the words that explain the match, and no field the row does not show', async () => {
 		const [fritz] = await found(
 			[person('Fritz Frei', { nickname: 'Fridu', howWeMet: 'Am Fest von Anna' })],
 			'anna'
 		);
-		expect(fritz?.displayName).toBe('Fritz Frei');
+		expect(fritz?.foundText).toEqual({
+			field: 'met',
+			before: 'Am Fest von ',
+			match: 'Anna',
+			after: ''
+		});
 		for (const field of ['firstName', 'lastName', 'nickname', 'howWeMet', 'metPlace'])
 			expect(fritz).not.toHaveProperty(field);
 	});

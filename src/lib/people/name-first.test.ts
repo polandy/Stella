@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { matchedByName, nameFirst, type NamedPerson } from './name-first';
+import { matchedByName, nameFirst, splitByName, type NamedPerson } from './name-first';
 
 const named = (firstName: string, lastName: string, over: Partial<NamedPerson> = {}) => ({
 	displayName: `${firstName} ${lastName}`.trim(),
@@ -110,5 +110,19 @@ describe('matchedByName', () => {
 	it('looks punctuation up as typed', () => {
 		expect(matchedByName(named('Anna-Lena', 'Roth'), '-')).toBe(true);
 		expect(matchedByName(named('Beat', 'Amsler'), '-')).toBe(false);
+	});
+});
+
+describe('splitByName', () => {
+	const people = [named('Beat', 'Amsler'), named('Johanna', 'Frei'), named('Anna', 'Zeller')];
+
+	it('parts those a name explains from the others, each in the order they came', () => {
+		const { named: byName, others } = splitByName(people, 'anna');
+		expect(byName.map((p) => p.displayName)).toEqual(['Johanna Frei', 'Anna Zeller']);
+		expect(others.map((p) => p.displayName)).toEqual(['Beat Amsler']);
+	});
+
+	it('has no others while nothing is typed', () => {
+		expect(splitByName(people, ' ')).toEqual({ named: people, others: [] });
 	});
 });
