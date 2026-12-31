@@ -87,15 +87,25 @@ function lockState(): string {
 function installed(folder = 'node_modules', seen = new Set<string>()): string[] {
 	const list = (path: string) =>
 		existsSync(path) && statSync(path).isDirectory() ? readdirSync(path).sort() : [];
-	if (!existsSync(folder) || seen.has(realpathSync(folder))) return []; // Links may lead in a circle.
-	seen.add(realpathSync(folder));
 	const mark = (path: string) => {
 		const file = existsSync(path) ? statSync(path) : null;
 		return `${path} ${file?.ino} ${file?.mtimeMs} ${file?.size}`;
 	};
+	/** One line for a plain file where a folder belongs, so that its coming and going leave a trace. */
+	const plainFile = (path: string) =>
+		existsSync(path) && !statSync(path).isDirectory() ? [`${path} no folder`] : [];
+	const instead = plainFile(folder);
+	if (instead.length > 0) return instead;
+	if (!existsSync(folder)) return [];
+	const real = realpathSync(folder);
+	if (seen.has(real)) return [`${folder} ${real}`]; // Links may lead in a circle.
+	seen.add(real);
 	return list(folder).flatMap((name) => {
 		const path = join(folder, name);
-		if (name === '.bin') return list(path).map((tool) => mark(join(path, tool)));
+		if (name === '.bin') {
+			const file = plainFile(path);
+			return file.length > 0 ? file : list(path).map((tool) => mark(join(path, tool)));
+		}
 		if (name.startsWith('.')) return []; // A tool's own cache.
 		if (name.startsWith('@')) return installed(path, seen);
 		return [mark(join(path, 'package.json')), ...installed(join(path, 'node_modules'), seen)];

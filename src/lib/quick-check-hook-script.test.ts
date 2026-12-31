@@ -280,11 +280,13 @@ describe('the Stop hook', () => {
 	});
 
 	describe('a green after an install', () => {
-		const greenInstalled = () => {
+		/** `before` sets the folder up before the session begins, so what it does is not the session's work. */
+		const greenInstalled = (before: (s: ReturnType<typeof session>) => void = () => {}) => {
 			const s = session();
 			s.write('.gitignore', 'node_modules\n');
 			s.commit('chore: ignore');
 			for (const file of INSTALLED) s.write(file, '1');
+			before(s);
 			s.start();
 			s.write('src/a.ts', EDIT);
 			s.verdict(0);
@@ -329,9 +331,10 @@ describe('the Stop hook', () => {
 				const s = greenInstalled();
 				rmSync(s.path(file), { recursive: true, force: true });
 				s.write(file, '1');
-				s.write('src/a.ts', 'export const a = 3;\n');
 
+				// Nothing else changed, so only noticing the plain file here can end the remembered green.
 				expect(s.stop().reason).toContain(RED);
+				expect(s.runs()).toBe(2);
 			}
 		);
 
@@ -339,6 +342,65 @@ describe('the Stop hook', () => {
 			const s = greenInstalled();
 			for (const name of ['one', 'two', '@three'])
 				symlinkSync('..', s.path(`node_modules/${name}`));
+
+			expect(s.stop().reason).toContain(RED);
+		});
+
+		/** Two scope folders a link may point from and to, and `@z` a link to `@a`. */
+		const scopeLink = (s: ReturnType<typeof session>) => {
+			s.write('node_modules/@a/p/package.json', '1');
+			s.write('node_modules/@b/p/package.json', '1');
+			symlinkSync('@a', s.path('node_modules/@z'));
+		};
+		/** `linked`, whose `node_modules` is a link into a folder the walk has been in. */
+		const nestedLink = (s: ReturnType<typeof session>) => {
+			s.write('node_modules/linked/package.json', '1');
+			symlinkSync('../eslint/node_modules', s.path('node_modules/linked/node_modules'));
+		};
+		const noBin = (s: ReturnType<typeof session>) =>
+			rmSync(s.path('node_modules/.bin'), { recursive: true, force: true });
+		const noScope = (s: ReturnType<typeof session>) =>
+			rmSync(s.path('node_modules/@types'), { recursive: true, force: true });
+
+		it('ends when a scope link is pointed at another folder, and holds when it is pointed back', () => {
+			const s = greenInstalled(scopeLink);
+			rmSync(s.path('node_modules/@z'));
+			symlinkSync('@b', s.path('node_modules/@z'));
+			const retargeted = s.stop();
+
+			rmSync(s.path('node_modules/@z'));
+			symlinkSync('@a', s.path('node_modules/@z'));
+
+			expect(retargeted.reason).toContain(RED);
+			expect(s.stop()).toEqual(SILENT);
+		});
+
+		it('ends when a scope link is removed', () => {
+			const s = greenInstalled(scopeLink);
+			rmSync(s.path('node_modules/@z'));
+
+			expect(s.stop().reason).toContain(RED);
+		});
+
+		it('ends when a nested node_modules link is pointed at another package folder', () => {
+			// Both targets are folders the walk has been in, so only the line of the link tells them apart.
+			const s = greenInstalled(nestedLink);
+			rmSync(s.path('node_modules/linked/node_modules'));
+			symlinkSync('../@types', s.path('node_modules/linked/node_modules'));
+
+			expect(s.stop().reason).toContain(RED);
+		});
+
+		it('ends when a scope that was there is made a plain file', () => {
+			const s = greenInstalled(noScope);
+			s.write('node_modules/@types', '1');
+
+			expect(s.stop().reason).toContain(RED);
+		});
+
+		it('ends when a .bin that was there is made a plain file', () => {
+			const s = greenInstalled(noBin);
+			s.write('node_modules/.bin', '1');
 
 			expect(s.stop().reason).toContain(RED);
 		});
