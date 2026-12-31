@@ -134,6 +134,10 @@ test('the home offer takes the text’s whole width under the line of people, in
 	await appReady(page);
 	await mention(page, 'Ruedi', /Ruedi Hochuli/);
 	await expect(offerButton(page)).toBeVisible();
+	// The line and what it opened come before *Focus* (docs/dev/05, the Home screen).
+	await offerButton(page).focus();
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('button', { name: 'Focus', exact: true })).toBeFocused();
 	const edges = async () => {
 		const [form, people, home] = await Promise.all(
 			[

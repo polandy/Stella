@@ -3146,6 +3146,19 @@ test('Shift+Enter writes a line break into a moment’s text, and the save keeps
 	await text.locator('[data-value]').click();
 	const editor = text.getByRole('textbox');
 	await expect(editor).toBeFocused();
+	// The editor has a ring of its own, so the card around it keeps the quiet one (§5.9).
+	const card = page.locator('form:has([data-moment-body])');
+	const quiet = await card.evaluate((el) => {
+		const probe = document.createElement('i');
+		probe.style.color = 'color-mix(in oklab, var(--primary) 40%, transparent)';
+		el.append(probe);
+		const colour = getComputedStyle(probe).color;
+		probe.remove();
+		return colour;
+	});
+	await expect
+		.poll(() => card.evaluate((el) => getComputedStyle(el).boxShadow))
+		.toContain(`${quiet} 0px 0px 0px 2px`);
 	await editor.press('ControlOrMeta+End');
 	await editor.press('Shift+Enter');
 	await editor.pressSequentially('Danach Pizza');

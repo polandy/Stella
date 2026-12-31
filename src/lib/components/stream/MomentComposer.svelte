@@ -942,7 +942,7 @@
 		bind:clientHeight={height}
 		class="relative {quickForm ? 'hidden' : 'flex'} flex-col bg-card {isFull
 			? 'h-full'
-			: 'rounded-app shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40 has-[textarea:focus-visible]:ring-focus-ring'}"
+			: 'rounded-app shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40 has-[[data-moment-body]:focus-visible]:ring-focus-ring'}"
 	>
 		{#if isFull}
 			<FocusTop onleave={() => (isFull = false)}>{@render primary()}</FocusTop>
