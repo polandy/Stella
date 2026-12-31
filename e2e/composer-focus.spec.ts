@@ -753,6 +753,108 @@ for (const { width, height, touch } of LOOKS) {
 	});
 }
 
+const HEAD_LOOKS = [
+	{ width: 412, height: 915, touch: true },
+	{ width: 744, height: 1133, touch: true },
+	{ width: 820, height: 1180, touch: true },
+	{ width: 1440, height: 900, touch: false }
+] as const;
+
+for (const { width, height, touch } of HEAD_LOOKS) {
+	test.describe(`the composer's top row at ${width} px`, () => {
+		test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+
+		const people = (page: Page) => form(page).locator('[data-anchor]');
+		const addSomeone = (page: Page) =>
+			form(page).getByRole('button', { name: 'Add someone this moment is about' });
+		const middle = (of: { y: number; height: number }) => of.y + of.height / 2;
+		const icon = (page: Page) => enter(page).locator('svg');
+		const putAway = async (page: Page) => {
+			await page.getByTestId('quick-forms').getByText('Or use a form:').click();
+			await expect(people(page)).toHaveCount(0);
+		};
+
+		test.beforeEach(async ({ page }) => {
+			await page.goto('/?compose');
+			await appReady(page);
+			await expect(field(page)).toBeVisible();
+			await putAway(page);
+		});
+
+		test('nothing moves as the cursor comes and goes', async ({ page }) => {
+			const places = async () => ({
+				form: await box(form(page)),
+				focus: await box(enter(page)),
+				field: await box(field(page)),
+				bar: await box(bar(page))
+			});
+			const before = await places();
+			await field(page).click();
+			await expect(people(page)).toContainText('nobody yet');
+			expect(await places()).toEqual(before);
+			await putAway(page);
+			expect(await places()).toEqual(before);
+		});
+
+		test('Focus stands on the line of people and ends where the field ends', async ({ page }) => {
+			await field(page).click();
+			const focus = await box(enter(page));
+			const add = await box(addSomeone(page));
+			const text = await box(field(page));
+			const drawn = await box(icon(page));
+			expect(Math.abs(middle(focus) - middle(add))).toBeLessThanOrEqual(1);
+			expect(add.right).toBeLessThanOrEqual(focus.x);
+			expect(focus.bottom).toBeLessThanOrEqual(text.y);
+			expect([drawn.width, drawn.height]).toEqual([16, 16]);
+			expect(Math.abs(drawn.right - text.right)).toBeLessThanOrEqual(1);
+		});
+
+		test('Focus is its icon alone, named as before', async ({ page }) => {
+			await expect(icon(page)).toBeVisible();
+			await expect(enter(page)).toHaveText('');
+			await expect(enter(page)).toHaveAccessibleName('Focus');
+			await expect(enter(page)).toHaveAttribute('title', 'Focus (⌘/Ctrl + Shift + Enter)');
+		});
+
+		if (touch)
+			test('a finger hits Focus anywhere in 44 px around its icon', async ({ page }) => {
+				await field(page).click();
+				const missed = await enter(page).evaluate((el) => {
+					const svg = el.querySelector('svg');
+					if (!svg) throw new Error('no icon');
+					const { x, y, width, height } = svg.getBoundingClientRect();
+					const reach = 21.5;
+					return [
+						[0, -reach],
+						[reach, 0],
+						[0, reach],
+						[-reach, 0]
+					].filter(([right = 0, down = 0]) => {
+						const hit = document.elementFromPoint(x + width / 2 + right, y + height / 2 + down);
+						return !hit || !el.contains(hit);
+					});
+				});
+				expect(missed).toEqual([]);
+			});
+
+		test('the card alone shows that the cursor is in the text', async ({ page }) => {
+			await field(page).click();
+			await expect(field(page)).toHaveCSS('outline-style', 'none');
+			const ring = await form(page).evaluate((el) => {
+				const probe = document.createElement('i');
+				probe.style.color = 'var(--focus-ring)';
+				el.append(probe);
+				const colour = getComputedStyle(probe).color;
+				probe.remove();
+				return colour;
+			});
+			await expect
+				.poll(() => form(page).evaluate((el) => getComputedStyle(el).boxShadow))
+				.toContain(`${ring} 0px 0px 0px 2px`);
+		});
+	});
+}
+
 test.describe('every size in both schemes', () => {
 	const choose = async (page: Page, language: string, settled: RegExp) => {
 		await page.goto('/settings');
