@@ -7,6 +7,7 @@
 
 	// The line of a field the `@` or `#` being typed stands on: its list hangs from it, or stands on it where there is more room above (docs/dev/05 §5.7).
 	interface Props {
+		/** Fills the width of the box this stands in, which holds the list in. */
 		field: HTMLTextAreaElement;
 		/** Where the `@` or `#` is in the text. */
 		start: number;
@@ -21,7 +22,7 @@
 	const EDGE_GAP = 12;
 
 	let line: HTMLDivElement | undefined = $state();
-	let at = $state({ left: 0, width: 0, top: 0, height: 0 });
+	let at = $state({ ...listBesideCaret(0), top: 0, height: 0 });
 	let placement: ListPlacement = $state({ side: 'below', maxHeight: Number.POSITIVE_INFINITY });
 
 	// A turned phone or a resized window wraps the text anew.
@@ -32,7 +33,7 @@
 		if (!line) return;
 		const caret = caretBox(field, start, browserPage);
 		at = {
-			...listBesideCaret(caret.left, field.offsetWidth),
+			...listBesideCaret(caret.left),
 			top: caret.top,
 			height: caret.bottom - caret.top
 		};
@@ -53,9 +54,9 @@
 <div
 	bind:this={line}
 	class="pointer-events-none absolute z-20"
-	style:left="{at.left}px"
+	style:left={at.left}
 	style:top="{at.top}px"
-	style:width="{at.width}px"
+	style:width={at.width}
 	style:height="{at.height}px"
 >
 	{@render children({

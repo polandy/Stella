@@ -2,16 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { listBesideCaret, scrollToClear } from './caret-list';
 
 describe('listBesideCaret', () => {
-	it('starts at the caret where the list fits', () => {
-		expect(listBesideCaret(40, 600)).toEqual({ left: 40, width: 320 });
-	});
-
-	it('moves left near the end of the line, so it stays within the field', () => {
-		expect(listBesideCaret(500, 600)).toEqual({ left: 280, width: 320 });
-	});
-
-	it('is as wide as a field narrower than itself', () => {
-		expect(listBesideCaret(200, 260)).toEqual({ left: 0, width: 260 });
+	it('starts at the caret, held between the two ends of the field whatever its width', () => {
+		expect(listBesideCaret(40.5)).toEqual({
+			left: 'clamp(0px, 40.5px, 100% - min(320px, 100%))',
+			width: 'min(320px, 100%)'
+		});
 	});
 });
 

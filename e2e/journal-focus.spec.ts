@@ -11,7 +11,7 @@ import {
 	story,
 	toast
 } from './moment-toast';
-import { expectFitsWidth, FITTED_SIZES, SCHEMES } from './width';
+import { expectFitsWidth, FITTED_SIZES, PHONE_SIZES, SCHEMES } from './width';
 
 // *Focus*, the moment form over the full window (docs/dev/02 §2.20, docs/dev/05 §5.7).
 
@@ -462,6 +462,35 @@ const LANGUAGES = [
 		leave: 'Fokus verlassen'
 	}
 ] as const;
+
+test('the open list stays within its field before the page hears of a resize', async ({ page }) => {
+	// Added before the app's own listeners, so none of them ever runs.
+	await page.addInitScript(() =>
+		window.addEventListener('resize', (event) => event.stopImmediatePropagation(), true)
+	);
+	const [narrow, , wide] = FITTED_SIZES;
+	await page.setViewportSize(wide);
+	await addPerson(page, 'Undine', `Breitenmoser${runLetters()}`);
+	await page.goto(`${page.url().replace(/[?#].*$/, '')}/journal`);
+	await write(page).click();
+	await enter(form(page)).click();
+	await expect(full(page)).toBeVisible();
+	await text(form(page)).pressSequentially('Up the whole long hill to the hut with @Le');
+	const list = page.getByTestId('mention-picker');
+	await expect(list).toBeVisible();
+	const before = await box(list);
+	expect(before.width).toBe(320);
+	expect(before.right).toBeGreaterThan(narrow.width);
+
+	// The smallest phone's field is narrower than the list gets.
+	for (const size of [narrow, PHONE_SIZES[0]]) {
+		await page.setViewportSize(size);
+		await expectFitsWidth(page);
+		const [field, after] = [await box(text(form(page))), await box(list)];
+		expect(after.width).toBeCloseTo(Math.min(320, field.width), 0);
+		expect(after.right).toBeCloseTo(field.right, 0);
+	}
+});
 
 test.describe('every size in both schemes', () => {
 	const choose = async (page: Page, language: string, settled: RegExp) => {
