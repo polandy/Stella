@@ -852,8 +852,63 @@ for (const { width, height, touch } of HEAD_LOOKS) {
 				.poll(() => form(page).evaluate((el) => getComputedStyle(el).boxShadow))
 				.toContain(`${ring} 0px 0px 0px 2px`);
 		});
+
+		test('with another control focused the card keeps its quiet ring', async ({ page }) => {
+			await form(page).getByRole('button', { name: 'Add photos' }).focus();
+			const quiet = await form(page).evaluate((el) => {
+				const probe = document.createElement('i');
+				probe.style.color = 'color-mix(in oklab, var(--primary) 40%, transparent)';
+				el.append(probe);
+				const colour = getComputedStyle(probe).color;
+				probe.remove();
+				return colour;
+			});
+			await expect
+				.poll(() => form(page).evaluate((el) => getComputedStyle(el).boxShadow))
+				.toContain(`${quiet} 0px 0px 0px 2px`);
+		});
+
+		test('in Focus the line of people and the search keep the text’s edges', async ({ page }) => {
+			await enter(page).click();
+			await expect(full(page)).toBeVisible();
+			await addSomeone(page).click();
+			const search = form(page).getByRole('combobox', { name: 'Find a person…' });
+			await expect(search).toBeFocused();
+			const text = await box(field(page));
+			const line = await box(people(page));
+			const add = await box(addSomeone(page));
+			const around = await box(search.locator('xpath=../..'));
+			expect([line.x, line.right]).toEqual([text.x, text.right]);
+			expect([around.x, around.right]).toEqual([text.x, text.right]);
+			expect(add.y - (await box(top(page))).bottom).toBe(12);
+			expect(around.y - line.bottom).toBe(8);
+		});
 	});
 }
+
+test.describe('the line of people on two lines', () => {
+	test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+
+	test('Focus stays on the first one', async ({ page }) => {
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).click();
+		const line = form(page).locator('[data-anchor]');
+		await expect(line).toContainText('nobody yet');
+		// Down from the card's top edge: the phone's sheet stands on its foot and grows upwards.
+		const place = async () => (await box(enter(page))).y - (await box(form(page))).y;
+		const alone = await box(line);
+		const before = await place();
+		await field(page).fill('Corinne, Rosa and Nadia went swimming');
+		await expect(line.locator('[data-suggestion]')).toHaveCount(3);
+		for (const left of [2, 1, 0]) {
+			await line.locator('[data-suggestion]').first().click();
+			await expect(line.locator('[data-suggestion]')).toHaveCount(left);
+		}
+		expect((await box(line)).height).toBeGreaterThan(alone.height + 20);
+		expect(await place()).toBe(before);
+	});
+});
 
 test.describe('every size in both schemes', () => {
 	const choose = async (page: Page, language: string, settled: RegExp) => {
