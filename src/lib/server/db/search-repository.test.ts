@@ -74,13 +74,13 @@ beforeEach(() => {
 
 describe('searchContacts', () => {
 	it('matches contacts by a prefix query', async () => {
-		const hits = await repo.searchContacts(viewerU1, toFtsQuery('hans'), 20);
+		const hits = await repo.searchContacts(viewerU1, toFtsQuery('hans'));
 		expect(hits.map((h) => h.id)).toEqual(['c-hans']);
 	});
 
 	it('does not leak a private contact to other members', async () => {
-		expect(await repo.searchContacts(viewerU2, toFtsQuery('secretina'), 20)).toHaveLength(0);
-		expect(await repo.searchContacts(viewerU1, toFtsQuery('secretina'), 20)).toHaveLength(1);
+		expect(await repo.searchContacts(viewerU2, toFtsQuery('secretina'))).toHaveLength(0);
+		expect(await repo.searchContacts(viewerU1, toFtsQuery('secretina'))).toHaveLength(1);
 	});
 
 	it("carries a found person's photo, so the result shows their face", async () => {
@@ -89,9 +89,9 @@ describe('searchContacts', () => {
 			.where(eq(schema.contact.id, 'c-hans'))
 			.run();
 
-		const [hans] = await repo.searchContacts(viewerU1, toFtsQuery('hans'), 20);
+		const [hans] = await repo.searchContacts(viewerU1, toFtsQuery('hans'));
 		expect(hans.avatarPhotoId).toBe('photo-hans');
-		const [secretina] = await repo.searchContacts(viewerU1, toFtsQuery('secretina'), 20);
+		const [secretina] = await repo.searchContacts(viewerU1, toFtsQuery('secretina'));
 		expect(secretina.avatarPhotoId).toBeNull();
 	});
 
@@ -101,13 +101,51 @@ describe('searchContacts', () => {
 			.where(eq(schema.contact.id, 'c-hans'))
 			.run();
 
-		const byTitle = await repo.searchContacts(viewerU1, toFtsQuery('schrein'), 20);
-		const byCompany = await repo.searchContacts(viewerU1, toFtsQuery('holzbau'), 20);
+		const byTitle = await repo.searchContacts(viewerU1, toFtsQuery('schrein'));
+		const byCompany = await repo.searchContacts(viewerU1, toFtsQuery('holzbau'));
 
 		expect(byTitle.map((h) => h.id)).toEqual(['c-hans']);
 		expect(byCompany).toMatchObject([
 			{ id: 'c-hans', jobTitle: 'Schreiner', company: 'Holzbau Keller' }
 		]);
+	});
+
+	it('answers with everyone matching, by name, and the fields the order and the reason need', async () => {
+		db.insert(schema.contact)
+			.values(
+				Array.from({ length: 30 }, (_, i) => ({
+					id: `c-${String(i).padStart(2, '0')}`,
+					householdId: H,
+					createdBy: U1,
+					visibility: 'shared' as const,
+					displayName: `Person ${String(i).padStart(2, '0')}`,
+					firstName: 'Person',
+					howWeMet: i === 0 ? 'Am Seefest' : null
+				}))
+			)
+			.run();
+
+		const hits = await repo.searchContacts(viewerU1, toFtsQuery('person'));
+		expect(hits).toHaveLength(30);
+		expect(hits.map((h) => h.displayName)).toEqual(hits.map((h) => h.displayName).sort());
+		expect(hits[0]).toMatchObject({ firstName: 'Person', howWeMet: 'Am Seefest' });
+	});
+
+	it('orders the same whatever others keep private (docs/dev/02 §2.9)', async () => {
+		const add = (id: string, visibility: 'shared' | 'private', description: string) =>
+			db
+				.insert(schema.contact)
+				.values({ id, householdId: H, createdBy: U1, visibility, displayName: id, description })
+				.run();
+		add('Xa', 'shared', 'rot rot blau');
+		add('Ya', 'shared', 'rot blau blau');
+		for (const id of ['Za', 'Zb', 'Zc', 'Zd', 'Ze']) add(id, 'shared', 'gelb');
+		const seenByU2 = async () =>
+			(await repo.searchContacts(viewerU2, toFtsQuery('rot blau'))).map((h) => h.id);
+
+		expect(await seenByU2()).toEqual(['Xa', 'Ya']);
+		for (const id of ['P1', 'P2', 'P3']) add(id, 'private', 'rot');
+		expect(await seenByU2()).toEqual(['Xa', 'Ya']);
 	});
 
 	it('stops finding a contact once they are archived', async () => {
@@ -116,9 +154,9 @@ describe('searchContacts', () => {
 			.where(eq(schema.contact.id, 'c-hans'))
 			.run();
 
-		expect(await repo.searchContacts(viewerU1, toFtsQuery('hans'), 20)).toHaveLength(0);
+		expect(await repo.searchContacts(viewerU1, toFtsQuery('hans'))).toHaveLength(0);
 		// positive control: the same query found them a moment ago, and still finds the rest.
-		expect(await repo.searchContacts(viewerU1, toFtsQuery('secretina'), 20)).toHaveLength(1);
+		expect(await repo.searchContacts(viewerU1, toFtsQuery('secretina'))).toHaveLength(1);
 	});
 });
 
@@ -159,7 +197,7 @@ describe('searchContacts and the browser filter agree on accents', () => {
 			.map(([id]) => id)
 			.sort();
 	const indexFinds = async (query: string) =>
-		(await repo.searchContacts(viewerU1, toFtsQuery(query), 20)).map((h) => h.id).sort();
+		(await repo.searchContacts(viewerU1, toFtsQuery(query))).map((h) => h.id).sort();
 
 	it('finds an accented name by its plain spelling and a plain one by its accented spelling', async () => {
 		expect(await indexFinds('aurelien')).toEqual(['c-aurelien-accented', 'c-aurelien-plain']);

@@ -57,7 +57,12 @@ describe('findPeople', () => {
 						avatarPhotoId: 'photo-1',
 						formerName: null,
 						jobTitle: null,
-						company: null
+						company: null,
+						firstName: 'Anna',
+						lastName: 'Muster',
+						nickname: null,
+						howWeMet: null,
+						metPlace: null
 					}
 				];
 			},
