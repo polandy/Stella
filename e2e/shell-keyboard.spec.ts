@@ -110,6 +110,9 @@ test.describe('outside the shell', () => {
 
 	test('the sign-in page keeps its place', async ({ page }) => {
 		await page.goto('/login');
+		await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+		// SvelteKit adds it once mounted: a watcher attached to this page would be listening by now.
+		await expect(page.locator('#svelte-announcer')).toBeAttached();
 		await makeRoom(page);
 		const scrolled = await page.evaluate((to) => {
 			window.scrollTo(0, to);

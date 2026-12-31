@@ -42,6 +42,7 @@ const browserEnv = (): ShellStandEnv => ({
 export function keepShellStanding(shell: Shell, env: ShellStandEnv = browserEnv()): () => void {
 	const { window: win, visualViewport: view, document: doc } = env;
 	let keyboard: Keyboard = 'gone';
+	let givenHeight: number | null = null;
 	const stand = () => {
 		const now = keyboardNow({
 			view,
@@ -51,13 +52,15 @@ export function keepShellStanding(shell: Shell, env: ShellStandEnv = browserEnv(
 		});
 		if (now === null) return;
 		keyboard = now;
-		if (now === 'up') shell.style.removeProperty(HEIGHT);
+		// A height the window no longer has, after a turn of the device, is as wrong as a short one.
+		if (now === 'up' || win.innerHeight !== givenHeight) shell.style.removeProperty(HEIGHT);
 		if (now !== 'gone') return;
 		if (win.scrollY > 0 || (view?.offsetTop ?? 0) > 0)
 			win.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-		if (isLeftShort(env.dynamicHeight(), win.innerHeight))
-			shell.style.setProperty(HEIGHT, `${win.innerHeight}px`);
-		else shell.style.removeProperty(HEIGHT);
+		if (isLeftShort(env.dynamicHeight(), win.innerHeight)) {
+			givenHeight = win.innerHeight;
+			shell.style.setProperty(HEIGHT, `${givenHeight}px`);
+		} else shell.style.removeProperty(HEIGHT);
 	};
 	const onVisible = () => {
 		if (env.isVisible()) stand();

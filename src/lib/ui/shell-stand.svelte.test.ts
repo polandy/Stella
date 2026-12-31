@@ -163,6 +163,26 @@ describe('keepShellStanding', () => {
 		expect(s.height()).toBe('1016px');
 	});
 
+	it('keeps that height when a field is tapped', () => {
+		const s = setup();
+		s.state.dvh = WINDOW - KEYBOARD;
+		s.fire('view', 'resize');
+		s.state.isWriting = true;
+		s.fire('window', 'scroll');
+		expect(s.height()).toBe('1016px');
+	});
+
+	it('lets go of a height the window no longer has, with the cursor in a field', () => {
+		const s = setup();
+		s.state.dvh = WINDOW - KEYBOARD;
+		s.fire('view', 'resize');
+		s.state.isWriting = true;
+		s.win.innerHeight = 744;
+		s.view.height = 744;
+		s.fire('window', 'resize');
+		expect(s.height()).toBeUndefined();
+	});
+
 	it('leaves the few pixels of a moving address bar to the browser', () => {
 		const s = setup();
 		s.state.dvh = WINDOW - 90;
