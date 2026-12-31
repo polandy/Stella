@@ -5,13 +5,10 @@ import type { Band } from './menu';
 /** The widest a list gets, in pixels. */
 const LIST_WIDTH = 320;
 
-/** The list starts at the caret, moved left where it would pass the field's end. */
-export function listBesideCaret(
-	caretLeft: number,
-	fieldWidth: number
-): { left: number; width: number } {
-	const width = Math.min(LIST_WIDTH, fieldWidth);
-	return { left: Math.max(0, Math.min(caretLeft, fieldWidth - width)), width };
+/** The list starts at the caret, moved left where it would pass the field's end. In CSS, where 100% is the field, so it holds before a resize is heard of. */
+export function listBesideCaret(caretLeft: number): { left: string; width: string } {
+	const width = `min(${LIST_WIDTH}px, 100%)`;
+	return { left: `clamp(0px, ${caretLeft}px, 100% - ${width})`, width };
 }
 
 /** How far to scroll so the caret's line stands `gap` inside `clear`; negative scrolls up. */
