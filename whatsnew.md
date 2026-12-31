@@ -2,6 +2,12 @@
 languages: en, de
 since: 0.1.36
 
+## 0.1.39
+### en
+- **The page stays whole after typing.** On an iPad the lower half no longer stays empty once the keyboard has closed. `everywhere`
+### de
+- **Nach dem Tippen bleibt alles da.** Auf dem iPad bleibt die untere Hälfte nicht mehr leer, wenn die Tastatur zugegangen ist. `überall`
+
 ## 0.1.38
 ### en
 - **Who could this present suit?** The assistant suggests people for a present in stock, or a present for a person. You assign. `Gifts > Stock`
