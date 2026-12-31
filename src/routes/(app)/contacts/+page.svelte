@@ -1,8 +1,10 @@
 <script lang="ts">
 	import PeopleViewTabs from '#lib/components/people/PeopleViewTabs.svelte';
 	import { FIELD_FRAME } from '#lib/components/ui/field.js';
+	import FoundTextLine from '#lib/components/people/FoundTextLine.svelte';
 	import FormerlyMark from '#lib/components/people/FormerlyMark.svelte';
 	import { foundByFormerName } from '#lib/people/former-name.js';
+	import { foundText } from '#lib/people/found-text.js';
 	import FoundByJobMark from '#lib/components/people/FoundByJobMark.svelte';
 	import JobLine from '#lib/components/people/JobLine.svelte';
 	import MenuButton from '#lib/components/ui/MenuButton.svelte';
@@ -15,6 +17,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { accentChipStyle } from '#lib/design/tokens.js';
 	import { groupByLetter, matchesQuery } from '#lib/people/directory.js';
+	import { splitByName } from '#lib/people/name-first.js';
 	import { newPersonHref } from '#lib/people/new-person.js';
 	import LastNameSelectionBar from '#lib/components/surnames/LastNameSelectionBar.svelte';
 	import NamesakeHints from '#lib/components/surnames/NamesakeHints.svelte';
@@ -37,7 +40,14 @@
 	const given = useGivenNames();
 	const people = $derived(withGivenNames(data.contacts, given.names, i18n.locale));
 	const found = $derived(people.filter((c) => matchesQuery(c, query)));
-	const groups = $derived(groupByLetter(found));
+	// Whom a name explains stands under the letters; the others follow under one heading (docs/dev/02 §2.9).
+	const groups = $derived.by(() => {
+		const { named, others } = splitByName(found, query);
+		const letters = groupByLetter(named);
+		if (others.length === 0) return letters;
+		const inDetails = groupByLetter(others).flatMap((group) => group.people);
+		return [...letters, { letter: t('components.foundInDetails'), people: inDetails }];
+	});
 
 	// *Select* (docs/dev/02 §2.2.4.3): everyone means everyone the find field has left on the list.
 	let selecting = $state(false);
@@ -218,6 +228,7 @@
 						<ul class="flex flex-col">
 							{#each group.people as contact (contact.id)}
 								{@const since = sinceLabel(i18n, contact.lastTouchedOn, data.today)}
+								{@const foundIn = foundText(contact, query)}
 								<li class="flex items-center">
 									{#if selecting}
 										<input
@@ -263,7 +274,9 @@
 													<span class="sr-only">{t('contacts.private')}</span>
 												{/if}
 											</span>
-											{#if contact.description}
+											{#if foundIn}
+												<FoundTextLine found={foundIn} />
+											{:else if contact.description}
 												<span class="block truncate text-sm text-fg-muted">
 													{contact.description}
 												</span>

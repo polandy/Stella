@@ -5,6 +5,7 @@ export const components = {
 	// A search row matched by the job alone says so (docs/dev/02 §2.9).
 	'components.foundByJob': 'Job',
 	'components.foundByJobHint': 'Found by their job or company',
+	'components.foundInDetails': 'Found in their details',
 	'components.saved': 'Saved',
 	'components.photo.add': 'Add a photo',
 	'components.photo.change': 'Change photo',

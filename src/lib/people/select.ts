@@ -1,4 +1,5 @@
-import { matchesQuery, startsWithQuery, type DirectoryPerson } from './directory';
+import { matchesQuery, type DirectoryPerson } from './directory';
+import { nameFirst } from './name-first';
 
 /** The person fields a search picker needs — the same shape the directory already filters on. */
 export interface SelectablePerson extends DirectoryPerson {
@@ -19,9 +20,10 @@ export interface SelectablePerson extends DirectoryPerson {
 export function filterPeople<T extends SelectablePerson>(query: string, people: T[]): T[] {
 	const q = query.trim();
 	if (q === '') return people;
-	return people
-		.filter((p) => matchesQuery(p, q))
-		.sort((a, b) => Number(startsWithQuery(b, q)) - Number(startsWithQuery(a, q)));
+	return nameFirst(
+		people.filter((p) => matchesQuery(p, q)),
+		q
+	);
 }
 
 /** The box is empty once a chip is held, so `required` would refuse a filled form. */

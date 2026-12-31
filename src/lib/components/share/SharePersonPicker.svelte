@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { matchesQuery, type DirectoryPerson } from '#lib/people/directory.js';
+	import { nameFirst } from '#lib/people/name-first.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import Avatar from '../ui/Avatar.svelte';
 	import Icon from '../ui/Icon.svelte';
@@ -23,7 +24,12 @@
 	/** Enough for a phone screen; a longer name narrows it further. */
 	const MATCHES_SHOWN = 24;
 	const shown = $derived(
-		query.trim() ? people.filter((p) => matchesQuery(p, query)).slice(0, MATCHES_SHOWN) : offered
+		query.trim()
+			? nameFirst(
+					people.filter((p) => matchesQuery(p, query)),
+					query
+				).slice(0, MATCHES_SHOWN)
+			: offered
 	);
 </script>
 

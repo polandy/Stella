@@ -1709,6 +1709,10 @@ people, notes, gifts, to-dos, outing ideas and moments at once — a done to-do 
 allowed to see — a private gift only to whoever noted it. When it finds nothing it offers *Add "…"*, which opens *Add person* with what you typed
 already filled in as the name — and so does the filter on the People page.
 
+Whoever **has the name** you type comes first, everywhere you look for a person. Those who only
+have it in their description, their job or how you met come after, on the search page and in the
+People list under **Found in their details**, with the words that matched in bold.
+
 ## Moving in from Monica, or from an address book
 
 If your people already live somewhere else, you do not have to type them again. The household

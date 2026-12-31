@@ -81,12 +81,3 @@ export function matchesQuery(person: DirectoryPerson, query: string): boolean {
 	);
 	return haystack.includes(needle);
 }
-
-/** Whether one of the names the person goes by starts with the query — the stronger match. */
-export function startsWithQuery(person: DirectoryPerson, query: string): boolean {
-	const needle = fold(query.trim());
-	if (needle === '') return false;
-	return [person.displayName, person.firstName, person.lastName, person.nickname]
-		.filter((part): part is string => typeof part === 'string')
-		.some((part) => fold(part).startsWith(needle));
-}

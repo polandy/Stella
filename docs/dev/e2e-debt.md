@@ -10,6 +10,7 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 | PR | Section | e2e case owed |
 |---|---|---|
 | #898 | §2.25.11 | With a second member among the recipients: noted with a giver, and *Assign…* with *Keep it from …* ticked (then *+ Person*), that member sees none of the ideas while the author sees them |
+| #911 | §2.9 | The search page and the People list show those matched by a name first, the others under *Found in their details* with the match marked and in view at 412 px; *Met: …* (space included) where only how they were met explains the match; no heading while nobody stands under it; the share sheet lists a name match before a description match |
 
 The cases of #806, #808 and #819 (with #823) were written on the owner's sign-off of 2026-12-28,
 those of #821, #856, #863, #882 and #892 on the owner's sign-off of 2026-12-29; none had a hand test.

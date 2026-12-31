@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import type { Viewer } from '../../access/visibility';
-import { NOTHING_FOUND, search, type MomentHit, type SearchRepository } from './search';
+import {
+	NOTHING_FOUND,
+	search,
+	type ContactMatch,
+	type MomentHit,
+	type SearchRepository
+} from './search';
 
 const viewer: Viewer = { id: 'u', householdId: 'h' };
 
@@ -15,40 +21,48 @@ const moment: MomentHit = {
 	otherNames: []
 };
 
-function fakeRepo() {
+/** What the index answers beside a row's fields, empty here. */
+const UNSHOWN = { firstName: null, lastName: null, nickname: null, howWeMet: null, metPlace: null };
+
+function fakeRepo(contacts?: ContactMatch[]) {
 	const calls: string[] = [];
 	const repo: SearchRepository = {
 		searchContacts: async (_v, q) => {
 			calls.push(`contacts:${q}`);
-			return [
-				{
-					id: 'c1',
-					displayName: 'Hans',
-					description: null,
-					avatarPhotoId: null,
-					formerName: null,
-					jobTitle: null,
-					company: null
-				},
-				{
-					id: 'c2',
-					displayName: 'Franziska Abab',
-					description: null,
-					avatarPhotoId: null,
-					formerName: 'Widmer',
-					jobTitle: null,
-					company: null
-				},
-				{
-					id: 'c3',
-					displayName: 'Anna Meier',
-					description: null,
-					avatarPhotoId: null,
-					formerName: null,
-					jobTitle: 'Laborantin',
-					company: 'Roche'
-				}
-			];
+			return (
+				contacts ?? [
+					{
+						id: 'c1',
+						displayName: 'Hans',
+						description: null,
+						avatarPhotoId: null,
+						formerName: null,
+						jobTitle: null,
+						company: null,
+						...UNSHOWN
+					},
+					{
+						id: 'c2',
+						displayName: 'Franziska Abab',
+						description: null,
+						avatarPhotoId: null,
+						formerName: 'Widmer',
+						jobTitle: null,
+						company: null,
+						...UNSHOWN
+					},
+					{
+						id: 'c3',
+						displayName: 'Anna Meier',
+						description: null,
+						avatarPhotoId: null,
+						formerName: null,
+						jobTitle: 'Laborantin',
+						company: 'Roche',
+						...UNSHOWN
+					}
+				]
+			);
 		},
 		searchNotes: async (_v, q) => {
 			calls.push(`notes:${q}`);
@@ -171,9 +185,9 @@ describe('search', () => {
 		const f = fakeRepo();
 		const results = await search({ search: f.repo }, viewer, 'widmer');
 		expect(results.contacts.map((c) => [c.id, c.formerly])).toEqual([
-			['c1', null],
 			['c2', 'Widmer'],
-			['c3', null]
+			['c3', null],
+			['c1', null]
 		]);
 	});
 
@@ -182,10 +196,78 @@ describe('search', () => {
 		const byCompany = await search({ search: f.repo }, viewer, 'roche');
 		const byName = await search({ search: f.repo }, viewer, 'anna');
 		expect(byCompany.contacts.map((c) => [c.id, c.foundByJob])).toEqual([
-			['c1', false],
+			['c3', true],
 			['c2', false],
-			['c3', true]
+			['c1', false]
 		]);
 		expect(byName.contacts.find((c) => c.id === 'c3')?.foundByJob).toBe(false);
+	});
+});
+
+describe('the order of the people found', () => {
+	const person = (displayName: string, over: Partial<ContactMatch> = {}): ContactMatch => ({
+		id: displayName,
+		displayName,
+		description: null,
+		avatarPhotoId: null,
+		formerName: null,
+		jobTitle: null,
+		company: null,
+		...UNSHOWN,
+		...over
+	});
+	const found = async (people: ContactMatch[], query: string) =>
+		(await search({ search: fakeRepo(people).repo }, viewer, query)).contacts;
+
+	it('lists whom a name explains first, then the others, each from A to Z', async () => {
+		const contacts = await found(
+			[
+				person('Urs Zaugg', { description: 'Annas Nachbar' }),
+				person('Émile Abt', { description: 'Pate von Anna' }),
+				person('Fritz Frei', { howWeMet: 'Am Fest von Anna' }),
+				person('Anna Zeller', { firstName: 'Anna' }),
+				person('Anna Bär', { firstName: 'Anna' })
+			],
+			'anna'
+		);
+		expect(contacts.map((c) => [c.displayName, c.byName])).toEqual([
+			['Anna Bär', true],
+			['Anna Zeller', true],
+			['Émile Abt', false],
+			['Fritz Frei', false],
+			['Urs Zaugg', false]
+		]);
+	});
+
+	it('takes punctuation between the words as the index does', async () => {
+		const contacts = await found(
+			[person('Abel Abt', { description: 'Pate von Anna Meier' }), person('Anna Meier')],
+			'Meier, Anna'
+		);
+		expect(contacts.map((c) => c.displayName)).toEqual(['Anna Meier', 'Abel Abt']);
+	});
+
+	it('cuts the list after ordering, so a name is never lost behind a page of descriptions', async () => {
+		const crowd = Array.from({ length: 25 }, (_, i) =>
+			person(`Beat ${String(i).padStart(2, '0')}`, { description: 'Kennt Anna' })
+		);
+		const contacts = await found([...crowd, person('Zita Anna')], 'anna');
+		expect(contacts).toHaveLength(20);
+		expect(contacts[0]?.displayName).toBe('Zita Anna');
+	});
+
+	it('carries the words that explain the match, and no field the row does not show', async () => {
+		const [fritz] = await found(
+			[person('Fritz Frei', { nickname: 'Fridu', howWeMet: 'Am Fest von Anna' })],
+			'anna'
+		);
+		expect(fritz?.foundText).toEqual({
+			field: 'met',
+			before: 'Am Fest von ',
+			match: 'Anna',
+			after: ''
+		});
+		for (const field of ['firstName', 'lastName', 'nickname', 'howWeMet', 'metPlace'])
+			expect(fritz).not.toHaveProperty(field);
 	});
 });
