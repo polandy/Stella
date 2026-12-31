@@ -868,6 +868,29 @@ for (const { width, height, touch } of HEAD_LOOKS) {
 				.toContain(`${quiet} 0px 0px 0px 2px`);
 		});
 
+		test('the cursor in the text keeps a frame where the system draws its own colours', async ({
+			page
+		}) => {
+			await page.emulateMedia({ forcedColors: 'active' });
+			await field(page).click();
+			await expect(field(page)).toHaveCSS('outline-style', 'solid');
+			await expect(field(page)).toHaveCSS('outline-width', '2px');
+		});
+
+		test('in the page the search takes the whole width under the line and Focus', async ({
+			page
+		}) => {
+			await field(page).click();
+			await addSomeone(page).click();
+			const search = form(page).getByRole('combobox', { name: 'Find a person…' });
+			await expect(search).toBeFocused();
+			const around = await box(search.locator('xpath=../..'));
+			const card = await box(form(page));
+			expect([around.x - card.x, card.right - around.right]).toEqual([12, 12]);
+			expect(around.y - (await box(people(page))).bottom).toBe(8);
+			expect(around.y).toBeGreaterThanOrEqual((await box(enter(page))).bottom);
+		});
+
 		test('in Focus the line of people and the search keep the text’s edges', async ({ page }) => {
 			await enter(page).click();
 			await expect(full(page)).toBeVisible();
