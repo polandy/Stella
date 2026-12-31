@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.39](https://github.com/polandy/Stella/compare/v0.1.38...v0.1.39) (2026-12-31)
+
+
+### Features
+
+* **search:** people matched by name come first ([#911](https://github.com/polandy/Stella/issues/911)) ([457f137](https://github.com/polandy/Stella/commit/457f137ac06d622aaa14e134af10cd9ec91ac9cb))
+
+
+### Bug Fixes
+
+* **composer:** keep the open name list inside its field while the window narrows ([#909](https://github.com/polandy/Stella/issues/909)) ([80fe6df](https://github.com/polandy/Stella/commit/80fe6df3daef4f3163f81e5d8dbe75eaeb4938f6))
+* **composer:** keep the text in place as the cursor comes, with Focus as an icon on the line of people ([#910](https://github.com/polandy/Stella/issues/910)) ([2d95b3f](https://github.com/polandy/Stella/commit/2d95b3f9f5868662774f76bdf6b0b2056b8de9b7))
+* **shell:** the page fills the screen again once the keyboard is gone ([#907](https://github.com/polandy/Stella/issues/907)) ([fdfe723](https://github.com/polandy/Stella/commit/fdfe7233518b9da563bdf32217d235c81d703f4d))
+
 ## [0.1.38](https://github.com/polandy/Stella/compare/v0.1.37...v0.1.38) (2026-12-30)
 
 
