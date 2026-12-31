@@ -1,7 +1,8 @@
 import { foundByFormerName } from '#lib/people/former-name.js';
 import { foundByJob, jobOf, type Job } from '#lib/people/job.js';
 import type { IconName } from '#lib/components/ui/icons.js';
-import { matchesQuery, startsWithQuery } from '#lib/people/directory.js';
+import { matchesQuery } from '#lib/people/directory.js';
+import { nameFirst } from '#lib/people/name-first.js';
 import { newPersonHref, isNameWorthCreating } from '#lib/people/new-person.js';
 import type { QuickHit, QuickMoment, QuickState } from '#lib/search/quick-hits.js';
 import type { PersonContext } from '#lib/people/context.js';
@@ -327,11 +328,11 @@ export function personSearchRows(
 	if (q === '' && !listAllWhenEmpty) return [];
 
 	const namesakes = tellApart(people, contexts);
-	const rows: PersonSearchRow[] = people
+	const matched = people
 		// Matched by name and job; the description is shown, not searched — full search reads it.
 		.map((record) => ({ ...record, description: null, record }))
-		.filter((p) => matchesQuery(p, q))
-		.sort((a, b) => Number(startsWithQuery(b, q)) - Number(startsWithQuery(a, q)))
+		.filter((p) => matchesQuery(p, q));
+	const rows: PersonSearchRow[] = nameFirst(matched, q)
 		.slice(0, PALETTE_PEOPLE_LIMIT)
 		.map(({ record }) => personRow(record, q, namesakes));
 

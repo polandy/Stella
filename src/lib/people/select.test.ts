@@ -42,6 +42,12 @@ describe('filterPeople', () => {
 		expect(found.map((p) => p.id)).toEqual(['4', '1']);
 	});
 
+	it('puts a second first name before a description (docs/dev/02 §2.9)', () => {
+		const beat = person({ id: '5', displayName: 'Beat Amsler', description: 'Bruder von Zoé' });
+		const eva = person({ id: '6', displayName: 'Eva Zoé Graf', firstName: 'Eva Zoé' });
+		expect(filterPeople('zoe', [beat, eva]).map((p) => p.id)).toEqual(['6', '5']);
+	});
+
 	it('excludes people who do not match', () => {
 		expect(filterPeople('xyz', people)).toEqual([]);
 	});

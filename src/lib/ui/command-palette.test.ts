@@ -512,6 +512,23 @@ describe('personSearchRows', () => {
 		expect(rows.map((r) => r.kind)).toEqual(['person', 'person', 'search']);
 	});
 
+	it('puts a former name before a job, and cuts to the limit only then (docs/dev/02 §2.9)', () => {
+		const cooks = Array.from({ length: PALETTE_PEOPLE_LIMIT }, (_, i) =>
+			person(`cook${i}`, `Beat ${i}`, { jobTitle: 'Koch' })
+		);
+		const vera = person('vera', 'Vera Zubler', { lastName: 'Zubler', formerName: 'Koch' });
+		const rows = personSearchRows('koch', [...cooks, vera], searchEverything);
+
+		expect(rows.filter((r) => r.kind === 'person').map((r) => r.id)).toEqual([
+			'vera',
+			'cook0',
+			'cook1',
+			'cook2',
+			'cook3',
+			'cook4'
+		]);
+	});
+
 	it('ends with full search, so a query nobody matches still leads somewhere', () => {
 		const rows = personSearchRows('garden', people, searchEverything);
 
