@@ -106,6 +106,20 @@ test('text, caret and undo history stay the same through Focus and back', async 
 	await expect(field).toHaveValue('');
 });
 
+test('Focus keeps its icon and its word here, at the right above the text', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	const button = enter(open);
+	await expect(button).toHaveText('Focus');
+	await expect(button).toHaveAttribute('title', 'Focus (⌘/Ctrl + Shift + Enter)');
+	expect(await button.getAttribute('aria-label')).toBeNull();
+	const drawn = await box(button.locator('svg'));
+	expect([drawn.width, drawn.height]).toEqual([14, 14]);
+	const [around, field] = [await box(button), await box(text(open))];
+	expect(around.height).toBe(32);
+	expect(around.bottom).toBeLessThanOrEqual(field.y);
+	expect(Math.abs(around.right - field.right)).toBeLessThanOrEqual(1);
+});
+
 test('Escape closes a list or a menu first, then Focus, and keeps the text', async ({ page }) => {
 	const open = await composeOnNewPerson(page);
 	const field = text(open);

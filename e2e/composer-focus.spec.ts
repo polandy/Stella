@@ -753,6 +753,196 @@ for (const { width, height, touch } of LOOKS) {
 	});
 }
 
+const HEAD_LOOKS = [
+	{ width: 412, height: 915, touch: true },
+	{ width: 744, height: 1133, touch: true },
+	{ width: 820, height: 1180, touch: true },
+	{ width: 1440, height: 900, touch: false }
+] as const;
+
+for (const { width, height, touch } of HEAD_LOOKS) {
+	test.describe(`the composer's top row at ${width} px`, () => {
+		test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+
+		const people = (page: Page) => form(page).locator('[data-anchor]');
+		const addSomeone = (page: Page) =>
+			form(page).getByRole('button', { name: 'Add someone this moment is about' });
+		const middle = (of: { y: number; height: number }) => of.y + of.height / 2;
+		const icon = (page: Page) => enter(page).locator('svg');
+		const putAway = async (page: Page) => {
+			await page.getByTestId('quick-forms').getByText('Or use a form:').click();
+			await expect(people(page)).toHaveCount(0);
+		};
+
+		test.beforeEach(async ({ page }) => {
+			await page.goto('/?compose');
+			await appReady(page);
+			await expect(field(page)).toBeVisible();
+			await putAway(page);
+		});
+
+		test('nothing moves as the cursor comes and goes', async ({ page }) => {
+			const places = async () => ({
+				form: await box(form(page)),
+				focus: await box(enter(page)),
+				field: await box(field(page)),
+				bar: await box(bar(page))
+			});
+			const before = await places();
+			await field(page).click();
+			await expect(people(page)).toContainText('nobody yet');
+			expect(await places()).toEqual(before);
+			await putAway(page);
+			expect(await places()).toEqual(before);
+		});
+
+		test('Focus stands on the line of people and ends where the field ends', async ({ page }) => {
+			await field(page).click();
+			const focus = await box(enter(page));
+			const add = await box(addSomeone(page));
+			const text = await box(field(page));
+			const drawn = await box(icon(page));
+			expect(Math.abs(middle(focus) - middle(add))).toBeLessThanOrEqual(1);
+			expect(add.right).toBeLessThanOrEqual(focus.x);
+			expect(focus.bottom).toBeLessThanOrEqual(text.y);
+			expect([drawn.width, drawn.height]).toEqual([16, 16]);
+			expect(Math.abs(drawn.right - text.right)).toBeLessThanOrEqual(1);
+		});
+
+		test('Focus is its icon alone, named as before', async ({ page }) => {
+			await expect(icon(page)).toBeVisible();
+			await expect(enter(page)).toHaveText('');
+			await expect(enter(page)).toHaveAccessibleName('Focus');
+			await expect(enter(page)).toHaveAttribute('title', 'Focus (⌘/Ctrl + Shift + Enter)');
+		});
+
+		if (touch)
+			test('a finger hits Focus anywhere in 44 px around its icon', async ({ page }) => {
+				await field(page).click();
+				const missed = await enter(page).evaluate((el) => {
+					const svg = el.querySelector('svg');
+					if (!svg) throw new Error('no icon');
+					const { x, y, width, height } = svg.getBoundingClientRect();
+					const reach = 21.5;
+					return [
+						[0, -reach],
+						[reach, 0],
+						[0, reach],
+						[-reach, 0]
+					].filter(([right = 0, down = 0]) => {
+						const hit = document.elementFromPoint(x + width / 2 + right, y + height / 2 + down);
+						return !hit || !el.contains(hit);
+					});
+				});
+				expect(missed).toEqual([]);
+			});
+
+		test('the card alone shows that the cursor is in the text', async ({ page }) => {
+			await field(page).click();
+			await expect(field(page)).toHaveCSS('outline-style', 'none');
+			const ring = await form(page).evaluate((el) => {
+				const probe = document.createElement('i');
+				probe.style.color = 'var(--focus-ring)';
+				el.append(probe);
+				const colour = getComputedStyle(probe).color;
+				probe.remove();
+				return colour;
+			});
+			await expect
+				.poll(() => form(page).evaluate((el) => getComputedStyle(el).boxShadow))
+				.toContain(`${ring} 0px 0px 0px 2px`);
+		});
+
+		test('with another control focused the card keeps its quiet ring', async ({ page }) => {
+			await form(page).getByRole('button', { name: 'Add photos' }).focus();
+			const quiet = await form(page).evaluate((el) => {
+				const probe = document.createElement('i');
+				probe.style.color = 'color-mix(in oklab, var(--primary) 40%, transparent)';
+				el.append(probe);
+				const colour = getComputedStyle(probe).color;
+				probe.remove();
+				return colour;
+			});
+			await expect
+				.poll(() => form(page).evaluate((el) => getComputedStyle(el).boxShadow))
+				.toContain(`${quiet} 0px 0px 0px 2px`);
+		});
+
+		test('only the cursor in the text gives it a frame where the system draws its own colours', async ({
+			page
+		}) => {
+			await page.emulateMedia({ forcedColors: 'active' });
+			const framedOnlyWithCursor = async () => {
+				await field(page).click();
+				await expect(field(page)).toHaveCSS('outline-style', 'solid');
+				await expect(field(page)).toHaveCSS('outline-width', '2px');
+				const photos = form(page).getByRole('button', { name: 'Add photos' });
+				await photos.focus();
+				await expect(photos).toBeFocused();
+				await expect(field(page)).toHaveCSS('outline-style', 'none');
+			};
+			await framedOnlyWithCursor();
+			await enter(page).click();
+			await expect(full(page)).toBeVisible();
+			await framedOnlyWithCursor();
+		});
+
+		test('in the page the search takes the whole width under the line and Focus', async ({
+			page
+		}) => {
+			await field(page).click();
+			await addSomeone(page).click();
+			const search = form(page).getByRole('combobox', { name: 'Find a person…' });
+			await expect(search).toBeFocused();
+			const around = await box(search.locator('xpath=../..'));
+			const card = await box(form(page));
+			expect([around.x - card.x, card.right - around.right]).toEqual([12, 12]);
+			expect(around.y - (await box(people(page))).bottom).toBe(8);
+			expect(around.y).toBeGreaterThanOrEqual((await box(enter(page))).bottom);
+		});
+
+		test('in Focus the line of people and the search keep the text’s edges', async ({ page }) => {
+			await enter(page).click();
+			await expect(full(page)).toBeVisible();
+			await addSomeone(page).click();
+			const search = form(page).getByRole('combobox', { name: 'Find a person…' });
+			await expect(search).toBeFocused();
+			const text = await box(field(page));
+			const line = await box(people(page));
+			const add = await box(addSomeone(page));
+			const around = await box(search.locator('xpath=../..'));
+			expect([line.x, line.right]).toEqual([text.x, text.right]);
+			expect([around.x, around.right]).toEqual([text.x, text.right]);
+			expect(add.y - (await box(top(page))).bottom).toBe(12);
+			expect(around.y - line.bottom).toBe(8);
+		});
+	});
+}
+
+test.describe('the line of people on two lines', () => {
+	test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+
+	test('Focus stays on the first one', async ({ page }) => {
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).click();
+		const line = form(page).locator('[data-anchor]');
+		await expect(line).toContainText('nobody yet');
+		// Down from the card's top edge: the phone's sheet stands on its foot and grows upwards.
+		const place = async () => (await box(enter(page))).y - (await box(form(page))).y;
+		const alone = await box(line);
+		const before = await place();
+		await field(page).fill('Corinne, Rosa and Nadia went swimming');
+		await expect(line.locator('[data-suggestion]')).toHaveCount(3);
+		for (const left of [2, 1, 0]) {
+			await line.locator('[data-suggestion]').first().click();
+			await expect(line.locator('[data-suggestion]')).toHaveCount(left);
+		}
+		expect((await box(line)).height).toBeGreaterThan(alone.height + 20);
+		expect(await place()).toBe(before);
+	});
+});
+
 test.describe('every size in both schemes', () => {
 	const choose = async (page: Page, language: string, settled: RegExp) => {
 		await page.goto('/settings');

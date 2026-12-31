@@ -126,6 +126,40 @@ test('Home offers the home once the first @ names an anchor, and the stream show
 	}
 });
 
+test('the home offer takes the text’s whole width under the line of people, in the page and in Focus', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 412, height: 915 });
+	await page.goto('/?compose');
+	await appReady(page);
+	await mention(page, 'Ruedi', /Ruedi Hochuli/);
+	await expect(offerButton(page)).toBeVisible();
+	// The line and what it opened come before *Focus* (docs/dev/05, the Home screen).
+	await offerButton(page).focus();
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('button', { name: 'Focus', exact: true })).toBeFocused();
+	const edges = async () => {
+		const [form, people, home] = await Promise.all(
+			[
+				page.locator('form:has([data-moment-body])'),
+				page.locator('[data-anchor]'),
+				offer(page)
+			].map(async (part) => {
+				const drawn = await part.boundingBox();
+				if (!drawn) throw new Error('not drawn');
+				return { ...drawn, right: drawn.x + drawn.width, bottom: drawn.y + drawn.height };
+			})
+		);
+		if (!form || !people || !home) throw new Error('not drawn');
+		return { left: home.x - form.x, right: form.right - home.right, gap: home.y - people.bottom };
+	};
+	expect(await edges()).toEqual({ left: 12, right: 12, gap: 8 });
+	await page.getByRole('button', { name: 'Focus', exact: true }).click();
+	await expect(page.getByTestId('focus-top')).toBeVisible();
+	// The column of Focus has 4 px of its own.
+	expect(await edges()).toEqual({ left: 16, right: 16, gap: 8 });
+});
+
 test('a private person greys with a lock once the moment is shared, and Save waits', async ({
 	page
 }) => {
