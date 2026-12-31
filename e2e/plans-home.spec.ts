@@ -161,6 +161,13 @@ test('a passed idea deleted from Home is gone once the undo window closes', asyn
 	await expect(ask(page, titles.run)).toHaveCount(0);
 });
 
+/** Leaves the stream's older pages unanswered: each brings Home's rows afresh, and a stale question would go before it is pressed. */
+const holdOlderPages = (page: Page) =>
+	page.route(
+		(url) => url.pathname === '/__data.json' && url.searchParams.has('pages'),
+		() => {}
+	);
+
 const MOVED_TEXT = 'This idea is on another day now, so nothing was changed.';
 
 test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', async ({
@@ -169,6 +176,7 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 }) => {
 	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
+	await holdOlderPages(page);
 	// Only the passed ones: a dated idea ahead would take one of Coming up's three places from a later case.
 	const { name, titles } = await seedMia(page, ['walk', 'swim', 'run']);
 	await page.goto('/');
@@ -237,6 +245,7 @@ test('a stale Done from the only question says why after Home reloads', async ({
 }) => {
 	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
+	await holdOlderPages(page);
 	const { titles } = await seedMia(page, ['walk']);
 	await page.goto('/');
 	await openEverythingAhead(page);
@@ -261,6 +270,7 @@ test('a stale Delete from the question leaves an idea ticked done meanwhile on i
 }) => {
 	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
+	await holdOlderPages(page);
 	// One passed idea only, so no later case finds another row among its three.
 	const { name, titles } = await seedMia(page, ['walk']);
 	await page.goto('/');
