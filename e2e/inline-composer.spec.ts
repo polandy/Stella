@@ -203,9 +203,14 @@ test.describe('on a phone whose address bar is showing', () => {
 			const content = document.getElementById('content')!;
 			content.addEventListener('scroll', () => (record.settled = false));
 			content.addEventListener('scrollend', () => (record.settled = true));
-			window.addEventListener('scroll', () => {
-				record.docMost = Math.max(record.docMost, document.scrollingElement!.scrollTop);
-			});
+			// Captured, so it reads ahead of the shell, which puts a scrolled document back.
+			window.addEventListener(
+				'scroll',
+				() => {
+					record.docMost = Math.max(record.docMost, document.scrollingElement!.scrollTop);
+				},
+				{ capture: true }
+			);
 		});
 	}
 

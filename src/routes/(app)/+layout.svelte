@@ -24,6 +24,7 @@
 	import { reportNavigation } from '#lib/sync/pending.js';
 	import { newPersonHref } from '#lib/people/new-person.js';
 	import { followScroll, offersAddPerson, SHOWN_TOP_BAR } from '#lib/ui/top-bar.js';
+	import { keepShellStanding } from '#lib/ui/shell-stand.svelte.js';
 	import { breadcrumbs, type CrumbData } from '#lib/ui/breadcrumbs.js';
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import type { LayoutData } from './$types';
@@ -164,11 +165,8 @@
 />
 <Toast />
 
-<!-- The visible height, not 100vh: a phone browser counts 100vh with its address bar hidden,
-     so a shell that tall runs its foot under the fixed tab bar while the bar is showing. The
-     body is held to the same height (`app.css`), so the document never scrolls: only `#content`
-     does, and the motion helpers scroll it alone (`scrollTopToShow`, docs/dev/05 §5.11) — a scrolled
-     document would carry the top bar and the sticky jump bar off the top of the screen. -->
+<!-- The visible height, not 100vh, which runs the foot under the tab bar. The document never scrolls,
+     only `#content` does; what a keyboard moves, `keepShellStanding` puts back (docs/dev/05 §5.4, §5.11). -->
 <!-- The first stop for a keyboard: past the sidebar and the top bar to the page itself. -->
 <a
 	href="#content"
@@ -178,7 +176,9 @@
 </a>
 
 <div
-	class="flex h-dvh w-full overflow-hidden bg-bg text-fg print:h-auto print:overflow-visible print:bg-transparent"
+	{@attach (shell) => keepShellStanding(shell)}
+	data-testid="shell"
+	class="flex h-[max(100dvh,var(--shell-height,0px))] w-full overflow-hidden bg-bg text-fg print:h-auto print:overflow-visible print:bg-transparent"
 >
 	<!-- Sidebar (desktop) -->
 	<aside class="hidden w-60 shrink-0 flex-col gap-1 bg-bg-sunken p-3 md:flex print:hidden">
